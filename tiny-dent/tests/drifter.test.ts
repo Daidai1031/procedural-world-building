@@ -1,6 +1,8 @@
+import { defaultAppearance, type Badge, type Expression } from '../src/content/contractor'
+import { useContractor } from '../src/state/contractor'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Box3, Color, Mesh, type MeshStandardMaterial, type Object3D } from 'three'
+import { Box3, Color, Line3, Mesh, Vector3, type MeshStandardMaterial, type Object3D } from 'three'
 import { palette } from '../src/config/palette'
 import { tuning } from '../src/config/tuning'
 import { eyeHeight } from '../src/systems/exploration'
@@ -162,4 +164,115 @@ test('baked clips cover every joint for export', () => {
     assert.ok(clip.validate(), `${clip.name} is valid`)
   }
   drifter.dispose()
+})
+
+
+test('cape wind keeps the shoulders pinned and the hem moves smoothly', () => {
+  const drifter = createDrifter()
+  const cape = drifter.object.getObjectByName('cape') as Mesh
+  const positions = cape.geometry.getAttribute('position')
+  const initial = Array.from(positions.array)
+  for (let frame = 0; frame < 120; frame++) drifter.flutter(1 / 60, 2)
+  assert.deepEqual(Array.from(positions.array).slice(0, 41 * 3), initial.slice(0, 41 * 3))
+  assert.notDeepEqual(Array.from(positions.array).slice(-41 * 3), initial.slice(-41 * 3))
+  const previous = Array.from(positions.array)
+  drifter.flutter(1 / 60, 0)
+  for (let i = 0; i < positions.array.length; i++) {
+    assert.ok(Number.isFinite(positions.array[i]))
+    assert.ok(Math.abs(positions.array[i] - previous[i]) < 0.02)
+  }
+  drifter.dispose()
+})
+
+
+test('cape clears both arms throughout all poses and wind phases', () => {
+  const drifter = createDrifter()
+  const cape = drifter.object.getObjectByName('cape') as Mesh
+  const positions = cape.geometry.getAttribute('position')
+  const point = new Vector3(), closest = new Vector3(), segment = new Line3()
+  for (const clip of drifterClipNames) for (let frame = 0; frame < 24; frame++) {
+    drifter.apply(drifterPose(clip, drifterClipInfo[clip].duration * frame / 24))
+    drifter.flutter(1 / 30, clip === 'walk' ? 3.7 : 0)
+    drifter.object.updateMatrixWorld(true)
+    for (const side of ['L', 'R'] as const) {
+      for (const [joint, length] of [[`shoulder${side}`, 0.6], [`elbow${side}`, 0.5], [`wrist${side}`, 0.3]] as const) {
+        const arm = drifter.joints[joint]
+        segment.start.set(0, 0, 0); segment.end.set(0, -length, 0)
+        cape.worldToLocal(arm.localToWorld(segment.start))
+        cape.worldToLocal(arm.localToWorld(segment.end))
+        for (let i = 0; i < positions.count; i++) {
+          point.fromBufferAttribute(positions, i)
+          segment.closestPointToPoint(point, true, closest)
+          assert.ok(point.distanceTo(closest) > 0.24, `${clip} frame ${frame}: cape touches ${joint}`)
+        }
+      }
+    }
+  }
+  drifter.dispose()
+})
+
+
+test('custom colors are independent and do not recolor another contractor', () => {
+  const appearance = { ...defaultAppearance, skin: '#c96a62', cape: '#7a9ba9', cuffs: '#93ab7d', boots: '#535452', shovel: '#edc652' }
+  const custom = createDrifter(appearance), original = createDrifter()
+  const colorOf = (model: ReturnType<typeof createDrifter>, name: string) => {
+    const mesh = model.object.getObjectByName(name) as Mesh
+    return (mesh.material as MeshStandardMaterial).color.getHexString()
+  }
+  assert.equal(colorOf(custom, 'helmet'), 'c96a62')
+  assert.equal(colorOf(custom, 'cape'), '7a9ba9')
+  assert.equal(colorOf(custom, 'shovel_socket'), '93ab7d')
+  assert.equal(colorOf(custom, 'shovel_blade'), 'edc652')
+  const boot = custom.joints.ankleL.children.find(child => child instanceof Mesh) as Mesh
+  assert.equal((boot.material as MeshStandardMaterial).color.getHexString(), '535452')
+  assert.equal(colorOf(original, 'helmet'), new Color(defaultAppearance.skin).getHexString())
+  custom.dispose(); original.dispose()
+})
+
+test('every expression and badge builds with working animation and cape', () => {
+  const expressions: Expression[] = ['calm', 'happy', 'curious', 'sleepy']
+  const badges: Badge[] = ['rose', 'star', 'ship', 'rock']
+  const eyes = new Set<string>()
+  for (const expression of expressions) for (const badge of badges) {
+    const model = createDrifter({ ...defaultAppearance, expression, badge })
+    assert.ok(model.object.getObjectByName(badge))
+    for (const other of badges.filter(value => value !== badge)) assert.equal(model.object.getObjectByName(other), undefined)
+    const eye = model.object.getObjectByName('eyeL') as Mesh
+    eyes.add(Array.from(eye.geometry.getAttribute('position').array).join(','))
+    model.play('wave'); model.update(1 / 60)
+    assert.ok(model.object.getObjectByName('cape'))
+    model.dispose()
+  }
+  assert.equal(eyes.size, expressions.length, 'each expression changes the eyes')
+})
+
+test('contractor identity stores a trimmed name and a copy of the selected look', () => {
+  const before = useContractor.getState()
+  const draft = { ...defaultAppearance, badge: 'star' as const }
+  try {
+    useContractor.getState().save('  Luna  ', draft)
+    draft.skin = '#000000'
+    assert.equal(useContractor.getState().name, 'Luna')
+    assert.equal(useContractor.getState().appearance.badge, 'star')
+    assert.equal(useContractor.getState().appearance.skin, defaultAppearance.skin)
+  } finally { useContractor.setState(before, true) }
+})
+
+
+test('the traveller has no oxygen tank and the star has a raised inset within its rim', () => {
+  const model = createDrifter({ ...defaultAppearance, badge: 'star', cuffs: '#7a9ba9' })
+  assert.equal(model.object.getObjectByName('backpack'), undefined)
+  assert.equal(model.joints.pack.children.filter(child => child instanceof Mesh).length, 0)
+  const rim = model.object.getObjectByName('badge_star') as Mesh
+  const inset = model.object.getObjectByName('badge_star_inset') as Mesh
+  rim.geometry.computeBoundingBox(); inset.geometry.computeBoundingBox()
+  const rimSize = rim.geometry.boundingBox!.getSize(new Vector3())
+  const insetSize = inset.geometry.boundingBox!.getSize(new Vector3())
+  assert.ok(insetSize.x < rimSize.x && insetSize.y < rimSize.y)
+  assert.ok(inset.position.z > rim.position.z)
+  assert.notEqual((rim.material as MeshStandardMaterial).color.getHexString(), '7a9ba9', 'the badge keeps its gold finish independently of wristbands')
+  for (const mesh of [rim, inset]) {
+    assert.ok(Array.from(mesh.geometry.getAttribute('normal').array).every(Number.isFinite))
+  }
+  model.dispose()
 })

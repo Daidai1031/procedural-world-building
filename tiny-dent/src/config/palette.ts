@@ -71,6 +71,7 @@ export const palette = {
     ivory: '#efe9dc',
     seam: '#d8d0bf',
     cuff: '#e0ad4c',
+    cape: '#edc652',
     boot: '#a9a59d',
     face: '#353331',
     eye: '#fff8e9',

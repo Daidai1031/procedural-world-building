@@ -1,11 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
-import { CircleGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera } from 'three'
+import { CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, AmbientLight, Mesh, MeshBasicMaterial, PerspectiveCamera } from 'three'
 import type { ResidentKind } from '../content/residents'
-import { createDrifter, drifterPose } from '../render/models/drifter'
+import { createDrifter, drifterJoints, drifterPose, type DrifterPose } from '../render/models/drifter'
 import { createResidentKit, createResidentModel, type ResidentPose } from '../render/models/residents'
+import { useContractor } from '../state/contractor'
 
 const FADE_MS = 400
+// After Start the day dims and the Drifter walks to where the setup page keeps him. The page takes over at DUSK_MS.
+const DUSK_MS = 2600
+const DUSK_S = 2.35
+const PREVIEW_ANGLE = -18 * Math.PI / 180
+
+const clamp01 = (value: number) => Math.max(0, Math.min(1, value))
+const smooth = (value: number) => { const t = clamp01(value); return t * t * (3 - 2 * t) }
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+
+function blendPose(a: DrifterPose, b: DrifterPose, t: number): DrifterPose {
+  const joints = {} as DrifterPose['joints']
+  for (const name of drifterJoints) joints[name] = [mix(a.joints[name][0], b.joints[name][0], t), mix(a.joints[name][1], b.joints[name][1], t), mix(a.joints[name][2], b.joints[name][2], t)]
+  return {
+    joints,
+    lift: [mix(a.lift[0], b.lift[0], t), mix(a.lift[1], b.lift[1], t), mix(a.lift[2], b.lift[2], t)],
+    blink: a.blink, gaze: [mix(a.gaze[0], b.gaze[0], t), mix(a.gaze[1], b.gaze[1], t)],
+  }
+}
+
+const dayColor = new Color(0xf3f1eb)
+const nightColor = new Color(0x101820)
+const skyDay = new Color('#ffffff'), skyNight = new Color('#fff8e9')
+const groundDay = new Color('#c7bba6'), groundNight = new Color('#6a7d91')
+const fillDay = new Color('#ffffff'), fillNight = new Color('#a9c9ee')
 
 // Straight on, pulled back so the Drifter and the creatures around him sit above the title.
 const cameraAt = { x: 0, y: 1.85, z: 16.4 }
@@ -135,7 +160,14 @@ function manner(kind: ResidentKind, time: number, still: boolean) {
 }
 
 // Drawn in the game canvas, so the greeting and the planet that follows share one WebGL context.
-export function OpeningGreeting() {
+export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
+  const duskRef = useRef(dusk)
+  duskRef.current = dusk
+  const duskStart = useRef(-1)
+  const hemi = useRef<HemisphereLight>(null)
+  const key = useRef<DirectionalLight>(null)
+  const fill = useRef<DirectionalLight>(null)
+  const ambient = useRef<AmbientLight>(null)
   const camera = useThree(state => state.camera)
   const gl = useThree(state => state.gl)
   const scene = useThree(state => state.scene)
@@ -147,7 +179,7 @@ export function OpeningGreeting() {
     preference.addEventListener('change', update)
     return () => preference.removeEventListener('change', update)
   }, [])
-  const drifter = useMemo(() => createDrifter(), [])
+  const drifter = useMemo(() => createDrifter(useContractor.getState().appearance), [])
   const crowd = useMemo(() => {
     const kit = createResidentKit()
     const guests = scatterGuests()
@@ -190,7 +222,7 @@ export function OpeningGreeting() {
       return blinkClock < 0.14 ? Math.sin((blinkClock / 0.14) * Math.PI) : 0
     }
     // Drift floats with loose limbs. The turn is locked so he keeps looking at the player, and the rise stays in frame.
-    const poseAt = (seconds: number, blink: number) => {
+    const poseAt = (seconds: number, blink: number, raw = 0) => {
       const pose = drifterPose('drift', seconds)
       pose.lift[1] = 0.2 + Math.sin(seconds * 1.15) * 0.1
       pose.joints.hips[1] = 0
@@ -198,22 +230,62 @@ export function OpeningGreeting() {
       pose.joints.neck[1] = 0
       pose.gaze[0] = 0
       pose.blink = blink
-      return pose
+      // Once the guests are gone he settles from floating into the stance the setup page starts from.
+      const settle = smooth((raw - 0.35) / 0.65)
+      if (settle <= 0) return pose
+      return blendPose(pose, drifterPose('idle', 0), settle)
     }
-    const place = (seconds: number, still: boolean) => {
+    const place = (seconds: number, still: boolean, e = 0) => {
       const drifterNode = drifterAnchor.current
-      if (drifterNode) drifterNode.position.y = hover(seconds, 0.2, still)
+      if (drifterNode) {
+        drifterNode.position.y = hover(seconds, 0.2, still) * (1 - e)
+        drifterNode.position.z = 0.45 * (1 - e)
+        drifterNode.rotation.y = mix(faceUser(0, 0.45), PREVIEW_ANGLE, e)
+      }
+      const leave = smooth(e / 0.55)
       guestAnchors.current.forEach((node, index) => {
         const guest = crowd.guests[index]
         if (!node) return
+        node.visible = leave < 1
         const move = manner(guest.kind, seconds, still)
         const drift = Math.sin(seconds * (0.8 + index * 0.09) + index * 1.4) * (still ? 0 : 0.2)
-        const x = Math.max(-4.7, Math.min(4.7, guest.at[0] + move.x))
+        // As the light goes they drift outward and shrink into the dark.
+        const x = Math.max(-4.7, Math.min(4.7, guest.at[0] + move.x)) * (1 + leave * 0.9)
         const z = Math.max(-1.3, Math.min(2.2, guest.at[2] + move.z))
-        node.position.set(x, guest.at[1] + move.y + drift, z)
+        node.position.set(x, guest.at[1] + move.y + drift + leave * 0.9, z)
+        node.scale.setScalar(Math.max(0.0001, 1 - leave))
         // The swimmer heads along its path. Everyone else stays readable, then turns into their own habit.
         node.rotation.y = guest.kind === 'glassfin' ? move.yaw : faceUser(x, z) + move.yaw
       })
+    }
+    // Where the setup page keeps the Drifter: the middle of its preview stage, seen with the preview's camera.
+    const glass = gl.domElement
+    const frameFor = (e: number) => {
+      const viewport = glass.getBoundingClientRect()
+      const stage = document.querySelector('.contractor-preview-stage')?.getBoundingClientRect()
+      const width = viewport.width || 1
+      const height = viewport.height || 1
+      const targetFov = stage && stage.height > 0
+        ? 2 * Math.atan((height / stage.height) * Math.tan(17.5 * Math.PI / 180)) * 180 / Math.PI
+        : 35
+      const dx = stage ? width / 2 - (stage.left + stage.width / 2 - viewport.left) : 0
+      const dy = stage ? height / 2 - (stage.top + stage.height / 2 - viewport.top) : 0
+      camera.position.set(0, mix(cameraAt.y, 2.15, e), mix(cameraAt.z, 9, e))
+      camera.lookAt(0, mix(aimAt.y, 2, e), 0)
+      if (camera instanceof PerspectiveCamera) {
+        camera.fov = 2 * Math.atan(mix(Math.tan(17 * Math.PI / 180), Math.tan(targetFov * Math.PI / 360), e)) * 180 / Math.PI
+        camera.setViewOffset(width, height, dx * e, dy * e, width, height)
+      }
+    }
+    const dim = (e: number) => {
+      gl.setClearColor(new Color().lerpColors(dayColor, nightColor, e), 1)
+      const sky = hemi.current
+      if (sky) { sky.color.lerpColors(skyDay, skyNight, e); sky.groundColor.lerpColors(groundDay, groundNight, e); sky.intensity = mix(2.2, 1.6, e) }
+      if (key.current) { key.current.intensity = mix(2.6, 2.5, e); key.current.position.set(mix(2.5, 3, e), mix(6, 5, e), mix(4, 5, e)) }
+      if (fill.current) { fill.current.color.lerpColors(fillDay, fillNight, e); fill.current.intensity = mix(0.85, 2, e); fill.current.position.set(mix(-4, -3, e), mix(2.5, 2, e), mix(2, -4, e)) }
+      if (ambient.current) ambient.current.intensity = 0.65 * e
+      const floor = shadow.material as MeshBasicMaterial
+      floor.opacity = 0.4 * (1 - smooth(e / 0.6))
     }
     let frame = 0
     let timer = 0
@@ -237,9 +309,14 @@ export function OpeningGreeting() {
         const step = Math.min(0.05, (now - last) / 1000)
         last = now
         time.current += step
-        drifter.apply(poseAt(time.current, blinkOf(step)))
+        if (duskRef.current && duskStart.current < 0) duskStart.current = time.current
+        const raw = duskStart.current < 0 ? 0 : clamp01((time.current - duskStart.current) / DUSK_S)
+        const e = smooth(raw)
+        drifter.apply(poseAt(time.current, blinkOf(step), raw))
+        drifter.flutter(step)
         crowd.models.forEach((model, index) => model.update(act(crowd.guests[index].kind, time.current, false), time.current, step, 1))
-        place(time.current, false)
+        place(time.current, false, e)
+        if (raw > 0) { frameFor(e); dim(e) }
         gl.render(scene, camera)
       }
       schedule(tick)
@@ -251,6 +328,7 @@ export function OpeningGreeting() {
       camera.position.copy(position)
       camera.quaternion.copy(quaternion)
       if (camera instanceof PerspectiveCamera) {
+        camera.clearViewOffset()
         camera.fov = fov
         camera.updateProjectionMatrix()
       }
@@ -260,9 +338,10 @@ export function OpeningGreeting() {
   }, [camera, crowd, drifter, gl, invalidate, reducedMotion, scene])
   const drifterAt: [number, number, number] = [0, 0, 0.45]
   return <group>
-    <hemisphereLight intensity={2.2} args={['#ffffff', '#c7bba6']} />
-    <directionalLight position={[2.5, 6, 4]} intensity={2.6} />
-    <directionalLight position={[-4, 2.5, 2]} intensity={0.85} />
+    <ambientLight ref={ambient} intensity={0} />
+    <hemisphereLight ref={hemi} intensity={2.2} args={['#ffffff', '#c7bba6']} />
+    <directionalLight ref={key} position={[2.5, 6, 4]} intensity={2.6} />
+    <directionalLight ref={fill} position={[-4, 2.5, 2]} intensity={0.85} />
     <primitive object={shadow} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0.45]} />
     <group ref={drifterAnchor} position={drifterAt} rotation={[0, faceUser(drifterAt[0], drifterAt[2]), 0]}>
       <primitive object={drifter.object} />
@@ -282,7 +361,8 @@ export function OpeningTitle({ onReveal, onComplete }: { onReveal: () => void; o
   const started = useRef(false)
   useEffect(() => {
     if (!leaving) return
-    const finish = window.setTimeout(onComplete, FADE_MS)
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const finish = window.setTimeout(onComplete, reduced ? FADE_MS : DUSK_MS)
     return () => window.clearTimeout(finish)
   }, [leaving, onComplete])
   const begin = () => {

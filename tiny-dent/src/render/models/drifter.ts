@@ -1,10 +1,11 @@
 import {
-  AnimationClip, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, Curve, CylinderGeometry, Euler, Float32BufferAttribute,
-  Group, LatheGeometry, Mesh, MeshStandardMaterial, Quaternion, QuaternionKeyframeTrack, SphereGeometry, TubeGeometry,
+  AnimationClip, BufferGeometry, CapsuleGeometry, CatmullRomCurve3, Curve, CylinderGeometry, DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute,
+  Group, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardMaterial, Quaternion, QuaternionKeyframeTrack, Shape, SphereGeometry, TubeGeometry,
   Vector2, Vector3, VectorKeyframeTrack, type Material, type Object3D,
 } from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { palette } from '../../config/palette'
+import { defaultAppearance, type Appearance, type Badge, type Expression } from '../../content/contractor'
 
 // D-064: The Quiet Drifter, the player's traveller, built from the turnaround sheet "02 / The Quiet Drifter".
 // Model units: one unit is one head, the body is 4.0 heads tall, the origin is on the ground between the boots and
@@ -121,14 +122,18 @@ class Spiral extends Curve<Vector3> {
   }
 }
 
-function materials() {
+function materials(appearance: Appearance) {
   const make = (color: string, roughness: number, extra: Partial<MeshStandardMaterial> = {}) =>
     Object.assign(new MeshStandardMaterial({ color, roughness, metalness: 0 }), extra)
   return {
-    ivory: make(C.ivory, 0.62),
+    ivory: make(appearance.skin, 0.62),
     seam: make(C.seam, 0.7),
-    cuff: make(C.cuff, 0.55),
-    boot: make(C.boot, 0.8),
+    cuff: make(appearance.cuffs, 0.55),
+    cape: make(appearance.cape, 0.9, { side: DoubleSide }),
+    boot: make(appearance.boots, 0.8),
+    shovel: make(appearance.shovel, 0.65),
+    badgeGold: make(C.cuff, 0.3, { metalness: 0.45 }),
+    badgeEnamel: make(C.cape, 0.38),
     face: make(C.face, 0.32),
     eye: make(C.eye, 0.3),
     rose: make(C.rose, 0.6),
@@ -158,7 +163,7 @@ function joint(parent: Group, name: DrifterJoint, x: number, y: number, z: numbe
 }
 
 // ─── parts ───
-function buildHelmet(neck: Group, kit: Kit) {
+function buildHelmet(neck: Group, kit: Kit, expression: Expression) {
   // Positions below are written in body space, so the neck pivot's height is taken back out.
   const head = new Group()
   head.position.y = -NECK_Y
@@ -188,10 +193,13 @@ function buildHelmet(neck: Group, kit: Kit) {
   const eyes = new Group()
   eyes.name = 'drifter_eyes'
   head.add(eyes)
-  const eyeGeometry = new SphereGeometry(0.058, 18, 12).scale(1, 1.08, 0.45)
+  const eyeGeometry = expression === 'happy'
+    ? new TubeGeometry(new CatmullRomCurve3([new Vector3(-0.045, -0.01, 0), new Vector3(0, 0.035, 0), new Vector3(0.045, -0.01, 0)]), 16, 0.015, 8, false)
+    : new SphereGeometry(0.058, 18, 12).scale(1, expression === 'sleepy' ? 0.3 : 1.08, 0.45)
   const eyeMeshes = [-1, 1].map((side) => {
     const r = helmetRadius(EYE.y) - RECESS
-    const mesh = part(eyes, eyeGeometry, kit.eye, side * EYE.x, EYE.y, Math.sqrt(r * r - EYE.x ** 2) + 0.004)
+    const geometry = expression === 'curious' && side > 0 ? eyeGeometry.clone().scale(1.2, 1.3, 1) : eyeGeometry
+    const mesh = part(eyes, geometry, kit.eye, side * EYE.x, EYE.y, Math.sqrt(r * r - EYE.x ** 2) + 0.004)
     mesh.name = side < 0 ? 'eyeR' : 'eyeL'
     mesh.lookAt(new Vector3(side * EYE.x * 3, EYE.y, 10))
     return mesh
@@ -199,14 +207,42 @@ function buildHelmet(neck: Group, kit: Kit) {
   return { eyes, eyeMeshes }
 }
 
-function buildRose(spine: Group, kit: Kit) {
+function buildRose(spine: Group, kit: Kit, badge: Badge) {
   const brooch = new Group()
-  brooch.name = 'rose'
+  brooch.name = badge
   const z = TORSO_DEPTH * Math.sqrt(torsoRadius(ROSE.y) ** 2 - ROSE.x ** 2)
   brooch.position.set(ROSE.x, ROSE.y - HIP.y, z + 0.035)
   brooch.rotation.set(-0.12, 0.2, 0)
   brooch.scale.setScalar(1.05)
   spine.add(brooch)
+  if (badge !== 'rose') {
+    if (badge === 'rock') {
+      part(brooch, new IcosahedronGeometry(0.19, 0).scale(0.9, 1, 0.42), kit.shovel, 0, 0, 0.025, 'badge_rock')
+    } else if (badge === 'ship') {
+      part(brooch, new SphereGeometry(1, 24, 12).scale(0.23, 0.07, 0.06), kit.cuff, 0, -0.025, 0.03, 'badge_ship')
+      part(brooch, new SphereGeometry(1, 20, 12).scale(0.105, 0.1, 0.045), kit.ivory, 0, 0.045, 0.035)
+      part(brooch, new SphereGeometry(0.035, 12, 8).scale(1, 1, 0.4), kit.face, 0, 0.05, 0.08)
+    } else {
+      const star = new Shape()
+      const corners = Array.from({ length: 10 }, (_, i) => {
+        const angle = Math.PI / 2 + i * Math.PI / 5, radius = i % 2 ? 0.102 : 0.21
+        return new Vector2(Math.cos(angle) * radius, Math.sin(angle) * radius)
+      })
+      for (let i = 0; i < corners.length; i++) {
+        const here = corners[i], before = corners[(i + 9) % 10], after = corners[(i + 1) % 10]
+        const entry = here.clone().lerp(before, 0.14), exit = here.clone().lerp(after, 0.14)
+        if (i === 0) star.moveTo(entry.x, entry.y); else star.lineTo(entry.x, entry.y)
+        star.quadraticCurveTo(here.x, here.y, exit.x, exit.y)
+      }
+      star.closePath()
+      const rim = new ExtrudeGeometry(star, { depth: 0.028, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.006, bevelSegments: 3, steps: 1, curveSegments: 6 })
+      part(brooch, rim, kit.badgeGold, 0, 0, 0.015, 'badge_star')
+      const inset = new ExtrudeGeometry(star, { depth: 0.014, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.005, bevelSegments: 3, steps: 1, curveSegments: 6 }).scale(0.78, 0.78, 1)
+      part(brooch, inset, kit.badgeEnamel, 0, 0, 0.05, 'badge_star_inset')
+
+    }
+    return
+  }
   // Five shallow, even petals, a spiral centre, a stem and two leaves.
   const petal = new SphereGeometry(0.085, 16, 12).scale(1, 0.95, 0.42)
   for (let k = 0; k < 5; k++) {
@@ -224,6 +260,25 @@ function buildRose(spine: Group, kit: Kit) {
   }
 }
 
+function buildShovel(wrist: Group, kit: Kit) {
+  const shovel = new Group()
+  shovel.name = 'shovel'
+  shovel.position.set(0, -0.15, 0.03)
+  wrist.add(shovel)
+  part(shovel, new CapsuleGeometry(0.045, 0.34, 6, 12).rotateX(Math.PI / 2), kit.ivory, 0, 0, 0.12, 'shovel_handle')
+  part(shovel, new CylinderGeometry(0.056, 0.056, 0.09, 12).rotateX(Math.PI / 2), kit.cuff, 0, 0, 0.32, 'shovel_socket')
+  const outline = new Shape()
+  outline.moveTo(-0.07, 0)
+  outline.quadraticCurveTo(-0.17, -0.04, -0.16, -0.15)
+  outline.bezierCurveTo(-0.16, -0.27, -0.09, -0.36, 0, -0.36)
+  outline.bezierCurveTo(0.09, -0.36, 0.16, -0.27, 0.16, -0.15)
+  outline.quadraticCurveTo(0.17, -0.04, 0.07, 0)
+  outline.closePath()
+  const blade = new ExtrudeGeometry(outline, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, steps: 1, curveSegments: 8 })
+  blade.rotateX(-Math.PI / 2)
+  part(shovel, blade, kit.shovel, 0, -0.012, 0.35, 'shovel_blade')
+}
+
 function buildArm(spine: Group, side: 1 | -1, kit: Kit) {
   const s = side > 0 ? 'L' : 'R'
   const shoulder = joint(spine, `shoulder${s}` as DrifterJoint, side * SHOULDER.x, SHOULDER.y - HIP.y, 0)
@@ -235,6 +290,7 @@ function buildArm(spine: Group, side: 1 | -1, kit: Kit) {
   // A mitten: one rounded palm and a thumb on the side that faces forward and in.
   part(wrist, new SphereGeometry(0.175, 20, 14).scale(0.82, 1.15, 0.74), kit.ivory, 0, -0.15)
   part(wrist, new SphereGeometry(0.075, 12, 10).scale(1, 1.3, 1), kit.ivory, -side * 0.1, -0.1, 0.07)
+  if (side === 1) buildShovel(wrist, kit)
 }
 
 function buildLeg(hips: Group, side: 1 | -1, kit: Kit) {
@@ -252,7 +308,31 @@ function buildLeg(hips: Group, side: 1 | -1, kit: Kit) {
   part(ankle, smooth(boot, 0.29, 0.32, 0.37), kit.boot, side * 0.06, -(HIP.y - THIGH - SHIN) + 0.35 * 0.32, 0.08)
 }
 
-function buildBody(kit: Kit) {
+function buildCape(spine: Group, kit: Kit) {
+  const positions: number[] = [], indices: number[] = []
+  const rows = 18, columns = 40
+  for (let row = 0; row <= rows; row++) {
+    const t = row / rows
+    for (let column = 0; column <= columns; column++) {
+      const angle = (column / columns - 0.5) * Math.PI * 0.86
+      const fold = Math.cos(angle * 7) * 0.035 * t
+      const width = 0.65 + 0.45 * Math.sin(t * Math.PI / 2) + fold
+      const depth = 0.7 + 0.7 * Math.sin(t * Math.PI / 2) + fold
+      positions.push(Math.sin(angle) * width, 2.85 - HIP.y - 1.03 * t + 0.09 * t * Math.cos(angle * 2), -Math.cos(angle) * depth)
+      if (row < rows && column < columns) {
+        const a = row * (columns + 1) + column, b = a + columns + 1
+        indices.push(a, b, a + 1, a + 1, b, b + 1)
+      }
+    }
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  part(spine, geometry, kit.cape, 0, 0, 0, 'cape')
+}
+
+function buildBody(kit: Kit, appearance: Appearance) {
   const root = new Group()
   root.name = 'drifter'
   const hips = joint(root, 'hips', 0, HIP.y, 0)
@@ -260,19 +340,12 @@ function buildBody(kit: Kit) {
   const torso = new LatheGeometry(torsoProfile.map(([r, y]) => new Vector2(r, y - HIP.y)), 56)
   part(spine, smooth(torso, 1, 1, TORSO_DEPTH), kit.ivory, 0, 0, 0, 'torso')
   part(spine, roundedRing(0.58, 0.86, 0.27, 0.075, 64), kit.ivory, 0, 2.975 - HIP.y, 0, 'collar')
-  // The collar's front button: a dark ring around an ivory disc.
-  const button = part(spine, new CylinderGeometry(0.068, 0.068, 0.05, 20).rotateX(Math.PI / 2), kit.ivory, 0, 2.975 - HIP.y, 0.855)
-  part(button, roundedRing(0.062, 0.082, 0.04, 0.012, 24).rotateX(Math.PI / 2), kit.face, 0, 0, 0.012)
   const neck = joint(spine, 'neck', 0, NECK_Y - HIP.y, 0)
-  const face = buildHelmet(neck, kit)
-  buildRose(spine, kit)
-  // A single cylinder with domed ends, hung from its top so it can swing a little behind the walk.
-  const pack = joint(spine, 'pack', 0, 2.84 - HIP.y, -0.62)
-  part(pack, new CapsuleGeometry(0.31, 0.66, 10, 24), kit.ivory, 0, -0.62, -0.32, 'backpack')
-  for (const y of [-0.3, -0.94]) {
-    part(pack, roundedRing(0.0, 0.322, 0.028, 0.012, 32), kit.seam, 0, y, -0.32)
-  }
-  part(pack, new CapsuleGeometry(0.07, 0.28, 6, 10).rotateX(Math.PI / 2), kit.seam, 0, -0.2, -0.08)
+  const face = buildHelmet(neck, kit, appearance.expression)
+  buildRose(spine, kit, appearance.badge)
+  buildCape(spine, kit)
+  // Retain the joint so existing exported clips still target the same rig.
+  joint(spine, 'pack', 0, 2.84 - HIP.y, -0.62)
   for (const side of [1, -1] as const) { buildArm(spine, side, kit); buildLeg(hips, side, kit) }
   return { root, face }
 }
@@ -524,13 +597,14 @@ export interface DrifterModel {
   update(delta: number, motion?: { speed?: number }): void
   /** Applies a pose directly, bypassing the clip mixer. */
   apply(pose: DrifterPose): void
+  flutter(delta: number, speed?: number): void
   showPivots(visible: boolean): void
   dispose(): void
 }
 
-export function createDrifter(): DrifterModel {
-  const kit = materials()
-  const { root, face } = buildBody(kit)
+export function createDrifter(appearance: Appearance = defaultAppearance): DrifterModel {
+  const kit = materials(appearance)
+  const { root, face } = buildBody(kit, appearance)
   const joints = {} as Record<DrifterJoint, Group>
   root.traverse((child) => {
     if (child.name.startsWith('drifter_') && child.name !== 'drifter_eyes') joints[child.name.slice(8) as DrifterJoint] = child as Group
@@ -555,7 +629,6 @@ export function createDrifter(): DrifterModel {
     blinkSeed = (blinkSeed * 1103515245 + 12345) & 0x7fffffff
     return 2.4 + (blinkSeed / 0x7fffffff) * 3.2
   }
-  let packSwing = 0, packVelocity = 0, lastLiftY = 0
 
   const apply = (pose: DrifterPose) => {
     for (const name of drifterJoints) joints[name].rotation.set(...pose.joints[name])
@@ -563,6 +636,58 @@ export function createDrifter(): DrifterModel {
     const open = 1 - Math.max(0, Math.min(1, pose.blink))
     for (const eye of face.eyeMeshes) eye.scale.set(1, Math.max(0.08, open), 1)
     face.eyes.position.set(pose.gaze[0], pose.gaze[1], 0)
+    flutter(0)
+  }
+
+  const cape = root.getObjectByName('cape') as Mesh<BufferGeometry>
+  const cloth = cape.geometry.getAttribute('position')
+  const restCloth = new Float32Array(cloth.array)
+  const previousTurn = new Quaternion(), currentTurn = new Quaternion(), relativeTurn = new Quaternion()
+  let windTime = 0, trailing = 0, turnDrag = 0, hasTurn = false
+  const armSamples = Array.from({ length: 2 * 3 * 9 }, () => new Vector3())
+  const start = new Vector3(), end = new Vector3()
+  const flutter = (delta: number, speed = 0) => {
+    const dt = Math.min(0.05, Math.max(0, delta))
+    windTime += dt
+    root.getWorldQuaternion(currentTurn)
+    relativeTurn.copy(previousTurn).invert().multiply(currentTurn)
+    const turn = hasTurn ? Math.max(-1, Math.min(1, relativeTurn.y * 2 / Math.max(dt, 1e-6))) : 0
+    if (dt > 0) { previousTurn.copy(currentTurn); hasTurn = true }
+    const follow = 1 - Math.exp(-dt * 3)
+    trailing += (Math.min(1, speed / WALK_REFERENCE) - trailing) * follow
+    turnDrag += (turn - turnDrag) * follow
+    // Keep cloth behind padded arm capsules, including the mitten. Solve in cape-local space.
+    root.updateWorldMatrix(true, true)
+    let sampleIndex = 0
+    for (const side of ['L', 'R'] as const) {
+      const arm = [joints[`shoulder${side}`], joints[`elbow${side}`], joints[`wrist${side}`]]
+      for (let segment = 0; segment < arm.length; segment++) {
+        start.set(0, 0, 0)
+        cape.worldToLocal(arm[segment].localToWorld(start))
+        end.set(0, segment === 0 ? -UPPER : segment === 1 ? -FORE : -0.3, 0)
+        cape.worldToLocal(arm[segment].localToWorld(end))
+        for (let step = 0; step <= 8; step++) armSamples[sampleIndex++].lerpVectors(start, end, step / 8)
+      }
+    }
+    for (let i = 0; i < cloth.count; i++) {
+      const t = Math.floor(i / 41) / 18
+      const free = t * t
+      const x = restCloth[i * 3], y = restCloth[i * 3 + 1], z = restCloth[i * 3 + 2]
+      const wave = Math.sin(windTime * 1.7 - t * 3.2 + x * 1.5)
+      const ripple = Math.sin(windTime * 3.1 - t * 5.4 - x * 2.4)
+      const px = x + free * (0.085 * wave - turnDrag * 0.14)
+      const py = y + free * (0.025 * (wave + 1) + trailing * 0.09)
+      let pz = z - free * (0.055 * wave + 0.018 * ripple + trailing * 0.18)
+      for (const arm of armSamples) {
+        const across = (px - arm.x) ** 2 + (py - arm.y) ** 2
+        const clearance = 0.27
+        if (across < clearance ** 2) pz = Math.min(pz, arm.z - Math.sqrt(clearance ** 2 - across))
+      }
+      cloth.setXYZ(i, px, py, pz)
+    }
+    cloth.needsUpdate = true
+    cape.geometry.computeVertexNormals()
+    cape.geometry.computeBoundingSphere()
   }
 
   const model: DrifterModel = {
@@ -606,21 +731,16 @@ export function createDrifter(): DrifterModel {
         accumulate(normal, pose, 1 / total)
         Object.assign(pose, normal)
       }
-      // Secondary motion: the backpack lags behind the body's rise and fall.
-      const lift = pose.lift[1]
-      const vertical = delta > 0 ? (lift - lastLiftY) / delta : 0
-      lastLiftY = lift
-      packVelocity += (-packSwing * 160 - packVelocity * 14 + vertical * 2.2) * delta
-      packSwing += packVelocity * delta
-      pose.joints.pack[0] += Math.max(-0.25, Math.min(0.25, packSwing))
       // Blinks run on their own clock so every clip gets them.
       blinkClock -= delta
       if (blinkClock < 0) blinkClock = nextBlink()
       const blink = blinkClock < 0.16 ? Math.sin((blinkClock / 0.16) * Math.PI) : 0
       pose.blink = Math.max(pose.blink, blink)
       apply(pose)
+      flutter(delta, speed)
     },
     apply,
+    flutter,
     showPivots(visible) { pivots.forEach((marker) => { marker.visible = visible }) },
     dispose() {
       const geometries = new Set<BufferGeometry>()

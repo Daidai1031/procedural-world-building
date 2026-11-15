@@ -545,3 +545,130 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 .traffic-panel button { min-height: 30px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; text-align: left; }
 .traffic-panel button[aria-pressed='true'] { border-color: var(--graphite); }
 .traffic-card { display: grid; gap: 2px; padding-top: 4px; border-top: 1px solid var(--line); }
+
+
+.contractor-setup { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: #101820; color: #efe9dc; isolation: isolate; }
+.contractor-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.contractor-stars i { position: absolute; border-radius: 50%; background: #e7e4d7; }
+.contractor-stars i:nth-child(9n) { box-shadow: 0 0 8px 1px #b6c9d65c; }
+.contractor-top { height: 80px; margin: 0 4vw; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #e9e3d51c; }
+.contractor-top > span:first-child { font-family: var(--font-title); font-size: 23px; }
+.contractor-departure { color: #93a1ab; font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em; }
+.contractor-top button, .contractor-back { min-height: 44px; padding: 10px 16px; border: 0; color: #b9c1c6; background: transparent; cursor: pointer; }
+.contractor-layout { max-width: 1280px; margin: auto; min-height: calc(100dvh - 80px); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: 56px; padding: 28px 48px 88px; }
+.contractor-preview { min-width: 0; text-align: center; }
+.contractor-preview-stage { height: clamp(350px, 65vh, 680px); touch-action: none; cursor: grab; user-select: none; border-radius: 24px; }
+.contractor-preview-stage[data-dragging='true'] { cursor: grabbing; }
+.contractor-preview-caption { display: flex; flex-direction: column; gap: 9px; margin-top: -8px; }
+.contractor-preview-caption strong { font-size: 19px; font-weight: 500; letter-spacing: 0.03em; overflow-wrap: anywhere; }
+.contractor-preview-caption span { font-size: 12px; color: #93a1ab; }
+.contractor-form { min-width: 0; border-top: 2px solid #edc652; border-bottom: 1px solid #e9e3d526; padding: 28px 0 22px; background: #101820c9; }
+.contractor-progress { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 38px; color: #edc652; font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0.12em; }
+.contractor-progress > div { display: flex; gap: 7px; }
+.contractor-progress i { width: 16px; height: 3px; background: #40505b; }
+.contractor-progress i[data-complete='true'] { background: #9a8858; }
+.contractor-progress i[data-current='true'] { background: #edc652; }
+.contractor-step { min-height: 272px; animation: contractor-step-in 180ms ease-out; }
+.contractor-step h1 { margin: 0 0 14px; font-family: var(--font-display); font-size: clamp(30px, 3.1vw, 46px); font-weight: 500; letter-spacing: -0.035em; line-height: 1.12; }
+.contractor-step h1:focus { outline: none; }
+.contractor-step-hint { color: #a9b5bc; font-size: 14px; line-height: 1.6; margin: 0 0 34px; max-width: 34ch; }
+.contractor-name label, .contractor-form legend { font-size: 12px; color: #cbd1d3; }
+.contractor-name > input { display: block; width: 100%; margin-top: 10px; padding: 14px 16px; font-size: 16px; border: 1px solid #52606b; border-radius: 6px; color: #efe9dc; background: #192630; }
+.contractor-name > input::placeholder { color: #92a1ac; }
+.contractor-name > p { color: #f0aaa0; margin: 8px 0 0; font-size: 13px; }
+.contractor-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.contractor-color-options { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.contractor-swatch { flex: none; width: 44px; height: 44px; border: 1px solid #ffffff30; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+.contractor-swatch[aria-pressed='true'] { outline: 2px solid #efe9dc; outline-offset: 4px; }
+.contractor-swatch > svg { width: 22px; height: 22px; border-radius: 50%; padding: 2px; background: #101820; fill: none; stroke: #fff8e9; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.contractor-more { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #52606b; border-radius: 50%; background: transparent; color: #cbd1d3; cursor: pointer; }
+.contractor-more svg { width: 24px; height: 24px; fill: currentColor; }
+.contractor-more[aria-expanded='true'], .contractor-more[data-selected='true'] { border-color: #edc652; color: #edc652; }
+.contractor-custom-color { margin-top: 20px; display: flex; align-items: center; gap: 14px; font-size: 12px; color: #cbd1d3; width: fit-content; }
+.contractor-custom-color input { width: 44px; height: 44px; padding: 3px; border: 1px solid #52606b; border-radius: 6px; background: #192630; cursor: pointer; }
+.contractor-custom-color span:last-child { font-variant-numeric: tabular-nums; color: #93a1ab; }
+.contractor-options > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.contractor-options button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 18px 4px; border: 1px solid #40505b; border-radius: 7px; background: #192630; color: #cbd1d3; cursor: pointer; font-size: 12px; }
+.contractor-options button > svg { width: 42px; height: 42px; }
+.contractor-options button[aria-pressed='true'] { border-color: #edc652; background: #2d2d25; color: #edc652; box-shadow: inset 0 0 0 1px #edc652; }
+.contractor-actions { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-top: 28px; }
+.contractor-back { padding-left: 0; }
+.contractor-enter { display: flex; align-items: center; justify-content: center; gap: 30px; min-width: 148px; min-height: 48px; padding: 12px 22px; background: #edc652; border: 1px solid #edc652; border-radius: 6px; color: #17212a; font-weight: 600; cursor: pointer; }
+.contractor-enter span { font-size: 22px; line-height: 1; }
+@media (hover: hover) { .contractor-setup button:hover { filter: brightness(1.12); } }
+.contractor-setup button:active { transform: scale(0.97); }
+.contractor-setup :is(button, input, [role='slider']):focus-visible { outline: 2px solid #edc652; outline-offset: 5px; }
+@keyframes contractor-step-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 1000px) { .contractor-layout { gap: 24px; padding-inline: 28px; } .contractor-color-options { gap: 10px; } .contractor-swatch, .contractor-more { width: 40px; height: 40px; } }
+@media (max-width: 760px) {
+  .contractor-top { height: 60px; margin: 0 20px; }
+  .contractor-top > span:first-child { font-size: 19px; }
+  .contractor-departure { display: none; }
+  .contractor-layout { grid-template-columns: 1fr; gap: 24px; padding: 4px 24px 88px; max-width: 540px; min-height: calc(100dvh - 60px); }
+  .contractor-preview-stage { height: 310px; }
+  .contractor-preview-caption { margin-top: -14px; }
+  .contractor-preview-caption strong { font-size: 16px; }
+  .contractor-preview-caption span { font-size: 11px; }
+  .contractor-form { padding-top: 20px; }
+  .contractor-progress { margin-bottom: 24px; }
+  .contractor-step { min-height: 220px; }
+  .contractor-step-hint { margin-bottom: 24px; }
+  .contractor-actions { padding-top: 20px; }
+}
+@media (pointer: coarse) { .contractor-swatch, .contractor-more { width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .contractor-step { animation: none; } }
+
+.contractor-skip { position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 1; min-height: 44px; min-width: 64px; padding: 10px 16px; border: 1px solid #40505b; border-radius: 6px; background: #101820; color: #b9c1c6; cursor: pointer; font-size: 13px; }
+
+/* Dusk to setup: the opening scene keeps drawing the Drifter while the stars come out, then the tablet slides in. */
+.contractor-setup[data-enter='dusk'] { background: transparent; pointer-events: none; }
+.contractor-setup[data-enter='dusk'] .contractor-stars { animation: contractor-stars-in 2.1s ease-in 0.35s both; }
+.contractor-setup[data-enter='dusk'] :is(.contractor-top, .contractor-preview-stage, .contractor-preview-caption, .contractor-form, .contractor-skip) { visibility: hidden; }
+.contractor-setup[data-enter='in'] .contractor-top { animation: contractor-fade-in 600ms ease-out both; }
+.contractor-setup[data-enter='in'] .contractor-preview-caption { animation: contractor-fade-in 600ms ease-out 250ms both; }
+.contractor-setup[data-enter='in'] .contractor-form { animation: contractor-tablet-in 760ms cubic-bezier(0.2, 0.85, 0.25, 1) 120ms both; }
+.contractor-setup[data-enter='in'] .contractor-cable-body, .contractor-setup[data-enter='in'] .contractor-cable-sheen { animation: contractor-cable-draw 900ms ease-out 520ms both; }
+.contractor-setup[data-enter='in'] :is(.contractor-plug, .contractor-tip) { animation: contractor-fade-in 300ms ease-out 560ms both; }
+@keyframes contractor-stars-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes contractor-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes contractor-tablet-in { from { opacity: 0; transform: translateX(72px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes contractor-cable-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* The right side is a soft silicone game pad, tethered to the Drifter by a cable. */
+.contractor-form {
+  position: relative; border: 0; border-radius: 34px; padding: 30px 34px 26px;
+  background: radial-gradient(120% 90% at 20% 0%, #2f414c 0%, #243540 48%, #1c2931 100%);
+  box-shadow:
+    inset 0 3px 2px #ffffff26, inset 0 -12px 22px #0000005c, inset 3px 0 6px #ffffff10, inset -3px 0 8px #00000040,
+    0 0 0 7px #131c22, 0 0 0 8px #ffffff0f, 0 30px 60px #000000a6, 0 8px 14px #00000080;
+}
+.contractor-form::before { /* a molded rim around the screen area */
+  content: ''; position: absolute; inset: 12px; border-radius: 24px; pointer-events: none;
+  box-shadow: inset 0 0 0 1px #ffffff12, inset 0 2px 5px #0000004d;
+}
+.contractor-form > :not(.contractor-cable) { position: relative; }
+.contractor-cable { position: absolute; right: calc(100% - 6px); top: 56%; width: 420px; height: 240px; overflow: visible; pointer-events: none; z-index: -1; }
+.contractor-cable path { fill: none; stroke-linecap: round; stroke-dasharray: 1; }
+.contractor-cable-body { stroke: #0d1317; stroke-width: 11; filter: drop-shadow(0 8px 6px #00000080); }
+.contractor-cable-sheen { stroke: #3b4d59; stroke-width: 2.5; }
+.contractor-plug { fill: #151d23; stroke: #ffffff1c; stroke-width: 1.5; }
+.contractor-tip { fill: #edc652; stroke: #0d1317; stroke-width: 4; filter: drop-shadow(0 0 7px #edc65288); }
+.contractor-progress { color: #edc652; }
+.contractor-progress i { height: 5px; border-radius: 3px; background: #0f171c; box-shadow: inset 0 1px 2px #000000a0; }
+.contractor-progress i[data-complete='true'] { background: #8a7c4f; box-shadow: none; }
+.contractor-progress i[data-current='true'] { background: #edc652; box-shadow: 0 0 8px #edc65299; }
+.contractor-name > input { border: 0; border-radius: 16px; background: #131d23; box-shadow: inset 0 3px 7px #000000a0, inset 0 -1px 0 #ffffff14; }
+.contractor-swatch { border: 0; box-shadow: inset 0 3px 3px #ffffff59, inset 0 -5px 8px #00000059, 0 5px 0 #0c1216, 0 8px 10px #00000066; transition: transform 120ms ease-out, box-shadow 120ms ease-out; }
+.contractor-swatch:active, .contractor-swatch[aria-pressed='true'] { transform: translateY(3px); box-shadow: inset 0 3px 3px #ffffff40, inset 0 -3px 6px #00000059, 0 2px 0 #0c1216, 0 3px 6px #00000066; }
+.contractor-swatch[aria-pressed='true'] { outline-offset: 5px; }
+.contractor-more { border: 0; background: #2b3b46; box-shadow: inset 0 3px 3px #ffffff1f, inset 0 -5px 8px #0000004d, 0 5px 0 #0c1216; }
+.contractor-options button { border: 0; border-radius: 20px; background: #2c3c47; box-shadow: inset 0 3px 3px #ffffff1f, inset 0 -6px 10px #0000004d, 0 5px 0 #0c1216, 0 9px 12px #00000059; transition: transform 120ms ease-out, box-shadow 120ms ease-out; }
+.contractor-options button:active, .contractor-options button[aria-pressed='true'] { transform: translateY(3px); box-shadow: inset 0 4px 8px #00000066, inset 0 0 0 2px #edc652, 0 2px 0 #0c1216; }
+.contractor-options button[aria-pressed='true'] { background: #2f3427; }
+.contractor-enter { border: 0; border-radius: 999px; background: linear-gradient(#f4d56b, #e2b93d); box-shadow: inset 0 3px 3px #ffffff80, inset 0 -5px 8px #a2791d80, 0 5px 0 #7d5f16, 0 10px 14px #00000066; transition: transform 120ms ease-out, box-shadow 120ms ease-out; }
+.contractor-enter:active { transform: translateY(4px) !important; box-shadow: inset 0 3px 6px #a2791d99, 0 1px 0 #7d5f16; }
+.contractor-back { border-radius: 999px; }
+@media (max-width: 1100px) { .contractor-cable { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .contractor-setup[data-enter] :is(.contractor-top, .contractor-preview-caption, .contractor-form, .contractor-cable path, .contractor-plug, .contractor-tip, .contractor-stars) { animation: none; }
+}
