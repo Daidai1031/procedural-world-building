@@ -1,3 +1,4 @@
+import { recordFill } from './history'
 import { notifyGroundChanged } from './workSites'
 import { recordDisturbance } from './residents'
 import type { createRunStore } from '../state/runState'
@@ -208,7 +209,7 @@ function buildPatch(world: PlanetWorld, store: RunStore, ground: Vec3, material:
   return true
 }
 
-function build(world: PlanetWorld, store: RunStore, kind: Exclude<BuilderJob, 'patch' | 'platform'>, ground: Vec3, level: number) {
+function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind: Exclude<BuilderJob, 'patch' | 'platform'>, ground: Vec3, level: number) {
   const direction = unit(ground)
   if (combs(world, kind)) {
     const combed = world.groom('comb', { x: ground[0], y: ground[1] + HALF, z: ground[2] }, rules.flattenRadius)
@@ -230,6 +231,8 @@ function build(world: PlanetWorld, store: RunStore, kind: Exclude<BuilderJob, 'p
   settle(store, nativeMaterial(store.getState().seed), unitsFor(result.removedSamples), unitsFor(result.addedSamples))
   // D-073: ground added on an ocean is a mound until a platform anchors it.
   if (result.addedSamples > 0) recordMound(store, ground, rules.fillRadius)
+  // D-082: whatever the Builder adds fills the pits it lands in.
+  if (result.addedSamples > 0) recordFill(store, ground, kind === 'flatten' ? rules.flattenRadius : rules.fillRadius, source.id)
   pruneStructures(world, store)
   notifyGroundChanged(store, ground, reachOf(kind), world)
   recordDisturbance(store, ground, 'robot', false)
@@ -344,7 +347,7 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
     robot.phaseTicks = 0
     return robot
   }
-  build(world, store, robot.job.kind, robot.job.ground, level)
+  build(world, store, robot, robot.job.kind, robot.job.ground, level)
   // The edit may have raised the ground under the robot; lift it back onto the hover shell.
   robot.position = hoverGoal(world.densityAt, unit(robot.position), rules.hoverHeight)
   robot.done += 1

@@ -248,7 +248,7 @@ function stepPlacer(spec: PlacerSpec, world: PlanetWorld, store: RunStore, sourc
     const { anchor } = robot.site
     world.groom('shear', { x: anchor[0], y: anchor[1] + HALF, z: anchor[2] }, tuning.surface.shear.radius)
     recordDisturbance(store, anchor, 'robot', false)
-  } else addStructure(store, robot.site.kind, robot.site.anchor, robot.site.normal)
+  } else addStructure(store, robot.site.kind, robot.site.anchor, robot.site.normal, robot.id)
   robot.placed += 1
   robot.site = null
   robot.phase = 'scanning'

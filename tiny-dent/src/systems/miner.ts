@@ -1,3 +1,4 @@
+import { recordDig } from './history'
 import { notifyGroundChanged } from './workSites'
 import { recordDisturbance } from './residents'
 import type { createRunStore } from '../state/runState'
@@ -205,6 +206,7 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
     pruneStructures(world, store)
     notifyGroundChanged(store, next, edit.reach, world)
     recordDisturbance(store, next, 'robot', edit.removedSamples > 0)
+    if (edit.removedSamples > 0) recordDig(store, next, miner.digRadius, robot.id)
     crackBurrows(world, store, next)
   }
   if (isEmptyAt(world, next)) {

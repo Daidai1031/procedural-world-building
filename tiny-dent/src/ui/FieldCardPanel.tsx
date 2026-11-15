@@ -8,5 +8,8 @@ export function FieldCardPanel({ card, onClose }: { card: FieldCard; onClose: ()
       <button type="button" onClick={onClose} aria-label="Close card">×</button>
     </div>
     <p>{card.body}</p>
+    {card.facts && card.facts.length > 0 && <dl className="field-card-facts">
+      {card.facts.map((fact, index) => <div key={index}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+    </dl>}
   </aside>
 }

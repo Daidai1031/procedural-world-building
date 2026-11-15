@@ -262,6 +262,13 @@ export const tuning = {
     // D-087: world units per preview unit (the preview's planet has radius 1), times each plant's own `size`.
     plantScale: 1.6,
   },
+  // D-082: the world clock runs at `ticksPerMinute` simulation ticks per in-game minute (30 Hz: two minutes a second,
+  // a day in 12 real minutes) and starts at `startMinute` on day 1.
+  clock: { ticksPerMinute: 15, startMinute: 6 * 60 },
+  // D-082: the ground's own record. Digs closer than `mergeGap` beyond an open pit's edge join it, until the pit is
+  // `maxRadius` across; a fill counts for every pit it overlaps. A record keeps the latest `maxFills` fills, and the
+  // oldest pits are forgotten beyond `maxPits`. The same hand filling the same pit within `repeatMinutes` is one fill.
+  history: { mergeGap: 0.06, maxRadius: 0.45, maxPits: 240, maxFills: 6, repeatMinutes: 30, pickSlack: 0.08 },
   // D-064: the Quiet Drifter. `height` is world units from boot sole to helmet top. It stands above the residents
   // (the tallest reach about 0.31) so the person they follow reads larger than they are. The walker's eye stays at
   // `eyeHeight` (0.16); stride and gait live with the model in render/models/drifter.ts. `walkSpeed` is

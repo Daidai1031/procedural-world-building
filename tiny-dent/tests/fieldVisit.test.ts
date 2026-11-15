@@ -1,19 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { audiencePlaces, directionAhead, fieldCardFor, inspectVisit, pickFieldTarget, rayDistance, type VisitPose } from '../src/systems/fieldVisit'
+import { audiencePlaces, fieldCardFor, inspectVisit, pickFieldTarget, rayDistance, type VisitPose } from '../src/systems/fieldVisit'
 import type { Vec3 } from '../src/systems/geometry'
 import { tuning } from '../src/config/tuning'
 
 const feet: Vec3 = [0, 1, 0]
 const pose: VisitPose = { feet, heading: [0, 0, 1], shown: true }
-
-describe('directionAhead', () => {
-  it('steps along the tangent and stays a unit direction', () => {
-    const next = directionAhead([0, 1, 0], [0, 0, 1], 0.1, 1)
-    assert.ok(next[2] > 0.05)
-    assert.ok(Math.abs(Math.hypot(...next) - 1) < 1e-6)
-  })
-})
 
 describe('audiencePlaces', () => {
   it('gathers only residents near the Drifter, with at most three walking behind him', () => {

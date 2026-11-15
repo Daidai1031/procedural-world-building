@@ -3,9 +3,11 @@ import { residentSpecies } from '../content/residents'
 import { planetSpecies } from './residents'
 import { creatureLines } from './migration'
 import type { Resident } from '../state/runState'
-import { plantStage, type Structure } from './structures'
+import { plantKind, plantStage, type Structure } from './structures'
+import { vegetation } from '../content/vegetation'
 import { hashSeed } from '../world/planet'
-import { add, distance, dot, scale, unit, type Vec3 } from './geometry'
+import { add, distance, dot, HALF, scale, unit, type Vec3 } from './geometry'
+import { actorName, formatClock, pitAt, type Pit } from './history'
 
 const visit = tuning.drifter.visit
 
@@ -23,34 +25,27 @@ export interface AudiencePlace {
   direction: Vec3
 }
 
+export interface FieldFact { label: string; value: string }
 export interface FieldCard {
   id: string
   kicker: string
   title: string
   body: string
+  /** D-082: the record behind it, one line each: when it appeared, who made it, how it is doing. */
+  facts?: FieldFact[]
 }
 
 export type FieldKind = 'resident' | 'plant' | 'antenna'
 export interface FieldTarget {
   id: string
   kind: FieldKind
+  /** D-082: the structure itself, for its record. */
+  structure?: Structure
   position: Vec3
   manner?: AudienceManner | 'home'
   stage?: number
   /** D-068: the whole creature, so a visitor's card can say where it is from and how it feels. */
   creature?: Resident
-}
-
-// A point `arc` world units ahead of `direction` along `tangent`, on the same sphere.
-export function directionAhead(direction: Vec3, tangent: Vec3, arc: number, radius: number): Vec3 {
-  const up = unit(direction)
-  const drop = dot(up, tangent)
-  const flat: Vec3 = [tangent[0] - up[0] * drop, tangent[1] - up[1] * drop, tangent[2] - up[2] * drop]
-  const span = Math.hypot(flat[0], flat[1], flat[2])
-  if (span < 1e-6 || radius < 1e-4) return up
-  const side = scale(flat, 1 / span)
-  const theta = arc / radius
-  return unit(add(scale(up, Math.cos(theta)), scale(side, Math.sin(theta))))
 }
 
 function cross(a: Vec3, b: Vec3): Vec3 {
@@ -123,18 +118,38 @@ export function pickFieldTarget(origin: Vec3, direction: Vec3, targets: readonly
 }
 
 const plantNames = ['Sprout', 'Young growth', 'Mature stand']
+// The number a person would give it: ids count from zero, people from one.
+const numberOf = (id: string) => { const match = /(\d+)$/.exec(id); return match ? Number(match[1]) + 1 : null }
+const when = (tick: number | undefined) => tick === undefined ? 'Before records began' : formatClock(tick)
+
+function structureFacts(structure: Structure | undefined, verb: string): FieldFact[] {
+  if (!structure) return []
+  return [
+    { label: verb, value: when(structure.bornAt) },
+    { label: 'By', value: structure.by ? actorName(structure.by) : 'Unknown' },
+  ]
+}
 
 export function fieldCardFor(target: FieldTarget, seed: string, nameOf: (seed: string) => string = id => id): FieldCard {
   if (target.kind === 'plant') {
+    const grown = target.structure?.grownAt ?? []
+    const number = numberOf(target.id)
     return {
-      id: target.id, kicker: 'Vegetation', title: plantNames[target.stage ?? 0] ?? plantNames[2],
-      body: 'A lichen patch with a branching stem. A Gardener sows the first ones; after that they seed the ground themselves.',
+      id: target.id, kicker: `Vegetation · ${vegetation[plantKind(seed, target.id)].name}${number ? ` · plant ${number}` : ''}`,
+      title: plantNames[target.stage ?? 0] ?? plantNames[2],
+      body: 'A Gardener sows the first ones; after that they seed the ground themselves.',
+      facts: [
+        ...structureFacts(target.structure, 'Appeared'),
+        ...plantNames.slice(1).map((name, index) => ({ label: `Became ${name.toLowerCase()}`,
+          value: grown[index] !== undefined ? formatClock(grown[index]) : (target.stage ?? 0) > index ? 'Before records began' : 'Not yet' })),
+      ],
     }
   }
   if (target.kind === 'antenna') {
     return {
       id: target.id, kicker: 'Signal tower', title: 'Lattice mast',
       body: 'Three legs, a dish and a blinking lamp. Broadcasts leave the planet from towers like this.',
+      facts: structureFacts(target.structure, 'Raised'),
     }
   }
   const species = residentSpecies[target.creature?.species ?? planetSpecies(seed)]
@@ -142,7 +157,44 @@ export function fieldCardFor(target: FieldTarget, seed: string, nameOf: (seed: s
     : target.manner === 'watch' ? 'Watching the Drifter' : 'Native life'
   // A native's card stays as it was; a visitor's adds its story.
   const story = target.creature && target.creature.life !== 'native' ? ` ${creatureLines(target.creature, nameOf).join(' · ')}` : ''
-  return { id: target.id, kicker, title: species.name, body: species.nature + story }
+  const creature = target.creature
+  const number = numberOf(creature?.creatureId ?? target.id)
+  const facts: FieldFact[] = creature ? [
+    { label: 'Resident', value: `No. ${number ?? '?'}${creature.origin !== seed ? ` of ${nameOf(creature.origin)}` : ''}` },
+    { label: 'Satisfaction', value: `${Math.round(creature.comfort * 100)}%` },
+  ] : []
+  return { id: target.id, kicker, title: species.name, body: species.nature + story, facts }
+}
+
+// D-082: a pit's card reads its record: when it was dug, by whom, and who has filled it since.
+export function pitCard(pit: Pit): FieldCard {
+  const dug = pit.lastAt - pit.firstAt >= tuning.clock.ticksPerMinute
+    ? `${formatClock(pit.firstAt)} to ${formatClock(pit.lastAt).split(' · ')[1]}` : formatClock(pit.firstAt)
+  return {
+    id: pit.id, kicker: `Ground record · pit ${numberOf(pit.id) ?? ''}`.trim(), title: pit.fills.length ? 'Filled pit' : 'Open pit',
+    body: pit.fills.length ? 'Ground was taken out here, and later put back.' : 'Ground was taken out here, and nobody has put it back.',
+    facts: [
+      { label: 'Dug', value: dug },
+      { label: 'Dug by', value: pit.dugBy.map(actorName).join(', ') },
+      { label: 'Cuts', value: String(pit.digs) },
+      ...(pit.fills.length ? pit.fills.map(fill => ({ label: 'Filled', value: `${actorName(fill.by)} · ${formatClock(fill.at)}` }))
+        : [{ label: 'Filled', value: 'Never' }]),
+    ],
+  }
+}
+
+// Where a ray first meets solid ground, by marching the density field and refining the crossing.
+export function groundHit(origin: Vec3, direction: Vec3, densityAt: (x: number, y: number, z: number) => number, range: number) {
+  const dir = unit(direction)
+  const solid = (t: number) => densityAt(origin[0] + dir[0] * t, origin[1] + dir[1] * t + HALF, origin[2] + dir[2] * t) < 0
+  const step = 0.01
+  for (let t = step; t <= range; t += step) {
+    if (!solid(t)) continue
+    let low = t - step, high = t
+    for (let i = 0; i < 6; i += 1) { const mid = (low + high) / 2; if (solid(mid)) high = mid; else low = mid }
+    return { distance: high, point: add(origin, scale(dir, high)) }
+  }
+  return null
 }
 
 function structureCenter(structure: Structure): Vec3 {
@@ -159,6 +211,8 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
   structures: readonly Structure[]
   tick: number
   pose: VisitPose | null
+  pits?: readonly Pit[]
+  densityAt?: (x: number, y: number, z: number) => number
 }): FieldCard | null {
   const manners = new Map((input.pose?.shown ? audiencePlaces(input.residents, input.pose) : []).map((place) => [place.id, place.manner]))
   const targets: FieldTarget[] = [
@@ -170,12 +224,16 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
     })),
     ...input.structures.map((structure) => ({
       id: structure.id, kind: structure.kind, position: structureCenter(structure),
-      stage: structure.kind === 'plant' ? plantStage(structure, input.tick) : undefined,
+      stage: structure.kind === 'plant' ? plantStage(structure, input.tick) : undefined, structure,
     })),
   ]
   const occluder = input.pose?.shown
     ? { position: add(input.pose.feet, scale(unit(input.pose.feet), visit.chest)), radius: visit.bodyRadius }
     : null
-  const hit = pickFieldTarget(origin, direction, targets, visit.pickRange, occluder)
-  return hit ? fieldCardFor(hit, input.seed, input.nameOf) : null
+  const ground = input.densityAt ? groundHit(origin, direction, input.densityAt, visit.pickRange) : null
+  const hit = pickFieldTarget(origin, direction, targets, ground ? ground.distance + Math.max(...Object.values(visit.pickRadius)) : visit.pickRange, occluder)
+  if (hit) return fieldCardFor(hit, input.seed, input.nameOf)
+  // Nothing standing there: the ground itself may remember being dug.
+  const pit = ground && input.pits ? pitAt(input.pits, ground.point) : null
+  return pit ? pitCard(pit) : null
 }

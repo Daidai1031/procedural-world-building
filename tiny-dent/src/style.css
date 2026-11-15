@@ -360,7 +360,13 @@ main[data-view='surface'] .sidebar-controls { padding: 0; }
 .field-card .kicker { margin-bottom: 6px; }
 .field-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .field-card h2 { font-size: 22px; }
-.field-card p:last-child { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.field-card > p:not(.kicker) { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.field-card-facts { display: grid; grid-template-columns: 1fr; gap: 5px; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+.field-card-facts div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; }
+.field-card-facts dt { color: var(--ink-soft); }
+.field-card-facts dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+.world-clock { position: relative; grid-column: 2; grid-row: 2; align-self: start; justify-self: center; z-index: 3; margin: 20px 0 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+.surface-clock { margin: 0 0 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .field-card button { flex: none; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .surface-hud { position: absolute; bottom: 24px; left: 50%; translate: -50% 0; z-index: 2; padding: 12px 18px; border-radius: 12px; background: var(--card); text-align: center; width: max-content; max-width: calc(100vw - 32px); box-shadow: 0 4px 20px #0001; }
 .surface-hud p { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
@@ -380,6 +386,7 @@ main[data-view='surface'] .sidebar-controls { padding: 0; }
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 72px 420px auto auto; height: auto; min-height: 100dvh; overflow: visible; }
   .world-canvas { grid-column: 1 / -1; grid-row: 2; }
+  .world-clock { grid-column: 1 / -1; }
   .left-sidebar { grid-column: 1; grid-row: 3; height: auto; overflow: visible; }
   .panel { flex: none; height: auto; overflow: visible; scrollbar-gutter: auto; }
   .right-sidebar { grid-column: 2; grid-row: 3; height: auto; overflow: visible; }

@@ -6,6 +6,7 @@ import { spawnRobot, type MiningRobotState } from '../systems/miner'
 import { spawnGardener, type GardenerState } from '../systems/gardener'
 import { spawnRigger, type RiggerState } from '../systems/rigger'
 import type { Structure } from '../systems/structures'
+import type { Pit } from '../systems/history'
 import { spawnBuilder, type BuilderState } from '../systems/builder'
 import { spawnResidents, type HabitatState } from '../systems/residents'
 import type { AutopilotState } from '../systems/autopilot'
@@ -137,6 +138,9 @@ export interface RunState {
   // AUT-15/16: plants and antennas standing on the surface.
   structures: Structure[]
   structureCounter: number
+  // D-082: every pit dug on this planet, who dug it, when, and who filled it.
+  pits: Pit[]
+  pitCounter: number
   // D-045/D-046: sunk residents and their disturbance state are kept per planet like terrain.
   residents: Resident[]
   habitat: HabitatState
@@ -191,6 +195,8 @@ export function createInitialRunState(seed: string): RunState {
     spaceport: false,
     structures: [],
     structureCounter: 0,
+    pits: [],
+    pitCounter: 0,
     residents: spawnResidents(seed),
     habitat: { tick: 0, sources: [], candidates: [] },
     shearPattern: shearPatterns[hashSeed(`${seed}:shear`) % shearPatterns.length],

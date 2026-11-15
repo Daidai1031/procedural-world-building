@@ -22,6 +22,8 @@ export class PlanetRegistry {
   // D-067: trains and routes belong to no planet, so they are kept here and are never frozen with one.
   readonly logistics = create<LogisticsState>()(() => emptyLogistics())
   readonly list = create<{ planets: PlanetEntry[] }>()(() => ({ planets: [] }))
+  // D-082: the world clock. One for the whole system; every record of who did what is stamped with it.
+  readonly clock = create<{ tick: number }>()(() => ({ tick: 0 }))
 
   constructor(homeSeed: string, private readonly activeStore?: Store) {
     this.homeSeed = homeSeed

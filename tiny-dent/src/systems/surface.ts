@@ -1,3 +1,4 @@
+import { recordDig, recordFill } from './history'
 import { tuning } from '../config/tuning'
 import type { createRunStore } from '../state/runState'
 import { burrowSites, hashSeed, surfaceOf, type PlanetWorld } from '../world/planet'
@@ -15,7 +16,11 @@ const midpoint = (a: Vec3, b: Vec3): Vec3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) /
 export function stepSurface(world: PlanetWorld, store: RunStore, seconds: number) {
   const moved = world.settle(seconds)
   if (moved.length === 0) return
-  for (const { x, y, z, radius } of moved) notifyGroundChanged(store, [x, y - HALF, z], radius, world)
+  for (const { x, y, z, radius } of moved) {
+    notifyGroundChanged(store, [x, y - HALF, z], radius, world)
+    // D-082: elastic ground closing a pit counts as filling it.
+    recordFill(store, [x, y - HALF, z], radius, 'ground')
+  }
   pruneStructures(world, store)
   store.setState({ planetRemaining: world.planetRemaining })
 }
@@ -51,6 +56,7 @@ export function meltUnderRobots(world: PlanetWorld, store: RunStore) {
     const ground = scale(direction, surfaceRadius(world.densityAt, direction))
     const result = world.edit('dig', toGrid(ground), rules.radius)
     if (!result.changed) continue
+    recordDig(store, ground, rules.radius, robot.id)
     sunk.set(robot.id, scale(direction, Math.hypot(...hoverGoal(world.densityAt, direction, tuning.miner.hoverHeight))))
     notifyGroundChanged(store, ground, result.reach, world)
   }

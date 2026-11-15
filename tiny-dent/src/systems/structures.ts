@@ -7,6 +7,7 @@ import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import { add, dot, distance, HALF, scale, surfaceRadius, unit, type Vec3 } from './geometry'
 import { standsDry, type WaterWorld } from './water'
 import type { Patch } from './patches'
+import { worldTick } from './history'
 
 type RunStore = ReturnType<typeof createRunStore>
 const rules = tuning.structures
@@ -19,6 +20,11 @@ export interface Structure {
   position: Vec3
   normal: Vec3
   bornTick: number
+  /** D-082: who put it here (a robot id, or the plant whose seed it grew from), on the world clock. */
+  by?: string
+  bornAt?: number
+  /** World clock time each later growth stage was reached, in order. */
+  grownAt?: number[]
 }
 
 const gradientStep = (VOXEL_WORLD_SIZE / (tuning.grid.resolution - 1)) * 1.5
@@ -82,10 +88,16 @@ export function plantStage(structure: Structure, tick: number) {
   return Math.min(rules.stages - 1, Math.floor((tick - structure.bornTick) / rules.growTicks))
 }
 
-export function addStructure(store: RunStore, kind: StructureKind, position: Vec3, normal: Vec3) {
+const isGrowing = (tick: number) => (structure: Structure) => {
+  const age = tick - structure.bornTick
+  return structure.kind === 'plant' && age > 0 && age % rules.growTicks === 0 && age / rules.growTicks < rules.stages
+}
+
+export function addStructure(store: RunStore, kind: StructureKind, position: Vec3, normal: Vec3, by?: string) {
+  const at = worldTick(store)
   store.setState((state) => ({
     structures: [...state.structures.filter((other) => kind !== 'antenna' || other.kind !== 'plant' || distance(other.position, position) >= rules.mixedClearance),
-      { id: `${kind}-${state.structureCounter}`, kind, position, normal, bornTick: state.simTick }],
+      { id: `${kind}-${state.structureCounter}`, kind, position, normal, bornTick: state.simTick, by, bornAt: at, grownAt: [] }],
     structureCounter: state.structureCounter + 1,
   }))
 }
@@ -102,9 +114,13 @@ export function pruneStructures(world: PlanetWorld, store: RunStore) {
 export function stepStructures(world: PlanetWorld, store: RunStore) {
   const { structures, simTick, seed } = store.getState()
   const mature = (rules.stages - 1) * rules.growTicks
-  let current = structures
+  const at = worldTick(store)
+  // D-082: a plant that reached its next stage on this tick notes the time.
+  let current = structures.some(isGrowing(simTick)) ? structures.map(structure => isGrowing(simTick)(structure)
+    ? { ...structure, grownAt: [...(structure.grownAt ?? []), at] } : structure) : structures
   let plants = current.filter(({ kind }) => kind === 'plant').length
-  for (const parent of structures) {
+  const before = current.length
+  for (const parent of current) {
     if (parent.kind !== 'plant' || plants >= rules.maxPlants) continue
     const age = simTick - parent.bornTick
     if (age <= mature || (age - mature) % rules.spreadTicks !== 0) continue
@@ -117,13 +133,13 @@ export function stepStructures(world: PlanetWorld, store: RunStore) {
       const anchor = groundPoint(world, unit(add(parent.position, scale(tangent, reach))))
       const normal = surfaceNormal(world, anchor)
       if (!isSuitable(world, current, 'plant', anchor, normal)) continue
-      current = [...current, { id: `plant-${store.getState().structureCounter + current.length - structures.length}`,
-        kind: 'plant', position: anchor, normal, bornTick: simTick }]
+      current = [...current, { id: `plant-${store.getState().structureCounter + current.length - before}`,
+        kind: 'plant', position: anchor, normal, bornTick: simTick, by: parent.id, bornAt: at, grownAt: [] }]
       plants += 1
       break
     }
   }
   if (current !== structures) {
-    store.setState((state) => ({ structures: current, structureCounter: state.structureCounter + current.length - structures.length }))
+    store.setState((state) => ({ structures: current, structureCounter: state.structureCounter + current.length - before }))
   }
 }

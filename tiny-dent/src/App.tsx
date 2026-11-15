@@ -28,6 +28,7 @@ import { SoundToggle } from './ui/SoundToggle'
 import { SurfaceCamera } from './views/SurfaceCamera'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
 import { FieldCardPanel } from './ui/FieldCardPanel'
+import { WorldClock } from './ui/WorldClock'
 import { crewNames } from './content/crew'
 import { LandingMarkers } from './views/LandingMarkers'
 import { findLandingSites, landingQuality, type LandingSite } from './systems/exploration'
@@ -153,9 +154,11 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       structures: state.structures,
       tick: state.simTick,
       pose: visitPose.current,
+      pits: state.pits,
+      densityAt: world.densityAt.bind(world),
     })
     setFieldCard(card)
-  }, [useRunStore, registry])
+  }, [useRunStore, registry, world])
   useEffect(() => {
     const refresh = () => setLandingSites(findLandingSites(world))
     refresh()
@@ -412,9 +415,11 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       {!surfaceSite && !pulledBack && <TrafficPanel store={useRunStore} world={world} />}
       <SystemCaption planets={systemWorlds} />
       <SystemReturn />
+      {!surfaceSite && !introOpen && <WorldClock registry={registry} />}
       {surfaceSite && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} />}
       {surfaceSite && <div className="surface-hud">
-        <p>{surfaceSite.name} · Surface exploration</p><span>WASD / arrows to walk · Shift to hurry · Space to jump · drag to look · click a creature, plant or tower · 1–3 wave, kneel, sit · Esc to orbit</span>
+        <p>{surfaceSite.name} · Surface exploration</p>
+        <WorldClock registry={registry} className="surface-clock" /><span>WASD / arrows to walk · Shift to hurry · Space to jump · drag to look · click a creature, plant, tower or pit · 1–3 wave, kneel, sit · Esc to orbit</span>
         <div className="walk-pad" aria-label="Walking controls">{[['w', 'Forward ↑'], ['a', 'Left ←'], ['s', 'Back ↓'], ['d', 'Right →']].map(([key, label]) =>
           <button key={key} aria-label={label} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); movement.current.add(key) }}
             onPointerUp={() => movement.current.delete(key)} onPointerCancel={() => movement.current.delete(key)}
