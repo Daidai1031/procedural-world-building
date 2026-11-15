@@ -5,7 +5,7 @@ import type { createRunStore } from '../state/runState'
 import type { PlanetWorld } from '../world/planet'
 import type { NavEdge, NavGraph } from '../graph/surfaceGraph'
 import { hasNavGraph, navGraph } from '../systems/traffic'
-import { scale, unit, type Vec3 } from '../systems/geometry'
+import { scale, surfaceRadius, unit, type Vec3 } from '../systems/geometry'
 import { palette } from '../config/palette'
 import { tuning } from '../config/tuning'
 import { useNavLayers } from '../state/navLayers'
@@ -14,35 +14,54 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0
 const LIFT = 0.05
 const lifted = (p: Vec3): Vec3 => scale(p, 1 + LIFT / Math.max(Math.hypot(...p), 0.1))
 
-// A flat strip along each edge, on the ground. One geometry per kind of edge, rebuilt only when that set changes.
-function ribbons(graph: NavGraph, edges: readonly NavEdge[], width: number) {
-  const positions: number[] = []
-  const index: number[] = []
+// Small alternating impressions, batched into one mesh for each traffic layer.
+function footprints(world: PlanetWorld, graph: NavGraph, edges: readonly NavEdge[]) {
+  const positions: number[] = [], colors: number[] = [], indices: number[] = []
+  const shade = new Color(palette.road.road), rim = new Color(palette.road.path)
   for (const edge of edges) {
-    const a = lifted(graph.nodes[edge.a].pos), b = lifted(graph.nodes[edge.b].pos)
-    const along: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-    const side = scale(unit(cross(along, unit(edge.mid))), width / 2)
-    const base = positions.length / 3
-    for (const [p, s] of [[a, 1], [a, -1], [b, 1], [b, -1]] as const) positions.push(p[0] + side[0] * s, p[1] + side[1] * s, p[2] + side[2] * s)
-    index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2)
+    const a = graph.nodes[edge.a].pos, b = graph.nodes[edge.b].pos
+    const along = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]])
+    const steps = Math.max(1, Math.floor(edge.len / 0.14))
+    for (let step = 0; step < steps; step++) {
+      const t = (step + 0.5) / steps
+      const centre: Vec3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+      const side = unit(cross(along, unit(centre)))
+      const foot = step % 2 ? 0.025 : -0.025
+      const normal = unit(centre.map((v, axis) => v + side[axis] * foot) as Vec3)
+      const radius = surfaceRadius(world.densityAt, normal)
+      if (radius <= 0.5 || (world.waterRadius && radius <= world.waterRadius)) continue
+      const forward = unit(cross(normal, side))
+      const at = scale(normal, radius + 0.035)
+      const base = positions.length / 3
+      positions.push(...at)
+      colors.push(shade.r, shade.g, shade.b)
+      for (let i = 0; i < 8; i++) {
+        const angle = i * Math.PI / 4
+        for (let axis = 0; axis < 3; axis++) positions.push(at[axis] + side[axis] * Math.cos(angle) * 0.013 + forward[axis] * Math.sin(angle) * 0.026)
+        const tint = Math.sin(angle) > 0 ? shade : rim
+        colors.push(tint.r, tint.g, tint.b)
+        indices.push(base, base + 1 + i, base + 1 + (i + 1) % 8)
+      }
+    }
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  geometry.setIndex(index)
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
+  geometry.setIndex(indices)
   return geometry
 }
 
-const ribbonMaterial = (color: string, opacity: number) => new MeshBasicMaterial({ color: new Color(color), transparent: opacity < 1, opacity, side: DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
+const ribbonMaterial = (color: string, opacity: number) => new MeshBasicMaterial({ color: new Color(color), transparent: opacity < 1, opacity, vertexColors: true, side: DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
 
-// RDS-09: desire paths, roads, blocked roads, heat and nodes, each its own layer. The ground graph is derived from the terrain;
+// RDS-09: footprints, worn tracks, heat and nodes, each its own layer. The ground graph is derived from the terrain;
 // this reads the planet's heat and roads twice a second and redraws only what changed.
 export function RoadsView({ world, store }: { world: PlanetWorld; store: ReturnType<typeof createRunStore> }) {
   const group = useRef<Group>(null)
   const last = useRef('')
-  const built = useRef<{ paths?: Mesh; roads?: Mesh; blocked?: Mesh; picked?: Mesh; heat?: LineSegments; nodes?: Points }>({})
+  const built = useRef<{ paths?: Mesh; roads?: Mesh; picked?: Mesh; heat?: LineSegments; nodes?: Points }>({})
   const clock = useRef(0)
   const materials = useMemo(() => ({
-    paths: ribbonMaterial(palette.road.path, 0.6), roads: ribbonMaterial(palette.road.road, 0.95), blocked: ribbonMaterial(palette.road.blocked, 0.95), picked: ribbonMaterial(palette.road.pick, 0.9),
+    paths: ribbonMaterial('#ffffff', 0.42), roads: ribbonMaterial('#ffffff', 0.68), picked: ribbonMaterial(palette.road.pick, 0.9),
     heat: new LineBasicMaterial({ vertexColors: true }), nodes: new PointsMaterial({ color: palette.road.node, size: 3, sizeAttenuation: false }),
   }), [])
   useEffect(() => () => { Object.values(built.current).forEach(object => object?.geometry.dispose()); Object.values(materials).forEach(m => m.dispose()) }, [materials])
@@ -61,7 +80,7 @@ export function RoadsView({ world, store }: { world: PlanetWorld; store: ReturnT
     const graph = navGraph(world, state.seed)
     const { pathAt, roadAt } = tuning.traffic
     const roads = new Set(state.nav.roads)
-    const signature = [state.nav.roads.join(), Object.entries(state.nav.heat).map(([id, h]) => id + (h >= pathAt ? 'p' : h > 0 ? 't' : '')).join(), graph.edges.filter(e => !e.passable).length, layers.selected, layers.nodes, layers.heat].join('|')
+    const signature = [world.meshVersion, state.nav.roads.join(), Object.entries(state.nav.heat).map(([id, h]) => id + (h >= pathAt ? 'p' : h > 0 ? 't' : '')).join(), graph.edges.filter(e => !e.passable).length, layers.selected, layers.nodes, layers.heat].join('|')
     if (signature === last.current) return
     last.current = signature
     const parts = built.current
@@ -72,12 +91,11 @@ export function RoadsView({ world, store }: { world: PlanetWorld; store: ReturnT
       if (parts[key]) root.add(parts[key] as never)
     }
     const edgesOf = (ids: Iterable<string>) => [...ids].map(id => graph.edges[graph.byId.get(id) ?? -1]).filter(Boolean)
-    const mesh = (edges: NavEdge[], width: number, material: MeshBasicMaterial) => { const m = new Mesh(ribbons(graph, edges, width), material); m.renderOrder = 3; m.raycast = () => {}; m.frustumCulled = false; return m }
-    const hot = edgesOf(Object.keys(state.nav.heat).filter(id => state.nav.heat[id] >= pathAt && !roads.has(id)))
-    set('paths', () => mesh(hot.filter(e => e.passable), 0.035, materials.paths))
-    set('roads', () => mesh(edgesOf(roads).filter(e => e.passable), 0.085, materials.roads))
-    set('blocked', () => mesh(edgesOf(roads).filter(e => !e.passable).concat(edgesOf(Object.keys(state.nav.heat)).filter(e => !e.passable)), 0.085, materials.blocked))
-    set('picked', () => layers.selected ? mesh(edgesOf([layers.selected]), 0.13, materials.picked) : undefined)
+    const mesh = (edges: NavEdge[], material: MeshBasicMaterial) => { const m = new Mesh(footprints(world, graph, edges), material); m.renderOrder = 3; m.raycast = () => {}; m.frustumCulled = false; return m }
+    const hot = edgesOf(Object.keys(state.nav.heat).filter(id => state.nav.heat[id] > 0 && !roads.has(id)))
+    set('paths', () => mesh(hot.filter(e => e.passable), materials.paths))
+    set('roads', () => mesh(edgesOf(roads).filter(e => e.passable), materials.roads))
+    set('picked', () => layers.selected ? mesh(edgesOf([layers.selected]), materials.picked) : undefined)
     set('heat', () => {
       const edges = edgesOf(Object.keys(state.nav.heat))
       const positions: number[] = [], colors: number[] = []
@@ -109,7 +127,6 @@ export function RoadsView({ world, store }: { world: PlanetWorld; store: ReturnT
     const parts = built.current
     if (parts.paths) parts.paths.visible = layers.paths
     if (parts.roads) parts.roads.visible = layers.roads
-    if (parts.blocked) parts.blocked.visible = layers.blocked
     if (parts.heat) parts.heat.visible = layers.heat
     if (parts.nodes) parts.nodes.visible = layers.nodes
   })

@@ -5,7 +5,7 @@ import { edgeInfo, hasNavGraph, navGraph } from '../systems/traffic'
 import { tuning } from '../config/tuning'
 import { selectEdge, toggleNavLayer, useNavLayers } from '../state/navLayers'
 
-const layerNames = [['nodes', 'Navigation nodes'], ['heat', 'Traffic heat'], ['paths', 'Desire paths'], ['roads', 'Worn roads'], ['blocked', 'Blocked edges']] as const
+const layerNames = [['nodes', 'Navigation nodes'], ['heat', 'Traffic heat'], ['paths', 'Footprints'], ['roads', 'Worn roads']] as const
 
 // D-070/RDS-09/10: the ground graph's layers and a card for one chosen edge: why it is a path or a road, in numbers.
 // Closed by default so it stays out of the way. Reads the planet twice a second, not every tick.
