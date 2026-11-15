@@ -3,12 +3,12 @@
 | | |
 | --- | --- |
 | **Purpose** | The order of work, and what "done" means for each step. |
-| **Last updated** | 2026-11-04 |
+| **Last updated** | 2026-11-15 |
 | **Current focus** | Multi-planet ecosystem E1–E6 (D-065), in order; S1–S6 and Autopilot (D-043) still need a person's playtest |
 
 ## Next up — polish, onboarding and presentation (planned)
 
-Recorded 2026-11-04 from the author's list. Nothing here is built or decided yet; each item needs a decision entry before code. Items are unordered except where noted.
+P1–P7 were recorded on 2026-11-04. P8 records the 2026-11-15 console and overview direction. Items are unordered except where noted.
 
 ### P1 — Presentation and showing the result
 
@@ -45,6 +45,16 @@ The course deliverable is how the game is shown, so this comes first.
 ### P7 — Interplanetary train cutscene
 
 - [ ] A cutscene for the interplanetary train journey (builds on E2 routes and shipments).
+
+### P8 — Physical console and System Overview redesign
+
+Decisions D-076–D-081. Start with the web overview, then test the console inputs at the bench.
+
+- [ ] Capture the current overview and prototype a fine-line, precision-instrument treatment for the existing planet focus and travel flow. Compare the paper background with a dark version using the same scene. See [interface-redesign.md](interface-redesign.md).
+- [ ] Check existing creatures and their cues in both palettes. Feed concrete issues into [P4](#p4--creature-redesign).
+- [ ] Pick the fate of the dark treatment after the comparison. Try it as a timed night state if it fits, review it as a standalone direction if it works separately, or drop it if the result is weak.
+- [ ] Test the four-knob mapping in the web prototype. In Manual, tune the four roles' work-area sizes. In Autopilot, tune their target crew counts. See [interaction-spec.md](interaction-spec.md).
+- [ ] Bench-test the TFT, mode switch and encoders. Test joystick navigation and measure the layout before making the enclosure. See [physical-console.md](physical-console.md).
 
 ## Ecosystem roadmap — D-065 (active)
 
@@ -425,6 +435,8 @@ Frame rate while remeshing · confusion about the two views · getting trapped f
 ---
 
 ## Change log
+
+- **2026-11-15 / D-076–D-081:** Added P8 for the System Overview visual experiment, creature fit review and mode-dependent physical console.
 
 - **2026-11-04:** Added the "Next up" backlog P1–P7 (presentation, login and gallery, onboarding, creature redesign, dig feel and sound, planet count, train cutscene). Planned only; no decisions yet. Then refined P1 (plan, then record weekly and re-record after changes) and P3 (point-out prompts, step-by-step guidance, automate once understood).
 - **2026-11-04 / D-075:** Roads wear in from walking and cost nothing; residents leave heat and prefer a close road. The Builder road job is removed.

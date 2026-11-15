@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Purpose** | The memory of the project. Every time the design or spec changes, the *reason* goes here, so we can tell later whether a change was a good idea. |
-| **Last updated** | 2026-11-04 |
+| **Last updated** | 2026-11-15 |
 
 ## How to use this file
 
@@ -843,3 +843,57 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Not done:** roads never fade when heat does; a resident chooses a road only when it starts a walk, not part-way; the home-to-home wander is rare, so most heat on a quiet planet still comes from errands; no look has been drawn for the road other than the existing ribbon.
 - **Supersedes:** the Builder road job in D-070 (RDS-04/05).
 - **Affects:** `systems/traffic.ts`, `systems/residents.ts`, `systems/builder.ts`, `config/tuning.ts`, `ui/TrafficPanel.tsx`, `tests/roads.test.ts`.
+
+## D-076 — An optional physical command console
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** The console sketch brings the feel of operating planetary machinery to Tiny Dent.
+- **Decision:** The console shares the game's existing actions and state with the web controls. The first hardware prototype focuses on mode selection and the four robot controls.
+- **Why:** The game can keep one set of rules across both input methods.
+- **Affects:** [interaction-spec.md](interaction-spec.md), [physical-console.md](physical-console.md), roadmap P8.
+
+## D-077 — Four knobs switch between work-area sizes and crew counts
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** The panel has four knobs, one each for Miner, Builder, Gardener and Rigger.
+- **Decision:** In Manual, each knob changes its role's work-area size. In Autopilot, each knob changes its role's target crew count. The display shows the active mode and what a turn will change.
+- **Why:** The same four controls stay useful across both modes and make the mode switch visible in the readouts.
+- **Affects:** [interaction-spec.md](interaction-spec.md), [physical-console.md](physical-console.md).
+
+## D-078 — The console sketch defines the first hardware layout
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** The author sketched a single panel with the TFT at left, a vertical LED stack and mode switch to its right, four knobs along the bottom and a joystick at lower right.
+- **Decision:** Use that layout with the existing ESP32-S2 Reverse TFT. Prototype an opaque gloss-black enclosure with silver metal controls. Joystick gestures, LED meanings, extra buttons and mechanical dimensions remain open.
+- **Why:** The layout gives mode and status a fixed place and groups the four role controls.
+- **Affects:** [physical-console.md](physical-console.md).
+
+## D-079 — Prototype a precision-instrument System Overview
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** The live 3D overview already supports seeing worlds and traveling between them.
+- **Decision:** Begin the web redesign in System Overview. Try fine orbital lines, restrained target marks and small, readable instrument-style readouts around the existing navigation.
+- **Why:** One view can show whether the new visual language makes planet selection and exploration clearer.
+- **Affects:** [interface-redesign.md](interface-redesign.md), roadmap P8.
+
+## D-080 — Evaluate a dark System Overview before choosing its place
+
+- **Date:** 2026-11-15
+- **Status:** proposed
+- **Context:** D-074 establishes the low-saturation paper palette. The author wants to see how a black background feels alongside the linework.
+- **Decision:** If the dark pass fits the paper palette, explore it as a night state with a timed transition. If the pairing fails but the dark pass works on its own, explore it as a distinct visual direction and review its scope. If the pass looks weak overall, drop it and retain the paper palette.
+- **Why:** The comparison lets the linework and the background earn their place independently.
+- **Affects:** [interface-redesign.md](interface-redesign.md), roadmap P8.
+
+## D-081 — Creature fit is part of the visual review
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** Residents communicate how a planet responds to the player's work. Linework and a darker background may change how easily they read.
+- **Decision:** Include existing creatures in the visual review. Check silhouettes, contrast, identification, hover and status where those cues appear. Use the results to prioritize the creature redesign in P4.
+- **Why:** The overview and the creature designs should read as part of the same world.
+- **Affects:** [interface-redesign.md](interface-redesign.md), roadmap P4 and P8.

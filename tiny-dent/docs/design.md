@@ -194,6 +194,10 @@ In this slice Plastic's traveller is the Cairn and Metal's is the Cyclops Sentin
 
 ---
 
+### 7.9 Physical command console (D-076–D-078)
+
+The planned console shares the web game actions. Its four role knobs tune work-area sizes in Manual and target crew counts in Autopilot. See the [interaction spec](interaction-spec.md) and [hardware layout](physical-console.md).
+
 ## 8. Metrics
 
 The primary evidence is the world: edited geometry, robot actions and planned resident behavior. Readouts support that evidence; they do not define one best planet.
@@ -473,6 +477,10 @@ Not a classic alien ship. Options: a star that starts to move by itself; a small
 
 ---
 
+### System Overview visual experiment (D-079–D-081)
+
+The [first visual pass](interface-redesign.md) explores a precision-instrument treatment of the orbital view. Compare the paper palette and a dark variant with existing creatures in the review before changing the visual direction.
+
 ## 15. Audio direction
 
 - Digging, moving grains, and filling must feel satisfying.
@@ -581,6 +589,8 @@ Tracked in detail in [`decisions.md`](decisions.md#open-questions). Design-level
 ---
 
 ## Change log
+
+- **2026-11-15 / D-076–D-081:** Recorded the optional console, mode-dependent knob controls, and the System Overview visual experiment with creature fit checks. See [interaction-spec.md](interaction-spec.md) and [interface-redesign.md](interface-redesign.md).
 
 - **2026-10-30 / D-060–062:** Added material personalities and surface memory; renamed the game Tiny Dent and retired the numbered-contractor identity.
 - **2026-10-21 / D-044, D-048:** Made Mineral the only resource and preserved every existing seed's mineral positions.

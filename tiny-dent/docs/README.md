@@ -28,6 +28,9 @@ The project is a **procedural sandbox where players freely reshape different pla
 | [tuning.md](tuning.md) | Current runtime values, planned parameter responsibilities and actual playtest evidence |
 | [roadmap.md](roadmap.md) | Active playable slices, then retained development history |
 | [decisions.md](decisions.md) | Accepted/proposed decisions and their reasons |
+| [interaction-spec.md](interaction-spec.md) | Planned console inputs, mode mapping and verification |
+| [physical-console.md](physical-console.md) | Console layout, parts and hardware prototype |
+| [interface-redesign.md](interface-redesign.md) | System Overview visual trials and creature fit review |
 | [reviews/2026-10-20-crit.md](reviews/2026-10-20-crit.md) | Paraphrased crit themes, subsequent decisions and evidence to collect |
 | [drifter/board.html](drifter/board.html) | D-064 character board: turnaround and every clip of the Quiet Drifter, built from the game's own model (`npm run board:drifter`); `drifter/the-quiet-drifter.glb` is the same model with baked clips (`npm run export:drifter`) |
 | [component-board.html](component-board.html) | Existing D-027 visual comparison board; resident body still undecided |
