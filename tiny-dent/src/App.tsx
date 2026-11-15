@@ -24,7 +24,7 @@ import { showWorkArea } from './render/terrainMaterial'
 import { WorldMap } from './ui/WorldMap'
 import { PixelIcon } from './ui/PixelIcon'
 import { SoundToggle } from './ui/SoundToggle'
-import { SurfaceCamera, type SurfaceView } from './views/SurfaceCamera'
+import { SurfaceCamera } from './views/SurfaceCamera'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
 import { FieldCardPanel } from './ui/FieldCardPanel'
 import { crewNames } from './content/crew'
@@ -108,12 +108,9 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const world = useMemo(() => registry.world(seed), [registry, seed])
   useEffect(() => { if (debug) Object.assign(window, { __world: world, __registry: registry, __travel: (to: string) => travelTo(useRunStore, to) }) }, [debug, world, registry, useRunStore])
   const [surfaceSite, setSurfaceSite] = useState<LandingSite | null>(null)
-  // Landing opens in first person. The view arrives, then the Drifter fades in ahead of it. V switches to third person.
-  const [surfaceView, setSurfaceView] = useState<SurfaceView>('third')
   const [fieldCard, setFieldCard] = useState<FieldCard | null>(null)
   const visitPose = useRef<VisitPose | null>(null)
   const residentPlaces = useRef(new Map<string, Vec3>())
-  const toggleSurfaceView = useCallback(() => setSurfaceView(view => view === 'third' ? 'first' : 'third'), [])
   const [landingVisit, setLandingVisit] = useState(0)
   const [mapOpen, setMapOpen] = useState(false)
   const phase = useSystemView(state => state.phase)
@@ -139,7 +136,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     }
     movement.current.clear()
     setFieldCard(null)
-    setSurfaceView('first')
     setLandingVisit(visit => visit + 1)
     setSurfaceSite(site)
     setMapOpen(false)
@@ -338,7 +334,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <directionalLight position={[-3, -5, 2]} intensity={1.3} color={palette.light.sky} />
         <directionalLight position={[2, 1, -5]} intensity={0.6} />
         {surfaceSite ? <SurfaceCamera key={landingVisit} world={world} start={surfaceSite.direction}
-          positionRef={walkerPosition} movement={movement} onExit={returnToOrbit} view={surfaceView} onToggleView={toggleSurfaceView}
+          positionRef={walkerPosition} movement={movement} onExit={returnToOrbit}
           onInspect={inspectSurface} poseRef={visitPose} /> : <OrbitCamera onWheel={adjustRadius} />}
         {!surfaceSite && <SystemCamera layout={layout} planets={systemWorlds} store={useRunStore} />}
         {!surfaceSite && <SystemWorlds planets={systemWorlds} layout={layout} registry={registry} />}
@@ -391,7 +387,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
           <div className="exploration-toolbar">
             <button onClick={() => { movement.current.clear(); setMapOpen(true) }}><PixelIcon glyph="map" />World map & landing</button>
             {canPull && <button onClick={() => openSystem()}><PixelIcon glyph="system" />System overview</button>}
-            {surfaceSite && <button onClick={toggleSurfaceView} aria-pressed={surfaceView === 'first'}>{surfaceView === 'third' ? 'First-person view' : 'Third-person view'}</button>}
             {surfaceSite && <button onClick={returnToOrbit}><PixelIcon glyph="orbit" />Return to orbit</button>}
           </div>
         </div>
@@ -417,7 +412,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       <SystemReturn />
       {surfaceSite && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} />}
       {surfaceSite && <div className="surface-hud">
-        <p>{surfaceSite.name} · Surface exploration</p><span>WASD / arrows to walk · Shift to hurry · Space to jump · drag to look · click a creature, plant or tower · V {surfaceView === 'third' ? 'first' : 'third'} person · 1–3 wave, kneel, sit · Esc to orbit</span>
+        <p>{surfaceSite.name} · Surface exploration</p><span>WASD / arrows to walk · Shift to hurry · Space to jump · drag to look · click a creature, plant or tower · 1–3 wave, kneel, sit · Esc to orbit</span>
         <div className="walk-pad" aria-label="Walking controls">{[['w', 'Forward ↑'], ['a', 'Left ←'], ['s', 'Back ↓'], ['d', 'Right →']].map(([key, label]) =>
           <button key={key} aria-label={label} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); movement.current.add(key) }}
             onPointerUp={() => movement.current.delete(key)} onPointerCancel={() => movement.current.delete(key)}

@@ -265,13 +265,10 @@ export const tuning = {
     height: 0.38, walkSpeed: 0.17, hurrySpeed: 0.32, turnRate: 9, fade: 0.32,
     camera: { distance: 0.5, rise: 0.17, aim: 0.12, clearance: 0.05, ease: 10 },
     lookAfter: 5, sitAfter: 16,
-    // Landing opens on the empty first-person view. After `appearAfter` seconds the Drifter fades in over `fade`,
-    // standing `lead` ahead of the viewpoint, and walks with it (a little quicker than the walk, so a turn of the
-    // view does not leave him behind). Residents within `notice` come out: up to three follow in `follow` slots
+    // D-084: landing opens on the third-person camera behind the Drifter. Residents within `notice` come out: up to three follow in `follow` slots
     // (right, forward, in world units), the rest watch from `watchRadius`. A click picks the nearest body along the
     // ray, unless the Drifter's own chest is closer.
     visit: {
-      appearAfter: 0.7, fade: 0.5, lead: 0.4, catchUp: 2.4,
       notice: 0.55, audience: 8, watchRadius: 0.28,
       follow: [[0, -0.24], [-0.11, -0.36], [0.12, -0.36]],
       pickRange: 1.4, chest: 0.19, bodyRadius: 0.11,

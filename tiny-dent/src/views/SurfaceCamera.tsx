@@ -5,12 +5,11 @@ import type { PlanetWorld } from '../world/planet'
 import type { Vec3 } from '../systems/geometry'
 import { eyeHeight, groundRadius, surfaceBasis, walkingStep } from '../systems/exploration'
 import { createDrifter } from '../render/models/drifter'
+import { useContractor } from '../state/contractor'
 import { drifterGestureKeys, restingMind, stepDrifterMind, uprightDirection, type DrifterGesture } from '../systems/drifter'
 import { surfaceNormal } from '../systems/structures'
 import { tuning } from '../config/tuning'
-import { directionAhead, type VisitPose } from '../systems/fieldVisit'
-
-export type SurfaceView = 'third' | 'first'
+import type { VisitPose } from '../systems/fieldVisit'
 
 function revealDrifter(root: Object3D, amount: number) {
   root.visible = amount > 0.02
@@ -25,11 +24,11 @@ function revealDrifter(root: Object3D, amount: number) {
   })
 }
 
-// D-029 surface walking. Landing opens in first person: the view arrives, then the Drifter fades in ahead of it and
-// walks with the view. V returns to the third-person follow camera. A click that is not a drag inspects whatever it hits.
-export function SurfaceCamera({ world, start, positionRef, movement, onExit, view = 'third', onToggleView, onInspect, poseRef }: {
+// D-029 surface walking, D-084: always the third-person follow camera behind the Drifter; there is no first-person
+// view. A click that is not a drag inspects whatever it hits.
+export function SurfaceCamera({ world, start, positionRef, movement, onExit, onInspect, poseRef }: {
   world: PlanetWorld; start: Vec3; positionRef: MutableRefObject<Vec3 | null>;
-  movement: MutableRefObject<Set<string>>; onExit: () => void; view?: SurfaceView; onToggleView?: () => void
+  movement: MutableRefObject<Set<string>>; onExit: () => void
   onInspect?: (ray: { origin: Vec3; direction: Vec3 }) => void
   poseRef?: MutableRefObject<VisitPose | null>
 }) {
@@ -37,9 +36,9 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, vie
   const direction = useRef<Vec3>(start)
   const forward = useRef(surfaceBasis(start).north)
   const heading = useRef(surfaceBasis(start).north)
-  const pitch = useRef(view === 'third' ? -0.32 : 0.08)
+  const pitch = useRef(-0.32)
   const drifter = useMemo(() => {
-    const model = createDrifter()
+    const model = createDrifter(useContractor.getState().appearance)
     // The atmosphere's halo is a transparent shell the camera sits inside. Drawing the Drifter after it keeps the
     // traveller crisp instead of veiled; it is still depth-tested against the terrain.
     model.object.traverse((child) => {
@@ -47,28 +46,15 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, vie
       child.renderOrder = Math.max(child.renderOrder, 5)
       ;(child.material as Material).transparent = true
     })
+    revealDrifter(model.object, 1)
     return model
   }, [])
   const mind = useRef(restingMind())
   const asked = useRef<DrifterGesture | null>(null)
-  const viewRef = useRef(view)
-  const toggleRef = useRef(onToggleView)
   const placed = useRef(false)
   const hurry = useRef(false)
-  const bodyDir = useRef<Vec3 | null>(null)
-  const appeared = useRef(0)
   const inspectRef = useRef(onInspect)
-  useEffect(() => { toggleRef.current = onToggleView }, [onToggleView])
   useEffect(() => { inspectRef.current = onInspect }, [onInspect])
-  useEffect(() => {
-    // Each view keeps a comfortable default tilt when switched. The first-person lead is recomputed from scratch.
-    if (viewRef.current !== view) {
-      pitch.current = view === 'third' ? -0.32 : 0.08
-      bodyDir.current = null
-    }
-    viewRef.current = view
-    placed.current = false
-  }, [view])
   useEffect(() => () => drifter.dispose(), [drifter])
 
   useEffect(() => {
@@ -91,8 +77,7 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, vie
       if (event.pointerId !== pointer) return
       dragged += Math.hypot(event.clientX - lastX, event.clientY - lastY)
       forward.current.applyAxisAngle(new Vector3(...direction.current), -(event.clientX - lastX) * 0.005)
-      const [low, high] = viewRef.current === 'third' ? [-1.1, 0.3] : [-1.25, 1.25]
-      pitch.current = Math.max(low, Math.min(high, pitch.current - (event.clientY - lastY) * 0.005))
+      pitch.current = Math.max(-1.1, Math.min(0.3, pitch.current - (event.clientY - lastY) * 0.005))
       lastX = event.clientX; lastY = event.clientY
     }
     const up = (event: PointerEvent) => {
@@ -119,8 +104,6 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, vie
       const key = event.key.toLowerCase()
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
         event.preventDefault(); movement.current.add(key)
-      } else if (key === 'v' && !event.repeat) {
-        event.preventDefault(); toggleRef.current?.()
       } else if (key === ' ' && !event.repeat) {
         event.preventDefault(); asked.current = 'jump'
       } else if (drifterGestureKeys[key] && !event.repeat) {
@@ -189,39 +172,10 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, vie
     const viewRadius = groundRadius(world, direction.current)
     if (viewRadius < 0.5) { onExit(); return }
     const viewUp = new Vector3(...direction.current).normalize()
-    let gait = travelled
-    if (viewRef.current === 'first') {
-      const { lead, catchUp } = tuning.drifter.visit
-      const ahead = directionAhead(direction.current, forward.current.toArray() as Vec3, lead, viewRadius)
-      const goal = groundRadius(world, ahead) >= 0.5 ? ahead : direction.current
-      if (!bodyDir.current) {
-        bodyDir.current = goal
-        gait = 0
-      } else {
-        const from = new Vector3(...bodyDir.current).normalize()
-        const to = new Vector3(...goal).normalize()
-        const angle = from.angleTo(to)
-        const speed = (hurry.current ? tuning.drifter.hurrySpeed : tuning.drifter.walkSpeed) * catchUp
-        const maxAngle = step * speed / viewRadius
-        const take = angle < 1e-5 ? 1 : Math.min(1, maxAngle / angle)
-        if (take < 1) {
-          const deltaQ = new Quaternion().setFromUnitVectors(from, to)
-          from.applyQuaternion(new Quaternion().slerp(deltaQ, take))
-        } else from.copy(to)
-        bodyDir.current = from.toArray() as Vec3
-        gait = Math.min(angle, maxAngle) * viewRadius
-      }
-      // Face the view, so the camera sees his back as he walks ahead of it.
-      const flat = forward.current.clone().addScaledVector(viewUp, -forward.current.dot(viewUp))
-      if (flat.lengthSq() > 1e-6) heading.current.copy(flat.normalize())
-    }
-    const stand = viewRef.current === 'first' && bodyDir.current ? bodyDir.current : direction.current
-    const radial = new Vector3(...stand).normalize()
-    const radius = groundRadius(world, stand)
-    if (radius < 0.5) { onExit(); return }
-    const feet = radial.clone().multiplyScalar(radius)
+    const gait = travelled
+    const feet = viewUp.clone().multiplyScalar(viewRadius)
     // Stand square to the ground under the boots, not to the planet's radius, and ease so a noisy slope does not twitch.
-    scratch.up.set(...uprightDirection(radial.toArray() as Vec3, surfaceNormal(world, feet.toArray() as Vec3)))
+    scratch.up.set(...uprightDirection(viewUp.toArray() as Vec3, surfaceNormal(world, feet.toArray() as Vec3)))
     if (!hasPlant.current) { planted.current.copy(scratch.up); hasPlant.current = true }
     else planted.current.lerp(scratch.up, 1 - Math.exp(-step * 14)).normalize()
     const normal = planted.current
@@ -239,35 +193,21 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, vie
     drifter.object.quaternion.setFromRotationMatrix(scratch.basis)
     drifter.object.position.copy(feet)
     drifter.object.scale.setScalar(scale)
-    appeared.current += step
-    const { appearAfter, fade } = tuning.drifter.visit
-    const reveal = viewRef.current === 'third' ? 1 : Math.min(1, Math.max(0, (appeared.current - appearAfter) / Math.max(fade, 1e-3)))
-    revealDrifter(drifter.object, reveal)
-    if (poseRef) {
-      poseRef.current = reveal > 0.6
-        ? { feet: feet.toArray() as Vec3, heading: front.toArray() as Vec3, shown: true }
-        : null
-    }
+    if (poseRef) poseRef.current = { feet: feet.toArray() as Vec3, heading: front.toArray() as Vec3, shown: true }
 
     const look = forward.current.clone().multiplyScalar(Math.cos(pitch.current)).addScaledVector(viewUp, Math.sin(pitch.current))
-    if (viewRef.current === 'first') {
-      camera.position.copy(viewUp).multiplyScalar(viewRadius + eyeHeight)
-      camera.up.copy(viewUp)
-      camera.lookAt(camera.position.clone().add(look))
-    } else {
-      // Follow from behind and above, never inside the ground.
-      const { distance, rise, aim, clearance, ease } = tuning.drifter.camera
-      const target = feet.clone().addScaledVector(normal, aim)
-      scratch.goal.copy(feet).addScaledVector(normal, rise).addScaledVector(look, -distance)
-      const goalDirection = scratch.goal.clone().normalize().toArray() as Vec3
-      const floor = groundRadius(world, goalDirection) + clearance
-      if (scratch.goal.length() < floor) scratch.goal.setLength(floor)
-      if (placed.current) camera.position.lerp(scratch.goal, 1 - Math.exp(-step * ease))
-      else camera.position.copy(scratch.goal)
-      placed.current = true
-      camera.up.copy(normal)
-      camera.lookAt(target)
-    }
+    // Follow from behind and above, never inside the ground.
+    const { distance, rise, aim, clearance, ease } = tuning.drifter.camera
+    const target = feet.clone().addScaledVector(normal, aim)
+    scratch.goal.copy(feet).addScaledVector(normal, rise).addScaledVector(look, -distance)
+    const goalDirection = scratch.goal.clone().normalize().toArray() as Vec3
+    const floor = groundRadius(world, goalDirection) + clearance
+    if (scratch.goal.length() < floor) scratch.goal.setLength(floor)
+    if (placed.current) camera.position.lerp(scratch.goal, 1 - Math.exp(-step * ease))
+    else camera.position.copy(scratch.goal)
+    placed.current = true
+    camera.up.copy(normal)
+    camera.lookAt(target)
     positionRef.current = feet.clone().addScaledVector(normal, eyeHeight).toArray() as Vec3
   })
   return <primitive object={drifter.object} />
