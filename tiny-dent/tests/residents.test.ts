@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { tuning } from '../src/config/tuning'
 import { createRunStore } from '../src/state/runState'
 import { HALF, distance, unit, type Vec3 } from '../src/systems/geometry'
-import { burrowOpen, disturbanceAt, homePreferenceScore, isValidHome, planetSpecies, plantCoverAt, recordDisturbance, residentHomeSites, spawnResidents, stepResidents, temperament } from '../src/systems/residents'
+import { burrowOpen, disturbanceAt, homePreferenceScore, isValidHome, planetSpecies, plantCoverAt, recordDisturbance, residentHomeSites, spawnResidents, stepResidents, temperament, temperamentOf } from '../src/systems/residents'
 import { residentSpecies, type ResidentKind } from '../src/content/residents'
 import { burrowSites, surfaceOf } from '../src/world/planet'
 import { stepSimulation } from '../src/systems/simulation'
@@ -241,4 +241,31 @@ test('RES-T6: residents never claim homes inside the spacing limit', () => {
     assert.ok(distance(homes[i], homes[j]) >= rules.minHomeSpacing)
   }
   assert.ok(residentHomeSites(world, '1380').length > homes.length, 'free homes exist for relocation')
+})
+
+test('D-083: a resident with nowhere to go climbs out of its burrow along the tunnel instead of being lifted through rock', () => {
+  const world = new PlanetWorld('1380')
+  const store = createRunStore('1380')
+  const start = store.getState().residents.find(resident => resident.burrowId)!
+  const burrow = burrowSites('1380').find(item => item.id === start.burrowId)!
+  // Every place it could go is far too loud, so the search finds nothing.
+  const loud = [...burrowSites('1380').map(item => item.pocket), ...residentHomeSites(world, '1380')].map(position => ({ position, level: 1e6 }))
+  store.setState(state => ({ habitat: { ...state.habitat, sources: loud },
+    residents: state.residents.map(resident => resident.id === start.id ? { ...resident, disturbedTicks: 1e6 } : resident) }))
+  const before = store.getState().residents.find(resident => resident.id === start.id)!.position
+  stepResidents(world, store)
+  const lost = store.getState().residents.find(resident => resident.id === start.id)!
+  assert.equal(lost.state, 'searching')
+  assert.deepEqual(lost.position, before, 'it does not jump anywhere')
+  const mouth = lost.path.at(-1)!
+  assert.ok(distance(unit(mouth), unit(burrow.mouth)) < 1e-9, 'the walk ends at its own burrow mouth')
+  const speed = temperamentOf(lost.species).speed
+  let at = lost.position
+  for (let i = 0; i < 400; i += 1) {
+    stepResidents(world, store)
+    const now = store.getState().residents.find(resident => resident.id === start.id)!
+    assert.ok(distance(at, now.position) <= speed + 1e-9, `one step at a time: tick ${i} moved ${distance(at, now.position)} as ${now.state} with ${now.path.length} left, speed ${speed}`)
+    at = now.position
+  }
+  assert.ok(distance(at, mouth) < 1e-9)
 })

@@ -283,6 +283,10 @@ function walkSurface(world: World, from: Vec3, toward: Vec3, final: Vec3, blocke
     if (!ground) return null
     const point = scale(direction, ground + rules.surfaceLift)
     if (solid(world, point)) return null
+    // D-083: nor may the straight step between two route points pass through rock (a cliff edge, a pit rim). The first
+    // step starts from where the creature sits, which may be sunk in its own home, so it is not checked.
+    const previous = points.at(-1)
+    if (previous && solid(world, mix(previous, point, 0.5))) return null
     points.push(point)
   }
   if (solid(world, blocked)) return null
@@ -405,9 +409,18 @@ function beginSearch(world: World, state: RunState, resident: Resident, resident
   const found = nearestHome(world, state, resident, residents, wander)
   if (found) return { ...resident, home: found.home, burrowId: found.burrowId, homeValid: true, path: found.path, state: 'moving' as const, searchRetries: 0 }
   if (wander) return resident
+  // D-083: from an open burrow it climbs out along its tunnel and searches from the mouth; it is never lifted through rock.
+  const leaving = findBurrow(state.seed, resident.burrowId)
+  if (leaving && burrowOpen(world, leaving)) {
+    const mouth = add(leaving.mouth, scale(unit(leaving.mouth), rules.surfaceLift))
+    return { ...resident, home: null, burrowId: null, homeValid: false, peek: null, path: [...throughTunnel(leaving, false), mouth],
+      state: 'searching' as const, searchRetries: Math.min(rules.maxSearchRetries, resident.searchRetries + 1),
+      nextCheck: state.habitat.tick + rules.searchRetryTicks }
+  }
+  // Out in the open it stays where it stands; only one sunk in its own shallow home steps up onto the ground above it.
   const ground = surfacePoint(world, resident.home ?? resident.position)
   return { ...resident, home: null, burrowId: null, homeValid: false, peek: null, path: [],
-    position: add(ground, scale(unit(ground), rules.surfaceLift)), state: 'searching' as const,
+    position: solid(world, resident.position) ? add(ground, scale(unit(ground), rules.surfaceLift)) : resident.position, state: 'searching' as const,
     searchRetries: Math.min(rules.maxSearchRetries, resident.searchRetries + 1),
     nextCheck: state.habitat.tick + rules.searchRetryTicks }
 }
@@ -436,6 +449,11 @@ function stepResident(world: World, state: RunState, resident: Resident, residen
   r.quietTicks = level < rules.quietLevel ? r.quietTicks + 1 : 0
   const due = tick >= r.nextCheck
   if (r.state === 'searching') {
+    // Still climbing out of the burrow it lost: walk that first.
+    if (r.path.length) {
+      const step = moveToward(r.position, r.path[0], nature.speed)
+      return { ...r, position: step.position, path: step.arrived ? r.path.slice(1) : r.path }
+    }
     if (!due || r.searchRetries >= rules.maxSearchRetries) return r
     return beginSearch(world, state, r, residents)
   }

@@ -187,6 +187,9 @@ export const tuning = {
     look: {
       modelScale: 0.2, crown: 0.3, hideCrown: 0.2, eyeClear: 0.14, eyeCover: 0.05,
       every: [6, 12], out: 2.8, rise: 0.3, climb: 1.1,
+      // D-083: a drawn creature further than `near` (world units along the ground) from where it should be walks there
+      // over the ground at no more than `speed` units a second (a little faster than the Drifter hurries), never in a line.
+      walk: { near: 0.08, speed: 0.45 },
       plants: { radius: 1.2, fullAt: 4, periodScale: 0.55, outBonus: 1.8 },
       glance: 0.9, glanceRate: 2.1,
       tremble: { amount: 0.2, roll: 0.18, rate: 11 },

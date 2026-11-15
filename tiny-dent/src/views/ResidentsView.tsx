@@ -105,6 +105,27 @@ function drawnGround(world: World, home: readonly number[]) {
   return (inside + outside) / 2
 }
 
+const walkFrom = new Vector3(), walkToward = new Vector3(), walkAxis = new Vector3(), walkMouth = new Vector3()
+
+// D-083: a creature only gets anywhere on foot. A goal within `walk.near` is eased toward as before (a step, a sink into
+// its own hole, the next point of a route); a farther one is reached along the ground: the direction turns toward the
+// goal at walking speed and the feet are put back on the drawn ground every frame, so it never cuts through rock or air.
+function walkOnGround(world: World, shownAt: Vector3, goal: Vector3, delta: number, ease: number) {
+  const radius = shownAt.length()
+  walkFrom.copy(shownAt).normalize()
+  walkToward.copy(goal).normalize()
+  const gap = walkFrom.angleTo(walkToward)
+  if (gap * radius <= look.walk.near || radius < 1e-6) { shownAt.lerp(goal, ease); return }
+  walkAxis.crossVectors(walkFrom, walkToward)
+  // Exactly opposite: any axis at right angles will do.
+  if (walkAxis.lengthSq() < 1e-10) walkAxis.set(1, 0, 0).cross(walkFrom)
+  if (walkAxis.lengthSq() < 1e-10) walkAxis.set(0, 1, 0).cross(walkFrom)
+  walkAxis.normalize()
+  walkFrom.applyAxisAngle(walkAxis, Math.min(gap * ease, look.walk.speed * delta / radius))
+  shownAt.copy(walkFrom).multiplyScalar(radius)
+  shownAt.setLength(drawnGround(world, [shownAt.x, shownAt.y, shownAt.z]))
+}
+
 // Yaw while surfaced, from -1 to 1. snap holds each side then snaps across; sweep pans; dart jumps between random
 // directions about `rate / 2` times a second (the view's smoothing turns the jumps into quick turns).
 function glanceAt(style: Temperament['look']['glanceStyle'], id: string, index: number, time: number, rate: number) {
@@ -212,7 +233,14 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
       }
       const shownAt = shown.current[index] ??= goal.clone()
       const previous = shownAt.clone()
-      shownAt.lerp(goal, Math.min(1, delta * 12))
+      const ease = Math.min(1, delta * 12)
+      const mouth = burrow ? walkMouth.set(...burrow.mouth) : null
+      // Down its tunnel: below the mouth and not standing at it.
+      const below = !!mouth && shownAt.length() < mouth.length() - look.walk.near && shownAt.distanceTo(mouth) > look.walk.near
+      if (mouth && spot && below) shownAt.lerp(mouth, ease)
+      else if (mouth && settled && !spot && !below && shownAt.distanceTo(mouth) > look.walk.near) walkOnGround(world, shownAt, mouth, delta, ease)
+      else if (mouth && settled && !spot) shownAt.lerp(goal, ease)
+      else walkOnGround(world, shownAt, goal, delta, ease)
       up.copy(shownAt).normalize()
       // Face along the walk while moving and out of the tunnel while in a burrow; otherwise keep a stable heading.
       const travel = previous.sub(shownAt).negate()
