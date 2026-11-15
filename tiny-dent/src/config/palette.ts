@@ -14,6 +14,7 @@ export const palette = {
   },
   // Atmosphere C4: cool gray dust that hugs the terrain.
   atmosphere: '#9fadb5',
+  landing: { core: '#f2ffff', halo: '#85d5dd' },
   // Shared robot body and parts; each role has its own band color.
   robot: {
     body: '#e4e1d8',
