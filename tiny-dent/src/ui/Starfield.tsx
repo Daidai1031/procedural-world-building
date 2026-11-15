@@ -32,7 +32,23 @@ const STAR_LAYERS = [
 const PAD = 40
 
 interface Star { x: number; y: number; r: number; alpha: number; phase: number; speed: number; color: number }
-interface Meteor { x: number; y: number; dx: number; dy: number; speed: number; length: number; width: number; age: number; life: number; color: Rgb; fire: boolean }
+// D-086: a meteor runs along a circular arc that bends downward. `heading` is the start direction in radians, `bend` the
+// turn per pixel travelled, `distance` the whole run in pixels; how far it has come follows `METEOR.ease`.
+interface Meteor { x: number; y: number; heading: number; bend: number; distance: number; length: number; width: number; age: number; life: number; color: Rgb; fire: boolean }
+
+// The run is covered as (age / life) ^ `ease`: slow to start, then quicker and quicker until it leaves. `turn` is how far
+// the path bends over the whole run (radians). The tail is the ground covered in the last `tail` seconds, capped at the
+// meteor's own length. `segments` pieces draw the curved tail.
+const METEOR = { ease: 2.4, turn: [0.35, 0.8], life: [1.8, 3], tail: 0.16, segments: 18 }
+
+// Where a meteor is after `s` pixels along its arc.
+function meteorAt(meteor: Meteor, s: number): [number, number] {
+  const { x, y, heading, bend } = meteor
+  if (Math.abs(bend) < 1e-7) return [x + Math.cos(heading) * s, y + Math.sin(heading) * s]
+  const angle = heading + bend * s
+  return [x + (Math.sin(angle) - Math.sin(heading)) / bend, y - (Math.cos(angle) - Math.cos(heading)) / bend]
+}
+const meteorTravel = (meteor: Meteor, age: number) => meteor.distance * Math.pow(Math.min(1, Math.max(0, age / meteor.life)), METEOR.ease)
 
 interface Assets {
   nebulae: Partial<Record<keyof typeof NEBULAE, HTMLCanvasElement>>
@@ -108,13 +124,17 @@ export function Starfield({ view }: { view: SkyView }) {
     const spawnMeteor = (mode: typeof mood) => {
       const depth = 0.35 + 0.65 * Math.pow(flight(), 0.7)
       const fire = flight() < 0.12
-      const angle = 2.5 + (flight() - 0.5) * 0.4
+      // Heading down and to the left; the arc then turns it steeper, the way a falling thing curves.
+      const heading = 2.6 + (flight() - 0.5) * 0.4
       const high = viewRef.current === 'surface' ? 0.4 : 0.55
+      const distance = (520 + 520 * depth) * (fire ? 0.8 : 1)
+      const turn = METEOR.turn[0] + flight() * (METEOR.turn[1] - METEOR.turn[0])
       meteors.push({
         x: width * (0.25 + flight() * 0.85), y: height * (-0.04 + flight() * high),
-        dx: Math.cos(angle), dy: Math.sin(angle),
-        speed: (440 + 720 * depth) * (fire ? 0.7 : 1), length: (90 + 230 * depth) * (fire ? 1.7 : 1) * (0.8 + 0.2 * mode.decor),
-        width: (1.1 + 1.7 * depth) * (fire ? 1.8 : 1), age: 0, life: 0.7 + flight() * 0.8,
+        heading, bend: -turn / distance, distance,
+        length: (90 + 230 * depth) * (fire ? 1.7 : 1) * (0.8 + 0.2 * mode.decor),
+        width: (1.1 + 1.7 * depth) * (fire ? 1.8 : 1), age: 0,
+        life: (METEOR.life[0] + flight() * (METEOR.life[1] - METEOR.life[0])) * (fire ? 1.2 : 1),
         color: fire ? [176, 108, 66] : [92, 90, 86], fire,
       })
     }
@@ -167,24 +187,27 @@ export function Starfield({ view }: { view: SkyView }) {
     }
 
     const drawMeteor = (meteor: Meteor) => {
-      const travelled = meteor.speed * meteor.age
-      const headX = meteor.x + meteor.dx * travelled, headY = meteor.y + meteor.dy * travelled
-      const grow = Math.min(1, meteor.age / 0.12)
-      const fade = Math.pow(Math.sin(Math.PI * Math.min(1, meteor.age / meteor.life)), 0.6)
-      const length = meteor.length * grow
-      const tailX = headX - meteor.dx * length, tailY = headY - meteor.dy * length
+      const travelled = meteorTravel(meteor, meteor.age)
+      const [headX, headY] = meteorAt(meteor, travelled)
+      // Fades in as it lights, stays bright while it speeds up, and dims only in the last moment as it leaves.
+      const progress = Math.min(1, meteor.age / meteor.life)
+      const fade = Math.min(1, progress / 0.15) * Math.min(1, (1 - progress) / 0.12)
+      // The tail is the ground covered in the last moment, so it is short while slow and stretches as it speeds up.
+      const length = Math.min(meteor.length, travelled - meteorTravel(meteor, meteor.age - METEOR.tail))
       const [r, g, b] = meteor.color
-      const trail = context.createLinearGradient(tailX, tailY, headX, headY)
-      trail.addColorStop(0, `rgba(${r},${g},${b},0)`)
-      trail.addColorStop(0.6, `rgba(${r},${g},${b},${0.45 * fade})`)
-      trail.addColorStop(1, `rgba(${r},${g},${b},${0.95 * fade})`)
-      context.strokeStyle = trail
-      context.lineWidth = meteor.width
       context.lineCap = 'round'
-      context.beginPath()
-      context.moveTo(tailX, tailY)
-      context.lineTo(headX, headY)
-      context.stroke()
+      let [lastX, lastY] = meteorAt(meteor, travelled - length)
+      for (let i = 1; i <= METEOR.segments; i++) {
+        const along = i / METEOR.segments
+        const [nextX, nextY] = meteorAt(meteor, travelled - length * (1 - along))
+        context.strokeStyle = `rgba(${r},${g},${b},${0.95 * fade * along * along})`
+        context.lineWidth = meteor.width * (0.35 + 0.65 * along)
+        context.beginPath()
+        context.moveTo(lastX, lastY)
+        context.lineTo(nextX, nextY)
+        context.stroke()
+        lastX = nextX; lastY = nextY
+      }
       const reach = meteor.width * (meteor.fire ? 7 : 4.5)
       const glow = context.createRadialGradient(headX, headY, 0, headX, headY, reach)
       glow.addColorStop(0, `rgba(${r},${g},${b},${0.8 * fade})`)
