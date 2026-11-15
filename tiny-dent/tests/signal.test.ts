@@ -19,7 +19,7 @@ test('crews keep mining off planet, sharing funds without advancing transport tw
   startRobot(store, 'miner-0')
   const funds = store.getState().metrics.capital
   travelTo(store, '1380/signal-1')
-  assert.equal(store.getState().loadout.activeTool, 'terrain')
+  assert.equal(store.getState().loadout.activeTool, 'auto')
   for (let i = 0; i < 6000 && !registry.snapshot('1380')!.robots[0].collectedMinerals; i++) stepBackgroundPlanets(store)
   const home = registry.snapshot('1380')!
   assert.ok(home.robots[0].collectedMinerals > 0)

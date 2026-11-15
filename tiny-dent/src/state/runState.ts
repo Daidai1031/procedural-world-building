@@ -167,7 +167,7 @@ export function createInitialRunState(seed: string): RunState {
     signal: { hasBroadcast: false, broadcastCount: 0, exposureScore: 0 },
     loadout: {
       modules: ['deepScanner', 'wideDrill'],
-      activeTool: 'terrain',
+      activeTool: 'auto',
       terrainMode: 'dig',
       flattenOrientation: 'radial',
       toolSlots: ['terrain', 'detector', 'scanner', 'deepScanner', 'wideDrill'],
