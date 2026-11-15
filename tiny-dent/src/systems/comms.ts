@@ -24,14 +24,14 @@ export function commsMessages(state: RunState): CommsMessage[] {
     text: 'No sellable minerals in sight. Place the crew at a new site.', action: { kind: 'robot', robot: 'miner', label: 'Place the Miner' } })
   if (miner.stopReason === 'blocked') out.push({ id: 'miner-blocked', from: 'Miner 01', level: 'warn',
     text: 'The Miner could not make progress and stopped.', action: { kind: 'robot', robot: 'miner', label: 'Place the Miner' } })
-  if (builder.stopReason === 'level') out.push({ id: 'builder-level', from: 'Builder 01', level: 'info',
-    text: 'The area is level. Place the Builder somewhere new.', action: { kind: 'robot', robot: 'builder', label: 'Place the Builder' } })
-  if (builder.stopReason === 'no-soil') out.push({ id: 'builder-no-soil', from: 'Builder 01', level: 'warn',
+  if (builder.stopReason === 'level') out.push({ id: 'builder-level', from: 'Leveler 01', level: 'info',
+    text: 'The area is level. Place the Leveler somewhere new.', action: { kind: 'robot', robot: 'builder', label: 'Place the Leveler' } })
+  if (builder.stopReason === 'no-soil') out.push({ id: 'builder-no-soil', from: 'Leveler 01', level: 'warn',
     text: 'Out of ' + materials[nativeMaterial(state.seed)].name.toLowerCase() + '. Let the Miner dig to bring more.', action: { kind: 'robot', robot: 'miner', label: 'Open the Miner' } })
-  if (builder.stopReason === 'no-material') out.push({ id: 'builder-no-material', from: 'Builder 01', level: 'warn',
-    text: 'The Builder is short of material for a patch, a platform or a road. Dig more, or send some by train.' })
-  if (builder.stopReason === 'blocked') out.push({ id: 'builder-blocked', from: 'Builder 01', level: 'warn',
-    text: 'The Builder could not reach its site and stopped.', action: { kind: 'robot', robot: 'builder', label: 'Place the Builder' } })
+  if (builder.stopReason === 'no-material') out.push({ id: 'builder-no-material', from: 'Leveler 01', level: 'warn',
+    text: 'The Leveler is short of material for a patch, a platform or a road. Dig more, or send some by train.' })
+  if (builder.stopReason === 'blocked') out.push({ id: 'builder-blocked', from: 'Leveler 01', level: 'warn',
+    text: 'The Leveler could not reach its site and stopped.', action: { kind: 'robot', robot: 'builder', label: 'Place the Leveler' } })
   if (gardener.stopReason === 'barren') out.push({ id: 'gardener-barren', from: 'Gardener 01', level: 'info', text: 'Nothing takes root in plastic.' })
   if (gardener.stopReason === 'pattern-done') out.push({ id: 'gardener-pattern', from: 'Gardener 01', level: 'info',
     text: 'Pattern finished. Move the Gardener to shear somewhere else.', action: { kind: 'robot', robot: 'gardener', label: 'Place the Gardener' } })
@@ -44,8 +44,8 @@ export function commsMessages(state: RunState): CommsMessage[] {
         : { id: id + '-no-sites', from: name + ' 01', level: 'info',
           text: waterRadiusOf(state.seed) > 0
             ? 'Everything here is under water. Dry ground needs a mound anchored by a platform: 30 plastic or scrap and 12 soil.'
-            : 'Waiting for suitable ground. Builder work inside this area will trigger a new survey.',
-          action: { kind: 'robot', robot: 'builder', label: 'Open the Builder' } })
+            : 'Waiting for suitable ground. Leveler work inside this area will trigger a new survey.',
+          action: { kind: 'robot', robot: 'builder', label: 'Open the Leveler' } })
     }
     if (robot.stopReason === 'blocked') out.push({ id: id + '-blocked', from: name + ' 01', level: 'warn',
       text: 'The ' + name + ' could not reach its site and stopped.', action: { kind: 'robot', robot: id, label: 'Place the ' + name } })
@@ -64,7 +64,7 @@ function autopilotMessages(state: RunState): CommsMessage[] {
   const out: CommsMessage[] = []
   const takeover: CommsAction = { kind: 'takeover', label: 'Take over' }
   if (state.autopilot.holding) out.push({ id: 'autopilot-holding', from: 'Autopilot', level: 'warn', action: takeover,
-    text: 'Funds are low. Gardeners, Riggers and Builders wait while the Miners earn.' })
+    text: 'Funds are low. Gardeners, Riggers and Levelers wait while the Miners earn.' })
   const crew = [...state.robots, ...state.gardeners, ...state.riggers, ...state.builders]
   if (crew.length > 0 && crew.every(robot => robot.phase === 'stopped')) out.push({ id: 'autopilot-resting', from: 'Autopilot', level: 'info', action: takeover,
     text: 'The crew is resting. Nothing is left to mine, build or plant for now.' })

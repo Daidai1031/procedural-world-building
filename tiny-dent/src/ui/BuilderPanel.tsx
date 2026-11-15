@@ -40,14 +40,14 @@ export function BuilderPanel({ useRunStore, onMessage }: {
     if (isRunning) pauseBuilder(useRunStore, id)
     else if (!startBuilder(useRunStore, id)) {
       useRunStore.setState((state) => ({ loadout: { ...state.loadout, autoRobot: 'builder' } }))
-      onMessage('Click the planet to place the Builder first')
+      onMessage('Click the planet to place the Leveler first')
     }
   }
 
   return <>
     <div className="panel-title">
-      <h2>Builder 01</h2>
-      <RobotHelp name="Builder" action="Press Start: fill local holes, then trim isolated bumps" />
+      <h2>Leveler 01</h2>
+      <RobotHelp name="Leveler" action="Press Start: fill local holes, then trim isolated bumps" />
       <span className="status" data-stopped={phase === 'stopped'}>
         {phase === 'working' && job ? (job === 'flatten' ? 'Flattening' : 'Filling') : phaseText[phase]}
       </span>

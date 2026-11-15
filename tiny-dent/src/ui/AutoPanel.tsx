@@ -4,6 +4,7 @@ import { RobotHelp } from './RobotHelp'
 import type { AutoRobot, createRunStore } from '../state/runState'
 import { PlacerPanel } from './PlacerPanel'
 import { BuilderPanel } from './BuilderPanel'
+import { crewNames } from '../content/crew'
 import { pauseRobot, setWorkArea, startRobot, type RobotPhase, type StopReason } from '../systems/miner'
 import { tuning } from '../config/tuning'
 import { AutopilotSetup, AutopilotRunning } from './AutopilotPanel'
@@ -17,7 +18,7 @@ const track: { phase: RobotPhase; label: string }[] = [
   { phase: 'digging', label: 'Dig' }, { phase: 'collecting', label: 'Collect' },
 ]
 const running = ['scanning', 'moving', 'digging', 'collecting']
-const names: Record<AutoRobot, string> = { miner: 'Miner', gardener: 'Gardener', rigger: 'Rigger', builder: 'Builder' }
+const names = crewNames
 
 // D-025: Auto mode holds one panel per robot; the selected robot is the one a planet click places.
 // D-043 updated: Autopilot is now a sub-mode within Auto, not a separate top-level mode.
@@ -58,7 +59,6 @@ export function AutoPanel({ useRunStore, onMessage, onStartAutopilot, onCancelAu
 
   return <>
     <div className="autopilot-header">
-      <p className="kicker">Auto · crew stations / 04</p>
       <button type="button" className="btn-autopilot"
         onClick={() => {
           setShowAutopilot(true)

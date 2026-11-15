@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { RobotPreview } from './RobotPreview'
 import type { createRunStore } from '../state/runState'
+import { crewNames } from '../content/crew'
 import { crewKinds, setAutoBroadcast, setAutopilotCount, type CrewKind } from '../systems/autopilot'
 import { antennaCount } from '../systems/signal'
 import { palette } from '../config/palette'
@@ -8,7 +9,7 @@ import { tuning } from '../config/tuning'
 
 type Store = ReturnType<typeof createRunStore>
 
-const names: Record<CrewKind, string> = { miner: 'Miner', gardener: 'Gardener', rigger: 'Rigger', builder: 'Builder' }
+const names: Record<CrewKind, string> = crewNames
 const jobs: Record<CrewKind, string> = {
   miner: 'Digs ore and sells it',
   gardener: 'Sows the flattest ground; plants spread from there',
@@ -54,7 +55,7 @@ export function AutopilotSetup({ useRunStore, onStart }: { useRunStore: Store; o
     <BroadcastToggle useRunStore={useRunStore} />
     <button type="button" className="btn btn-primary" disabled={total === 0}
       onClick={event => { onStart(); event.currentTarget.blur() }}>Hand over to autopilot</button>
-    <p className="autopilot-note">Electricity is billed as usual. If funds fall below ₡{tuning.autopilot.holdBelow}, Gardeners, Riggers and Builders wait while the Miners earn.</p>
+    <p className="autopilot-note">Electricity is billed as usual. If funds fall below ₡{tuning.autopilot.holdBelow}, Gardeners, Riggers and Levelers wait while the Miners earn.</p>
   </>
 }
 

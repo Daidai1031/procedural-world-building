@@ -27,6 +27,7 @@ import { SoundToggle } from './ui/SoundToggle'
 import { SurfaceCamera, type SurfaceView } from './views/SurfaceCamera'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
 import { FieldCardPanel } from './ui/FieldCardPanel'
+import { crewNames } from './content/crew'
 import { LandingMarkers } from './views/LandingMarkers'
 import { findLandingSites, landingQuality, type LandingSite } from './systems/exploration'
 import type { Vec3 } from './systems/geometry'
@@ -221,8 +222,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       cancelAutopilot(useRunStore)
     }
     useRunStore.setState((state) => ({ loadout: { ...state.loadout, activeTool: 'auto', autoRobot: robot } }))
-    setMessage(`Left click the surface to place the ${robot[0].toUpperCase() + robot.slice(1)}`)
-    window.requestAnimationFrame(() => document.querySelector(`[aria-label="${robot[0].toUpperCase() + robot.slice(1)} controls"]`)
+    setMessage(`Left click the surface to place the ${crewNames[robot]}`)
+    window.requestAnimationFrame(() => document.querySelector(`[aria-label="${crewNames[robot]} controls"]`)
       ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
   }, [useRunStore, returnToOrbit])
 
@@ -269,7 +270,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       if (state.loadout.autoRobot === 'builder') {
         const robot = state.builders[0]
         placeBuilder(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.builder.area.default)
-        setMessage('Builder placed. Press Start.')
+        setMessage('Leveler placed. Press Start.')
       } else if (state.loadout.autoRobot === 'gardener') {
         const robot = state.gardeners[0]
         placeGardener(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.gardener.area.default)
@@ -311,7 +312,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     : autopilotOn
     ? [['Right drag', 'orbit'], ['A', 'auto'], ['M', 'manual']]
     : mode === 'auto'
-    ? [['Click', `place ${autoRobot === 'gardener' ? 'Gardener' : autoRobot === 'rigger' ? 'Rigger' : autoRobot === 'builder' ? 'Builder' : 'Miner'}`], ['Right drag', 'orbit'], ['M', 'manual']]
+    ? [['Click', `place ${crewNames[autoRobot]}`], ['Right drag', 'orbit'], ['M', 'manual']]
     : [['Click', manualTool === 'detector' ? 'scan' : terrainMode === 'dig' ? 'dig' : terrainMode === 'add' ? 'add' : 'flatten'],
       ['Right drag', 'orbit'], ['D / T', 'detector / terrain'], ['F', 'cycle mode'], ['Wheel', 'brush'], ['A', 'auto']]
 
