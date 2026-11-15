@@ -1,3 +1,4 @@
+import './fixtures/legacy-planets'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { surfaces, surfaceKinds, brushScale, type SurfaceKind } from '../src/content/surfaces'
@@ -46,7 +47,12 @@ test('SUR-T1: home planets are rock, the draw is stable and every material occur
     assert.equal(planetConfig(`x${i}/signal-1`).surface, surface)
   }
   for (const kind of surfaceKinds) assert.ok((seen.get(kind) ?? 0) > 80, `${kind} came up ${seen.get(kind)} times of 2000`)
-  assert.ok(seen.get('rock')! < seen.get('metal')!, 'rock stays the rare draw')
+  // D-087: the old jelly slot is drawn as rock, so rock holds its own share and jelly's.
+  const { surfaces: slots, surfaceWeights } = tuning.planets
+  for (const kind of surfaceKinds) {
+    const share = slots.reduce((sum, slot, i) => sum + (slot === kind ? surfaceWeights[i] : 0), 0)
+    assert.ok(Math.abs((seen.get(kind) ?? 0) / 2000 - share) < 0.035, `${kind}: ${seen.get(kind)} of 2000 against ${share}`)
+  }
 })
 
 test('SUR-T1: the surface draw moved no earlier seeded value', () => {
@@ -150,34 +156,8 @@ test('SUR-T4: filling a pit keeps its scar', () => {
   assert.ok(world.wearNear(wall.x, wall.y, wall.z, 0) >= scar)
 })
 
-test('SUR-T5: jelly returns to its original shape after a rest, and keeps the scar', () => {
-  const seed = seedOf('jelly', candidate => planetConfig(candidate).shape === 'sphere')
-  const world = new PlanetWorld(seed)
-  const { x, y, z } = groundAt(world, [0, 0, 1])
-  const untouched = world.densityAt(x, y, z - 0.2)
-  world.edit('dig', { x, y, z }, 0.5)
-  assert.ok(world.densityAt(x, y, z - 0.2) >= 0, 'the pit is open')
-  assert.ok(world.planetRemaining < 1)
-  assert.deepEqual(world.settle(1), [], 'a freshly edited chunk stays open')
-  for (let elapsed = 0; elapsed < 180; elapsed += 0.25) world.settle(0.25)
-  assert.equal(world.densityAt(x, y, z - 0.2), untouched, 'the ground is back')
-  assert.equal(world.planetRemaining, 1)
-  assert.ok(world.excavated > 0, 'what was dug stays counted')
-  assert.ok(world.wearNear(x, y, z - 0.2, 0) > 0, 'the scar stays')
-  assert.deepEqual(world.settle(10), [], 'nothing is left to settle')
-})
-
-test('SUR-T5: a jelly chunk under continuous edits stays open', () => {
-  const world = new PlanetWorld(seedOf('jelly', candidate => planetConfig(candidate).shape === 'sphere'))
-  const ground = groundAt(world, [0, 0, 1])
-  for (let elapsed = 0; elapsed < 30; elapsed += 0.25) {
-    world.edit('dig', ground, 0.5)
-    world.settle(0.25)
-  }
-  assert.ok(world.densityAt(ground.x, ground.y, ground.z - 0.2) >= 0)
-})
-
-test('SUR-T5: rock and metal never settle', () => {
+test('SUR-T5: rock and metal never settle (no material is elastic since D-087)', () => {
+  for (const kind of surfaceKinds) assert.equal(surfaces[kind].elasticity, 0, kind)
   const world = new PlanetWorld(seedOf('metal'))
   const ground = groundAt(world, [0, 0, 1])
   world.edit('dig', ground, 0.5)
@@ -315,23 +295,8 @@ test('SUR-T7: a robot parked over ice sinks with the ground it melts', () => {
   assert.deepEqual(rock.getState().robots[0].position, position, 'nothing melts on rock')
 })
 
-test('SUR-09: rebound buries what stands in the pit and updates the planet', () => {
-  const seed = sphereOf('jelly')
-  const world = new PlanetWorld(seed)
-  const store = createRunStore(seed)
-  const direction: Vec3 = [0, 0, 1]
-  const { x, y, z } = groundAt(world, direction)
-  world.edit('dig', { x, y, z }, 0.5)
-  const floor = ground3(world, direction)
-  addStructure(store, 'antenna', floor, direction)
-  store.setState({ planetRemaining: world.planetRemaining })
-  for (let elapsed = 0; elapsed < 120; elapsed += 0.25) stepSurface(world, store, 0.25)
-  assert.equal(store.getState().structures.length, 0, 'the ground closed over it')
-  assert.equal(store.getState().planetRemaining, 1)
-})
-
 test('SUR-T8: excavation only ever rises', () => {
-  const seed = sphereOf('jelly')
+  const seed = sphereOf('fur')
   const world = new PlanetWorld(seed)
   const store = createRunStore(seed)
   world.edit('dig', groundAt(world, [1, 0, 0]), 0.4)

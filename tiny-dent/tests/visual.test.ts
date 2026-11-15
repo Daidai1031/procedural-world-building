@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Color, Mesh, MeshStandardMaterial, ShaderLib, type Object3D } from 'three'
+import { Color, Mesh, MeshStandardMaterial, MeshPhysicalMaterial, ShaderChunk, ShaderLib, type Object3D } from 'three'
 import { palette } from '../src/config/palette'
 import { resourceColors } from '../src/config/resourceColors'
 import { tuning } from '../src/config/tuning'
@@ -8,7 +8,11 @@ import { buildAtmospherePoints, createSurfaceRadius } from '../src/render/atmosp
 import { createRobot, type RobotRole } from '../src/render/models/robots'
 import { createResidentKit, createResidentModel } from '../src/render/models/residents'
 import { residentSpecies, type ResidentKind } from '../src/content/residents'
-import { antennaColors, antennaGeometries, branchGeometries, crystalClusterGeometry, lichenGeometries } from '../src/render/models/surfaceModels'
+import { antennaColors, antennaGeometries, crystalClusterGeometry } from '../src/render/models/surfaceModels'
+import { paintedGeometries, triangleCount, vegetationFinishes, vegetationGeometries } from '../src/render/models/vegetation'
+import { stageGrowth, surfaceVegetation, vegetation, vegetationKinds } from '../src/content/vegetation'
+import { plantKind } from '../src/systems/structures'
+import { planetConfig } from '../src/world/planet'
 import { createTerrainMaterial, showWorkArea } from '../src/render/terrainMaterial'
 import { surfaces, surfaceKinds } from '../src/content/surfaces'
 
@@ -48,7 +52,12 @@ test('every robot and surface model is colored only from the palette', () => {
   for (const role of ['miner', 'gardener', 'rigger', 'builder'] as RobotRole[]) {
     for (const color of meshColors(createRobot[role]().object)) check(role, `#${color}`)
   }
-  for (const { color } of [...lichenGeometries('1380'), ...branchGeometries('1380')]) check('plant', color)
+  for (const kind of vegetationKinds) for (const growth of stageGrowth) {
+    for (const { color } of vegetationGeometries(kind, '1380', growth)) check(kind, color)
+  }
+  for (const [finish, look] of Object.entries(vegetationFinishes)) {
+    for (const color of [look.emissive, look.sheenColor]) if (color) check(`${finish} finish`, color)
+  }
   Object.values(antennaColors).forEach((color) => check('antenna', color))
 })
 
@@ -91,11 +100,43 @@ test('every resident species builds a seeded body with eyes below its top', () =
   kit.dispose()
 })
 
-test('plants grow by level and every template part has geometry', () => {
-  const vertices = (growth: number) => branchGeometries('seed', 0.24, growth)
-    .reduce((sum, { geometry }) => sum + geometry.attributes.position.count, 0)
-  assert.ok(vertices(0.4) < vertices(0.7) && vertices(0.7) < vertices(1))
-  assert.equal(branchGeometries('seed', 0.24, 0.4).some(({ color }) => color === palette.vegetation.tip), false)
+// D-087: every plant grows visibly at each stage, stays within a budget a planet of 400 can afford, and is seeded.
+test('every material plant grows stage by stage, stays cheap and is deterministic', () => {
+  for (const kind of vegetationKinds) {
+    const triangles = stageGrowth.map((growth) => triangleCount(vegetationGeometries(kind, 'seed', growth)))
+    assert.ok(triangles[0] > 0 && triangles[0] < triangles[1] && triangles[1] < triangles[2], `${kind} grows: ${triangles}`)
+    assert.ok(triangles[2] <= 3000, `${kind} mature draws ${triangles[2]} triangles`)
+    assert.equal(triangleCount(vegetationGeometries(kind, 'seed')), triangles[2], `${kind} is deterministic`)
+    for (const part of vegetationGeometries(kind, 'seed')) assert.ok(part.geometry.attributes.position.count > 0, kind)
+    // The view draws one instanced mesh per finish, so a template stays within a few draw calls.
+    assert.ok(paintedGeometries(vegetationGeometries(kind, 'seed')).length <= 3, kind)
+  }
+  for (const kinds of Object.values(surfaceVegetation)) {
+    const mature = kinds.reduce((sum, kind) => sum + triangleCount(vegetationGeometries(kind, 'seed')), 0) / kinds.length
+    assert.ok(mature <= 2100, `${kinds} average ${mature} triangles`)
+  }
+  // Branching plants show one more fork per stage: a seedling tree has no canopy of the final level.
+  const leafColors = new Set<string>(palette.vegetation.rock.leaf)
+  const leafAt = (growth: number) => triangleCount(vegetationGeometries('tree', 'seed', growth).filter(({ color }) => leafColors.has(color)))
+  assert.ok(leafAt(0.3) < leafAt(1) / 4)
+})
+
+test('a planet mixes the three plants of its own material, at random but always the same', () => {
+  for (const seed of ['1380', 's15/signal-2', 's3/signal-4', 's6/signal-3', 's10/signal-1']) {
+    const kinds = surfaceVegetation[planetConfig(seed).surface]
+    const count = new Map<string, number>()
+    for (let i = 0; i < 300; i += 1) {
+      const kind = plantKind(seed, `plant-${i}`)
+      assert.equal(plantKind(seed, `plant-${i}`), kind)
+      count.set(kind, (count.get(kind) ?? 0) + 1)
+    }
+    assert.deepEqual([...count.keys()].sort(), [...kinds].sort(), seed)
+    for (const n of count.values()) assert.ok(n > 60, `${seed}: ${[...count]}`)
+  }
+  assert.ok(vegetationKinds.every((kind) => vegetation[kind].size > 0))
+})
+
+test('antennas and mineral crystals have geometry', () => {
   for (const geometry of Object.values(antennaGeometries())) assert.ok(geometry.attributes.position.count > 0)
   const crystals = crystalClusterGeometry('mineral-0')
   assert.ok(crystals.boundingSphere && crystals.boundingSphere.radius > 0.05)
@@ -132,7 +173,6 @@ test('every surface patches the shader chunks it relies on', () => {
       assert.match(shader.fragmentShader, /roughnessFactor = mix\(roughnessFactor, uCutRoughness, terrainCut\)/)
       if ("transmission" in surfaces[kind].look && !('opaque' in options)) assert.match(shader.fragmentShader, /transmission \* \(1\.0 - terrainSolid\)/)
       if ('shell' in options) assert.match(shader.vertexShader, /gl_InstanceID/)
-      if (kind === 'jelly' && !('opaque' in options)) assert.match(shader.vertexShader, /uRipples/)
     }
   }
 })
@@ -178,4 +218,25 @@ test('patches blend through the terrain shader, and worlds drawn in the system v
   assert.equal(look[0].y, surfaces.plastic.look.metalness)
   setTerrainPatches([])
   assert.equal(at[0].w, 0)
+})
+
+
+test('ice refraction fills transparent background samples without replacing scene silhouettes', () => {
+  assert.ok(ShaderChunk.transmission_pars_fragment.includes('return textureBicubic( transmissionSamplerMap, fragCoord.xy, lod );'), 'the Three.js refraction sampling hook still exists')
+  const material = createTerrainMaterial([], undefined, 'ice')
+  assert.ok(material instanceof MeshPhysicalMaterial && material.transmission > 0)
+  const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: ShaderLib.physical.vertexShader, fragmentShader: ShaderLib.physical.fragmentShader }
+  material.onBeforeCompile(shader as never, undefined as never)
+  assert.match(shader.fragmentShader, /skySample.rgb \+= uRefractionSky \* \(1.0 - skySample.a\)/)
+  assert.match(shader.fragmentShader, /skySample.a = 1.0/)
+  assert.ok(shader.uniforms.uRefractionSky.value instanceof Color)
+  assert.match(shader.fragmentShader, /transmission \* \(1.0 - terrainSolid\)/, 'excavation cracks still cloud the ice')
+  material.dispose()
+  for (const [kind, options] of [['ice', { opaque: true }], ['metal', {}]] as const) {
+    const other = createTerrainMaterial([], undefined, kind, options)
+    const compiled = { uniforms: {}, vertexShader: ShaderLib.physical.vertexShader, fragmentShader: ShaderLib.physical.fragmentShader }
+    other.onBeforeCompile(compiled as never, undefined as never)
+    assert.doesNotMatch(compiled.fragmentShader, /uRefractionSky/)
+    other.dispose()
+  }
 })

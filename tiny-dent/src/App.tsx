@@ -332,7 +332,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <SkySync />
         <ambientLight intensity={0.55} />
         <hemisphereLight args={[palette.light.sky, palette.light.ground, 1.8]} />
-        <directionalLight position={[4, 6, 5]} intensity={2} />
+        <directionalLight position={tuning.visual.sun} intensity={2} />
         <directionalLight position={[-3, -5, 2]} intensity={1.3} color={palette.light.sky} />
         <directionalLight position={[2, 1, -5]} intensity={0.6} />
         {surfaceSite ? <SurfaceCamera key={landingVisit} world={world} start={surfaceSite.direction}
@@ -344,7 +344,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         {!surfaceSite && <SystemArcs planets={systemWorlds} layout={layout} store={useRunStore} />}
         {!surfaceSite && <RailRoutes layout={layout} store={useRunStore} />}
         {!surfaceSite && !pulledBack && <LandingMarkers sites={landingSites} onLand={land} />}
-        <PlanetView world={world} sources={() => useRunStore.getState().habitat.sources} baseRadius={planetConfig(seed).radius * VOXEL_WORLD_SIZE} clusters={clusters} collectedIds={collectedIds} radius={radius * brushScale(surfaceOf(seed))} detectorRadius={detector.radius}
+        <PlanetView world={world} baseRadius={planetConfig(seed).radius * VOXEL_WORLD_SIZE} clusters={clusters} collectedIds={collectedIds} radius={radius * brushScale(surfaceOf(seed))} detectorRadius={detector.radius}
           activeTool={surfaceSite || pulledBack || autopilotOn ? 'explore' : activeTool === 'detector' ? 'detector' : activeTool === 'auto' ? 'miner' : 'terrain'} selectedMode={terrainMode}
           flattenOrientation={flattenOrientation} onTarget={target} />
         <AtmosphereView seed={seed} world={world} />
@@ -356,7 +356,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         {gardenerIds.split(',').filter(Boolean).map((id, index) => <PlacerView key={id} role="gardener" robotId={id} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'gardener'} />)}
         {riggerIds.split(',').filter(Boolean).map((id, index) => <PlacerView key={id} role="rigger" robotId={id} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'rigger'} />)}
         {builderIds.split(',').filter(Boolean).map((id, index) => <BuilderView key={id} robotId={id} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'builder'} />)}
-        <StructuresView store={useRunStore} />
+        <StructuresView store={useRunStore} world={world} />
         <PatchesView store={useRunStore} />
         <RoadsView world={world} store={useRunStore} />
         <WaterView radius={world.waterRadius} />

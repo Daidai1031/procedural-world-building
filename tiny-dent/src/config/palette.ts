@@ -60,10 +60,10 @@ export const palette = {
     plastic: { bands: ['#c4200e', '#e29400', '#008a74', '#1a48bd'], contour: '#fff8e8', scar: '#f8f1e4',
       micro: ['#c4200e', '#e29400', '#008a74', '#1a48bd', '#d9468f'] },
     fur: { low: '#b98f69', high: '#ecd3b3', steep: '#9a7355', contour: '#7f5f47', scar: '#fbf4e6', skin: '#e6c2ad' },
-    jelly: { low: '#f7a3b8', high: '#ffd3dc', steep: '#ea7f9c', contour: '#c44369', scar: '#fff1f4', attenuation: '#f0668c' },
-    ice: { low: '#6fb1cf', high: '#a9d7e8', steep: '#4d94b8', contour: '#3f7f9f', scar: '#ffffff', attenuation: '#4fa9d6' },
+    ice: { low: '#6fb1cf', high: '#a9d7e8', steep: '#4d94b8', contour: '#3f7f9f', scar: '#ffffff', attenuation: '#7cc2e4' },
     // What polished materials reflect: the paper page above, dark space below.
     space: { zenith: '#f3f1eb', nadir: '#1d2026', star: '#ffffff' },
+    iceSpace: { zenith: '#f3f6f5', nadir: '#9ab8c8', star: '#ffffff' },
   },
   // D-064: the Quiet Drifter, from the turnaround sheet's material palette. `seam` and `roseDeep` are shades of the
   // sheet's ivory and dusty red for the backpack seams and the brooch's spiral centre.
@@ -89,10 +89,34 @@ export const palette = {
     plant: '#7fa36b',
     blocked: '#9c3d22',
   },
+  // D-087: what grows on each material, from docs/vegetation/preview.html. `tip` is the Gardener's own green.
   vegetation: {
-    lichen: ['#7f8d6c', '#97a083', '#66805a', '#3f9a58', '#a7ab95'],
-    stem: '#56624b',
     tip: '#3f9a58',
+    rock: {
+      bark: '#56624b', twig: '#5d5a48', stem: '#5f8f4e',
+      leaf: ['#63a455', '#86b85f', '#4f814e', '#3f9a58'],
+      lichen: ['#7f8d6c', '#97a083', '#66805a'],
+      bud: '#86b85f', berry: '#c87378',
+      petal: ['#df76ad', '#f0ca55', '#fff8e9', '#d68f83'], heart: '#e0a43a',
+    },
+    metal: {
+      tin: '#c9ccd0', label: ['#c98a2b', '#a4533a', '#6f8794'], patina: '#6fa58f',
+      steel: '#9aa0a8', copper: '#b87745', spark: '#b8743f', glow: '#f1c463', glowLight: '#e0a43a',
+    },
+    plastic: {
+      bands: ['#c4200e', '#e29400', '#008a74', '#1a48bd'], stripe: '#fff8e8',
+      base: '#5fb04a', trunk: '#9a5b2e', crown: ['#008a74', '#2f9e4f', '#3fae8c'], stalk: '#63a455',
+    },
+    fur: {
+      wool: '#fbf4e6', woolLeaf: '#a7ab95', heart: '#e6d28a', sheen: '#ffffff',
+      puffLeaf: '#8fa06e', floret: '#e8c84a', floretHeart: '#d9ac2c', seed: '#ffffff', core: '#b8a77a',
+      felt: ['#ecd3b3', '#b98f69', '#e6c2ad', '#d7b48f'],
+    },
+    ice: {
+      frost: '#eef8fc', frostGlow: '#bfe3f2', blade: '#7fbfdc', bladeTip: '#ffffff', bladeGlow: '#a9d7e8',
+      crystal: '#ffffff', stalk: '#e9f7fd', tint: ['#a9dcf5', '#f2c2e6'], crystalGlow: '#d6f1fb',
+      snow: '#f4fbff', snowGlow: '#d9eef7',
+    },
   },
   antenna: { frame: '#3b3a37', dish: '#e4e1d8', lamp: '#c98a2b' },
   // System view (D-049): arcs, ghost shells, unvisited outlines and resident glows.

@@ -193,7 +193,7 @@ test('D-059: each planet has one native species and planets found by one signal 
       children.forEach(species => all.add(species))
     }
   }
-  assert.equal(all.size, Object.keys(residentSpecies).length - 1, 'every other species turns up somewhere')
+  assert.deepEqual([...all].sort(), Object.keys(residentSpecies).filter(kind => kind !== 'facet' && kind !== 'glassfin').sort(), 'every land species beyond the home native turns up; dry worlds have no Glassfin')
   assert.equal(planetSpecies('d/signal-3'), planetSpecies('d/signal-3'))
 })
 

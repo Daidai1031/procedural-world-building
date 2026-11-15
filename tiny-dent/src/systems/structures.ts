@@ -1,6 +1,7 @@
 import type { createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
-import { hashSeed, type PlanetWorld } from '../world/planet'
+import { hashSeed, planetConfig, type PlanetWorld } from '../world/planet'
+import { surfaceVegetation, type VegetationKind } from '../content/vegetation'
 import { randomStream } from '../world/resourceClusters'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import { add, dot, distance, HALF, scale, surfaceRadius, unit, type Vec3 } from './geometry'
@@ -68,6 +69,13 @@ export function isSowable(world: Pick<PlanetWorld, 'densityAt'> & Partial<Pick<W
   anchor: Vec3, normal: Vec3, patches?: readonly Patch[]) {
   return isSuitable(world, existing, kind, anchor, normal, patches) && (kind !== 'plant'
     || existing.every((other) => other.kind !== 'plant' || distance(other.position, anchor) >= rules.sowSpacing))
+}
+
+// D-087: which of its material's three plants a plant is. Drawn from the planet seed and the plant's id, so the three
+// mix at random over a planet and a plant never changes kind.
+export function plantKind(seed: string, plantId: string): VegetationKind {
+  const kinds = surfaceVegetation[planetConfig(seed).surface]
+  return kinds[hashSeed(`${seed}:vegetation:${plantId}`) % kinds.length]
 }
 
 export function plantStage(structure: Structure, tick: number) {

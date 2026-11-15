@@ -17,7 +17,6 @@ const recipes: Record<SurfaceKind, Recipe> = {
   metal: { low: palette.surface.metal.low, high: palette.surface.metal.high, steep: palette.surface.metal.steep, contour: palette.surface.metal.contour, air: '#c3cfdc', relief: 0.05, roughness: 0.38 },
   plastic: { low: '#e29400', high: '#f8f1e4', steep: '#c4200e', contour: palette.surface.plastic.contour, air: '#ffd9a0', relief: 0.03, roughness: 0.55 },
   fur: { low: palette.surface.fur.low, high: palette.surface.fur.high, steep: palette.surface.fur.steep, contour: palette.surface.fur.contour, air: '#f1d6b0', relief: 0.06, roughness: 1 },
-  jelly: { low: palette.surface.jelly.low, high: palette.surface.jelly.high, steep: palette.surface.jelly.steep, contour: palette.surface.jelly.contour, air: '#ffb7cb', relief: 0.035, roughness: 0.3 },
   ice: { low: palette.surface.ice.low, high: palette.surface.ice.high, steep: palette.surface.ice.steep, contour: palette.surface.ice.contour, air: '#9bd8f4', relief: 0.03, roughness: 0.22 },
 }
 
@@ -51,7 +50,7 @@ function bodyGeometry(seed: string, kind: SurfaceKind) {
       c.lerp(steep, smooth(0.6, 0.85, fine) * 0.5)
       // The same thin contour lines the home planet carries, one line per height step.
       const step = Math.abs(((height * 9) % 1) - 0.5) * 2
-      c.lerp(contour, (1 - smooth(0.0, 0.12, step)) * (kind === 'ice' || kind === 'jelly' ? 0.18 : 0.3))
+      c.lerp(contour, (1 - smooth(0.0, 0.12, step)) * (kind === 'ice' ? 0.18 : 0.3))
       if (kind === 'ice') {
         c.lerp(new Color(palette.surface.ice.scar), smooth(0.78, 0.94, Math.abs(v.y)))
         c.lerp(contour, (1 - smooth(0, 0.025, Math.abs(medium - 0.5))) * 0.55)

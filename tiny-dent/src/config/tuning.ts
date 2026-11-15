@@ -39,15 +39,14 @@ export const tuning = {
     spawnEvery: 90, maxTrips: 6, walkSpeed: 0.02, decayEvery: 30, decay: 0.9942, heatFloor: 0.05, heatCap: 60,
     pathAt: 3, roadAt: 8, expand: 2500, rerouteLog: 6, roadReach: 0.7, roadDetour: 1.8,
   },
-  // D-075: a worn road multiplies the cost of its edge by `factor` for the planet's material (ice melts and jelly shifts,
-  // so they help less).
-  roads: { factor: { rock: 0.5, metal: 0.45, plastic: 0.5, fur: 0.6, jelly: 0.7, ice: 0.65 } },
+  // D-075: a worn road multiplies the cost of its edge by `factor` for the planet's material (ice melts, so it helps less).
+  roads: { factor: { rock: 0.5, metal: 0.45, plastic: 0.5, fur: 0.6, ice: 0.65 } },
   // D-073: a sphere-shaped signal planet is an ocean when its own draw falls below `chance`. Its core is then at most `maxRadius`
   // (a fraction of the voxel world) so the water fits, and the water covers the highest seabed by `margin` world units.
   // A swimmer needs `minDepth` of water; unanchored mounds wash away after `erodeAfter` ticks (checked every `erodeEvery`);
   // a platform costs `platformCost` structural material and `platformSoil` soil.
   water: {
-    chance: 0.4, maxRadius: 0.3, margin: 0.45, minDepth: 0.35, bestDepth: [0.5, 1.4], surfaceGap: 0.12, seabedGap: 0.1,
+    chance: 0, maxRadius: 0.3, margin: 0.45, minDepth: 0.35, bestDepth: [0.5, 1.4], surfaceGap: 0.12, seabedGap: 0.1,
     swimSpeed: 0.012, drift: 0.35, erodeAfter: 2400, erodeEvery: 60, platformCost: 30, platformSoil: 12, dry: 0.02,
   },
   grid: { resolution: 64 },
@@ -63,6 +62,8 @@ export const tuning = {
   visual: {
     contour: { spacing: 0.045, majorEvery: 5, heightRange: 0.3 },
     workArea: { innerSpacingFactor: 0.5 },
+    // The key light's position (App.tsx). D-087: penitentes lean toward it.
+    sun: [4, 6, 5],
     atmosphere: {
       strength: 0.23,
       rim: 0.35,
@@ -83,8 +84,9 @@ export const tuning = {
     smoothBelow: 0.04,
     // Share of signal planets per solid, in order of `shapes`.
     shapes: ['sphere', 'cube', 'tetra', 'donut', 'apple', 'nail'], shapeWeights: [0.25, 0.15, 0.15, 0.15, 0.15, 0.15],
-    // D-060: share of signal planets per material, in order of `surfaces`. Rock stays rare so a new planet usually feels new.
-    surfaces: ['rock', 'metal', 'plastic', 'fur', 'jelly', 'ice'], surfaceWeights: [0.1, 0.18, 0.18, 0.18, 0.18, 0.18],
+    // D-060: share of signal planets per material, in order of `surfaces`. Rock was the rare draw (10%) so a new planet usually felt new.
+    // D-087: jelly is gone. Its slot stays, drawn as rock (28% in all), so every other seed keeps the material it had.
+    surfaces: ['rock', 'metal', 'plastic', 'fur', 'rock', 'ice'], surfaceWeights: [0.1, 0.18, 0.18, 0.18, 0.18, 0.18],
     // Every size below is a multiple of the sphere radius the config asks for, chosen so the solid fits the voxel world.
     cubeHalf: 0.72, cubeRound: 0.15, tetraReach: 1.05,
     donut: { major: 0.78, minor: 0.42 },
@@ -109,8 +111,6 @@ export const tuning = {
     // Hair shells: how many, how long (world units), strands per world unit, sway and droop as shares of the length.
     // When frames average over `slowFrame` seconds across `window` seconds, the shell count halves, down to none (SUR-14).
     fur: { shells: 16, length: 0.13, density: 46, wind: 0.14, droop: 0.28, maxLevel: 1, slowFrame: 0.034, window: 2, minShells: 4 },
-    // Jelly: how far a disturbance source reaches and the ripple it sends out. `height` is world units per disturbance level.
-    ripple: { reach: 1.5, frequency: 11, speed: 8, height: 0.022 },
     // Gardener on fur: radius of one cut, spacing along a line and between lines (world units), and the scar a cut leaves.
     shear: { radius: 0.13, along: 0.15, gap: 0.42, scar: 0.55 },
     // Ice: one chip per `everySamples` rock removed, as a polyhedron of `faces` planes, `size` brush radii across,
@@ -125,6 +125,9 @@ export const tuning = {
     sound: { volume: 0.5, gapLoud: 0.05, gapQuiet: 0.42, loudAbove: 0.6, fullAt: 60, floor: 0.25 },
     // Transmissive planets render the extra pass at this share of the canvas (SUR-14).
     transmissionScale: 0.6,
+    // Ice is read through, so everything painted on them looks darker than on opaque ground: contour ink,
+    // resource tint and the grey atmosphere rim are scaled down here (multipliers on the opaque values).
+    clear: { ink: 0.45, glowAlbedoMix: 0.3, rim: 0.3 },
     // Plastic: colored points added per excavated sample, up to `points`. They never leave (D-060).
     micro: { points: 2600, perSample: 0.5, size: 3 },
   },
@@ -255,7 +258,9 @@ export const tuning = {
   structures: {
     plantSpacing: 0.2, sowSpacing: 0.6, antennaSpacing: 0.9, mixedClearance: 0.3, anchorLift: 0.14,
     maxPlants: 400, maxAntennas: 8,
-    stages: 3, growTicks: 300, spreadTicks: 450, spreadRadius: 0.7, spreadAttempts: 6,
+    stages: 3, growTicks: 375, spreadTicks: 450, spreadRadius: 0.7, spreadAttempts: 6,
+    // D-087: world units per preview unit (the preview's planet has radius 1), times each plant's own `size`.
+    plantScale: 1.6,
   },
   // D-064: the Quiet Drifter. `height` is world units from boot sole to helmet top. It stands above the residents
   // (the tallest reach about 0.31) so the person they follow reads larger than they are. The walker's eye stays at

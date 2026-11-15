@@ -74,7 +74,7 @@ function VisitedWorld({ planet, position, registry }: WorldProps) {
   const mesh = useRef<Mesh>(null)
   const baseRadius = planetConfig(planet.seed).radius * VOXEL_WORLD_SIZE
   const gl = useThree(state => state.gl)
-  const { material, uniforms } = useMemo(() => createWorldMaterial(baseRadius, world.surface, surfaceEnvironment(gl)), [baseRadius, world.surface, gl])
+  const { material, uniforms } = useMemo(() => createWorldMaterial(baseRadius, world.surface, surfaceEnvironment(gl, world.surface === 'ice' ? 'ice' : 'space')), [baseRadius, world.surface, gl])
   useEffect(() => () => material.dispose(), [material])
   useWorldGeometry(world, mesh)
 

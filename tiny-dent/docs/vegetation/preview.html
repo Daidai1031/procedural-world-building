@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>材质星球植被图鉴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Outfit:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one sticky planet stage on the left, the field guide for its material on the right. Single theme: the game's paper world. */
+:root {
+  --paper: #F3F1EB;
+  --card: #FBFAF6;
+  --ink: #353632;
+  --ink-soft: #62635c;
+  --line: #d6d3ca;
+  --accent: #c98a2b;
+  --font-title: 'Audiowide', 'Outfit', ui-sans-serif, sans-serif;
+  --font-display: 'Outfit', 'Noto Sans SC', ui-sans-serif, sans-serif;
+  --font-ui: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.6; }
+.app { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); min-height: 100%; }
+.stage { position: sticky; top: 0; height: 100vh; min-height: 520px; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+header { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 4px; }
+h1 { margin: 0; font-family: var(--font-title); font-weight: 400; font-size: 26px; letter-spacing: -0.01em; line-height: 1.1; }
+h1 small { font-family: var(--font-display); font-size: 15px; font-weight: 500; color: var(--ink-soft); margin-left: 10px; letter-spacing: 0; }
+header p { margin: 0; color: var(--ink-soft); font-size: 13.5px; max-width: 60ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 24px 0; }
+.tab { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: 500 13.5px var(--font-display); cursor: pointer; transition: background .2s var(--ease), border-color .2s var(--ease); }
+.tab:hover { background: var(--card); }
+.tab[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tab i { width: 14px; height: 14px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.tab:focus-visible, .seg button:focus-visible, .btn:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.canvas-wrap { position: relative; flex: 1; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+canvas:active { cursor: grabbing; }
+.controls { position: absolute; left: 24px; right: 24px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; pointer-events: none; }
+.controls > * { pointer-events: auto; }
+.seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { border: 0; background: transparent; color: var(--ink-soft); font: 500 13px var(--font-display); padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.btn { border: 1px solid var(--ink); background: var(--card); color: var(--ink); font: 600 13px var(--font-display); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.hint { font-size: 12px; color: var(--ink-soft); background: rgba(243,241,235,.85); padding: 2px 8px; border-radius: 6px; }
+.guide { padding: 26px 28px 48px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.mat-head { display: flex; flex-direction: column; gap: 8px; }
+.mat-head h2 { margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 600; line-height: 1.1; text-wrap: balance; }
+.mat-head h2 span { font-size: 15px; font-weight: 500; color: var(--ink-soft); margin-left: 8px; }
+.quote { margin: 0; font-family: var(--font-display); font-style: italic; color: var(--ink-soft); }
+.quote small { font-style: normal; font-size: 11px; margin-left: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; padding: 2px 9px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.chip b { font-weight: 600; }
+.rule { margin: 0; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 10px 10px 0; font-size: 14px; }
+.rule strong { font-family: var(--font-display); }
+.cards { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; transition: border-color .2s var(--ease), transform .2s var(--ease); cursor: default; }
+.card:hover, .card.active { border-color: var(--ink); }
+.card h3 { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-family: var(--font-display); font-size: 19px; font-weight: 600; }
+.card h3 em { font-style: normal; font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+.card h3 .dots { display: inline-flex; gap: 3px; margin-left: auto; }
+.card h3 .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+.card dt { color: var(--ink-soft); font-size: 12.5px; font-weight: 600; padding-top: 2px; white-space: nowrap; }
+.card dd { margin: 0; }
+.card .line { font-family: var(--font-display); font-style: italic; color: var(--ink-soft); font-size: 13.5px; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 0 7px; border-radius: 5px; background: var(--ink); color: var(--paper); vertical-align: 2px; }
+.tag.keep { background: #6b8160; }
+.footer-note { font-size: 12.5px; color: var(--ink-soft); border-top: 1px solid var(--line); padding-top: 14px; }
+.footer-note code { font-size: 12px; background: var(--card); padding: 0 4px; border-radius: 4px; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .stage { position: relative; height: 72vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  header, .tabs { padding-left: 16px; padding-right: 16px; }
+  .controls { left: 16px; right: 16px; }
+  .guide { padding: 22px 16px 40px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+  <section class="stage" aria-label="星球预览">
+    <header>
+      <h1>Tiny Dent<small>材质植被图鉴</small></h1>
+      <p>每种植被都回答两个问题：这种材质上，什么东西会“长”出来？它和游戏里哪条现有规则联动？</p>
+    </header>
+    <div class="tabs" id="tabs" role="group" aria-label="选择材质"></div>
+    <div class="canvas-wrap">
+      <canvas id="c" aria-label="可拖动旋转的星球，点击地面可以戳一下"></canvas>
+      <div class="controls">
+        <div class="seg" id="stages" role="group" aria-label="生长阶段">
+          <button type="button" data-stage="0">幼苗</button>
+          <button type="button" data-stage="1">生长</button>
+          <button type="button" data-stage="2">成熟</button>
+          <button type="button" data-stage="-1" aria-pressed="true">混合</button>
+        </div>
+        <button type="button" class="btn" id="grow">播放生长</button>
+        <button type="button" class="btn" id="poke">戳一下整个星球</button>
+        <span class="hint">拖动旋转 · 滚轮缩放 · 点地面戳附近的植物 · 悬停卡片高亮</span>
+      </div>
+    </div>
+  </section>
+  <main class="guide" id="guide"></main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ------------------------------------------------------------------ content */
+// Rule numbers mirror tiny-dent/src/content/surfaces.ts; colors come from config/palette.ts.
+const MATERIALS = {
+  rock: {
+    zh: '岩石', en: 'Rock', swatch: '#9c9993',
+    tone: { low: '#6b6964', high: '#bdbab3', steep: '#4a4946', contour: '#3b3a37' },
+    rules: ['硬度 1', '噪音 ×1', '可种植'],
+    company: 'Empty. Awaiting development.',
+    gardener: '<strong>沿用现有的 L 系统，但长得更丰富。</strong>Gardener 照常在最平的地面播种。原来的地衣小树长成了大树冠，另外加上灌木和小花。三种都按分叉一级级长大：幼苗只有一根茎，每长一级多分一次叉。',
+    species: ['tree', 'shrub', 'flower'],
+  },
+  metal: {
+    zh: '金属', en: 'Metal', swatch: '#b9bdc2',
+    tone: { low: '#868b92', high: '#d3d6d9', steep: '#62666d', contour: '#3f4247' },
+    rules: ['硬度 2', '噪音 ×2', '导电 ×2', '产出 scrap'],
+    company: 'Premium alloy world. Ideal for luxury estates.',
+    gardener: '<strong>“种植”就是电镀结晶。</strong>Gardener 播下的是金属种子，长出来的东西一半是植物、一半是工业品。金属星球最吵，所以植被的价值主要是减震和导电。',
+    species: ['tincap', 'coil', 'spark'],
+  },
+  plastic: {
+    zh: '塑料', en: 'Plastic', swatch: '#e29400',
+    tone: { bands: ['#c4200e', '#e29400', '#008a74', '#1a48bd'], contour: '#fff8e8' },
+    rules: ['硬度 0.6', 'Builder 快 2 倍', '原本不可种植', '产出 plastic'],
+    company: 'Planet™. 100% recyclable*', fine: '*not really',
+    gardener: '<strong>什么都种不活，只能“拼”。</strong>现在塑料星球 plantable = false。建议保留这个规则：Gardener 在这里没活干，换成效率最高的 Builder 把塑料压成积木拼出“树”来。报表上的绿化率涨了，生态值一分没涨。真正自己会“长”的只有垃圾。',
+    species: ['brick', 'straw', 'cap'],
+  },
+  fur: {
+    zh: '绒毛', en: 'Fur', swatch: '#ecd3b3',
+    tone: { low: '#b98f69', high: '#ecd3b3', steep: '#9a7355', contour: '#7f5f47' },
+    rules: ['硬度 0.7', '噪音 ×0.5', 'Gardener 剪毛', '产出 fiber'],
+    company: 'Wool futures: shear the planet every quarter.',
+    gardener: '<strong>剪毛和种花连成一个循环。</strong>现在 Gardener 在毛星球上只剪毛。建议剪秃的地方可以补种：秃斑会暴露居民，植物能把它重新盖上，剪下来的毛渣也会自己变成植被。',
+    species: ['edelweiss', 'puff', 'felt'],
+  },
+  ice: {
+    zh: '冰晶', en: 'Ice', swatch: '#a9d7e8',
+    tone: { low: '#6fb1cf', high: '#a9d7e8', steep: '#4d94b8', contour: '#3f7f9f' },
+    rules: ['硬度 1.2', '脆性 1（会崩裂）', '售价 ×1.3', '产出 ice'],
+    company: 'Natural premium drinking water resource.',
+    gardener: '<strong>植物就是结晶。</strong>冰星球上的“生长”是水汽凝华，三种植被都对应真实的冰现象，并且都和脆性有关：会碎、会记住裂纹、会指向恒星。',
+    species: ['fern', 'penitente', 'prism'],
+  },
+};
+
+const SPECIES = {
+  tree: { zh: '冠树', en: 'Canopy Tree', keep: true, dots: ['#56624b', '#63a455', '#86b85f', '#3f9a58'],
+    why: '从现在的地衣小树长大而来：同一套 L 系统，多分两级叉，每个枝头顶一团叶子。地衣先把岩石变成土，土够厚了才长得出大树。',
+    play: '生长阶段就是分叉层数：幼苗是一根顶着叶子的茎，生长期分出几根枝，成熟后枝头连成一整片树冠。树冠遮住的地面最多，害羞的物种最愿意在树下露面；Builder 平整地面时得先砍树。',
+    poke: '整棵树摇一摇。',
+    line: '“绿化达标，可以开盘了。”' },
+  shrub: { zh: '灌木', en: 'Shrub', dots: ['#4f814e', '#86b85f', '#c87378'],
+    why: '岩石缝里水少风大，又矮、又从根部就分出很多枝的灌木最能活下来。成熟时结出小红果。',
+    play: '从根部同时长出几根枝条，每根再分叉，越长越密。适合围在居民洞口附近，长成后能挡掉一部分干扰，像一道篱笆。',
+    poke: '枝叶抖一抖。',
+    line: '“天然绿篱，物业省心。”' },
+  flower: { zh: '小野花', en: 'Wildflowers', dots: ['#df76ad', '#f0ca55', '#fff8e9'],
+    why: '有了地衣和灌木之后，土层够了就会冒出成片的小花。花茎顶端分叉，每个分叉开一朵。',
+    play: '花茎先长出花苞，最后一级分叉长完才开花，所以玩家能看到花一朵一朵开出来。花丛加的生态值最少，但居民最喜欢待在花旁边。',
+    poke: '花丛轻轻点头。',
+    line: '“花园洋房，即将交付。”' },
+  tincap: { zh: '罐头菇', en: 'Tin Cap', dots: ['#c9ccd0', '#c98a2b', '#6fa58f'],
+    why: '金属上的“生长”是电镀结晶，一层层镀上去就成了一个封口的罐子。成熟时拉环弹开，里面卷出铜绿色的叶子（铜锈本来就是绿色的）。',
+    play: '成熟的罐头可以被 Collector 收走当 scrap，种植第一次也能产出建材。但收走就没有生态值了，玩家要选“种来卖”还是“种来住”。',
+    poke: '盖子会被弹开再合上。',
+    line: '“自带包装的农产品，省去一道工序。”' },
+  coil: { zh: '弹簧草', en: 'Coil Grass', dots: ['#868b92', '#b87745'],
+    why: 'Miner 在金属上挖掘会卷出螺旋状的金属屑（材质文档里的切口效果），金属屑落地扎根，就成了一丛丛弹簧草。挖得越多，周围长得越多。',
+    play: '金属噪音是 ×2，弹簧草吸收振动：草丛里的干扰值减半，是金属星球上居民唯一安静的角落。挖掘的“伤口”本身变成了庇护所。',
+    poke: '整丛上下弹跳。',
+    line: '“减震绿化带，豪宅标配。”' },
+  spark: { zh: '电花树', en: 'Spark Tree', dots: ['#b8743f', '#e0a43a'],
+    why: '高压放电会在导体表面烧出树枝状的利希滕贝格纹（雷击留下的就是这种纹路）。金属星球导电性 ×2，放电纹立起来，就长成了枝头一闪一闪的铜树。它和放电一样是一级级分叉长出来的，亮着的永远是最新的枝头。',
+    play: '长在天线附近时广播更强，但也更容易被“听见”，把曝光值推向 Erased 结局。它是一个好看又危险的诱惑。',
+    poke: '枝头同时亮起。',
+    line: '“天然信号增强器，免费的。”' },
+  brick: { zh: '积木树', en: 'Brick Tree', dots: ['#5fb04a', '#9a5b2e', '#008a74', '#c4200e'],
+    why: '塑料星球上的东西不会长，只会被“拼”出来。Builder 在塑料星球上效率最高（工作时间 ×0.5），它把挖出来的塑料压成带凸点的积木，一块块扣起来，就成了一棵方方正正的树。',
+    play: '积木树的“生长阶段”其实是“拼装进度”：Builder 每路过一次就多扣一层。生态值为 0，但报表的绿化率照算。拆掉能原样拿回 plastic，是唯一能 100% 回收的植物，正好回应星球标语下面那行“*not really”。',
+    poke: '树冠上半截弹起来，再“咔哒”扣回去。',
+    line: '“绿化率 100%。” 小字：*以覆盖面积计' },
+  straw: { zh: '吸管芦苇', en: 'Straw Reeds', dots: ['#c4200e', '#fff8e8', '#1a48bd'],
+    why: '塑料“长”不出来，但会堆积。弯头吸管插在地上越积越多，远看就是一片芦苇丛。',
+    play: '吸管丛会随时间自己变多（垃圾会累积），是塑料星球上唯一会“生长”的东西。挖掉它能拿到 plastic 材料，玩家清理得越勤，星球越干净。',
+    poke: '弯头来回甩。',
+    line: '“自生长景观，零维护成本。”' },
+  cap: { zh: '瓶盖花', en: 'Cap Bloom', dots: ['#e29400', '#008a74', '#1a48bd'],
+    why: '瓶盖是最常见、颜色最鲜艳的塑料垃圾，几个叠在一根吸管上就是一朵花。颜色直接取塑料星球的四色分层。',
+    play: '玩家种不了，只能由居民垒出来：偏爱塑料、喜欢垒石的 Cairn 会把瓶盖叠成花。花越多说明 Cairn 越安心，这是“居民的园艺”。',
+    poke: '瓶盖花瓣转起来。',
+    line: '“居民自发美化社区，感谢配合。”' },
+  edelweiss: { zh: '雪绒花', en: 'Edelweiss', dots: ['#fbf4e6', '#e6d28a', '#a7ab95'],
+    why: '真实的雪绒花全身长绒毛来保温防晒，本来就是“毛茸茸的花”。在毛星球上它和地表是同一种材料，花瓣就是一撮被梳成星形的毛。',
+    play: '种在剪秃的斑块上：秃斑会暴露居民，雪绒花能把它盖回来。于是“剪毛赚 fiber → 补种雪绒花”成为一个循环，剪出的图案也能被花点缀。',
+    poke: '花瓣害羞地合拢，再慢慢张开。',
+    line: '“高山同款，限量供应。”' },
+  puff: { zh: '蒲公英绒球', en: 'Puff Ball', dots: ['#ffffff', '#e8c84a', '#8fa06e'],
+    why: '毛星球上的种子都靠绒毛飞。有动静时绒球就散开，种子飘进大气，过一会儿在别处落地。',
+    play: '直接接到噪音系统：干扰会把绒球吹散，于是吵的地方植被会搬到安静的地方。玩家从绒球的分布就能读出哪里被打扰过，和居民“用脚投票”是同一个逻辑。',
+    poke: '种子飞散，几秒后重新长出绒球。',
+    line: '“自动扩张的绿化，不用管。”' },
+  felt: { zh: '毛毡球', en: 'Felt Bush', dots: ['#ecd3b3', '#b98f69', '#e6c2ad'],
+    why: '羊毛被反复揉搓就会毡化结团。Gardener 剪下的毛渣在地上滚来滚去，慢慢结成一团团毛毡灌木。',
+    play: '剪毛越多，毛毡球越多。它是 fiber 的第二个来源，也能给居民当掩体。剪得太狠时星球会秃，但毛毡球会留下来，变成“剪过”的记忆。',
+    poke: '被压扁再弹回。',
+    line: '“副产品再利用，ESG 加分。”' },
+  fern: { zh: '霜花蕨', en: 'Frost Fern', dots: ['#eef8fc', '#bfe3f2'],
+    why: '冬天窗户上的霜花本来就长得像蕨叶，是水汽沿着冰的晶格分叉长出来的。实现上直接复用现在的 L 系统，只把分叉角改成冰晶的 60°。',
+    play: '和脆性联动：裂纹附近霜花长得最快（裂纹是水汽的出口），所以玩家挖过的地方反而先长满霜花，冰会用霜花把伤痕“记住”。',
+    poke: '闪一下霜光。',
+    line: '“天然冰雕，免费观赏。”' },
+  penitente: { zh: '冰塔林', en: 'Penitentes', dots: ['#cfeaf5', '#6fb1cf'],
+    why: '安第斯高原真实存在的冰塔林：阳光让冰直接升华，雕出一片片朝向太阳的冰刀。所以整颗星球上的冰塔都朝同一个方向倾斜，指向恒星。',
+    play: '天然指南针：一眼看出星球哪边朝着恒星。冰塔很硬，Builder 平整地面时要绕开，玩家得在“保留风景”和“平整工地”之间取舍。',
+    poke: '纹丝不动，只闪一下冰光。',
+    line: '“自然生长的防盗围栏。”' },
+  prism: { zh: '冰晶花', en: 'Prism Bloom', dots: ['#e7f6ff', '#df82c1', '#79cde0'],
+    why: '冰晶天然是六角形，六片棱柱花瓣会把光折射出彩虹色。它也非常脆，机器人路过或附近一挖就碎，过一阵再重新结晶。',
+    play: '最直观地表现脆性：碎掉的冰晶花要很久才长回来，期间只剩一圈闪光碎屑。Crystal Crown 物种喜欢住在花丛下，碎花会让它们搬家。',
+    poke: '碎成一地，再慢慢重新结晶。',
+    line: '“高端饮用水的瓶装艺术品。”' },
+};
+
+/* ------------------------------------------------------------------ helpers */
+function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hashStr(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function hash3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const l = (a, b, t) => a + (b - a) * t;
+  const c = (dx, dy, dz) => hash3(xi + dx, yi + dy, zi + dz);
+  return l(l(l(c(0,0,0), c(1,0,0), u), l(c(0,1,0), c(1,1,0), u), v), l(l(c(0,0,1), c(1,0,1), u), l(c(0,1,1), c(1,1,1), u), v), w) * 2 - 1;
+}
+function fbm(x, y, z, oct = 4) { let a = 0.5, f = 1, s = 0; for (let i = 0; i < oct; i++) { s += a * vnoise(x * f, y * f, z * f); f *= 2.03; a *= 0.5; } return s; }
+
+const HEIGHT = {
+  rock: (x, y, z) => fbm(x * 1.7 + 3, y * 1.7, z * 1.7) * 0.11 + Math.abs(fbm(x * 4, y * 4, z * 4, 2)) * 0.02,
+  metal: (x, y, z) => { const h = fbm(x * 1.5 + 9, y * 1.5, z * 1.5) * 0.1, s = 0.022, t = h / s, f = Math.floor(t), r = t - f; const k = Math.min(1, Math.max(0, (r - 0.35) / 0.3)); return (f + k * k * (3 - 2 * k)) * s; },
+  plastic: (x, y, z) => fbm(x * 1.2 + 5, y * 1.2, z * 1.2, 3) * 0.1,
+  fur: (x, y, z) => fbm(x * 1.4 + 1, y * 1.4, z * 1.4, 3) * 0.08,
+  ice: (x, y, z) => { const n = 1 - Math.abs(fbm(x * 1.6 + 2, y * 1.6, z * 1.6)); return (n * n - 0.55) * 0.12; },
+};
+
+const SUN = new THREE.Vector3(0.9, 0.85, 0.75).normalize();
+const UP = new THREE.Vector3(0, 1, 0);
+
+// Materials, cached by key so each species costs a handful of programs.
+const matCache = new Map();
+function std(color, o = {}) {
+  const key = 's' + color + JSON.stringify(o);
+  if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0, ...o }));
+  return matCache.get(key);
+}
+function phys(color, o = {}) {
+  const key = 'p' + color + JSON.stringify(o);
+  if (!matCache.has(key)) matCache.set(key, new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, ...o }));
+  return matCache.get(key);
+}
+
+function rodGeo(a, b, r0, r1 = r0, sides = 5) {
+  const d = b.clone().sub(a), len = d.length();
+  return new THREE.CylinderGeometry(r1, r0, len, sides, 1, false)
+    .applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()))
+    .translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+}
+
+// Collect geometry by material, merge once per material.
+class Bag {
+  constructor() { this.parts = new Map(); }
+  add(geo, mat) { if (!this.parts.has(mat)) this.parts.set(mat, []); this.parts.get(mat).push(geo); return this; }
+  build(group = new THREE.Group()) {
+    for (const [mat, geos] of this.parts) {
+      const g = geos.length === 1 ? geos[0] : mergeGeometries(geos.map(x => x.index ? x.toNonIndexed() : x));
+      const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; group.add(m);
+    }
+    return group;
+  }
+}
+
+class Spring { constructor(k = 120, d = 9) { this.x = 0; this.v = 0; this.k = k; this.d = d; } kick(v) { this.v += v; } step(dt) { this.v += (-this.k * this.x - this.d * this.v) * dt; this.x += this.v * dt; return this.x; } }
+
+/* ------------------------------------------------------------------ species builders */
+// Each returns { group, update(t, dt), poke(s) }. Local +Y is the ground normal, origin is the ground point.
+const BUILD = {};
+
+/* Branching growth: the structure is drawn from the seed once, then shown at any growth 0..1.
+   Level L grows while growth * levels runs from L to L + 1, so a seedling is one stem and each stage adds a fork. */
+function makeBranches(rnd, o) {
+  const segs = [];
+  const grow = (from, dir, len, level) => {
+    const seg = { from, dir, len, level, kids: [], seed: Math.floor(rnd() * 1e9) }; segs.push(seg);
+    if (level >= o.levels - 1) return seg;
+    const n = o.kids(level, rnd);
+    for (let i = 0; i < n; i++) {
+      const at = o.childAt ? o.childAt(i, n, level, rnd) : 1;
+      seg.kids.push(grow(from.clone().addScaledVector(dir, len * at), o.turn(dir, level, i, n, rnd), len * o.decay(level, i, n, rnd), level + 1));
+    }
+    return seg;
+  };
+  grow(o.start || new THREE.Vector3(), o.dir || UP.clone(), o.len, 0);
+  return segs;
+}
+function drawBranches(segs, growth, levels, draw) {
+  const g = growth * levels;
+  for (const seg of segs) {
+    const f = Math.min(1, g - seg.level); if (f <= 0) continue;
+    const to = seg.from.clone().addScaledVector(seg.dir, seg.len * f);
+    draw.rod(seg.from, to, seg, f);
+    const forked = seg.kids.some(k => g - k.level > 0);
+    if (draw.tip && !forked) draw.tip(to, seg, f, seg.level === levels - 1);
+  }
+}
+const spreadTurn = (bend, toUp = 0.2) => (dir, level, i, n, rnd) => {
+  const side = new THREE.Vector3(1, 0, 0).applyAxisAngle(UP, rnd() * 6.28);
+  return dir.clone().applyAxisAngle(side, bend[0] + rnd() * (bend[1] - bend[0])).applyAxisAngle(UP, i / n * Math.PI * 2 + rnd()).lerp(UP, toUp).normalize();
+};
+const greens = ['#63a455', '#86b85f', '#4f814e', '#3f9a58'];
+function lichenBase(bag, rnd, k) {
+  const lichen = ['#7f8d6c', '#97a083', '#66805a', '#3f9a58', '#a7ab95'];
+  for (let i = 0; i < 14; i++) {
+    const s = (0.009 + rnd() * rnd() * 0.016) * k;
+    bag.add(new THREE.SphereGeometry(1, 8, 3).scale(s, s * 0.3, s * (0.6 + rnd() * 0.4)).rotateY(rnd() * 3)
+      .translate((rnd() + rnd() - 1) * 0.04 * k, 0.001, (rnd() + rnd() - 1) * 0.04 * k), std(lichen[Math.floor(rnd() * rnd() * 5)], { roughness: 0.9 }));
+  }
+}
+function swayer(g, rnd, amp = 0.03) {
+  const sp = new Spring(60, 5), ph = rnd() * 6;
+  return { poke: s => sp.kick(s * 2), update: (t, dt) => { const x = sp.step(dt); g.rotation.z = Math.sin(t * 1.3 + ph) * amp + x * 0.25; g.rotation.x = x * 0.12; } };
+}
+
+BUILD.tree = (stage, rnd, frame, ctx) => {
+  const g = new THREE.Group(), bag = new Bag(), L = 5, growth = ctx.growth;
+  lichenBase(bag, rnd, 0.5 + growth * 0.5);
+  const segs = makeBranches(rnd, { levels: L, len: 0.034,
+    kids: (l, r) => l === 0 ? 3 : r() > 0.4 ? 3 : 2,
+    childAt: (i, n, l, r) => l === 0 ? 0.75 + r() * 0.25 : 0.55 + r() * 0.45,
+    decay: (l, i, n, r) => 0.7 + r() * 0.1,
+    turn: spreadTurn([0.45, 0.8], 0.18) });
+  const bark = std('#56624b', { roughness: 0.85 });
+  drawBranches(segs, growth, L, {
+    rod: (a, b, seg) => bag.add(rodGeo(a, b, (0.0011 + 0.0012 * (L - seg.level)) * (0.5 + growth * 0.5), (0.0008 + 0.0012 * (L - 1 - seg.level)) * (0.5 + growth * 0.5), 5), bark),
+    tip: (p, seg, f) => {
+      // A clump of leaf blobs on every current tip; the canopy is the union of the clumps.
+      const r = mulberry(seg.seed), size = (0.008 + 0.004 * seg.level / L) * (0.4 + 0.6 * f);
+      for (let i = 0; i < 3; i++) {
+        const o = new THREE.Vector3(r() - 0.5, r() * 0.6, r() - 0.5).multiplyScalar(size * 1.4);
+        bag.add(new THREE.IcosahedronGeometry(size * (0.75 + r() * 0.5), 0).translate(p.x + o.x, p.y + o.y, p.z + o.z), std(greens[Math.floor(r() * 4)], { roughness: 0.8, flatShading: true }));
+      }
+    } });
+  const sway = new THREE.Group(); bag.build(sway); g.add(sway);
+  return { group: g, ...swayer(sway, rnd, 0.02) };
+};
+
+BUILD.shrub = (stage, rnd, frame, ctx) => {
+  const g = new THREE.Group(), bag = new Bag(), L = 3, growth = ctx.growth;
+  const twig = std('#5d5a48', { roughness: 0.9 });
+  const stems = 4 + Math.floor(rnd() * 2);
+  for (let s = 0; s < stems; s++) {
+    const dir = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), 1.0 - rnd() * 0.25).applyAxisAngle(UP, s / stems * 6.28 + rnd() * 0.5);
+    const segs = makeBranches(rnd, { levels: L, len: 0.02 + rnd() * 0.008, dir,
+      kids: (l, r) => r() > 0.3 ? 3 : 2, childAt: (i, n, l, r) => 0.5 + r() * 0.5,
+      decay: () => 0.72 + rnd() * 0.12, turn: spreadTurn([0.35, 0.7], 0.3) });
+    drawBranches(segs, growth, L, {
+      rod: (a, b, seg) => bag.add(rodGeo(a, b, 0.0012 + 0.0007 * (L - seg.level), 0.0009 + 0.0007 * (L - 1 - seg.level), 4), twig),
+      tip: (p, seg, f, last) => {
+        const r = mulberry(seg.seed), size = 0.0075 * (0.45 + 0.55 * f);
+        for (let i = 0; i < 2; i++) { const o = new THREE.Vector3(r() - 0.5, r() * 0.5, r() - 0.5).multiplyScalar(size * 1.5); bag.add(new THREE.IcosahedronGeometry(size * (0.8 + r() * 0.4), 0).translate(p.x + o.x, p.y + o.y, p.z + o.z), std(greens[Math.floor(r() * 4)], { roughness: 0.8, flatShading: true })); }
+        if (last && growth > 0.85 && r() > 0.45) bag.add(new THREE.SphereGeometry(0.0026, 6, 4).translate(p.x, p.y + size, p.z), std('#c87378', { roughness: 0.4 }));
+      } });
+  }
+  const sway = new THREE.Group(); bag.build(sway); g.add(sway);
+  const sp = new Spring(150, 5);
+  return { group: g, poke: s => sp.kick(s * 3), update: (t, dt) => { const x = sp.step(dt); sway.scale.set(1 + x * 0.08, 1 - x * 0.08, 1 + x * 0.08); } };
+};
+
+BUILD.flower = (stage, rnd, frame, ctx) => {
+  const g = new THREE.Group(), bag = new Bag(), L = 3, growth = ctx.growth;
+  const stem = std('#5f8f4e', { roughness: 0.7 });
+  const colors = ['#df76ad', '#f0ca55', '#fff8e9', '#d68f83'];
+  for (let i = 0; i < 5; i++) bag.add(new THREE.SphereGeometry(1, 6, 3).scale(0.012, 0.0018, 0.004).translate(0.01, 0.001, 0).rotateZ(0.2).rotateY(i / 5 * 6.28 + rnd()), std('#63a455', { roughness: 0.8 }));
+  const clumps = 3 + Math.floor(rnd() * 2);
+  for (let c = 0; c < clumps; c++) {
+    const color = colors[Math.floor(rnd() * colors.length)];
+    const a = c / clumps * 6.28 + rnd(), d = 0.004 + rnd() * 0.01;
+    const segs = makeBranches(rnd, { levels: L, len: 0.022 + rnd() * 0.012, start: new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d),
+      dir: new THREE.Vector3(Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25).normalize(),
+      kids: (l, r) => r() > 0.5 ? 3 : 2, decay: () => 0.5 + rnd() * 0.15, turn: spreadTurn([0.35, 0.55], 0.35) });
+    drawBranches(segs, growth, L, {
+      rod: (p0, p1) => bag.add(rodGeo(p0, p1, 0.0009, 0.0008, 4), stem),
+      tip: (p, seg, f, last) => {
+        if (!(last && f > 0.98 && growth > 0.8)) { bag.add(new THREE.SphereGeometry(0.0022 + 0.001 * f, 6, 4).scale(1, 1.4, 1).translate(p.x, p.y, p.z), std('#86b85f', { roughness: 0.7 })); return; }
+        const r = mulberry(seg.seed), yaw = r() * 6.28;
+        for (let i = 0; i < 5; i++) bag.add(new THREE.SphereGeometry(1, 6, 3).scale(0.0045, 0.001, 0.0028).translate(0.0045, 0, 0).rotateZ(0.35).rotateY(yaw + i / 5 * 6.28).translate(p.x, p.y, p.z), std(color, { roughness: 0.6 }));
+        bag.add(new THREE.SphereGeometry(0.0018, 6, 4).translate(p.x, p.y + 0.0008, p.z), std('#e0a43a', { roughness: 0.6 }));
+      } });
+  }
+  const sway = new THREE.Group(); bag.build(sway); g.add(sway);
+  const sp = new Spring(70, 4), ph = rnd() * 6;
+  return { group: g, poke: s => sp.kick(s * 3), update: (t, dt) => { const x = sp.step(dt); sway.rotation.x = Math.sin(t * 1.8 + ph) * 0.04 + x * 0.3; } };
+};
+
+BUILD.tincap = (stage, rnd) => {
+  const g = new THREE.Group(), body = new Bag();
+  const tin = phys('#c9ccd0', { metalness: 0.9, roughness: 0.28 });
+  const label = std(['#c98a2b', '#a4533a', '#6f8794'][Math.floor(rnd() * 3)], { roughness: 0.6 });
+  const r = 0.026 + rnd() * 0.006, h = [0.022, 0.06, 0.068][stage] * (0.85 + rnd() * 0.3);
+  body.add(new THREE.CylinderGeometry(r, r, h, 18).translate(0, h / 2, 0), tin);
+  for (const f of [0.08, 0.92]) body.add(new THREE.TorusGeometry(r, 0.0018, 4, 18).rotateX(Math.PI / 2).translate(0, h * f, 0), tin);
+  if (stage > 0) body.add(new THREE.CylinderGeometry(r * 1.02, r * 1.02, h * 0.45, 18, 1, true).translate(0, h * 0.5, 0), label);
+  const can = new THREE.Group(); body.build(can); g.add(can);
+  // Lid hinged at one edge; a mature can is popped open with verdigris leaves curling out.
+  const hinge = new THREE.Group(); hinge.position.set(r, h, 0); can.add(hinge);
+  const lid = new Bag();
+  lid.add(new THREE.CylinderGeometry(r, r, 0.003, 18).translate(-r, 0.0015, 0), tin);
+  lid.add(new THREE.TorusGeometry(0.006, 0.0012, 4, 10).rotateX(Math.PI / 2).translate(-r * 1.6, 0.004, 0), tin);
+  lid.build(hinge);
+  const open = stage === 2 ? -2.0 : 0;
+  if (stage === 2) {
+    const leaves = new Bag(), patina = phys('#6fa58f', { metalness: 0.55, roughness: 0.45 });
+    for (let i = 0; i < 3; i++) {
+      leaves.add(new THREE.TorusGeometry(0.014 + rnd() * 0.006, 0.003, 4, 12, Math.PI * 1.15).scale(1, 1, 0.35)
+        .rotateY(Math.PI / 2).translate(0, 0.012, 0).rotateY(i * 2.1 + rnd()).translate(-r * 0.2, h, 0), patina);
+    }
+    leaves.build(can);
+  }
+  if (stage === 0) g.position.y = -0.004;
+  const sp = new Spring(90, 7), bob = new Spring(160, 10);
+  return { group: g, poke: s => { sp.kick(s * 10); bob.kick(s * 0.8); }, update: (t, dt) => { const x = sp.step(dt); hinge.rotation.z = stage === 2 ? open + Math.max(0, x) * 0.35 : -Math.max(0, x) * 0.7; can.position.y = Math.max(0, bob.step(dt)) * 0.03; } };
+};
+
+class Helix extends THREE.Curve {
+  constructor(r, h, turns, ph) { super(); this.r = r; this.h = h; this.turns = turns; this.ph = ph; }
+  getPoint(t, out = new THREE.Vector3()) { const a = t * this.turns * Math.PI * 2 + this.ph, rr = this.r * (1 - t * 0.6); return out.set(Math.cos(a) * rr, t * this.h, Math.sin(a) * rr); }
+}
+BUILD.coil = (stage, rnd) => {
+  const g = new THREE.Group(), springs = [];
+  const n = [2, 4, 6][stage];
+  for (let i = 0; i < n; i++) {
+    const h = [0.035, 0.07, 0.1][stage] * (0.7 + rnd() * 0.5);
+    const mat = phys(rnd() > 0.4 ? '#9aa0a8' : '#b87745', { metalness: 0.9, roughness: 0.3 });
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new Helix(0.007 + rnd() * 0.004, h, 4 + rnd() * 3, rnd() * 6), 64, 0.0019, 4), mat);
+    m.castShadow = true;
+    const holder = new THREE.Group(); holder.add(m);
+    const a = rnd() * Math.PI * 2, d = rnd() * 0.03;
+    holder.position.set(Math.cos(a) * d, 0, Math.sin(a) * d);
+    holder.rotation.set((rnd() - 0.5) * 0.4, 0, (rnd() - 0.5) * 0.4);
+    g.add(holder); springs.push({ holder, s: new Spring(140 + rnd() * 80, 4), ph: rnd() * 6 });
+  }
+  return { group: g, poke: s => springs.forEach(p => p.s.kick(s * (3 + rnd() * 2))), update: (t, dt) => springs.forEach(p => { const x = p.s.step(dt); p.holder.scale.y = 1 + x * 0.35; p.holder.rotation.y = Math.sin(t * 2 + p.ph) * 0.2; }) };
+};
+
+BUILD.spark = (stage, rnd, frame, ctx) => {
+  const g = new THREE.Group(), bag = new Bag(), L = 5, growth = ctx.growth;
+  const copper = phys('#b8743f', { metalness: 0.9, roughness: 0.32 });
+  const glow = new THREE.MeshStandardMaterial({ color: '#f1c463', emissive: '#e0a43a', emissiveIntensity: 1.2, roughness: 0.4 });
+  // Jagged forks like a discharge; the lit points are always the newest tips.
+  const segs = makeBranches(rnd, { levels: L, len: 0.03, dir: new THREE.Vector3((rnd() - 0.5) * 0.3, 1, (rnd() - 0.5) * 0.3).normalize(),
+    kids: (l, r) => r() > 0.5 ? 2 : 3, childAt: (i, n, l, r) => 0.6 + r() * 0.4,
+    decay: (l, i, n, r) => 0.6 + r() * 0.2, turn: spreadTurn([0.5, 1.0], 0.12) });
+  drawBranches(segs, growth, L, {
+    rod: (a, b, seg) => bag.add(rodGeo(a, b, 0.0011 + 0.0011 * (L - seg.level), 0.0008 + 0.0011 * (L - 1 - seg.level), 4), copper),
+    tip: (p, seg, f) => bag.add(new THREE.SphereGeometry(0.0028 + 0.0015 * f, 6, 4).translate(p.x, p.y, p.z), glow) });
+  bag.build(g);
+  let flash = 0; const ph = rnd() * 10;
+  return { group: g, poke: s => { flash = Math.max(flash, s); }, update: (t, dt) => { flash = Math.max(0, flash - dt * 1.2); glow.emissiveIntensity = 0.6 + (Math.sin(t * 13 + ph) > 0.92 ? 2 : 0) + flash * 5; } };
+};
+
+BUILD.brick = (stage, rnd) => {
+  // Toy bricks on a stud grid: unit u per stud, one brick is 1.2 u tall, a plate a third of that.
+  const g = new THREE.Group(), base = new Bag(), top = new Bag();
+  const u = 0.008, bh = 0.0096, ph = bh / 3;
+  const M = c => phys(c, { roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.06 });
+  const greens = ['#008a74', '#2f9e4f', '#3fae8c'];
+  const brick = (bag, x0, z0, w, d, layer, color, plate = false) => {
+    const h = plate ? ph : bh, y = plate ? 0 : ph + layer * bh;
+    bag.add(new THREE.BoxGeometry(w * u * 0.985, h * 0.985, d * u * 0.985).translate((x0 + w / 2) * u, y + h / 2, (z0 + d / 2) * u), M(color));
+    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++)
+      bag.add(new THREE.CylinderGeometry(0.3 * u, 0.3 * u, 0.2 * u, 12).translate((x0 + i + 0.5) * u, y + h + 0.1 * u, (z0 + j + 0.5) * u), M(color));
+  };
+  const green = () => greens[Math.floor(rnd() * greens.length)];
+  if (stage === 0) { brick(base, -2, -2, 4, 4, 0, '#5fb04a', true); brick(base, -1, -1, 2, 2, 0, '#9a5b2e'); brick(base, -1, -1, 1, 1, 1, green()); }
+  else {
+    brick(base, -3, -3, 6, 6, 0, '#5fb04a', true);
+    const trunk = stage === 1 ? 3 : 4;
+    for (let l = 0; l < trunk; l++) brick(base, -1, -1, 2, 2, l, '#9a5b2e');
+    if (stage === 1) { brick(base, -2, -1, 2, 2, trunk, green()); brick(base, 0, -1, 2, 2, trunk, green()); brick(base, -1, -1, 2, 2, trunk + 1, green()); }
+    else {
+      for (const x of [-3, -1, 1]) for (const z of [-3, -1, 1]) if (!(Math.abs(x) === 3 || x === 1) || !(Math.abs(z) === 3 || z === 1) || rnd() > 0.5) brick(base, x, z, 2, 2, trunk, green());
+      for (const x of [-2, 0]) for (const z of [-2, 0]) brick(top, x, z, 2, 2, trunk + 1, green());
+      brick(top, -1, -1, 2, 2, trunk + 2, green());
+      brick(top, -1, -1, 1, 1, trunk + 3, '#c4200e');
+      brick(top, 2, -3, 1, 1, trunk + 1, '#c4200e');
+      brick(top, -3, 2, 1, 1, trunk + 1, '#e29400');
+    }
+  }
+  base.build(g);
+  const lid = new THREE.Group(); top.build(lid); g.add(lid);
+  const sp = new Spring(160, 6);
+  return { group: g, poke: s => sp.kick(s * 2.2), update: (t, dt) => { lid.position.y = Math.max(0, sp.step(dt)) * 0.045; lid.rotation.y = Math.max(0, sp.x) * 0.25; } };
+};
+
+BUILD.straw = (stage, rnd) => {
+  const g = new THREE.Group(), straws = [];
+  const bands = ['#c4200e', '#e29400', '#008a74', '#1a48bd'];
+  const n = [2, 4, 7][stage];
+  for (let i = 0; i < n; i++) {
+    const h = (0.05 + rnd() * 0.05) * [0.6, 0.85, 1][stage], col = bands[Math.floor(rnd() * 4)];
+    const pts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, h * 0.5, 0), new THREE.Vector3(0, h, 0), new THREE.Vector3(0.006, h + 0.009, 0), new THREE.Vector3(0.022, h + 0.016, 0)];
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    const holder = new THREE.Group(), stripes = 9;
+    for (let s = 0; s < stripes; s++) {
+      const sub = [];
+      for (let j = 0; j <= 6; j++) sub.push(curve.getPoint((s + j / 6) / stripes));
+      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sub), 6, 0.0032, 6), phys(s % 2 ? '#fff8e8' : col, { roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1 }));
+      m.castShadow = true; holder.add(m);
+    }
+    const a = rnd() * Math.PI * 2, d = rnd() * 0.032;
+    holder.position.set(Math.cos(a) * d, 0, Math.sin(a) * d);
+    holder.rotation.set((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.35);
+    g.add(holder); straws.push({ holder, s: new Spring(110, 4), base: holder.rotation.z });
+  }
+  return { group: g, poke: s => straws.forEach(p => p.s.kick(s * (2 + rnd() * 2))), update: (t, dt) => straws.forEach(p => { p.holder.rotation.z = p.base + p.s.step(dt) * 0.4; }) };
+};
+
+BUILD.cap = (stage, rnd) => {
+  const g = new THREE.Group(), bag = new Bag();
+  const bands = ['#c4200e', '#e29400', '#008a74', '#1a48bd'];
+  const shine = { roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, flatShading: true };
+  const capGeo = () => new THREE.CylinderGeometry(0.012, 0.012, 0.007, 14);
+  const head = new THREE.Group();
+  if (stage === 0) {
+    bag.add(capGeo().translate(0, 0.0035, 0).rotateX(0.2), phys(bands[Math.floor(rnd() * 4)], shine)); bag.build(g);
+    return { group: g, poke: () => {}, update: () => {} };
+  }
+  const h = stage === 1 ? 0.04 : 0.065;
+  bag.add(rodGeo(new THREE.Vector3(), new THREE.Vector3(0.004, h, 0), 0.0028, 0.0028, 6), phys('#63a455', { roughness: 0.35, clearcoat: 1 }));
+  bag.add(new THREE.SphereGeometry(1, 8, 4).scale(0.012, 0.002, 0.005).translate(0.012, 0, 0).rotateZ(0.5).translate(0.002, h * 0.4, 0), phys('#63a455', shine));
+  bag.build(g);
+  head.position.set(0.004, h, 0); g.add(head);
+  const hb = new Bag();
+  const petals = stage === 1 ? 3 : 6, base = Math.floor(rnd() * 4);
+  for (let i = 0; i < petals; i++) {
+    hb.add(capGeo().rotateX(stage === 1 ? 1.2 : 0.45).translate(0, stage === 1 ? 0.008 : 0.003, stage === 1 ? 0.008 : 0.017).rotateY(i / petals * Math.PI * 2), phys(bands[(base + i) % 4], shine));
+  }
+  hb.add(capGeo().translate(0, 0.004, 0), phys(bands[(base + 2) % 4], shine));
+  hb.build(head);
+  let spin = 0;
+  return { group: g, poke: s => { spin += s * 18; }, update: (t, dt) => { spin *= Math.exp(-dt * 1.2); head.rotation.y += (spin + 0.3) * dt; } };
+};
+
+BUILD.edelweiss = (stage, rnd) => {
+  const g = new THREE.Group(), bag = new Bag();
+  const wool = phys('#fbf4e6', { roughness: 1, sheen: 1, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: 0.6 });
+  const leafWool = phys('#a7ab95', { roughness: 1, sheen: 1, sheenColor: new THREE.Color('#f2f0e6'), sheenRoughness: 0.6 });
+  for (let i = 0; i < 6; i++) bag.add(new THREE.SphereGeometry(1, 8, 4).scale(0.018, 0.003, 0.006).translate(0.016, 0.002, 0).rotateZ(0.25).rotateY(i / 6 * Math.PI * 2 + rnd()), leafWool);
+  if (stage === 0) { bag.build(g); return { group: g, poke: () => {}, update: () => {} }; }
+  const h = stage === 1 ? 0.045 : 0.07;
+  bag.add(rodGeo(new THREE.Vector3(), new THREE.Vector3(0.003, h, 0), 0.0028, 0.002, 5), leafWool);
+  bag.build(g);
+  const head = new THREE.Group(); head.position.set(0.003, h, 0); g.add(head);
+  const petals = [], n = 9;
+  if (stage === 1) {
+    const bud = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8).scale(1, 1.3, 1), wool); bud.castShadow = true; head.add(bud);
+  } else {
+    for (let i = 0; i < n; i++) {
+      const pivot = new THREE.Group(); pivot.rotation.y = i / n * Math.PI * 2 + rnd() * 0.2; head.add(pivot);
+      const tilt = new THREE.Group(); pivot.add(tilt);
+      const len = 0.022 + rnd() * 0.008;
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 5).scale(len, 0.0035, 0.0075).translate(len * 0.95, 0, 0), wool);
+      m.castShadow = true; tilt.add(m); petals.push(tilt);
+    }
+    const cb = new Bag();
+    for (let i = 0; i < 8; i++) { const a = rnd() * 6.28, d = rnd() * 0.007; cb.add(new THREE.SphereGeometry(0.0035 + rnd() * 0.002, 6, 4).translate(Math.cos(a) * d, 0.003, Math.sin(a) * d), phys('#e6d28a', { roughness: 1, sheen: 1, sheenRoughness: 0.7 })); }
+    cb.build(head);
+  }
+  let close = 0;
+  return { group: g, poke: s => { close = Math.min(1, close + s); }, update: (t, dt) => { close = Math.max(0, close - dt * 0.45); const c = close * close * (3 - 2 * close); petals.forEach(p => { p.rotation.z = 0.22 + c * 1.1; }); g.rotation.z = Math.sin(t * 1.1) * 0.03; } };
+};
+
+BUILD.puff = (stage, rnd) => {
+  const g = new THREE.Group(), bag = new Bag();
+  const leaf = phys('#8fa06e', { roughness: 0.9, sheen: 0.6, sheenRoughness: 0.8 });
+  for (let i = 0; i < 5; i++) bag.add(new THREE.SphereGeometry(1, 8, 3).scale(0.022, 0.002, 0.005).translate(0.02, 0.002, 0).rotateZ(0.15).rotateY(i / 5 * 6.28 + rnd()), leaf);
+  if (stage === 0) { bag.build(g); return { group: g, poke: () => {}, update: () => {} }; }
+  const h = stage === 1 ? 0.05 : 0.085;
+  bag.add(rodGeo(new THREE.Vector3(), new THREE.Vector3(0.005, h, 0), 0.0018, 0.0014, 5), leaf);
+  bag.build(g);
+  const head = new THREE.Group(); head.position.set(0.005, h, 0); g.add(head);
+  if (stage === 1) {
+    const fb = new Bag();
+    for (let i = 0; i < 16; i++) fb.add(new THREE.BoxGeometry(0.012, 0.0012, 0.003).translate(0.006, 0, 0).rotateZ(0.5).rotateY(i / 16 * 6.28), std('#e8c84a', { roughness: 0.8 }));
+    fb.add(new THREE.SphereGeometry(0.005, 8, 5), std('#d9ac2c'));
+    fb.build(head);
+    return { group: g, poke: () => {}, update: (t) => { g.rotation.z = Math.sin(t * 1.4) * 0.04; } };
+  }
+  // Seed head: filaments from the core, a tuft at each end. Poking blows the tufts away; they regrow.
+  const N = 70, R = 0.024, dirs = [], linePos = [], dotPos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i + 0.5) / N * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+    const d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); dirs.push(d);
+    linePos.push(0, 0, 0, d.x * R, d.y * R, d.z * R); dotPos.set([d.x * R, d.y * R, d.z * R], i * 3);
+  }
+  const lineMat = new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85 });
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(linePos, 3)), lineMat);
+  const dotGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(dotPos, 3));
+  const dotMat = new THREE.PointsMaterial({ color: '#ffffff', size: 0.007, transparent: true, opacity: 1 });
+  const dots = new THREE.Points(dotGeo, dotMat);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.004, 8, 6), std('#b8a77a'));
+  head.add(lines, dots, core);
+  let flyT = -1; const vel = dirs.map(d => d.clone().multiplyScalar(0.03 + rnd() * 0.03).add(new THREE.Vector3((rnd() - 0.5) * 0.02, 0.03 + rnd() * 0.03, (rnd() - 0.5) * 0.02)));
+  return { group: g,
+    poke: s => { if (flyT < 0 && s > 0.15) flyT = 0; },
+    update: (t, dt) => {
+      g.rotation.z = Math.sin(t * 1.4) * 0.04;
+      if (flyT < 0) return;
+      flyT += dt; const p = dotGeo.attributes.position;
+      if (flyT < 3) {
+        for (let i = 0; i < N; i++) { const wob = Math.sin(t * 3 + i) * 0.004 * flyT; p.setXYZ(i, dirs[i].x * R + vel[i].x * flyT + wob, dirs[i].y * R + vel[i].y * flyT, dirs[i].z * R + vel[i].z * flyT + wob); }
+        p.needsUpdate = true; dotMat.opacity = Math.max(0, 1 - flyT / 3); lineMat.opacity = Math.max(0, 0.85 - flyT * 2);
+      } else {
+        const k = Math.min(1, (flyT - 3) / 2.5);
+        for (let i = 0; i < N; i++) p.setXYZ(i, dirs[i].x * R * k, dirs[i].y * R * k, dirs[i].z * R * k);
+        p.needsUpdate = true; dotMat.opacity = k; lineMat.opacity = 0.85 * k; lines.scale.setScalar(Math.max(0.001, k));
+        if (k >= 1) flyT = -1;
+      }
+    } };
+};
+
+BUILD.felt = (stage, rnd) => {
+  const g = new THREE.Group(), bag = new Bag();
+  const tones = ['#ecd3b3', '#b98f69', '#e6c2ad', '#d7b48f'];
+  const n = [2, 4, 7][stage], sc = [0.55, 0.8, 1][stage];
+  for (let i = 0; i < n; i++) {
+    const r = (0.014 + rnd() * 0.012) * sc, geo = new THREE.IcosahedronGeometry(r, 2), p = geo.attributes.position;
+    for (let j = 0; j < p.count; j++) { const v = new THREE.Vector3().fromBufferAttribute(p, j); v.multiplyScalar(1 + vnoise(v.x * 300, v.y * 300, v.z * 300) * 0.18); p.setXYZ(j, v.x, v.y, v.z); }
+    geo.computeVertexNormals();
+    const a = rnd() * 6.28, d = rnd() * 0.022 * sc;
+    geo.translate(Math.cos(a) * d, r * 0.8 + (i > 3 ? r * 0.9 : 0), Math.sin(a) * d);
+    bag.add(geo, phys(tones[Math.floor(rnd() * 4)], { roughness: 1, sheen: 1, sheenColor: new THREE.Color('#fff6ea'), sheenRoughness: 0.5 }));
+  }
+  const bush = new THREE.Group(); bag.build(bush); g.add(bush);
+  const sp = new Spring(130, 8);
+  return { group: g, poke: s => sp.kick(s * -3), update: (t, dt) => { const x = sp.step(dt); bush.scale.set(1 - x * 0.5, 1 + x, 1 - x * 0.5); } };
+};
+
+const frost = () => phys('#eef8fc', { roughness: 0.15, emissive: new THREE.Color('#bfe3f2'), emissiveIntensity: 0.15, clearcoat: 1 });
+BUILD.fern = (stage, rnd, frame, ctx) => {
+  // Frost on a window: each frond forks at 60°, three pairs of side fronds per segment, one level per growth step.
+  const g = new THREE.Group(), bag = new Bag(), mat = frost(), L = 4, growth = ctx.growth;
+  for (let i = 0; i < 3; i++) {
+    const yaw = i / 3 * Math.PI * 2 + rnd() * 0.5;
+    const side = new THREE.Vector3(0, 0, 1).applyAxisAngle(UP, yaw);
+    const at = [0.3, 0.3, 0.55, 0.55, 0.8, 0.8];
+    const segs = makeBranches(rnd, { levels: L, len: 0.06 * (0.8 + rnd() * 0.4), dir: new THREE.Vector3(0.45, 1, 0).normalize().applyAxisAngle(UP, yaw),
+      kids: () => 6, childAt: i => at[i], decay: (l, i) => 0.42 * (1.1 - at[i] * 0.4),
+      turn: (dir, l, i) => dir.clone().applyAxisAngle(side, (i % 2 ? 1 : -1) * Math.PI / 3) });
+    drawBranches(segs, growth, L, { rod: (a, b, seg) => bag.add(rodGeo(a, b, 0.0009 + (L - 1 - seg.level) * 0.0005, 0.0006 + (L - 1 - seg.level) * 0.0004, 4), mat) });
+  }
+  bag.build(g);
+  let flash = 0;
+  return { group: g, poke: s => { flash = Math.max(flash, s); }, update: (t, dt) => { flash = Math.max(0, flash - dt * 1.5); mat.emissiveIntensity = 0.15 + flash * 1.5; } };
+};
+
+// Vertical two-color gradient written as vertex colors, so one material shades every crystal from base to tip.
+function gradient(geo, c0, c1, y0, y1) {
+  const p = geo.attributes.position, a = new THREE.Color(c0), b = new THREE.Color(c1), c = new THREE.Color(), arr = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const k = Math.min(1, Math.max(0, (p.getY(i) - y0) / (y1 - y0))); c.copy(a).lerp(b, k * k); arr.set([c.r, c.g, c.b], i * 3); }
+  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return geo;
+}
+// A hexagonal ice crystal: a slightly tapering six-sided prism with a pyramid tip, white at the root, tinted at the point.
+function crystalGeo(len, r, tip) {
+  const body = new THREE.CylinderGeometry(r * 0.88, r, len * 0.74, 6).translate(0, len * 0.37, 0).toNonIndexed();
+  const cap = new THREE.ConeGeometry(r * 0.88, len * 0.26, 6).translate(0, len * 0.87, 0).toNonIndexed();
+  return gradient(mergeGeometries([body, cap]), '#ffffff', tip, 0, len);
+}
+
+// A thin translucent snow apron draped over the ground: an elliptical grid whose every vertex is dropped onto the terrain.
+const apronMat = phys('#f4fbff', { transparent: true, opacity: 0.5, roughness: 0.18, clearcoat: 1, depthWrite: false, side: THREE.DoubleSide, emissive: new THREE.Color('#d9eef7'), emissiveIntensity: 0.15 });
+function snowApron(ctx, basis, rx, rz) {
+  const rings = 7, seg = 28, pos = [], idx = [], inv = ctx.frame.clone().invert(), v = new THREE.Vector3();
+  const rot = new THREE.Matrix4().extractRotation(basis);
+  for (let ri = 0; ri <= rings; ri++) for (let si = 0; si < seg; si++) {
+    const k = ri / rings, a = si / seg * Math.PI * 2;
+    const wob = 1 + (hash3(si, ri, 3) - 0.5) * 0.25 * k;
+    v.set(Math.cos(a) * rx * k * wob, 0, Math.sin(a) * rz * k * wob).applyMatrix4(rot);
+    const world = v.clone().multiplyScalar(ctx.scale).applyQuaternion(ctx.frame).add(ctx.pos);
+    const d = world.normalize(), ground = d.clone().multiplyScalar(1 + ctx.H(d.x, d.y, d.z));
+    const back = ground.sub(ctx.pos).applyQuaternion(inv).divideScalar(ctx.scale);
+    pos.push(v.x, back.y + 0.0028 + 0.0035 * (1 - k * k), v.z);
+  }
+  for (let ri = 0; ri < rings; ri++) for (let si = 0; si < seg; si++) {
+    const a = ri * seg + si, b = ri * seg + (si + 1) % seg, c = a + seg, d = b + seg;
+    idx.push(a, b, c, b, d, c);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, apronMat); m.receiveShadow = true; m.renderOrder = 2; return m;
+}
+
+BUILD.penitente = (stage, rnd, frame, ctx) => {
+  // Real penitentes: thin blades in rows across the sun's path, every blade leaning toward the star.
+  const g = new THREE.Group(), bag = new Bag();
+  const mat = phys('#ffffff', { vertexColors: true, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, flatShading: true, emissive: new THREE.Color('#a9d7e8'), emissiveIntensity: 0.1 });
+  const sunLocal = SUN.clone().applyQuaternion(frame.clone().invert());
+  const t = sunLocal.clone().sub(UP.clone().multiplyScalar(sunLocal.y)); if (t.lengthSq() < 1e-6) t.set(1, 0, 0); t.normalize();
+  const b = new THREE.Vector3().crossVectors(UP, t).normalize();
+  const basis = new THREE.Matrix4().makeBasis(b, UP, t);
+  const lean = new THREE.Quaternion().setFromUnitVectors(UP, UP.clone().addScaledVector(t, 0.5).normalize());
+  const rows = [1, 2, 3][stage], per = [3, 5, 6][stage], hs = [0.5, 0.78, 1][stage];
+  for (let r = 0; r < rows; r++) for (let i = 0; i < per; i++) {
+    const across = i - (per - 1) / 2, mid = 1 - Math.abs(across) / (per / 2 + 0.5) * 0.5;
+    const h = (0.034 + rnd() * 0.018) * mid * hs * (1 - r * 0.12), w = h * (0.2 + rnd() * 0.05);
+    const geo = gradient(new THREE.ConeGeometry(1, 1, 4, 3).rotateY(Math.PI / 4).scale(w, h, w * 0.32).translate(0, h / 2, 0), '#7fbfdc', '#ffffff', 0, h * 0.8);
+    geo.rotateY((rnd() - 0.5) * 0.3).applyMatrix4(basis).applyQuaternion(lean);
+    const off = b.clone().multiplyScalar(across * 0.0105 + (rnd() - 0.5) * 0.003).addScaledVector(t, (r - (rows - 1) / 2) * 0.017 + (rnd() - 0.5) * 0.003);
+    bag.add(geo.translate(off.x, -0.002, off.z), mat);
+  }
+  g.add(snowApron(ctx, basis, 0.026 + per * 0.0055, 0.018 + rows * 0.01));
+  bag.build(g);
+  let flash = 0;
+  return { group: g, poke: s => { flash = Math.max(flash, s); }, update: (tt, dt) => { flash = Math.max(0, flash - dt * 1.5); mat.emissiveIntensity = 0.1 + flash * 0.8; } };
+};
+
+BUILD.prism = (stage, rnd) => {
+  const g = new THREE.Group(), pieces = [];
+  const tint = rnd() > 0.5 ? '#a9dcf5' : '#f2c2e6';
+  const mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.04, transparent: true, opacity: 0.86, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [250, 900], clearcoat: 1, clearcoatRoughness: 0.03, flatShading: true, emissive: new THREE.Color('#d6f1fb'), emissiveIntensity: 0.12 });
+  const qOf = (tilt, yaw) => new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ'));
+  const tips = [];
+  const add = (len, r, pos, q, tipColor = tint, sparkle = false) => {
+    const m = new THREE.Mesh(crystalGeo(len, r, tipColor), mat); m.castShadow = true;
+    m.position.copy(pos); m.quaternion.copy(q); g.add(m);
+    pieces.push({ m, pos: pos.clone(), q: q.clone(), v: new THREE.Vector3(), w: new THREE.Vector3() });
+    if (sparkle) tips.push(new THREE.Vector3(0, len, 0).applyQuaternion(q).add(pos));
+  };
+  // A little rosette of crystals at the root, at every stage.
+  for (let i = 0; i < 3; i++) { const a = i * 2.1 + rnd(); add(0.009 + rnd() * 0.006, 0.0022, new THREE.Vector3(Math.cos(a) * 0.005, 0, Math.sin(a) * 0.005), qOf(0.55 + rnd() * 0.3, a + Math.PI / 2)); }
+  if (stage > 0) {
+    const h = stage === 1 ? 0.028 : 0.042, head = new THREE.Vector3(0, h * 0.95, 0);
+    add(h, 0.0021, new THREE.Vector3(), qOf(0, 0), '#e9f7fd');
+    const outer = stage === 1 ? 0.014 : 0.026;
+    for (let i = 0; i < 6; i++) add(outer * (0.9 + rnd() * 0.2), stage === 1 ? 0.0028 : 0.0034, head, qOf(stage === 1 ? 0.22 : 1.08, i / 6 * Math.PI * 2), tint, stage === 2);
+    if (stage === 2) {
+      for (let i = 0; i < 6; i++) add(0.016 * (0.9 + rnd() * 0.2), 0.0026, head, qOf(0.58, (i + 0.5) / 6 * Math.PI * 2), '#ffffff');
+      for (let i = 0; i < 3; i++) add(0.009 + rnd() * 0.004, 0.0018, head, qOf(0.12 + rnd() * 0.1, rnd() * 6.28), tint);
+    }
+  }
+  const sparkGeo = new THREE.BufferGeometry().setFromPoints(tips.length ? tips : [new THREE.Vector3(0, 0.012, 0)]);
+  const sparkMat = new THREE.PointsMaterial({ color: '#ffffff', size: 0.005, transparent: true, opacity: 0, depthWrite: false });
+  const sparks = new THREE.Points(sparkGeo, sparkMat); g.add(sparks);
+  const ph = rnd() * 6;
+  let st = -1;
+  return { group: g,
+    poke: s => { if (st >= 0 || s < 0.2) return; st = 0; sparks.visible = false; pieces.forEach(p => { const out = new THREE.Vector3(0, 1, 0).applyQuaternion(p.q); p.v.set(out.x * 0.28, 0.22 + rnd() * 0.15, out.z * 0.28).add(new THREE.Vector3((rnd() - 0.5) * 0.15, 0, (rnd() - 0.5) * 0.15)); p.w.set(rnd() * 14, rnd() * 14, rnd() * 14); }); },
+    update: (t, dt) => {
+      sparkMat.opacity = Math.max(0, Math.sin(t * 2.3 + ph)) ** 6;
+      mat.emissiveIntensity = 0.12 + Math.max(0, Math.sin(t * 1.7 + ph)) * 0.08;
+      if (st < 0) return;
+      st += dt;
+      pieces.forEach(p => {
+        if (st < 1.2) { p.v.y -= 0.9 * dt; p.m.position.addScaledVector(p.v, dt); if (p.m.position.y < 0.002) { p.m.position.y = 0.002; p.v.multiplyScalar(0.3); p.w.multiplyScalar(0.5); } p.m.rotateX(p.w.x * dt); p.m.rotateZ(p.w.z * dt); p.m.scale.setScalar(Math.max(0.001, 1 - st / 1.2 * 0.5)); }
+        else if (st < 2.8) p.m.scale.setScalar(Math.max(0.001, 0.5 * (1 - (st - 1.2) / 0.4)));
+        else { const k = Math.min(1, (st - 2.8) / 2); p.m.position.copy(p.pos); p.m.quaternion.copy(p.q); p.m.scale.set(1, Math.max(0.001, k), 1); }
+      });
+      if (st > 4.8) { st = -1; sparks.visible = true; }
+    } };
+};
+
+/* ------------------------------------------------------------------ renderer and scene */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#F3F1EB');
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 50); camera.position.set(0.7, 1.0, 4.5);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.minDistance = 1.35; controls.maxDistance = 6; controls.enablePan = false;
+controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 0.6;
+
+// What polished materials reflect: the paper page above, dark space below (palette.surface.space).
+{
+  const envScene = new THREE.Scene();
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(5, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 top = vec3(0.953,0.945,0.922); vec3 bot = vec3(0.114,0.125,0.149); gl_FragColor = vec4(mix(bot, top, smoothstep(-0.35, 0.45, h)), 1.); }' }));
+  envScene.add(sky);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(envScene, 0.02).texture;
+  scene.environmentIntensity = 0.55;
+}
+scene.add(new THREE.HemisphereLight('#ffffff', '#b8b5ae', 1.4));
+const sun = new THREE.DirectionalLight('#ffffff', 2.4); sun.position.copy(SUN).multiplyScalar(5);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4, near: 1, far: 10 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.01;
+scene.add(sun);
+
+const ringMat = new THREE.MeshBasicMaterial({ color: '#c98a2b', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40), ringMat); scene.add(ring);
+let ringT = 9;
+
+/* ------------------------------------------------------------------ planet */
+const uniforms = { uTime: { value: 0 }, uWobble: { value: 0 }, uPoke: { value: new THREE.Vector3(0, 1, 0) } };
+
+function terrainShader(mat, kind, tone) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uContour = { value: new THREE.Color(tone.contour) };
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vR;\nuniform float uTime; uniform float uWobble; uniform vec3 uPoke;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vR = length(position);
+        `);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vR;\nuniform vec3 uContour;\nfloat contourLine;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float cf = vR * 85.0; float cw = fwidth(cf);
+        contourLine = 1.0 - smoothstep(0.0, cw * 1.3, abs(fract(cf - 0.5) - 0.5));
+        ${kind === 'metal' ? '' : `diffuseColor.rgb = mix(diffuseColor.rgb, uContour, contourLine * ${kind === 'plastic' ? '0.7' : kind === 'ice' ? '0.22' : '0.55'});`}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        ${kind === 'metal' ? 'roughnessFactor = mix(roughnessFactor, 0.78, contourLine);' : ''}`);
+  };
+}
+
+function buildTerrain(kind) {
+  const M = MATERIALS[kind], H = HEIGHT[kind];
+  let geo = new THREE.IcosahedronGeometry(1, kind === 'ice' ? 28 : 48);
+  geo.deleteAttribute('normal'); geo.deleteAttribute('uv');
+  geo = mergeVertices(geo);
+  const p = geo.attributes.position, v = new THREE.Vector3();
+  const hs = new Float32Array(p.count); let lo = 1e9, hi = -1e9;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const h = H(v.x, v.y, v.z); hs[i] = h; lo = Math.min(lo, h); hi = Math.max(hi, h); v.multiplyScalar(1 + h); p.setXYZ(i, v.x, v.y, v.z); }
+  geo.computeVertexNormals();
+  const n = geo.attributes.normal, col = new Float32Array(p.count * 3), c = new THREE.Color(), cl = new THREE.Color(), ch = new THREE.Color(), cs = new THREE.Color();
+  if (M.tone.low) { cl.set(M.tone.low); ch.set(M.tone.high); cs.set(M.tone.steep); }
+  const bands = (M.tone.bands || []).map(b => new THREE.Color(b));
+  for (let i = 0; i < p.count; i++) {
+    const t = (hs[i] - lo) / (hi - lo);
+    v.fromBufferAttribute(p, i).normalize();
+    const slope = 1 - Math.max(0, v.dot(new THREE.Vector3().fromBufferAttribute(n, i)));
+    if (bands.length) c.copy(bands[Math.min(3, Math.floor(t * 4))]);
+    else c.copy(cl).lerp(ch, t).lerp(cs, Math.min(1, slope * 6));
+    col.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (kind === 'ice') { geo = geo.toNonIndexed(); geo.computeVertexNormals(); }
+
+  const base = { vertexColors: true };
+  const looks = {
+    rock: () => new THREE.MeshStandardMaterial({ ...base, roughness: 0.95 }),
+    metal: () => new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.3, metalness: 0.9, envMapIntensity: 1.6 }),
+    plastic: () => new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.9 }),
+    fur: () => new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.85, sheen: 1, sheenRoughness: 0.8, sheenColor: new THREE.Color('#fff4e4') }),
+    ice: () => new THREE.MeshPhysicalMaterial({ ...base, roughness: 0.14, transmission: 0.8, thickness: 1.1, ior: 1.31, attenuationDistance: 1.4, attenuationColor: new THREE.Color('#4fa9d6'), flatShading: true, envMapIntensity: 0.9 }),
+  };
+  const mat = looks[kind]();
+  terrainShader(mat, kind, M.tone.contour ? M.tone : { contour: '#3b3a37' });
+  const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.castShadow = false;
+  const group = new THREE.Group(); group.add(mesh);
+
+  // Fur: shell texturing, one strand per world-space cell, thinning toward the tips (as in views/FurShells.tsx).
+  if (kind === 'fur') {
+    const SHELLS = 16;
+    for (let s = 1; s <= SHELLS; s++) {
+      const layer = s / SHELLS;
+      const sm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+      sm.onBeforeCompile = (shader) => {
+        shader.uniforms.uLayer = { value: layer }; shader.uniforms.uTime = uniforms.uTime;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nuniform float uLayer; uniform float uTime; varying vec3 vBase;')
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vBase = position;
+            transformed += normal * uLayer * 0.038;
+            transformed += vec3(sin(uTime * 1.3 + position.y * 5.0), 0.0, cos(uTime * 1.1 + position.x * 5.0)) * uLayer * uLayer * 0.006;`);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>
+            uniform float uLayer; varying vec3 vBase;
+            float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+            vec3 cell = floor(vBase * 190.0);
+            vec3 local = fract(vBase * 190.0) - 0.5;
+            float strand = h3(cell);
+            float thick = (1.0 - uLayer / max(strand, 0.001)) * 0.62;
+            if (strand < uLayer || length(local.xz + local.y * 0.3) > thick + 0.08) discard;
+            diffuseColor.rgb *= mix(0.62, 1.12, uLayer);`);
+      };
+      const shell = new THREE.Mesh(geo, sm); shell.renderOrder = s; group.add(shell);
+    }
+  }
+  return { group, mesh, H };
+}
+
+/* ------------------------------------------------------------------ placement */
+function surfacePoint(H, dir) { return dir.clone().multiplyScalar(1 + H(dir.x, dir.y, dir.z)); }
+function groundNormal(H, dir) {
+  const t1 = new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) < 0.9 ? UP : new THREE.Vector3(1, 0, 0)).normalize(), t2 = new THREE.Vector3().crossVectors(dir, t1);
+  const e = 0.01, p0 = surfacePoint(H, dir);
+  const a = surfacePoint(H, dir.clone().addScaledVector(t1, e).normalize()).sub(p0), b = surfacePoint(H, dir.clone().addScaledVector(t2, e).normalize()).sub(p0);
+  const n = new THREE.Vector3().crossVectors(a, b).normalize(); if (n.dot(dir) < 0) n.negate(); return n;
+}
+
+let current = null, stageMode = -1, highlight = null;
+// Preview scale per species: the game's own sizes are tiny at this distance. Rock's sprig is already tall.
+const SIZE = { tree: 1.7, shrub: 1.9, flower: 1.9, spark: 2.1, penitente: 3, prism: 1.9, fern: 1.45, brick: 2.6 };
+const STAGE_GROWTH = [0.3, 0.62, 1];
+let growthOverride = null;
+
+function scatter(kind, H) {
+  const M = MATERIALS[kind], plants = [], placed = [];
+  const rnd = mulberry(hashStr(kind));
+  const per = M.species.length === 1 ? 30 : 14;
+  M.species.forEach((sid, si) => {
+    // Clusters spread evenly round the globe (offset per species) so every side shows each plant.
+    const centers = Array.from({ length: 6 }, (_, i) => { const k = i * M.species.length + si, N = 6 * M.species.length, y = 1 - (k + 0.5) / N * 2, r = Math.sqrt(1 - y * y), a = k * 2.39996 + rnd() * 0.4; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); });
+    let tries = 0, made = 0;
+    while (made < per && tries < 900) {
+      tries++;
+      const c = centers[made % 6];
+      const dir = c.clone().add(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(0.42)).normalize();
+      if (placed.some(q => q.distanceTo(dir) < 0.13)) continue;
+      const n = groundNormal(H, dir);
+      if (n.dot(dir) < 0.94) continue;
+      placed.push(dir);
+      const up = n.clone().lerp(dir, 0.5).normalize();
+      const frame = new THREE.Quaternion().setFromUnitVectors(UP, up).multiply(new THREE.Quaternion().setFromAxisAngle(UP, rnd() * Math.PI * 2));
+      const seed = hashStr(`${sid}:${made}`);
+      const stageRand = mulberry(seed ^ 0x9e37)();
+      const pos = surfacePoint(H, dir);
+      plants.push({ sid, dir, pos, frame, seed, mixStage: stageRand < 0.2 ? 0 : stageRand < 0.5 ? 1 : 2, obj: null, holder: null });
+      made++;
+    }
+  });
+  return plants;
+}
+
+function buildPlant(pl) {
+  if (pl.holder) { pl.holder.parent.remove(pl.holder); pl.holder.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const growth = growthOverride ?? STAGE_GROWTH[stageMode < 0 ? pl.mixStage : stageMode];
+  const stage = growth < 0.45 ? 0 : growth < 0.8 ? 1 : 2, scale = SIZE[pl.sid] ?? 2.1;
+  const obj = BUILD[pl.sid](stage, mulberry(pl.seed), pl.frame, { growth, pos: pl.pos, H: current.H, frame: pl.frame, scale });
+  const holder = new THREE.Group(); holder.position.copy(pl.pos); holder.quaternion.copy(pl.frame);
+  const pop = new THREE.Group(); pop.add(obj.group); holder.add(pop);
+  obj.group.scale.setScalar(scale);
+  current.group.add(holder);
+  pl.obj = obj; pl.holder = holder; pl.pop = pop; pl.lift = 0;
+}
+
+function setPlanet(kind) {
+  if (current) { scene.remove(current.group); current.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const t = buildTerrain(kind);
+  current = { kind, ...t, plants: scatter(kind, t.H), born: performance.now() };
+  current.plants.forEach(buildPlant);
+  scene.add(t.group);
+  renderGuide(kind);
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+}
+
+function rebuildPlants() { current.plants.forEach(buildPlant); }
+
+function pokeAt(point, radius) {
+  const d0 = point.clone().normalize();
+  current.plants.forEach(pl => { const d = pl.dir.distanceTo(d0); if (d < radius) pl.obj.poke(1 - d / radius * 0.7); });
+  uniforms.uPoke.value.copy(d0); uniforms.uWobble.value = 1;
+}
+
+/* ------------------------------------------------------------------ guide panel */
+const tabs = document.getElementById('tabs');
+for (const [k, m] of Object.entries(MATERIALS)) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'tab'; b.dataset.kind = k;
+  b.innerHTML = `<i style="background:${m.swatch}"></i>${m.zh} <span style="opacity:.6">${m.en}</span>`;
+  b.addEventListener('click', () => { location.hash = k; });
+  tabs.append(b);
+}
+
+function renderGuide(kind) {
+  const M = MATERIALS[kind];
+  const cards = M.species.map(sid => { const s = SPECIES[sid]; return `
+    <article class="card" tabindex="0" data-sid="${sid}">
+      <h3>${s.zh}<em>${s.en}</em>${s.keep ? '<span class="tag keep">由现有小树升级</span>' : ''}<span class="dots">${s.dots.map(c => `<i style="background:${c}"></i>`).join('')}</span></h3>
+      <dl>
+        <dt>为什么长这个</dt><dd>${s.why}</dd>
+        <dt>怎么玩</dt><dd>${s.play}</dd>
+        <dt>戳一下</dt><dd>${s.poke}</dd>
+      </dl>
+      <div class="line">${s.line}</div>
+    </article>`; }).join('');
+  document.getElementById('guide').innerHTML = `
+    <div class="mat-head">
+      <h2>${M.zh}星球<span>${M.en}</span></h2>
+      <p class="quote">“${M.company}”${M.fine ? `<small>${M.fine}</small>` : ''}</p>
+      <div class="chips">${M.rules.map(r => `<span class="chip">${r}</span>`).join('')}</div>
+    </div>
+    <p class="rule">${M.gardener}</p>
+    <div class="cards">${cards}</div>
+    <p class="footer-note">规则数值取自 <code>content/surfaces.ts</code>，颜色取自 <code>config/palette.ts</code>。植物在预览里按种类放大了 1 到 3 倍以便观看。“怎么玩”里的联动是设计建议，游戏里还没有实现。</p>`;
+  document.querySelectorAll('.card').forEach(c => {
+    const on = () => { highlight = c.dataset.sid; c.classList.add('active'); };
+    const off = () => { highlight = null; c.classList.remove('active'); };
+    c.addEventListener('mouseenter', on); c.addEventListener('mouseleave', off);
+    c.addEventListener('focus', on); c.addEventListener('blur', off);
+    c.addEventListener('click', () => current.plants.forEach(pl => { if (pl.sid === c.dataset.sid) pl.obj.poke(1); }));
+  });
+}
+
+document.getElementById('stages').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  stageMode = Number(b.dataset.stage);
+  document.querySelectorAll('#stages button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  rebuildPlants();
+});
+// Replays growth from seedling to mature in small steps, so the branching shows one fork at a time.
+let growT = -1, growStep = -1;
+document.getElementById('grow').addEventListener('click', () => { growT = 0; growStep = -1; });
+document.getElementById('poke').addEventListener('click', () => { current.plants.forEach(pl => pl.obj.poke(0.9 + Math.random() * 0.2)); uniforms.uPoke.value.copy(camera.position).normalize(); uniforms.uWobble.value = 1.4; });
+
+// Click (not drag) on the ground pokes the plants around that point.
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = canvas.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(current.mesh, false)[0];
+  if (!hit) return;
+  pokeAt(hit.point, 0.45);
+  ring.position.copy(hit.point).addScaledVector(hit.point.clone().normalize(), 0.01);
+  ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), hit.point.clone().normalize());
+  ringT = 0;
+});
+
+function route() { const k = location.hash.slice(1); setPlanet(MATERIALS[k] ? k : (current ? current.kind : 'metal')); }
+addEventListener('hashchange', route);
+
+/* ------------------------------------------------------------------ loop */
+function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); } }
+const clock = new THREE.Clock();
+route();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  resize();
+  uniforms.uTime.value = t;
+  uniforms.uWobble.value = Math.max(0, uniforms.uWobble.value - dt * 0.6);
+  if (growT >= 0) {
+    growT += dt; const step = Math.min(20, Math.floor(growT / 0.22));
+    if (step !== growStep) { growStep = step; growthOverride = step >= 20 ? null : 0.12 + step / 20 * 0.88; rebuildPlants(); if (step >= 20) growT = -1; }
+  }
+  const age = (performance.now() - current.born) / 600, s = age >= 1 ? 1 : 0.86 + 0.14 * (1 - Math.pow(1 - age, 3));
+  current.group.scale.setScalar(s);
+  for (const pl of current.plants) {
+    pl.obj.update(t, dt);
+    const target = highlight === pl.sid ? 1 : 0; pl.lift += (target - pl.lift) * Math.min(1, dt * 8);
+    const k = 1 + pl.lift * (0.35 + Math.sin(t * 6) * 0.06); pl.pop.scale.setScalar(k);
+  }
+  ringT += dt; ringMat.opacity = Math.max(0, 0.8 - ringT * 1.2); ring.scale.setScalar(0.02 + ringT * 0.4);
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

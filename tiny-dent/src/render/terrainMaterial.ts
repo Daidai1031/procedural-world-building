@@ -22,15 +22,11 @@ export function showWorkArea(area: { center: [number, number, number]; radius: n
   workArea.enabled.value = area ? 1 : 0
 }
 
-// Only the active planet moves: fur wind and jelly ripples read these. A source is x, y, z and its disturbance level.
-const motion = { time: { value: 0 }, ripples: { value: Array.from({ length: tuning.residents.disturbance.maxSources }, () => new Vector4()) } }
-export function setTerrainMotion(time: number, sources: readonly { position: readonly number[]; level: number }[]) {
+// Only the active planet moves: fur wind and swaying plants read this clock.
+const motion = { time: { value: 0 } }
+export const terrainTime = motion.time
+export function setTerrainMotion(time: number) {
   motion.time.value = time
-  motion.ripples.value.forEach((ripple, index) => {
-    const source = sources[index]
-    if (source) ripple.set(source.position[0], source.position[1], source.position[2], source.level)
-    else ripple.w = 0
-  })
 }
 
 // D-069: patches of shipped material blend into the active planet's terrain. Each carries the tone and the roughness and
@@ -104,14 +100,6 @@ const recipes: Record<SurfaceKind, Recipe> = {
       surface = mix(surface, uSkin, smoothstep(0.15, 0.75, bald));
       ink *= 0.3;`,
   },
-  jelly: {
-    tone: palette.surface.jelly,
-    shade: `
-      float bruise = smoothstep(0.15, 1.0, scar);
-      surface = mix(surface, uScar, bruise * 0.45);
-      ink *= 0.35;`,
-    finish: 'terrainSolid = bruise * 0.4;',
-  },
   // World-space cracks: the distance between the two nearest cell centers falls to zero along cell borders.
   ice: {
     tone: palette.surface.ice,
@@ -174,32 +162,10 @@ const shellCut = `
   float furLeft = 1.0 - vShell / (0.45 + 0.55 * furJitter.x);
   if (furLeft <= 0.0 || vEdit.y > 0.85 || length(fract(furAt) - (0.3 + 0.4 * furJitter)) > furLeft * 0.75) discard;`
 
-// Jelly: every disturbance source pushes a ripple through the ground. The slope goes to the fragment as a tilted normal.
-const rippleVertex = `
-  uniform vec4 uRipples[${tuning.residents.disturbance.maxSources}];
-  uniform float uRippleTime;
-  varying vec3 vRippleTilt;`
-const rippleMove = `
-  vec3 rippleWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-  float rippleHeight = 0.012 * sin(uRippleTime * 1.1 + rippleWorld.y * 1.4 + rippleWorld.x);
-  vRippleTilt = vec3(0.0);
-  for (int i = 0; i < ${tuning.residents.disturbance.maxSources}; i++) {
-    if (uRipples[i].w <= 0.0) continue;
-    vec3 away = rippleWorld - uRipples[i].xyz;
-    float d = length(away);
-    float reach = max(0.0, 1.0 - d / ${tuning.surface.ripple.reach.toFixed(3)});
-    if (reach <= 0.0) continue;
-    float wave = d * ${tuning.surface.ripple.frequency.toFixed(3)} - uRippleTime * ${tuning.surface.ripple.speed.toFixed(3)};
-    float strength = uRipples[i].w * reach * reach * ${tuning.surface.ripple.height.toFixed(3)};
-    rippleHeight += strength * sin(wave);
-    vRippleTilt += normalize(away + vec3(0.0001)) * strength * cos(wave) * ${tuning.surface.ripple.frequency.toFixed(3)};
-  }
-  transformed += normal * rippleHeight;`
-
 export interface TerrainOptions {
   /** The shared environment map; materials that reflect need it. */
   env?: Texture | null
-  /** No transmission or ripples: the system view draws other worlds this way (SUR-14). */
+  /** No transmission: the system view draws other worlds this way (SUR-14). */
   opaque?: boolean
   /** Draw hair shells instead of the fur hide. */
   shell?: boolean
@@ -233,7 +199,6 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
   const profile = surfaces[kind]
   const recipe = recipes[kind]
   const { opaque = false, shell = false } = options
-  const rippling = kind === 'jelly' && !opaque
   const patching = !opaque
   const transmissive = (profile.look as SurfaceProfile['look']).transmission !== undefined && !opaque
   const material = surfaceMaterial(profile, options)
@@ -247,7 +212,7 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uGlowRadius: { value: tuning.glow.radius },
-      uGlowAlbedoMix: { value: tuning.glow.albedoMix },
+      uGlowAlbedoMix: { value: transmissive ? tuning.surface.clear.glowAlbedoMix : tuning.glow.albedoMix },
       uGlowEmissive: { value: tuning.glow.emissive },
       uBaseRadius: { value: baseRadius },
       uHeightRange: { value: contour.heightRange },
@@ -260,7 +225,7 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
       uScar: { value: new Color(recipe.tone.scar) },
       uCutRoughness: { value: recipe.cutRoughness ?? profile.look.roughness },
       uAtmoColor: { value: new Color(palette.atmosphere) },
-      uRim: { value: tuning.visual.atmosphere.rim },
+      uRim: { value: transmissive ? tuning.visual.atmosphere.rim * tuning.surface.clear.rim : tuning.visual.atmosphere.rim },
       uAreaCenter: { value: workArea.center },
       uAreaRadius: workArea.radius,
       uAreaOn: workArea.enabled,
@@ -275,7 +240,6 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
       Object.assign(shader.uniforms, { uShells: furShells, uFurLength: { value: tuning.surface.fur.length },
         uFurDensity: { value: tuning.surface.fur.density }, uFurTime: motion.time })
     }
-    if (rippling) Object.assign(shader.uniforms, { uRipples: motion.ripples, uRippleTime: motion.time })
     if (patching) Object.assign(shader.uniforms, { uPatch: patchUniforms.at, uPatchLow: patchUniforms.low, uPatchHigh: patchUniforms.high, uPatchLook: patchUniforms.look })
     const declarations = `
       varying vec3 vEdit;
@@ -308,17 +272,16 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
       uniform vec3 uPatchLow[${MAX_PATCHES}];
       uniform vec3 uPatchHigh[${MAX_PATCHES}];
       uniform vec2 uPatchLook[${MAX_PATCHES}];` : ''}
-      ${recipe.declare ?? ''}${shell ? shellDeclare : ''}${rippling ? 'varying vec3 vRippleTilt;' : ''}`
+      ${recipe.declare ?? ''}${shell ? shellDeclare : ''}`
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         varying vec3 vTerrainPosition;
         varying vec3 vTerrainNormal;
         varying vec3 vEdit;
-        ${shell ? shellVertex : 'attribute vec3 aEdit;'}
-        ${rippling ? rippleVertex : ''}`)
+        ${shell ? shellVertex : 'attribute vec3 aEdit;'}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vEdit = aEdit;
-        ${shell ? shellMove : ''}${rippling ? rippleMove : ''}`)
+        ${shell ? shellMove : ''}`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
         vTerrainPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
         vTerrainNormal = normalize(mat3(modelMatrix) * normal);`)
@@ -374,6 +337,7 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
           patchRough = uPatchLook[i].x;
           patchMetal = uPatchLook[i].y;
         }` : ''}
+        ${transmissive ? `ink *= ${tuning.surface.clear.ink.toFixed(2)};` : ''}
         diffuseColor.rgb = mix(surface, uContourColor, ink) * (1.0 + 0.055 * grain);
         ${shell ? 'diffuseColor.rgb *= mix(0.62, 1.12, vShell);' : ''}
         vec3 glowTint = vec3(0.0);
@@ -400,16 +364,22 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
         outgoingLight = mix(outgoingLight, uAtmoColor, uRim * pow(limb, 2.6));
         #include <opaque_fragment>`)
     if (transmissive) {
-      // Cracks and bruises cloud the material instead of tinting what is seen through it.
+      // The DOM starfield is absent from the refraction buffer. Fill only its transparent pixels,
+      // leaving opaque scene silhouettes intact instead of treating empty space as black glass.
+      shader.uniforms.uRefractionSky = { value: new Color(palette.surface.iceSpace.zenith) }
+      shader.fragmentShader = shader.fragmentShader.replace('#include <transmission_pars_fragment>',
+        'uniform vec3 uRefractionSky;\n' + ShaderChunk.transmission_pars_fragment.replace(
+          'return textureBicubic( transmissionSamplerMap, fragCoord.xy, lod );',
+          `vec4 skySample = textureBicubic( transmissionSamplerMap, fragCoord.xy, lod );
+           skySample.rgb += uRefractionSky * (1.0 - skySample.a);
+           skySample.a = 1.0;
+           return skySample;`))
+      // Cracks cloud the material instead of tinting what is seen through it.
       shader.fragmentShader = shader.fragmentShader.replace('#include <transmission_fragment>',
         ShaderChunk.transmission_fragment.replace('material.transmission = transmission;', 'material.transmission = transmission * (1.0 - terrainSolid);'))
     }
-    if (rippling) {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(normal - mat3(viewMatrix) * vRippleTilt);`)
-    }
   }
   material.userData.resources = resources
-  material.customProgramCacheKey = () => `terrain-contour-glow-v4-${kind}-${opaque ? 'opaque' : 'live'}-${shell ? 'shell' : 'hide'}-${count}${patching ? '-patch' : ''}`
+  material.customProgramCacheKey = () => `terrain-contour-glow-v6-${kind}-${opaque ? 'opaque' : 'live'}-${shell ? 'shell' : 'hide'}-${count}${patching ? '-patch' : ''}`
   return material
 }

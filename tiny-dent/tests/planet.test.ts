@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
-import { buildPlanet, createPlanetField, PlanetWorld } from '../src/world/planet'
+import { buildPlanet, createPlanetField, PlanetWorld, planetConfig } from '../src/world/planet'
 import type { PlanetChunks } from '../src/world/planet'
 import { buildChunks, CHUNK_BORDER } from '../src/world/voxels/chunks.js'
 import { fractalNoise } from '../src/world/proceduralMaps/noiseMath.js'
@@ -290,4 +290,15 @@ test('DET-01/03 seeded targets start embedded and stay hidden until scanned or e
   assert.ok(collected.some((cluster) => cluster.id === target.id))
   assert.ok(store.getState().collectedIds.includes(target.id))
   assert.equal(collectExposedResources(world, store).length, 0, 'a target is only collected once')
+})
+
+
+test('planet generation excludes water worlds, and jelly is gone (D-087)', () => {
+  const seen = new Set<string>()
+  for (const seed of ['1380', ...Array.from({ length: 2000 }, (_, i) => `x${i}/signal-1`)]) {
+    const config = planetConfig(seed)
+    assert.equal(config.water, 0, seed)
+    seen.add(config.surface)
+  }
+  assert.deepEqual([...seen].sort(), ['fur', 'ice', 'metal', 'plastic', 'rock'])
 })

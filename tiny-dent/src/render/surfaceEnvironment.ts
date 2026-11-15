@@ -1,14 +1,16 @@
 import { BackSide, Color, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, type Texture, type WebGLRenderer } from 'three'
 import { palette } from '../config/palette'
 
-const environments = new WeakMap<WebGLRenderer, Texture>()
+type EnvironmentKind = 'space' | 'ice'
+const environments = new WeakMap<WebGLRenderer, Map<EnvironmentKind, Texture>>()
 
 // D-060: what polished materials reflect. The page's starfield is a 2D canvas behind the scene, so three.js cannot see
 // it; this is a small stand-in sky of the same paper over dark space with a scatter of stars, filtered once per renderer.
-export function surfaceEnvironment(renderer: WebGLRenderer) {
-  const known = environments.get(renderer)
+export function surfaceEnvironment(renderer: WebGLRenderer, kind: EnvironmentKind = 'space') {
+  const cache = environments.get(renderer) ?? new Map<EnvironmentKind, Texture>()
+  const known = cache.get(kind)
   if (known) return known
-  const { zenith, nadir, star } = palette.surface.space
+  const { zenith, nadir, star } = kind === 'ice' ? palette.surface.iceSpace : palette.surface.space
   const dome = new Mesh(new SphereGeometry(10, 48, 24), new ShaderMaterial({
     side: BackSide,
     uniforms: { uZenith: { value: new Color(zenith) }, uNadir: { value: new Color(nadir) }, uStar: { value: new Color(star) } },
@@ -39,6 +41,7 @@ export function surfaceEnvironment(renderer: WebGLRenderer) {
   generator.dispose()
   dome.geometry.dispose()
   dome.material.dispose()
-  environments.set(renderer, texture)
+  cache.set(kind, texture)
+  environments.set(renderer, cache)
   return texture
 }

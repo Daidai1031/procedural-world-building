@@ -2,7 +2,7 @@ import type { ResidentKind } from './residents'
 import type { SurfaceKind } from './surfaces'
 
 // D-071: how each species judges a place, as data. Migration (systems/migration.ts) reads only this table, so a new species
-// or a new kind of ground is a new row, not new code. The role names are the brief's (Plastic, Metal, Fur, Jelly, Ice, Rock).
+// or a new kind of ground is a new row, not new code. The role names are the brief's (Plastic, Metal, Fur, Ice, Rock; D-087 removed Jelly).
 
 /** The comfort weights of one species. They sum to 1; a term it does not care about is 0. */
 export interface ComfortWeights { fit: number; stable: number; quiet: number; company: number; plants: number }
@@ -25,9 +25,9 @@ const w = (fit: number, stable: number, quiet: number, company: number, plants =
 
 // Weights start from fit 0.7, stable 0.1, quiet 0.1, company 0.1 (the shared default) and move toward the species' character.
 export const speciesHabitat: Record<ResidentKind, SpeciesHabitat> = {
-  facet: { home: 'rock', kin: { metal: 0.45, fur: 0.4, plastic: 0.35, ice: 0.35, jelly: 0.3 }, weights: w(0.7, 0.1, 0.1, 0.1),
+  facet: { home: 'rock', kin: { metal: 0.45, fur: 0.4, plastic: 0.35, ice: 0.35 }, weights: w(0.7, 0.1, 0.1, 0.1),
     likes: 'Plain rock, though it can make do with almost anything.' },
-  moss: { home: 'fur', kin: { rock: 0.5, jelly: 0.35 }, weights: w(0.55, 0.1, 0.1, 0.1, 0.15),
+  moss: { home: 'fur', kin: { rock: 0.5 }, weights: w(0.55, 0.1, 0.1, 0.1, 0.15),
     likes: 'Fur or soil, plants close by, and quiet.' },
   slab: { home: 'rock', kin: { metal: 0.5, ice: 0.4 }, weights: w(0.6, 0.2, 0.1, 0.1),
     likes: 'Stable rock. Hard to frighten and slow to settle.' },
@@ -39,8 +39,9 @@ export const speciesHabitat: Record<ResidentKind, SpeciesHabitat> = {
     likes: 'Rock, and nobody else of its kind nearby.' },
   cairn: { home: 'plastic', kin: { rock: 0.3 }, weights: w(0.7, 0.1, 0.1, 0.1),
     likes: 'Smooth, warm plastic, with company.' },
-  periscope: { home: 'jelly', kin: { rock: 0.35, plastic: 0.3 }, weights: w(0.65, 0.1, 0.15, 0.1),
-    likes: 'Soft, springy ground that it can bury itself in.' },
+  // D-087: jelly is gone, so the Periscope's home is rock; soft fur is the nearest thing to what it had.
+  periscope: { home: 'rock', kin: { fur: 0.35, plastic: 0.3 }, weights: w(0.65, 0.1, 0.15, 0.1),
+    likes: 'Loose ground it can bury itself in, and some quiet.' },
   // `home` is not used for a swimmer: its fit comes from the depth of the water, see systems/migration.ts.
   glassfin: { home: 'rock', weights: w(0.7, 0.1, 0.1, 0.1), aquatic: { minDepth: 0.35, best: [0.5, 1.4] },
     likes: 'Open water at least a third of a unit deep, best at about one, and a quiet sea.' },

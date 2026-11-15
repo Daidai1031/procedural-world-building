@@ -5,7 +5,7 @@ import type { AutoRobot } from '../state/runState'
 import type { ResidentKind } from './residents'
 import type { MaterialId } from './materials'
 
-export type SurfaceKind = 'rock' | 'metal' | 'plastic' | 'fur' | 'jelly' | 'ice'
+export type SurfaceKind = 'rock' | 'metal' | 'plastic' | 'fur' | 'ice'
 export type ShearPattern = 'stripes' | 'rings' | 'spiral'
 
 export interface SurfaceProfile {
@@ -47,7 +47,7 @@ export interface SurfaceProfile {
     ior?: number
     attenuationDistance?: number
     /** Key into palette.surface for the color light picks up inside the material. */
-    attenuation?: 'jelly' | 'ice'
+    attenuation?: 'ice'
     /** Strength of reflections from the shared environment map. */
     envMapIntensity?: number
   }
@@ -82,19 +82,12 @@ export const surfaces = {
     company: { line: 'Wool futures: shear the planet every quarter.' },
     look: { roughness: 0.85, metalness: 0, sheen: 1, sheenRoughness: 0.8 },
   },
-  jelly: {
-    name: 'Jelly', hardness: 0.8, elasticity: 1, brittleness: 0, noise: 1, conductivity: 1, material: 'gel',
-    price: 0.8,
-    crew: { power: { miner: 1.5 } }, population: 1, plantable: true, natives: { periscope: 2 },
-    company: { line: 'Snack-grade planet. Theme-park conversion advised.' },
-    look: { roughness: 0.16, metalness: 0, transmission: 0.95, thickness: 0.7, ior: 1.35, attenuationDistance: 3.2, attenuation: 'jelly', envMapIntensity: 0.5 },
-  },
   ice: {
     name: 'Ice', hardness: 1.2, elasticity: 0, brittleness: 1, noise: 1, conductivity: 1, material: 'ice',
     price: 1.3,
     crew: {}, population: 1, plantable: true, natives: { crystal: 4 },
     company: { line: 'Natural premium drinking water resource.' },
-    look: { roughness: 0.14, metalness: 0, transmission: 0.8, thickness: 1.1, ior: 1.31, attenuationDistance: 1.4, attenuation: 'ice', envMapIntensity: 0.55 },
+    look: { roughness: 0.28, metalness: 0, transmission: 0.65, thickness: 0.35, ior: 1.18, attenuationDistance: 7, attenuation: 'ice', envMapIntensity: 0.28 },
   },
 } as const satisfies Record<SurfaceKind, SurfaceProfile>
 

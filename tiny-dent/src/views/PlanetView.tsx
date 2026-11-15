@@ -15,10 +15,8 @@ import { flattenNormal, type FlattenOrientation } from '../world/flattenPlane'
 
 const discNormal = new Vector3(0, 0, 1)
 
-export function PlanetView({ world, sources, baseRadius, clusters, collectedIds, radius, detectorRadius, activeTool, selectedMode, flattenOrientation, onTarget }: {
+export function PlanetView({ world, baseRadius, clusters, collectedIds, radius, detectorRadius, activeTool, selectedMode, flattenOrientation, onTarget }: {
   world: PlanetWorld
-  /** Disturbance sources in centered coordinates; jelly ripples read them. */
-  sources: () => readonly { position: readonly number[]; level: number }[]
   baseRadius: number
   clusters: ResourceCluster[]
   collectedIds: string[]
@@ -35,7 +33,7 @@ export function PlanetView({ world, sources, baseRadius, clusters, collectedIds,
   const previewNormal = useRef(new Vector3())
   const gl = useThree(state => state.gl)
   const { surface } = world
-  const material = useMemo(() => createTerrainMaterial(clusters, baseRadius, surface, { env: surfaceEnvironment(gl) }), [clusters, baseRadius, surface, gl])
+  const material = useMemo(() => createTerrainMaterial(clusters, baseRadius, surface, { env: surfaceEnvironment(gl, surface === 'ice' ? 'ice' : 'space') }), [clusters, baseRadius, surface, gl])
   const hair = useMemo(() => surface === 'fur' ? createTerrainMaterial(clusters, baseRadius, surface, { shell: true }) : null, [clusters, baseRadius, surface])
   useEffect(() => () => { material.dispose(); hair?.dispose() }, [material, hair])
   useEffect(() => {
@@ -46,7 +44,7 @@ export function PlanetView({ world, sources, baseRadius, clusters, collectedIds,
   // SUR-14: the transmission pass costs a full scene render; a smaller target hides that behind the refraction blur.
   useEffect(() => { gl.transmissionResolutionScale = 'transmission' in surfaces[surface].look ? tuning.surface.transmissionScale : 1 }, [gl, surface])
   const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
-  useFrame(({ clock }) => { setTerrainMotion(still ? 0 : clock.elapsedTime, sources()) })
+  useFrame(({ clock }) => { setTerrainMotion(still ? 0 : clock.elapsedTime) })
 
   const showPreview = (event: ThreeEvent<PointerEvent>) => {
     const mode = modeForClick(selectedMode, event.altKey, event.ctrlKey)

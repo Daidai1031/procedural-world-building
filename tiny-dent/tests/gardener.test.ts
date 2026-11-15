@@ -262,3 +262,14 @@ test('terrain changes outside the work area do not wake a waiting Gardener; expl
   startGardener(store, 'gardener-0')
   assert.equal(gardenerOf(store).phase, 'scanning')
 })
+
+
+test('plants grow at eighty percent of the former 300-tick stage rate', () => {
+  const plant = { id: 'slow-growth', kind: 'plant' as const, position: [0, 2, 0] as [number, number, number], normal: [0, 1, 0] as [number, number, number], bornTick: 0 }
+  assert.equal(tuning.structures.growTicks, 300 / 0.8)
+  assert.equal(plantStage(plant, 300), 0)
+  assert.equal(plantStage(plant, 374), 0)
+  assert.equal(plantStage(plant, 375), 1)
+  assert.equal(plantStage(plant, 749), 1)
+  assert.equal(plantStage(plant, 750), 2)
+})

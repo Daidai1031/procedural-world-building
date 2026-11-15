@@ -1,3 +1,4 @@
+import './fixtures/legacy-planets'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { residentSpecies, type ResidentKind } from '../src/content/residents'
@@ -50,7 +51,6 @@ test('ECO-01: the table agrees with the surfaces that favour each species, and e
   }
   for (const surface of surfaceKinds) assert.ok(landKinds.some(kind => homeSurface(kind) === surface), `${surface} has a native species`)
   assert.deepEqual(kinds.filter(k => homeSurface(k) === 'fur'), ['moss'])
-  assert.deepEqual(kinds.filter(k => homeSurface(k) === 'jelly'), ['periscope'])
   assert.deepEqual(kinds.filter(k => homeSurface(k) === 'ice'), ['crystal'])
 })
 
@@ -65,7 +65,7 @@ test('ECO-01: each species scores its own ground far above bare foreign ground, 
     }
   }
   assert.equal(wantedMaterial('moss'), 'fiber')
-  assert.equal(wantedMaterial('periscope'), 'gel')
+  assert.equal(wantedMaterial('periscope'), 'soil')
   assert.equal(wantedMaterial('crystal'), 'ice')
   assert.equal(wantedMaterial('facet'), 'soil')
   assert.equal(wantedMaterial('cairn'), 'plastic')
@@ -106,15 +106,15 @@ test('ECO-01: species differ in what they care about, all from the table', () =>
 
 test('ECO-02/T1: a new species is a new row; the migration code is untouched', () => {
   const table = speciesHabitat as Record<string, SpeciesHabitat>
-  table.testmoss = { home: 'jelly', kin: { fur: 0.9 }, weights: { fit: 0.8, stable: 0.2, quiet: 0, company: 0, plants: 0 }, likes: 'A species that exists only in this test.' }
+  table.testmoss = { home: 'plastic', kin: { fur: 0.9 }, weights: { fit: 0.8, stable: 0.2, quiet: 0, company: 0, plants: 0 }, likes: 'A species that exists only in this test.' }
   try {
     const kind = 'testmoss' as ResidentKind
-    assert.equal(homeSurface(kind), 'jelly')
-    assert.equal(wantedMaterial(kind), 'gel')
+    assert.equal(homeSurface(kind), 'plastic')
+    assert.equal(wantedMaterial(kind), 'plastic')
     assert.equal(fitOn(kind, 'fur'), 0.9)
     assert.equal(fitOn(kind, 'ice'), 0.2)
-    const onJelly = siteScore(states.jelly.getState(), at(kind), []), onFur = siteScore(states.fur.getState(), at(kind), [])
-    assert.ok(Math.abs(onJelly - 1) < 1e-9)
+    const onPlastic = siteScore(states.plastic.getState(), at(kind), []), onFur = siteScore(states.fur.getState(), at(kind), [])
+    assert.ok(Math.abs(onPlastic - 1) < 1e-9)
     assert.ok(Math.abs(onFur - (0.8 * 0.9 + 0.2)) < 1e-9)
     assert.match(creatureLines(at(kind, { life: 'exploring' }), id => id).join(' '), /Likes: A species that exists only in this test/)
   } finally { delete table.testmoss }

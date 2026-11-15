@@ -47,7 +47,7 @@ export function navGraph(world: World, seed: string): NavGraph {
 }
 export const hasNavGraph = (world: object) => graphs.has(world)
 
-/** How much cheaper a road makes an edge on this planet's material. Ice melts and jelly shifts, so they help less. */
+/** How much cheaper a road makes an edge on this planet's material. Ice melts, so it helps less. */
 export const roadFactorOf = (seed: string) => tuning.roads.factor[planetConfig(seed).surface]
 const FLOOR = Math.min(...Object.values(tuning.roads.factor))
 

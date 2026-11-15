@@ -84,12 +84,6 @@ const voices: Record<SurfaceKind, (audio: AudioContext, at: number, level: numbe
   fur: (audio, at, level) => {
     for (let i = 0; i < 3; i += 1) hiss(audio, 'bandpass', 4600 + i * 900, 1.2, at + i * 0.045, 0.1, level * 0.2)
   },
-  // Boing: a low sine that sags and comes back, with a soft wet start.
-  jelly: (audio, at, level) => {
-    tone(audio, 'sine', 300, 150, at, 0.13, level * 0.55)
-    tone(audio, 'sine', 170, 340, at + 0.11, 0.16, level * 0.4)
-    hiss(audio, 'lowpass', 900, 3, at, 0.05, level * 0.2)
-  },
   // Crack: a sharp click and a thin high ring.
   ice: (audio, at, level) => {
     hiss(audio, 'highpass', 2400, 0.7, at, 0.05, level * 0.6)
