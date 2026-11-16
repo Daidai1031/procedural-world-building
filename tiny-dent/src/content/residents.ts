@@ -1,4 +1,6 @@
 // Native species, their characters and their authored native planets.
+// D-089: five species (facet, sentinel, cairn, moss, crystal) take their names and their field guide from
+// content/residentGuide.ts; the keys stay as they were so saved runs and the other systems are untouched.
 // This is descriptive content. The numbers behind each character live in config/tuning.ts (residents.temperament),
 // and systems/residents.ts (planetSpecies) uses the native planets below to choose each signal planet's species.
 
@@ -17,17 +19,17 @@ export interface ResidentSpecies {
 export const residentSpecies = {
   facet: { name: 'Facet Pebble', rockFamilies: ['gray', 'slate', 'sand'],
     nature: 'Curious and sociable; the baseline every other species is tuned against.' },
-  moss: { name: 'Moss Cap', rockFamilies: ['umber', 'sage', 'gray'],
+  moss: { name: 'Fluff', rockFamilies: ['umber', 'sage', 'gray'],
     nature: 'A slow homebody that basks for a long time, shrugs off some noise, rarely strolls and stays out longest among plants.' },
   slab: { name: 'Tall Slab', rockFamilies: ['rose', 'sand', 'slate'],
     nature: 'A stoic elder: hard to frighten and slow to leave, but once hidden it takes a long time to come back out.' },
   crystal: { name: 'Crystal Crown', rockFamilies: ['slate', 'basalt', 'gray'],
     nature: 'Skittish and still; it hides at the faintest noise, peeks only briefly and its crystals glint while it trembles.' },
-  sentinel: { name: 'Cyclops Sentinel', rockFamilies: ['basalt', 'gray', 'umber'],
+  sentinel: { name: 'Nut Sentinel', rockFamilies: ['basalt', 'gray', 'umber'],
     nature: 'A brave lookout that surfaces often, pans its one eye slowly across the ground and comes back quickly.' },
   hermit: { name: 'Hermit Shell', rockFamilies: ['gray', 'sand', 'slate'],
     nature: 'A shy loner that keeps away from others, favours burrows and rolls a door stone shut when it hides.' },
-  cairn: { name: 'Cairn', rockFamilies: ['gray', 'sand', 'slate', 'rose', 'umber'],
+  cairn: { name: 'Cap Cairn', rockFamilies: ['gray', 'sand', 'slate', 'rose', 'umber'],
     nature: 'Gregarious and wobbly; it lives in crowds, settles next to companions and slumps into a pile when it hides.' },
   periscope: { name: 'Periscope', rockFamilies: ['gray', 'basalt', 'umber'],
     nature: 'Watches from below: its body stays buried and only the eye stalk rises, often and for a while.' },

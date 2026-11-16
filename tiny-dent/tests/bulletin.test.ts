@@ -70,11 +70,11 @@ test('a visitor is announced on arrival, and settling is announced only after th
   const arrived = takeBulletin(memory, view({ residents: [resident({
     id: 'home/signal-1#facet', creatureId: 'home/signal-1#facet', species: 'moss', origin: 'home/signal-1', life: 'exploring',
   })] }))
-  assert.deepEqual(arrived.lines, ['A visitor from home/signal-1, a Moss Cap, has arrived.'])
+  assert.deepEqual(arrived.lines, ['A visitor from home/signal-1, a Fluff, has arrived.'])
   const settled = takeBulletin(arrived.memory, view({ residents: [resident({
     id: 'home/signal-1#facet', creatureId: 'home/signal-1#facet', species: 'moss', origin: 'home/signal-1', life: 'established',
   })] }))
-  assert.deepEqual(settled.lines, ['Moss Cap from home/signal-1 has settled.'])
+  assert.deepEqual(settled.lines, ['Fluff from home/signal-1 has settled.'])
 })
 
 test('funds are spoken at the highest mark just passed, and not again', () => {
