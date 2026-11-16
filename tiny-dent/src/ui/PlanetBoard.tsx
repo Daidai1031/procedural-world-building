@@ -7,6 +7,8 @@ import { speciesHabitat } from '../content/species'
 import { vegetation, surfaceVegetation } from '../content/vegetation'
 import { planetName, type PlanetRegistry } from '../state/planets'
 import { PixelIcon } from './PixelIcon'
+import { ResidentGuidePanel } from './ResidentGuidePanel'
+import { isClayKind } from '../content/residentGuide'
 import type { createRunStore } from '../state/runState'
 import { takeBulletin, type BulletinMemory, type BulletinView } from '../systems/bulletin'
 import { formatClock } from '../systems/history'
@@ -89,6 +91,7 @@ function groundWords(seed: string) {
 
 function PlanetHandbook({ store, registry, onClose }: { store: Store; registry: PlanetRegistry; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [guide, setGuide] = useState(false)
   const seed = store(state => state.seed)
   const capital = store(state => state.metrics.capital)
   const plants = store(state => state.structures.filter(structure => structure.kind === 'plant').length)
@@ -136,6 +139,8 @@ function PlanetHandbook({ store, registry, onClose }: { store: Store; registry: 
       </section>
       <section>
         <h3>Who lives here</h3>
+        {isClayKind(species) && <button type="button" className="planet-handbook-guide" onClick={() => setGuide(true)}>Open the resident manual</button>}
+        {guide && isClayKind(species) && <ResidentGuidePanel kind={species} seed={seed} store={store} onClose={() => setGuide(false)} />}
         <p>{profile.name}. {profile.nature} {speciesHabitat[species].likes}</p>
         {visitors.length > 0 && <p>{visitors.length === 1 ? 'One visitor is here' : `${visitors.length} visitors are here`}: {visitors.map(resident => `${residentSpecies[resident.species].name} from ${planetName(resident.origin, registry.homeSeed)}`).join(', ')}.</p>}
       </section>

@@ -27,6 +27,9 @@ import { SoundToggle } from './ui/SoundToggle'
 import { SurfaceCamera } from './views/SurfaceCamera'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
 import { FieldCardPanel } from './ui/FieldCardPanel'
+import { ResidentGuidePanel } from './ui/ResidentGuidePanel'
+import { guideOnLanding } from './systems/residentGuideVisit'
+import type { ClayKind } from './content/residentGuide'
 import { PlanetBoard } from './ui/PlanetBoard'
 import { WorldClock } from './ui/WorldClock'
 import { crewNames } from './content/crew'
@@ -112,6 +115,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const visitPose = useRef<VisitPose | null>(null)
   const residentPlaces = useRef(new Map<string, Vec3>())
   const [landingVisit, setLandingVisit] = useState(0)
+  // D-097: the natives' manual, opened by the first landing on each planet.
+  const [guide, setGuide] = useState<ClayKind | null>(null)
   const [mapOpen, setMapOpen] = useState(false)
   const phase = useSystemView(state => state.phase)
   const pulledBack = phase !== 'orbit'
@@ -139,8 +144,10 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     setLandingVisit(visit => visit + 1)
     setSurfaceSite(site)
     setMapOpen(false)
+    const first = guideOnLanding(registry, world.seed)
+    if (first) setGuide(first)
     return true
-  }, [world])
+  }, [world, registry])
   const inspectSurface = useCallback((ray: { origin: Vec3; direction: Vec3 }) => {
     const state = useRunStore.getState()
     const card = inspectVisit(ray.origin, ray.direction, {
@@ -397,6 +404,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       <SystemReturn />
       {!surfaceSite && !introOpen && <WorldClock registry={registry} />}
       {surfaceSite && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} />}
+      {guide && <ResidentGuidePanel kind={guide} seed={seed} store={useRunStore} onClose={() => setGuide(null)} />}
       {surfaceSite && <div className="surface-hud">
         <p>{surfaceSite.name} · Surface exploration</p>
         <WorldClock registry={registry} className="surface-clock" /><span>WASD / arrows to walk · Shift to hurry · Space to jump · drag to look · click a creature, plant, tower or pit · 1–3 wave, kneel, sit · Esc to orbit</span>
