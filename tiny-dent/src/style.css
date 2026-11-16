@@ -338,7 +338,7 @@ main[data-intro='wave'] { display: block; height: 100dvh; overflow: hidden; padd
 main[data-intro='wave'] .world-canvas { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
 main[data-intro='wave'] .left-sidebar, main[data-intro='wave'] .right-sidebar, main[data-intro='wave'] .panel,
 main[data-intro='wave'] .site-reports, main[data-intro='wave'] .mode-switch, main[data-intro='wave'] footer,
-main[data-intro='wave'] .app-topbar, main[data-intro='wave'] .comms, main[data-intro='wave'] .debug,
+main[data-intro='wave'] .app-topbar, main[data-intro='wave'] .debug,
 main[data-intro='wave'] .traffic-panel { display: none; }
 .opening-title-copy p { margin: 0 0 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .18em; color: var(--ink-soft); }
 .opening-title-copy h1 { max-width: none; white-space: nowrap; font-size: clamp(21px, 5.2vw, 76px); line-height: 1.12; }
@@ -434,32 +434,7 @@ main[data-view='surface'] .sidebar-controls { padding: 0; }
 
 /* Broadcast and travel */
 
-/* Communicator: square-cornered handheld screen, never a card inside a panel. */
 .notice { border-radius: 0; border-left: 3px solid var(--rust); }
-.comms { position: fixed; z-index: 4; right: 24px; bottom: 8px; width: 300px; display: flex; flex-direction: column; gap: 8px; color: var(--paper); }
-.comms-screen { display: grid; gap: 1px; max-height: 50dvh; overflow-y: auto; background: #6b6964; border: 1px solid #2c2c2b; border-radius: 18px; overflow-y: auto; box-shadow: 0 16px 30px -18px rgba(44, 44, 43, .7); animation: comms-in 220ms var(--ease) both; }
-.comms-message { padding: 10px 12px 12px; background: #3b3a37; border-left: 3px solid #8a877f; }
-.comms-message[data-level='warn'] { border-left-color: #c98a2b; }
-.comms-message[data-level='alert'] { border-left-color: #c8553a; }
-.comms-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #b9b6ad; }
-.comms-message p, .comms-empty { margin: 0; padding: 0; font-size: 12.5px; line-height: 1.45; color: var(--paper); }
-.comms-empty { padding: 12px; background: #3b3a37; color: #b9b6ad; }
-.comms-dismiss { width: 24px; height: 24px; margin: -4px -4px 0 0; border: 0; background: transparent; color: #b9b6ad; font-size: 16px; line-height: 1; cursor: pointer; }
-.comms-dismiss:hover { color: var(--paper); }
-.comms-action { margin-top: 10px; min-height: 32px; padding: 6px 12px; border: 1px solid var(--paper); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.comms-action:hover { background: #fff; }
-.comms-action:active { transform: scale(.98); }
-.comms-device { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 16px; border: 1px solid #2c2c2b; border-radius: 999px; background: #2c2c2b; color: var(--paper); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
-.comms-device span { font-weight: 700; letter-spacing: .02em; color: #b9b6ad; }
-.comms-device strong { margin-left: auto; font-size: 12px; font-weight: 600; }
-.comms-lamp { width: 8px; height: 8px; border-radius: 50%; background: #5e5c57; }
-@keyframes comms-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes comms-blink { 50% { opacity: .25; } }
-.comms-device[data-has='true'] .comms-lamp { background: #c98a2b; animation: comms-blink 1.4s ease-in-out infinite; }
-.comms[data-urgent='true'] .comms-lamp { background: #c8553a; }
-@media (max-width: 1100px) { .comms { right: 12px; bottom: 8px; width: min(300px, calc(100vw - 24px)); } }
-@media (prefers-reduced-motion: reduce) { .comms-screen, .comms-lamp { animation: none !important; } }
-
 @media (prefers-reduced-motion: reduce) {
   .opening-title, .opening-title-copy, .crew-model, .mode-thumb, .btn, .seg button, .tool-cards button, .mode-switch button, .phase-track li { animation: none; transition: none; }
   .slot-count { animation: none; }
@@ -504,6 +479,7 @@ main { transition: --rail-left 400ms var(--ease), --rail-right 400ms var(--ease)
 /* Both rails sit on a lightly translucent paper, so the sky behind shows through without hurting the text. */
 .left-sidebar, .right-sidebar { padding: 20px 12px 12px; margin: 12px 0; border: 0; border-radius: 18px; background: rgba(251, 250, 246, 0.6); box-shadow: 0 14px 34px -22px rgba(53, 54, 50, 0.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 main[data-view='surface'] .right-sidebar { padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+main[data-view='surface'] .planet-board { display: none; }
 main[data-view='system'] { --rail-left: 0px; --rail-right: 0px; --layout-gap: 0px; }
 main[data-view='system'] .left-sidebar, main[data-view='system'] .right-sidebar { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 400ms var(--ease), translate 400ms var(--ease), visibility 0s linear 400ms; }
 main[data-view='system'] .left-sidebar { translate: -24px 0; }
@@ -675,3 +651,30 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 @media (prefers-reduced-motion: reduce) {
   .contractor-setup[data-enter] :is(.contractor-top, .contractor-preview-caption, .contractor-form, .contractor-cable path, .contractor-plug, .contractor-tip, .contractor-stars) { animation: none; }
 }
+
+/* The planet board keeps every line it has already spoken, and adds one at a time. */
+.planet-board { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.planet-handbook-open { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 42px; padding: 6px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); }
+.planet-handbook-open:hover { border-color: var(--graphite); }
+.planet-handbook-open:active { scale: 0.97; }
+.planet-log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-right: 8px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c4c0b5 transparent; }
+.planet-log::-webkit-scrollbar { width: 8px; }
+.planet-log::-webkit-scrollbar-thumb { background: #c4c0b5; border: 2px solid var(--paper); border-radius: 999px; }
+.planet-note { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); animation: planet-note-in 280ms var(--ease) both; }
+.planet-note time { display: block; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.planet-note p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; }
+.planet-note-wait { color: var(--ink-soft); background: transparent; border-color: transparent; animation: none; }
+@keyframes planet-note-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.planet-handbook { width: min(640px, calc(100vw - 32px)); max-height: 78dvh; margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 24px 60px -28px rgba(53, 54, 50, 0.55); }
+.planet-handbook::backdrop { background: rgba(53, 54, 50, 0.35); }
+.planet-handbook-head { position: static; display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; pointer-events: auto; }
+.planet-handbook-head .kicker { margin: 0; }
+.planet-handbook h2 { flex: 1; margin: 0; font-size: 22px; }
+.planet-handbook-head button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
+.planet-handbook-head button:hover { border-color: var(--graphite); }
+.planet-handbook-body { max-height: calc(78dvh - 64px); padding: 4px 16px 18px; overflow-y: auto; }
+.planet-handbook-line { margin: 0; font-size: 14px; line-height: 1.45; }
+.planet-handbook section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.planet-handbook h3 { margin: 0 0 6px; font-family: var(--font-ui); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.planet-handbook section p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { .planet-note { animation: none; } }

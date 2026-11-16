@@ -1,7 +1,6 @@
 import { ContractorSetup } from './ui/ContractorSetup'
 import { OpeningGreeting, OpeningTitle } from './ui/OpeningTitle'
 import { GameOver } from './ui/GameOver'
-import { Comms } from './ui/Comms'
 import { Starfield } from './ui/Starfield'
 import { SkySync } from './views/SkySync'
 import { SignalView } from './views/SignalView'
@@ -28,6 +27,7 @@ import { SoundToggle } from './ui/SoundToggle'
 import { SurfaceCamera } from './views/SurfaceCamera'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
 import { FieldCardPanel } from './ui/FieldCardPanel'
+import { PlanetBoard } from './ui/PlanetBoard'
 import { WorldClock } from './ui/WorldClock'
 import { crewNames } from './content/crew'
 import { LandingMarkers } from './views/LandingMarkers'
@@ -36,7 +36,7 @@ import type { Vec3 } from './systems/geometry'
 import { updateSiteIndicators } from './systems/economy'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import type { AutoRobot, createRunStore } from './state/runState'
+import type { createRunStore } from './state/runState'
 import { tuning } from './config/tuning'
 import { palette } from './config/palette'
 import { modeForClick } from './config/controls'
@@ -212,19 +212,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     setMessage(messages.auto)
   }, [useRunStore])
 
-  // Comms shortcut: show the robot's station in Auto mode, select it, and bring its card into view.
-  const openRobot = useCallback((robot: AutoRobot) => {
-    returnToOrbit()
-    // Cancel autopilot when opening a specific robot
-    if (useRunStore.getState().autopilot.enabled) {
-      cancelAutopilot(useRunStore)
-    }
-    useRunStore.setState((state) => ({ loadout: { ...state.loadout, activeTool: 'auto', autoRobot: robot } }))
-    setMessage(`Left click the surface to place the ${crewNames[robot]}`)
-    window.requestAnimationFrame(() => document.querySelector(`[aria-label="${crewNames[robot]} controls"]`)
-      ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
-  }, [useRunStore, returnToOrbit])
-
   const adjustRadius = useCallback((direction: number) => {
     setRadius((current) => Math.max(tuning.brush.radius.min,
       Math.min(tuning.brush.radius.max, Math.round((current - direction * tuning.brush.radius.step) * 100) / 100)))
@@ -392,6 +379,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
             {surfaceSite && <button onClick={returnToOrbit}><PixelIcon glyph="orbit" />Return to orbit</button>}
           </div>
         </div>
+        <PlanetBoard store={useRunStore} registry={registry} active={!introOpen && !bankrupt} />
       </div>
       {flights.map((flight) => <CollectChip key={flight.key} flight={flight}
         target={slotRefs.current[flight.category] ?? null} onDone={() => arrive(flight)} />)}
@@ -417,7 +405,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
             onPointerUp={() => movement.current.delete(key)} onPointerCancel={() => movement.current.delete(key)}
             onLostPointerCapture={() => movement.current.delete(key)} onBlur={() => movement.current.delete(key)}>{label}</button>)}</div>
       </div>}
-      <Comms useRunStore={useRunStore} onOpenRobot={openRobot} onTakeOver={takeOver} />
       <footer>{hint.map(([keys, action]) => <span key={keys}><kbd>{keys}</kbd>{action}</span>)}</footer>
     </main>
     {(introPhase === 'wave' || introPhase === 'reveal') && <OpeningTitle onReveal={revealIntro} onComplete={customizeIntro} />}

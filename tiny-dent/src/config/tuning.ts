@@ -270,6 +270,14 @@ export const tuning = {
   // `maxRadius` across; a fill counts for every pit it overlaps. A record keeps the latest `maxFills` fills, and the
   // oldest pits are forgotten beyond `maxPits`. The same hand filling the same pit within `repeatMinutes` is one fill.
   history: { mergeGap: 0.06, maxRadius: 0.45, maxPits: 240, maxFills: 6, repeatMinutes: 30, pickSlack: 0.08 },
+  // The planet board speaks one line at a time. Comfort below `unhappyComfort` counts as very unhappy.
+  // `capitalMarks` are the fund totals worth saying aloud, once each, as they are passed.
+  bulletin: {
+    everyMs: 4500,
+    maxShown: 40,
+    unhappyComfort: 0.35,
+    capitalMarks: [50, 100, 250, 500, 1000, 2000, 5000, 10000],
+  },
   // D-064: the Quiet Drifter. `height` is world units from boot sole to helmet top. It stands above the residents
   // (the tallest reach about 0.31) so the person they follow reads larger than they are. The walker's eye stays at
   // `eyeHeight` (0.16); stride and gait live with the model in render/models/drifter.ts. `walkSpeed` is
