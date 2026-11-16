@@ -15,10 +15,13 @@ export function FrameMeter({ onSample }: { onSample: (fps: number) => void }) {
   return null
 }
 
-// Debug only: lets a browser session aim the camera (for screenshots and playtest notes).
+// Debug only: lets a browser session aim the camera (for screenshots and playtest notes). D-093: and add objects to
+// the scene, to line up resident variants under the game's own lights.
 export function DebugHandles() {
   const camera = useThree(state => state.camera)
-  Object.assign(window, { __camera: camera })
+  const scene = useThree(state => state.scene)
+  const gl = useThree(state => state.gl)
+  Object.assign(window, { __camera: camera, __scene: scene, __gl: gl })
   return null
 }
 

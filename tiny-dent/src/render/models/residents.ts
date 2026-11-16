@@ -2,7 +2,9 @@ import {
   Box3, BoxGeometry, BufferAttribute, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh,
   MeshStandardMaterial, OctahedronGeometry, Raycaster, SphereGeometry, Vector3, type BufferGeometry, type Material, type Texture,
 } from 'three'
-import { createClayMaterial, type ClayFinish } from './clayResidents'
+import { CLAY_ENV_INTENSITY, createClayMaterial, type ClayFinish } from './clayResidents'
+import { createClayModel } from './clayModels'
+import { isClayKind } from '../../content/residentGuide'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { palette } from '../../config/palette'
 import { residentSpecies, type ResidentKind } from '../../content/residents'
@@ -39,6 +41,8 @@ export function createResidentKit(environment: Texture | null = null) {
   const solids = new Map<string, MeshStandardMaterial>()
   const clays = new Map<string, MeshStandardMaterial>()
   const kit = {
+    environment,
+    environmentIntensity: CLAY_ENV_INTENSITY,
     clay(color: string, kind: ClayFinish = 'body') {
       const key = color + kind
       let material = clays.get(key)
@@ -546,6 +550,8 @@ const builds: Record<ResidentKind, Build> = {
 
 // ─── model ───
 export function createResidentModel(kind: ResidentKind, seed: number, kit: ResidentKit): ResidentModel {
+  // D-093: the five clay residents are built from docs/creatures-clay.html; the others keep the D-059 bodies below.
+  if (isClayKind(kind)) return createClayModel(kind, seed, kit)
   const r = random(seed)
   const rig: Rig = { kit, root: new Group(), torso: new Group(), eyes: [], legs: [], arms: [], own: [], legLen: 0, hipY: 0, bodyMinY: 0, stalkPeek: false }
   rig.root.name = `resident-${kind}`

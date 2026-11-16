@@ -15,6 +15,7 @@ import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import type { ResidentKind } from '../content/residents'
 import { createResidentKit, createResidentModel, type ResidentPose } from '../render/models/residents'
 import { clayEnvironment } from '../render/models/clayResidents'
+import { isClayKind } from '../content/residentGuide'
 
 type Store = ReturnType<typeof createRunStore>
 type World = Pick<PlanetWorld, 'densityAt'>
@@ -201,7 +202,9 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
         return
       }
       const radius = rules.bodyRadius * resident.size
-      const scale = nature.look.scale * resident.size
+      // D-093: a clay resident carries its own size (0.82–1.18, drawn from its body seed as the HTML does), so the
+      // simulation's size is not applied to its drawing a second time.
+      const scale = nature.look.scale * (isClayKind(resident.species) ? 1 : resident.size)
       const settled = resident.state === 'peeking' || resident.state === 'hiding'
       const burrow = resident.burrowId ? burrows.find(item => item.id === resident.burrowId) : undefined
       const level = settled ? disturbanceAt(habitat, resident.home ?? resident.position) : 0

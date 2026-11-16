@@ -59,6 +59,19 @@ export const palette = {
       eyeWhite: '#fff8e9',
       eyeInk: '#272331',
       glint: '#ffffff',
+      // D-093: the rest of the fixed colours in the HTML's BUILD.
+      mossCap: '#78985f',
+      sproutStem: '#56624b',
+      leaf: ['#86b85f', '#63a455', '#9aa86a'],
+      nutIris: '#72d7ad',
+      /** The default Cap Cairn: red, blue, orange from the bottom. */
+      capClassic: ['#c4200e', '#1a48bd', '#e29400'],
+      /** The pale disc between two stacked caps. */
+      capLid: '#fff8e8',
+      cheek: '#eaa2a6',
+      fluffIris: '#8a5a3c',
+      /** Crystal Crown's crystals, after the first, which takes the core's colour. */
+      crownTints: ['#df82c1', '#f0ca55', '#88d59f'],
     },
   },
   // D-060: planet materials. `scar` is the color of ground that remembers an edit (D-061).

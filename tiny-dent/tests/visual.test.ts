@@ -8,6 +8,7 @@ import { buildAtmospherePoints, createSurfaceRadius } from '../src/render/atmosp
 import { createRobot, type RobotRole } from '../src/render/models/robots'
 import { createResidentKit, createResidentModel } from '../src/render/models/residents'
 import { residentSpecies, type ResidentKind } from '../src/content/residents'
+import { isClayKind } from '../src/content/residentGuide'
 import { antennaColors, antennaGeometries, crystalClusterGeometry } from '../src/render/models/surfaceModels'
 import { paintedGeometries, triangleCount, vegetationFinishes, vegetationGeometries } from '../src/render/models/vegetation'
 import { stageGrowth, surfaceVegetation, vegetation, vegetationKinds } from '../src/content/vegetation'
@@ -86,7 +87,8 @@ test('every resident species builds a seeded body with eyes below its top', () =
     const other = createResidentModel(kind, 7, kit)
     let meshes = 0
     model.object.traverse((child) => { if (child instanceof Mesh) meshes += 1 })
-    assert.ok(meshes <= 40, `${kind} draws ${meshes} meshes`)
+    // D-093: the clay residents are built as docs/creatures-clay.html builds them; the Frizzy Ball alone draws 55.
+    assert.ok(meshes <= (isClayKind(kind) ? 60 : 40), `${kind} draws ${meshes} meshes`)
     assert.ok(model.top > 0.3 && model.top < 1.6, `${kind} top ${model.top}`)
     assert.ok(model.eyeLine > 0, `${kind} has eyes above its origin`)
     assert.equal(model.stalkPeek, kind === 'periscope')

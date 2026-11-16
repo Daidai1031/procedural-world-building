@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3, Group, Mesh, MeshStandardMaterial, ShaderLib, type Material } from 'three'
-import { createResidentKit } from '../src/render/models/residents'
+import { createResidentKit, createResidentModel } from '../src/render/models/residents'
 import { makeEye, makeLegs, pebble, seg, type ClayFinish } from '../src/render/models/clayResidents'
+import { buildClayRig, clayLook } from '../src/render/models/clayModels'
+import { clayKinds, residentGuide, type ClayKind } from '../src/content/residentGuide'
 import { palette } from '../src/config/palette'
 
 const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) <= eps
@@ -93,6 +95,70 @@ test('legs hang from hips one leg length up and their feet reach the ground', ()
 })
 
 test('the shared body uses only palette colours besides the species colours it is given', () => {
-  const fixed = new Set<string>(Object.values(palette.resident.clay))
+  const fixed = new Set<string>(Object.values(palette.resident.clay).flat())
   for (const color of paints) assert.ok(fixed.has(color) || color === '#72d7ad' || color === '#7a6f80', color)
+})
+
+// D-093: the five species, built as the HTML's BUILD builds them, from a look drawn like its reroll().
+test('a body seed draws a variant, a palette colour, a size and a detail seed, as reroll() does', () => {
+  for (const kind of clayKinds) {
+    const seen = new Set<number>()
+    for (let seed = 0; seed < 200; seed += 1) {
+      const look = clayLook(kind, seed)
+      assert.deepEqual(clayLook(kind, seed), look, 'deterministic')
+      assert.ok([0, 1, 2].includes(look.variant))
+      assert.ok(Number.isInteger(look.color) && look.color >= 0 && look.color < residentGuide[kind].palette.length)
+      assert.ok(look.size >= 0.82 && look.size <= 1.18 && Math.abs(Math.round(look.size * 100) - look.size * 100) < 1e-9, `size ${look.size}`)
+      assert.ok(Number.isInteger(look.seed) && look.seed >= 1 && look.seed <= 999)
+      seen.add(look.variant)
+    }
+    assert.equal(seen.size, 3, `${kind} comes in all three variants`)
+  }
+})
+
+test('each variant has the parts the guide describes', () => {
+  const kit = createResidentKit()
+  const rigOf = (kind: ClayKind, variant: number) => buildClayRig(kind, { variant, color: 0, size: 1, seed: 3 }, kit).rig
+  // Facet Pebble: one, two or three leaves on the sprout (plus its stem).
+  assert.deepEqual([0, 1, 2].map(v => rigOf('facet', v).sprout!.children.length - 1), [1, 2, 3])
+  // Nut Sentinel: hex, square, nail.
+  assert.deepEqual([0, 1, 2].map(v => { const r = rigOf('sentinel', v); return r.nail ? 'nail' : r.sides }), [6, 4, 'nail'])
+  // Cap Cairn: three, two, five caps; the default three are red, blue, orange.
+  assert.deepEqual([0, 1, 2].map(v => rigOf('cairn', v).wobble!.length), [3, 2, 5])
+  const classic = rigOf('cairn', 0).wobble!.map(cap => ((cap.g.children[0] as Mesh).material as MeshStandardMaterial).color.getHexString())
+  assert.deepEqual(classic, ['c4200e', '1a48bd', 'e29400'])
+  // Fluff: seven, two, eighteen loose ends.
+  assert.deepEqual([0, 1, 2].map(v => rigOf('moss', v).ends!.length), [7, 2, 18])
+  // Crystal Crown: five, five, three crystals; a puddle and sixteen puffs of vapour wait hidden.
+  assert.deepEqual([0, 1, 2].map(v => rigOf('crystal', v).crystals!.length), [5, 5, 3])
+  const crown = rigOf('crystal', 0)
+  assert.equal(crown.puddle!.visible, false)
+  assert.equal(crown.vapor!.length, 16)
+  assert.ok(crown.vapor!.every(puff => !puff.m.visible))
+  for (const kind of clayKinds) for (const v of [0, 1, 2]) {
+    const rig = rigOf(kind, v)
+    assert.equal(rig.legs.length, 2, `${kind} ${v} stands on two legs`)
+    assert.ok(rig.eyes.length >= 1)
+  }
+  kit.dispose()
+})
+
+test('a clay model carries its own size and stands on the ground with its eyes forward', () => {
+  const kit = createResidentKit()
+  for (const kind of clayKinds) {
+    const seed = 1380
+    const look = clayLook(kind, seed)
+    const model = createResidentModel(kind, seed, kit)
+    assert.equal(model.object.children[0].scale.x, look.size, `${kind} is drawn at its own size`)
+    model.object.updateMatrixWorld(true)
+    // Only what shows: the crown's vapour waits, invisible, around its middle.
+    const box = new Box3()
+    model.object.traverseVisible(child => { if (child instanceof Mesh) box.expandByObject(child, false) })
+    // Feet reach the ground, a few hundredths below the origin at most (a hidden crown puddle sits on it).
+    assert.ok(box.min.y > -0.08 && box.min.y < 0.03, `${kind} feet at ${box.min.y}`)
+    assert.ok(model.eyeLine > 0 && model.eyeLine < model.top, `${kind} eyes inside the outline`)
+    assert.equal(model.stalkPeek, false)
+    model.dispose()
+  }
+  kit.dispose()
 })
