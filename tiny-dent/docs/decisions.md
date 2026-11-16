@@ -897,3 +897,72 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Decision:** Include existing creatures in the visual review. Check silhouettes, contrast, identification, hover and status where those cues appear. Use the results to prioritize the creature redesign in P4.
 - **Why:** The overview and the creature designs should read as part of the same world.
 - **Affects:** [interface-redesign.md](interface-redesign.md), roadmap P4 and P8.
+
+## D-082 — A world clock, and a record of who did what on the ground
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** On a surface visit the player can see plants, pits and residents but not their history. The game had no shared sense of time: each planet counts its own ticks, and the active crew stops in Manual mode.
+- **Decision:** One world clock belongs to the planet registry and advances with the background runner, so it runs whatever the active crew is doing. It reads `Day N · HH:MM`, at 15 ticks a minute from 06:00 on day 1. It is shown at the top of the orbit view and in the surface HUD. Plants and antennas note who placed them (a robot, or the plant whose seed they grew from) and when, and plants note when they reached each later stage. Every dig is merged into a nearby pit up to `history.maxRadius` and keeps its diggers, its first and last cut times and its cut count. Every fill that overlaps a pit adds who filled it and when; the Builder, the operator and elastic ground healing over all count. On a surface visit, clicking the ground where nothing stands opens the pit's card; resident cards add the resident's number and satisfaction (its comfort).
+- **Why:** The ground becomes a readable history of the crew's work, which suits a walk among what they left behind.
+- **Affects:** `src/systems/history.ts`, `src/systems/fieldVisit.ts`, `src/ui/WorldClock.tsx`, `tuning.clock`, `tuning.history`.
+
+## D-083 — Creatures only get anywhere on foot
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** Routes already ran over the ground, but two moves did not: a resident that lost its burrow and found nowhere to go was placed on the surface above it, and the drawn body eased in a straight line toward any goal, so gathering round the Drifter or going home afterwards cut through rock or air.
+- **Decision:** A drawn creature farther than `residents.look.walk.near` from its goal walks there over the ground at up to `walk.speed`, with its feet put back on the drawn ground every frame. One called out of its burrow climbs to the mouth first, and one going home walks to its burrow mouth before going down. In the simulation, a resident that loses its burrow climbs out along its tunnel, one step a tick, and searches from the mouth; one out in the open stays where it stands. A route is also refused when the straight step between two of its points passes through rock. Creatures stepping off a train still appear at their arrival spot.
+- **Why:** A creature that tunnels or flies breaks the sense that this is a real place with real ground.
+- **Affects:** `src/systems/residents.ts`, `src/views/ResidentsView.tsx`, `tuning.residents.look.walk`.
+
+## D-084 — The surface visit is third person only
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** Landing opened in first person and V switched to the follow camera behind the Drifter.
+- **Decision:** Remove the first-person view, its button and the V key. Landing opens on the third-person follow camera, with the Drifter shown at once.
+- **Why:** The Drifter and the residents gathering round him are the point of a visit, and the first-person view hid him.
+- **Affects:** `src/views/SurfaceCamera.tsx`, `src/App.tsx`, `tuning.drifter.visit`.
+
+## D-085 — The Builder is called the Leveler
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** The robot that fills holes and trims bumps was called the Builder, which suggests putting up structures rather than levelling ground.
+- **Decision:** Everything the player reads calls it the Leveler: its panel, crew lists, comms, map labels, help, status text and field records. One table, `src/content/crew.ts`, holds the shown names. Code identifiers (`builder`, `BuilderState`, ids such as `builder-0`) and older documents keep the old name.
+- **Why:** The name should say what the robot does. Renaming the code too would touch dozens of files for no change the player sees.
+- **Affects:** `src/content/crew.ts` and the UI that names robots.
+
+## D-086 — Meteors curve, start slow and speed away
+
+- **Date:** 2026-11-15
+- **Status:** accepted
+- **Context:** Meteors in the sky behind the planet crossed in a straight line at a constant 440–1160 px/s and were gone in about a second, which read as too fast.
+- **Decision:** A meteor follows a circular arc that bends downward by 0.35–0.8 rad over its run. Its progress is `(age / life) ^ 2.4` over a 1.8–3 s life, so it starts slowly and leaves at speed. The tail is the ground covered in the last 0.16 s, capped at the meteor's length, and is drawn in tapering segments along the curve. It fades in over the first 15% of its life and out over the last 12%. All of these are in `METEOR` in `src/ui/Starfield.tsx`.
+- **Why:** A slow start and a curved fall give the eye time to catch the meteor before it is gone.
+- **Affects:** `src/ui/Starfield.tsx`.
+
+## D-087 — Each material grows its own plants, and jelly is gone
+
+- **Date:** 2026-11-15
+- **Status:** accepted; built 2026-11-15, not playtested
+- **Context:** Every planet grew the same lichen patch with an L-system branch (D-027 vegetation A + D), whatever its material. [vegetation/preview.html](vegetation/preview.html) proposes three plants per material, each tied to a rule the material already has. Jelly had stopped spawning (its seeded slot was already drawn as rock) but its code, colours, sound, species home and tests remained.
+- **Decision:**
+  - **Five materials.** Jelly is removed: its surface profile, `palette.surface.jelly`, the terrain recipe and its ripple shader, the dig sound, the `gel` material, its road factor and `surface.ripple`. Its slot in `planets.surfaces` stays and is drawn as rock, so no other seed changes material; rock is now 28% of signal planets, not 10%. The Periscope, whose home was jelly, now lives on rock (kin fur 0.35, plastic 0.3) and asks for soil. The elastic machinery (`elasticity`, `surface.settle`, `PlanetWorld.settle` for elastic ground) is kept but no material uses it.
+  - **Plants per material**, ids as in the preview: rock tree, shrub, flower (replacing lichen + branch); metal tincap, coil, spark; plastic brick, straw, cap; fur edelweiss, puff, felt; ice fern, penitente (with a snow apron draped over the drawn ground), prism. A plant's kind is drawn from the planet seed and its id (`plantKind`), so the three mix at random and never change. Names are in `content/vegetation.ts`; the field card's kicker names the plant.
+  - **Growth.** Stages map to growth 0.3, 0.62 and 1. Tree, shrub, flower, spark and fern use the preview's `makeBranches`/`drawBranches`, one more fork per stage, with one geometry built per stage. The others switch shape at the preview's thresholds.
+  - **Drawing.** `render/models/vegetation.ts` builds templates in the preview's units (planet radius 1), merged per palette colour and finish, every colour in `palette.vegetation.<material>`. `StructuresView` builds only the current planet's three plants (three seeded variants × three stages), writes the colours into a vertex attribute and draws one `InstancedMesh` per finish. The world size is `tuning.structures.plantScale` (1.6) × the preview's per-plant `size`. Plants sit on the interpolated ground, not on the nearest density sample, and are refitted a few per frame after the ground changes. Penitentes turn about their normal to lean toward the key light (`tuning.visual.sun`).
+  - **Motion** is only a gentle sway in the vertex shader on the terrain's clock (still under reduced motion). Rigid plants (tincap, brick, felt, penitente, prism) do not sway.
+  - **Cost.** The fewest faces that still read: open rods, low spheres, studs only where nothing sits on them, fern's last level forking twice instead of six times. Mature plants draw 216–2134 triangles; each material averages at most 2100, about what lichen + branch drew. On a see-through planet the plant materials are queued as transparent at full opacity, because three.js otherwise draws every opaque object again into a 4× multisampled target for the refraction pass; in a software renderer (SwiftShader) that pass made 400 ferns cost 2111 ms a frame against 115 ms with no plants. With the change, 400 plants of any ice kind measured 74–79 ms there, the same as a bare ice planet. The price: plants on the far side no longer show through the ice. The snow apron fades to clear at its rim and is 0.8 of the preview's size, because stands on a planet are closer together.
+  - The Gardener's rules are unchanged: plastic stays barren and the Gardener shears fur, so in play the plastic and fur plants appear only where plants are placed some other way (none yet).
+- **Not built yet (follow-up work):**
+  - Poke reactions (lids popping, seeds blowing away, prisms shattering and regrowing) and wind beyond the sway.
+  - Rock: trees giving shy species cover, shrubs as a hedge round burrows, residents preferring flowers.
+  - Metal: tincaps harvested as scrap; coil grass halving disturbance around it and growing from Miner cuts; spark trees strengthening broadcasts near antennas and raising exposure.
+  - Plastic: the Leveler (Builder) assembling brick trees layer by layer from plastic, zero ecology but counted as green cover; straw reeds accumulating by themselves and yielding plastic when dug; cap blooms stacked by Cairns.
+  - Fur: replanting sheared patches with edelweiss; puffs blown away by disturbance and resettling in quiet places; felt balls forming from shearing waste as a second source of fibre.
+  - Ice: frost ferns growing fastest beside cracks; penitentes as obstacles the Leveler must route round; prisms breaking when robots pass or dig nearby, and Crystal Crowns moving when they do.
+  - A frame-rate check on a low-end laptop (SUR-14). Measured so far, 1280×800, 400 mature plants of one kind or of all three: on the RTX 4060 laptop with the frame cap off, every material's bare frame was 1.7–4.3 ms and plants added at most 0.6 ms (penitentes and prisms included). In SwiftShader, whose frame times are coarse multiples of 16.7 ms, rock, metal, plastic and ice stayed at a bare planet's 74–85 ms, but fur went from 120–160 ms to 310–390 ms. Sheen is not the main cause (without it, 285–360 ms). Fur is the material to watch on a weak machine.
+- **Why:** The material should show in what grows on it, and each plant is a hook for a rule the material already has. Jelly had already left generation; keeping its code meant maintaining a sixth look nobody could reach.
+- **Affects:** `src/content/vegetation.ts`, `src/render/models/vegetation.ts`, `src/views/StructuresView.tsx`, `src/systems/structures.ts` (`plantKind`), `palette.vegetation`, `tuning.structures.plantScale`, `tuning.visual.sun`; jelly removal across `content/`, `render/terrainMaterial.ts`, `render/distantPlanet.ts`, `audio/surfaceAudio.ts` and the tests. Supersedes the vegetation half of D-027 and the jelly parts of D-060, D-061 and D-071.

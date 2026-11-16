@@ -209,7 +209,7 @@ Rules: a cargo unit or creature is in exactly one of a planet's state or a shipm
 | AUT-14 | Introduce one second procedural behavior: Builder reshaping or Gardener growth. Gardener chosen (D-025). | Stretch | done |
 | AUT-15 | The Gardener plants and the Rigger raises antennas, each inside its own area. Plants take the flattest suitable surveyed ground, antennas the highest; suitability is solid ground, air above, slope limit and spacing. A robot keeps plants `sowSpacing` apart, and a new antenna clears plants within `mixedClearance`. Each stops with `no-sites` when its cap is reached or nothing fits; a Gardener whose area already holds plants reports it as sown. | Stretch | done (D-057, D-063) |
 | AUT-17 | The Builder levels its area toward the mean ground height measured at Start, alternating cut-only Flatten on high ground and Add on low ground. Fills spend a shared soil stock filled by Miner digging (and the Builder's own cuts). It skips ground near antennas and live Miner tunnels, and stops with `level` or `no-soil`. Plants on ground it reshapes are removed and grow back (D-063). | Stretch | done |
-| AUT-16 | Plants grow through stages and spread onto suitable neighbouring ground up to a cap, landing as close as `plantSpacing`, closer than a robot may sow (D-063). Any terrain edit removes structures whose ground is dug away or buried. | Stretch | done |
+| AUT-16 | Plants grow through stages and spread onto suitable neighbouring ground up to a cap, landing as close as `plantSpacing`, closer than a robot may sow (D-063). Any terrain edit removes structures whose ground is dug away or buried. D-087: each plant is one of its material's three kinds (`plantKind`), drawn per stage. | Stretch | done |
 
 Implementation sequence: scan/select → empty-space travel → progressive dig → collect/repeat → controls/status → terrain-change and no-progress handling. No purchases, power billing, hauling, first person or questionnaire is required.
 
@@ -507,7 +507,7 @@ The design and table are in [surface-brief.md](surface-brief.md). Decisions: D-0
 
 | ID | Requirement | Priority | Status |
 | --- | --- | --- | --- |
-| SUR-01 | Each signal planet draws one of rock, metal, plastic, fur, jelly or ice from `${seed}:surface`; home planets are rock. The draw must not change any existing seeded value. | MVP | done |
+| SUR-01 | Each signal planet draws one of rock, metal, plastic, fur, jelly or ice from `${seed}:surface`; home planets are rock. The draw must not change any existing seeded value. D-087: jelly is removed and its slot is drawn as rock. | MVP | done |
 | SUR-02 | One profile per material holds hardness, elasticity, brittleness, noise, conductivity, price, crew multipliers, species affinity, company lines and visuals. Colors live in `palette.surface`. | MVP | done |
 | SUR-03 | Hardness scales brush, manual cost and Miner step; noise scales disturbance; conductivity scales broadcasts; price scales mineral sales; crew multipliers scale robot power and work time. Rock leaves every existing number unchanged. | MVP | done |
 | SUR-04 | Terrain meshes at every LOD and the merged system-view geometry carry `aEdit` (scar, bald, comb). | MVP | done |
@@ -515,7 +515,7 @@ The design and table are in [surface-brief.md](surface-brief.md). Decisions: D-0
 | SUR-06 | Metal: reflective env map, engraved contours, brushed scar; Miner power ×2; one broadcast counts as two. | MVP | done |
 | SUR-07 | Plastic: clearcoat, hard color bands, parting lines, stress whitening; Builder fastest; Gardener cannot plant and says why; fewer residents; excavated soil adds permanent microplastics to the atmosphere. | MVP | done |
 | SUR-08 | Fur: shells near the camera, sheen far away; dug or sheared ground is bald and regrows paler; Gardener shears the chosen pattern; Builder's Flatten combs; a resident on shaved ground loses its shelter. | MVP | done |
-| SUR-09 | Jelly: transmission, ripples from disturbance sources, ground returns to its original shape after a rest; a chunk being edited does not settle; structures and residents react to rebound. | MVP | done |
+| SUR-09 | Jelly: transmission, ripples from disturbance sources, ground returns to its original shape after a rest; a chunk being edited does not settle; structures and residents react to rebound. | MVP | removed (D-087) |
 | SUR-10 | Ice: transmission, Voronoi cracks that follow scar; digging chips a seeded polyhedron; cracks can block a burrow tunnel; a robot staying in one place melts the ground and sinks. | MVP | done |
 | SUR-11 | `planetSpecies` applies a surface affinity. Siblings still never share a species. | MVP | done |
 | SUR-12 | The planet panel and system captions name the material; the planet panel shows the company line. | MVP | done |
@@ -892,7 +892,7 @@ Current: cave detection/path strategy, resident body and tuning; account scope; 
 | SUR-T2 | A rock planet's brush, cost, disturbance, broadcast and sale are unchanged; metal, plastic and fur change them in the agreed direction. |
 | SUR-T3 | `aEdit` is zero before any edit, positive on a dug wall, and present at every LOD and in merged geometry. |
 | SUR-T4 | Scar survives a fill and a jelly rebound. |
-| SUR-T5 | Jelly returns to the original density after resting; a chunk under continuous edits stays open. |
+| SUR-T5 | Jelly returns to the original density after resting; a chunk under continuous edits stays open. Removed with jelly (D-087); rock and metal never settle and no material is elastic. |
 | SUR-T6 | A Gardener on plastic stops with its own reason; on fur it shears, writes bald, and fur regrows while scar stays. |
 | SUR-T7 | Ice digging removes more than the brush and is reproducible; a parked robot melts ground and sinks. |
 | SUR-T8 | Excavation counters rise and never fall; every shader chunk a recipe patches exists in the class it patches. |

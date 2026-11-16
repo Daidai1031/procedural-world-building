@@ -15,7 +15,7 @@ The project is a **procedural sandbox where players freely reshape different pla
 
 **In progress (D-065):** the multi-planet ecosystem, six phases in order (Phases 1–5, material inventories, trains, creature passports with migration, Builder habitat patches and emergent roads, the land half of Phase 6 (species as data) and the Water planet are built, D-066–D-073; the Water planet is described in [water-brief.md](water-brief.md)): material inventories, space trains, creature passports and migration, habitat patches, emergent roads, wider ecology. The brief is [Tiny_Dent_Gameplay_Update_Spec.md](Tiny_Dent_Gameplay_Update_Spec.md); progress is in [roadmap.md](roadmap.md) E1–E6.
 
-**Planned:** a person's playtest of S1–S6, low-end frame rate on fur, ice and jelly (SUR-14), the final resident body, compact accounting (OPS-01) and reload saves. Documentation changes do not implement these.
+**Planned:** a person's playtest of S1–S6, low-end frame rate on fur and ice with full vegetation (SUR-14, D-087), the final resident body, compact accounting (OPS-01) and reload saves. Documentation changes do not implement these.
 
 ## The documents
 
@@ -54,7 +54,7 @@ Design explains the intent; procedural-system connects effects; spec defines che
 
 ## Next implementation
 
-S1–S6 are built (D-039–042, D-060–062). Next: playtest them together, including a low-end laptop on fur, ice and jelly, and record observations in [tuning.md](tuning.md), then finish compact operations (OPS-01).
+S1–S6 are built (D-039–042, D-060–062). Next: playtest them together, including a low-end laptop on fur and ice, and record observations in [tuning.md](tuning.md), then finish compact operations (OPS-01).
 
 ## Location
 

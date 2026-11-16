@@ -39,7 +39,7 @@ Source: `config/tuning.ts` `materials` and `content/surfaces.ts` `material`. Val
 | --- | --- | --- |
 | `materials.unitPerSample` | 1 | Units of native material per density sample a robot removes. 1 keeps rock planets at their old Builder balance. |
 | `materials.autoSellOre` | true | true: ore is sold on delivery (D-039). false: it stays in `economy.mineralStock`. |
-| Native material | rock soil · metal scrap metal · plastic plastic chips · fur fibre · jelly gel · ice ice | One per surface. |
+| Native material | rock soil · metal scrap metal · plastic plastic chips · fur fibre · ice ice | One per surface. Jelly and gel removed (D-087). |
 
 ## Space trains (D-067)
 
@@ -89,7 +89,7 @@ Source: `config/tuning.ts` `traffic` and `roads`. First guesses; the loop was ru
 | `pathAt`, `roadAt` | 3, 8 | Heat for a desire path and for a road to be allowed. In the 30-second browser run the busiest edge reached about 3.8. |
 | `expand` | 2 500 | Node budget for one search. |
 | `roads.cost` | 12 units | Of the planet's native material, per edge. |
-| `roads.factor` | rock 0.5, metal 0.45, plastic 0.5, fur 0.6, jelly 0.7, ice 0.65 | Multiplier on an edge's price. |
+| `roads.factor` | rock 0.5, metal 0.45, plastic 0.5, fur 0.6, ice 0.65 | Multiplier on an edge's price. |
 
 ## Patches (D-069)
 
@@ -127,24 +127,22 @@ Rule multipliers live in `src/content/surfaces.ts`; thresholds in `tuning.surfac
 
 | Material | Share | Hardness | Noise | Conductivity | Price | Population | Crew |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Rock | 10% | 1 | 1 | 1 | 1 | 1 | |
+| Rock | 28% (10% + the old jelly slot, D-087) | 1 | 1 | 1 | 1 | 1 | |
 | Metal | 18% | 2 | 2 | 2 | 1.5 | 1 | Miner power ×2 |
 | Plastic | 18% | 0.6 | 1 | 1 | 0.6 | 0.6 | Builder work ×0.5 |
 | Fur | 18% | 0.7 | 0.5 | 1 | 1 | 1.2 | Gardener work ×0.3 |
-| Jelly | 18% | 0.8 | 1 | 1 | 0.8 | 1 | Miner power ×1.5 |
 | Ice | 18% | 1.2 | 1 | 1 | 1.3 | 1 | |
 
 | Parameter | Value | Meaning |
 | --- | --- | --- |
 | `surface.scarDepth` | 0.16 | Distance from the original shape that counts as a full scar |
-| `surface.settle` | rest 3 s, time constant 14 s, step 0.25 s | Jelly rebound |
+| `surface.settle` | rest 3 s, time constant 14 s, step 0.25 s | Elastic rebound; unused since jelly was removed (D-087) |
 | `surface.regrow` | 120 s, step 2 s | Fur regrowth |
 | `surface.fur` | 16 shells, length 0.13, 46 strands per unit | Halves when frames average over 34 ms for 2 s |
 | `surface.shear` | cut 0.13, along 0.15, gap 0.42, scar 0.55 | Gardener on fur |
 | `surface.chip` | every 40 samples, 7 faces, size 0.75 brushes | Ice chips |
 | `surface.crack` | reach 0.7, chance 0.35 | A chip blocking a burrow tunnel |
 | `surface.melt` | after 8 s, every 1.5 s, radius 0.16 | Robots on ice |
-| `surface.ripple` | reach 1.5, height 0.022 per level | Jelly ripples |
 | `surface.transmissionScale` | 0.6 | Share of the canvas the transmission pass renders at |
 | `surface.micro` | 2600 points, 0.5 per sample | Microplastics |
 
@@ -349,6 +347,7 @@ Values live in `src/config/tuning.ts` (`gardener`, `rigger`, `structures`). All 
 | Growth | Stages, ticks per stage | 3, 300 |
 | Spread | Interval, reach, attempts | every 450 ticks, 0.2–0.7, 6 |
 | Biosphere | Points per living plant (`ecology.plantValue`) | 0.09 |
+| Plant size | World units per preview unit (`structures.plantScale`), times each plant's `size` in `content/vegetation.ts` (D-087) | 1.6 |
 | Travel | Speed and hover height (same as Miner) | 0.03 / tick, 0.4 |
 
 ## Builder tuning (D-026, D-050)
