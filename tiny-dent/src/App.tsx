@@ -309,7 +309,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <header className="brand">
           <h1>Tiny Dent</h1>
         </header>
-        <nav className="project-nav" aria-label="Project navigation"><SoundToggle /><a href="/">Home</a><a href="/guidebook/">Guidebook ↗</a></nav>
+        <nav className="project-nav" aria-label="Project navigation"><SoundToggle /><a href="/">Home</a></nav>
       </div>
       <Canvas className="world-canvas" camera={{ position: [0, 0, 8], fov: 42 }} dpr={[1, 1.5]}
         onPointerMissed={event => { if (event.button === 0) clearFocus() }}

@@ -654,7 +654,7 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 
 /* The planet board keeps every line it has already spoken, and adds one at a time. */
 .planet-board { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
-.planet-handbook-open { display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 42px; padding: 6px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); }
+.planet-handbook-open { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 42px; padding: 6px 14px 6px 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); }
 .planet-handbook-open:hover { border-color: var(--graphite); }
 .planet-handbook-open:active { scale: 0.97; }
 .planet-log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-right: 8px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c4c0b5 transparent; }

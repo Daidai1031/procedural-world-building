@@ -6,6 +6,7 @@ import { residentSpecies } from '../content/residents'
 import { speciesHabitat } from '../content/species'
 import { vegetation, surfaceVegetation } from '../content/vegetation'
 import { planetName, type PlanetRegistry } from '../state/planets'
+import { PixelIcon } from './PixelIcon'
 import type { createRunStore } from '../state/runState'
 import { takeBulletin, type BulletinMemory, type BulletinView } from '../systems/bulletin'
 import { formatClock } from '../systems/history'
@@ -64,7 +65,7 @@ export function PlanetBoard({ store, registry, active }: { store: Store; registr
   }, [shown])
 
   return <section className="planet-board" aria-label="Planet board">
-    <button type="button" className="planet-handbook-open" onClick={() => setHandbook(true)}>Planet handbook</button>
+    <button type="button" className="planet-handbook-open" onClick={() => setHandbook(true)}><PixelIcon glyph="handbook" />Planet handbook</button>
     <div className="planet-log" ref={logRef} role="log" aria-live="polite">
       {shown.length === 0 && <p className="planet-note planet-note-wait">Listening…</p>}
       {shown.map(line => <article className="planet-note" key={line.id}>
