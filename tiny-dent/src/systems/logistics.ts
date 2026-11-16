@@ -7,6 +7,7 @@ import { withdraw } from './inventory'
 import { planetPosition } from './system'
 import type { CargoLine, Route, Shipment } from './logisticsState'
 import { boardCreature, landCreature } from './creatures'
+import { worldTick } from './history'
 import { whyNotThere } from './water'
 
 type Store = ReturnType<typeof createRunStore>
@@ -33,7 +34,7 @@ function receive(store: Store, state: RunState, shipment: Shipment) {
   for (const { material, amount } of shipment.cargo) inventory[material] += amount
   const present = new Set(state.residents.map(resident => resident.creatureId))
   const world = registryFor(store).world(state.seed)
-  const arrivals = shipment.passengers.filter(creature => !present.has(creature.creatureId)).map(creature => landCreature(world, state, creature))
+  const arrivals = shipment.passengers.filter(creature => !present.has(creature.creatureId)).map(creature => landCreature(world, state, creature, worldTick(store)))
   // A Builder waiting on material starts looking again now that some has come.
   const builders = shipment.cargo.length ? state.builders.map(robot => robot.stopReason === 'no-material' ? { ...robot, phase: 'scanning' as const, stopReason: null, misses: 0, phaseTicks: 0 } : robot) : state.builders
   return arrivals.length ? { inventory, builders, residents: [...state.residents, ...arrivals] } : { inventory, builders }
@@ -108,8 +109,7 @@ export function ship(store: Store, to: string, cargo: readonly CargoLine[], pass
   const fee = options.free ? 0 : lines.reduce((sum, line) => sum + line.amount, 0) * rules.feePerUnit + seats.length * tuning.migration.seatFee
   if (fee > 0 && !charge(store, fee)) return fail('Not enough funds for the fee.')
   for (const [material, amount] of wanted) withdraw(store, material, amount)
-  const tick = store.getState().habitat.tick
-  const boarded = seats.map(seat => boardCreature(seat!, from, tick))
+  const boarded = seats.map(seat => boardCreature(seat!, from, worldTick(store)))
   if (boarded.length) store.setState(state => ({ residents: state.residents.filter(resident => !passengerIds.includes(resident.creatureId)) }))
   const state = logisticsOf(store).getState()
   const shipment: Shipment = { id: `shipment-${state.counter + 1}`, from, to, routeIds: path.edges, cargo: [...wanted].map(([material, amount]) => ({ material, amount })),

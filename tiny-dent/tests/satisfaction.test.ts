@@ -5,6 +5,7 @@ import { createRunStore, type Resident } from '../src/state/runState'
 import { fieldCardFor } from '../src/systems/fieldVisit'
 import { siteScore } from '../src/systems/migration'
 import { experiences, satisfactionReasons } from '../src/systems/satisfaction'
+import { formatClock } from '../src/systems/history'
 
 const state = createRunStore('1380').getState()
 const base = state.residents[0]
@@ -56,19 +57,23 @@ test('the reasons say what happened: company, a dug home, noise, plants', () => 
 
 test('what it has been through: the passport in order, where it came from, its trips and how it is now', () => {
   const native = experiences(at('facet'), '1380', name)
-  assert.deepEqual(native, ['Born on Home site.', 'Now: At home.'])
+  assert.deepEqual(native, [{ when: undefined, text: 'Born on Home site.' }, { text: 'Now: At home.' }])
   const traveller = at('cairn', {
     origin: 'p', life: 'established', request: 'soil', feeling: { name: 'excited', tick: 1 },
     passport: [{ kind: 'born', planet: 'p', tick: 0 }, { kind: 'departed', planet: 'p', tick: 5 }, { kind: 'arrived', planet: '1380', tick: 9 },
       { kind: 'settling', planet: '1380', tick: 10 }, { kind: 'established', planet: '1380', tick: 20 }],
   })
   const lines = experiences(traveller, '1380', name)
-  assert.deepEqual(lines, ['A visitor from KX-1.', 'Born on KX-1.', 'Left KX-1 on a train.', 'Arrived on Home site.', 'Began settling in on Home site.',
-    'Settled on Home site.', '1 trip so far.', 'Now: Settled. Feeling excited.', 'It would feel better with soil underfoot.'])
+  // Every dated line carries the world clock's time (D-100), the same on every planet; birth has none.
+  assert.deepEqual(lines, [{ text: 'A visitor from KX-1.' }, { when: undefined, text: 'Born on KX-1.' }, { when: formatClock(5), text: 'Left KX-1 on a train.' },
+    { when: formatClock(9), text: 'Arrived on Home site.' }, { when: formatClock(10), text: 'Began settling in on Home site.' }, { when: formatClock(20), text: 'Settled on Home site.' },
+    { text: '1 trip so far.' }, { text: 'Now: Settled. Feeling excited.' }, { text: 'It would feel better with soil underfoot.' }])
   // A native who went away and came back.
   const home = experiences(at('moss', { life: 'native', passport: [{ kind: 'born', planet: '1380', tick: 0 }, { kind: 'departed', planet: '1380', tick: 4 },
     { kind: 'arrived', planet: 'q', tick: 8 }, { kind: 'homesick', planet: 'q', tick: 30 }, { kind: 'departed', planet: 'q', tick: 40 }, { kind: 'returned', planet: '1380', tick: 44 }] }), '1380', name)
-  assert.ok(home.includes('Grew homesick on KX-1.') && home.includes('Came home to Home site.') && home.includes('2 trips so far.'))
+  const texts = home.map(line => line.text)
+  assert.ok(texts.includes('Grew homesick on KX-1.') && texts.includes('Came home to Home site.') && texts.includes('2 trips so far.'))
+  assert.equal(home.find(line => line.text === 'Came home to Home site.')!.when, formatClock(44))
 })
 
 test('a resident card carries the reasons and the history when it is given the site, and not otherwise', () => {

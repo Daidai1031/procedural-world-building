@@ -194,3 +194,19 @@ test('MIG-T3: two species share a planet, and a homesick Cairn takes the free tr
   assert.equal(new Set(creatureIds(store)).size, creatureIds(store).length)
   assert.equal(cairnOf(store, P1).length >= 1, true)
 })
+
+// D-100: every passport entry is stamped with the world clock, the one time all planets share, not the habitat tick of
+// whichever planet it happened on.
+test('D-100: a creature\'s passport reads the world clock on every planet it visits', () => {
+  const store = network()
+  const clock = registryFor(store).clock
+  const traveller = first(store)
+  clock.setState({ tick: 5000 })
+  assert.ok(ship(store, M, [], [traveller.creatureId]).ok)
+  clock.setState({ tick: 5400 })
+  for (let i = 0; i < routeQuote(P1, M).travelTicks; i += 1) stepLogistics(store)
+  travelTo(store, M)
+  const there = store.getState().residents.find(r => r.creatureId === traveller.creatureId)!
+  assert.deepEqual(there.passport.map(e => [e.kind, e.tick]), [['born', 0], ['departed', 5000], ['arrived', 5400]])
+  assert.notEqual(store.getState().habitat.tick, 5400, 'the planet\'s own tick is a different clock')
+})

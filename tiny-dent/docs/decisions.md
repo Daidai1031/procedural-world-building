@@ -1107,3 +1107,15 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
   - **Plumbing.** `inspectVisit` takes the planet's `habitat` and `patches` besides what it had, and passes them with the residents and plants to `fieldCardFor`, which builds the reasons from the same `siteTerms` the migration uses, so the card and the score cannot disagree. `neighbourCount` is split out of `siteTerms` for it.
 - **Not done:** the passport has no times the player can read (its ticks are each planet's own), so the history is in order but undated; what the resident *did* (hid, was dug on) is not recorded, only where it has been; the guide's lines that need events the game lacks (water, sunlight and the rest, docs/clay-residents-todo.md) cannot show up as reasons.
 - **Affects:** `systems/satisfaction.ts` (new), `systems/fieldVisit.ts`, `systems/migration.ts` (`neighbourCount`), `ui/FieldCardPanel.tsx`, `App.tsx` (passes habitat and patches), `style.css`, `tests/satisfaction.test.ts` (new), `package.json` (test list).
+
+## D-100 — A creature's passport reads the world clock
+
+- **Date:** 2026-11-16
+- **Status:** accepted; built 2026-11-16; automated checks added, the card checked on game data
+- **Context:** D-099 put a resident's story on its card from its passport, but a passport entry's `tick` was the habitat tick of whichever planet the event happened on. Every planet counts its own, so two entries on two planets could not be put in order or shown as a time. D-082 already gave the system one clock (`worldTick`, shown as "Day 1 · 06:19") for plants, pits and every other record.
+- **Decision:**
+  - **Every passport entry is stamped with the world clock**: boarding a train (`departed`), stepping off it (`arrived` or `returned`, via `landCreature(…, at)`), and a visitor settling, growing homesick or being established (`settling`, `established`, `homesick`, from `stepMigration`). The planet's own habitat tick is still what a creature's trial, its searching and its comfort checks run on; only the record changed.
+  - **The card shows those times.** Each dated line of "What it has been through" carries "Day 1 · 13:40" above it, the same time on every planet. Birth has no time (before records began, as D-082 words it); the lines about where it is from, its trips and how it is now have none either. History lines are now `{ when?, text }`.
+- **Why:** the author asked for one time for the whole system rather than a time per planet.
+- **Not done:** entries written before this change (none are saved between runs) keep their old meaning; a native's `born` entry still holds tick 0.
+- **Affects:** `systems/creatures.ts` (`landCreature`), `systems/logistics.ts`, `systems/migration.ts`, `systems/satisfaction.ts` (`HistoryLine`), `systems/fieldVisit.ts`, `ui/FieldCardPanel.tsx`, `style.css`, `tests/migration.test.ts`, `tests/satisfaction.test.ts`. Corrects D-099's note that the passport times could not be read.

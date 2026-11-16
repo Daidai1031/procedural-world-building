@@ -1,7 +1,7 @@
 import { tuning } from '../config/tuning'
 import { residentSpecies } from '../content/residents'
 import { planetSpecies } from './residents'
-import { experiences, satisfactionReasons, type Reason } from './satisfaction'
+import { experiences, satisfactionReasons, type HistoryLine, type Reason } from './satisfaction'
 import type { Resident, RunState } from '../state/runState'
 import { plantKind, plantStage, type Structure } from './structures'
 import { vegetation } from '../content/vegetation'
@@ -36,7 +36,7 @@ export interface FieldCard {
   /** D-099: why a resident is as satisfied as it is, one line per term of its score. */
   reasons?: Reason[]
   /** D-099: what a resident has been through, oldest first, ending with how it is now. */
-  history?: string[]
+  history?: HistoryLine[]
 }
 
 export type FieldKind = 'resident' | 'plant' | 'antenna'

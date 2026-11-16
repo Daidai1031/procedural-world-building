@@ -22,7 +22,7 @@ export function FieldCardPanel({ card, onClose }: { card: FieldCard; onClose: ()
     </section>}
     {card.history && card.history.length > 0 && <section className="field-card-section" aria-label="What it has been through">
       <h3>What it has been through</h3>
-      <ol className="field-card-history">{card.history.map((line, index) => <li key={index}>{line}</li>)}</ol>
+      <ol className="field-card-history">{card.history.map((line, index) => <li key={index}>{line.when && <time>{line.when}</time>}{line.text}</li>)}</ol>
     </section>}
   </aside>
 }

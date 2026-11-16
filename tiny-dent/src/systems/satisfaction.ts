@@ -7,6 +7,7 @@ import { isAquatic } from './water'
 import { fitOn, surfaceUnder } from './habitat'
 import { neighbourCount, siteTerms } from './migration'
 import type { Terms } from './moods'
+import { formatClock } from './history'
 
 // D-099: why a resident is as satisfied as it is, and what it has been through, in words, for its card. Every reason is
 // one of the five terms of its score (D-071, D-096): `points` of `of` are earned, so a missing point is one lost.
@@ -78,13 +79,19 @@ const lifeWords: Record<Resident['life'], string> = {
   established: 'Settled.', homesick: 'Homesick.', returning: 'Wants to go home.',
 }
 
-/** What it has been through, oldest first: its passport in words, then how it is now. Trips are the arrivals and returns. */
-export function experiences(resident: Resident, seed: string, nameOf: (seed: string) => string): string[] {
-  const lines = resident.passport.map(entry => passportWords[entry.kind](nameOf(entry.planet)))
-  if (resident.origin !== seed) lines.unshift(`A visitor from ${nameOf(resident.origin)}.`)
+/** One line of a resident's story. `when` is the world clock's time, the same on every planet; birth has none (before records began). */
+export interface HistoryLine { when?: string; text: string }
+
+/**
+ * What it has been through, oldest first: its passport in words, each stamped with the world clock (D-100: every planet reads
+ * the same time), then how it is now.
+ */
+export function experiences(resident: Resident, seed: string, nameOf: (seed: string) => string): HistoryLine[] {
+  const lines: HistoryLine[] = resident.passport.map(entry => ({ when: entry.kind === 'born' ? undefined : formatClock(entry.tick), text: passportWords[entry.kind](nameOf(entry.planet)) }))
+  if (resident.origin !== seed) lines.unshift({ text: `A visitor from ${nameOf(resident.origin)}.` })
   const trips = resident.passport.filter(entry => entry.kind === 'departed').length
-  if (trips > 0) lines.push(`${plural(trips, 'trip', 'trips')} so far.`)
-  lines.push(`Now: ${lifeWords[resident.life]}${resident.feeling ? ` Feeling ${resident.feeling.name}.` : ''}`)
-  if (resident.request) lines.push(`It would feel better with ${materials[resident.request].name.toLowerCase()} underfoot.`)
+  if (trips > 0) lines.push({ text: `${plural(trips, 'trip', 'trips')} so far.` })
+  lines.push({ text: `Now: ${lifeWords[resident.life]}${resident.feeling ? ` Feeling ${resident.feeling.name}.` : ''}` })
+  if (resident.request) lines.push({ text: `It would feel better with ${materials[resident.request].name.toLowerCase()} underfoot.` })
   return lines
 }

@@ -14,7 +14,9 @@ export const boardCreature = (resident: Resident, planet: string, tick: number):
 // Every tick below is the planet's own `habitat.tick`, which runs in Manual and Auto alike (simTick only runs in Auto).
 // A creature stepping off a train onto `state`'s planet: a native coming home, or a visitor with a trial ahead of it.
 // It stands at a seeded spot and searches for a home like any resident that has lost one.
-export function landCreature(world: Pick<PlanetWorld, 'densityAt'>, state: Pick<RunState, 'seed' | 'habitat'>, creature: Resident): Resident {
+// D-100: the passport is stamped with the world clock (`at`), the one time every planet shares; the planet's own habitat
+// tick stays what the creature's trial and its searching run on.
+export function landCreature(world: Pick<PlanetWorld, 'densityAt'>, state: Pick<RunState, 'seed' | 'habitat'>, creature: Resident, at: number = state.habitat.tick): Resident {
   const home = creature.origin === state.seed
   const arrivals = creature.passport.filter(entry => entry.kind === 'arrived' || entry.kind === 'returned').length
   return withPassport({
@@ -28,5 +30,5 @@ export function landCreature(world: Pick<PlanetWorld, 'densityAt'>, state: Pick<
     position: arrivalSpot(world, creature.creatureId, arrivals),
     state: 'searching', quietTicks: 0, disturbedTicks: 0, lastMoveTick: -Infinity,
     nextCheck: state.habitat.tick, nextWander: state.habitat.tick + temperamentOf(creature.species).wanderEvery, searchRetries: 0,
-  }, home ? 'returned' : 'arrived', state.seed, state.habitat.tick)
+  }, home ? 'returned' : 'arrived', state.seed, at)
 }

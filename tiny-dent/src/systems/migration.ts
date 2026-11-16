@@ -9,6 +9,7 @@ import { sendHome } from './logistics'
 import { fitOn, homeSurface, wantedMaterial, surfaceUnder } from './habitat'
 import { speciesHabitat } from '../content/species'
 import { plantKind } from './structures'
+import { worldTick } from './history'
 import { feelingOf, nextFeeling, type Terms } from './moods'
 import { isAquatic, waterFit } from './water'
 import { wakeBuilders } from './builder'
@@ -90,7 +91,7 @@ export function stepMigration(store: Store) {
     const life = nextLife(next, tick)
     if (life !== next.life) {
       next = { ...next, life, lifeTick: tick }
-      if (life === 'settling' || life === 'established' || life === 'homesick') next = withPassport(next, life, state.seed, tick)
+      if (life === 'settling' || life === 'established' || life === 'homesick') next = withPassport(next, life, state.seed, worldTick(store))
     }
     const foreign = !isAquatic(resident.species) && surfaceUnder(state, resident.home ?? [0, 0, 0]) !== homeSurface(resident.species)
     next.request = unhappy(next.life) && foreign ? wantedMaterial(resident.species) : null

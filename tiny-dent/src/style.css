@@ -374,6 +374,7 @@ main[data-view='surface'] .sidebar-controls { padding: 0; }
 .field-card-reasons li[data-tone='up'] .field-card-points { color: #4f6b45; border-color: #4f6b45; }
 .field-card-reasons li[data-tone='down'] .field-card-points { color: #8c4a35; border-color: #8c4a35; }
 .field-card-history li { color: var(--ink-soft); }
+.field-card-history time { display: block; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--ink-soft); opacity: 0.8; }
 .field-card-history li:last-child { color: var(--ink); font-weight: 600; }
 .world-clock { position: relative; grid-column: 2; grid-row: 2; align-self: start; justify-self: center; z-index: 3; margin: 20px 0 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
 .surface-clock { margin: 0 0 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
