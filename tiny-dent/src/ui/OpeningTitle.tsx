@@ -4,7 +4,7 @@ import {
   Box3, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, AmbientLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
   MeshStandardMaterial, PerspectiveCamera, type Material, type Texture,
 } from 'three'
-import type { ClayKind } from '../content/residentGuide'
+import { residentGuide, type ClayKind } from '../content/residentGuide'
 import type { VegetationKind } from '../content/vegetation'
 import { createDrifter, drifterJoints, drifterPose, type DrifterPose } from '../render/models/drifter'
 import { createResidentKit, type ResidentPose } from '../render/models/residents'
@@ -129,23 +129,10 @@ function pulse(time: number, every: number, hold: number) {
   return into < hold ? Math.sin((into / hold) * Math.PI) : 0
 }
 
-// Each species does what it is known for, instead of the whole row watching the player.
-function act(kind: ClayKind, time: number, still: boolean): ResidentPose {
-  switch (kind) {
-    case 'facet':
-      return { tuck: 0, shut: 0, peek: still ? 0.65 : 0.4 + 0.55 * Math.sin(time * 1.2), shake: 0, walk: 0 }
-    case 'moss':
-      return { tuck: 0.06, shut: 0, peek: 0.12, shake: 0, walk: 0 }
-    case 'crystal': {
-      const peek = still ? 0.85 : pulse(time, 3.4, 0.28)
-      return { tuck: peek > 0.2 ? 0.05 : 0.4, shut: 1 - peek, peek, shake: 0.15 + peek * 0.75, walk: 0 }
-    }
-    case 'sentinel':
-      return { tuck: 0, shut: 0, peek: 1, shake: 0, walk: 0 }
-    case 'cairn':
-      return { tuck: 0, shut: 0, peek: 0.85, shake: 0.3, walk: still ? 0.2 : 0.5 }
-  }
-}
+// D-095: the family stands as in the guide's portrait, idling on the clay body's own loop, and every `cheerEvery`
+// seconds each plays its signature action in turn, as the guide's "everyone cheer" button does.
+const standing: ResidentPose = { tuck: 0, shut: 0, peek: 0, shake: 0, walk: 0 }
+const cheerEvery = 9, cheerFirst = 2.5, cheerStagger = 0.12
 
 function manner(kind: ClayKind, time: number, still: boolean) {
   const bob = (amount: number, speed: number, phase: number) => still ? amount * 0.5 : amount * 0.5 + Math.sin(time * speed + phase) * amount * 0.5
@@ -190,7 +177,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     const guests = scatterGuests()
     const models = guests.map((guest) => {
       const model = createClayModel(guest.kind, 0, kit, baseLook)
-      model.update(act(guest.kind, 0, true), 0, 10, 1)
+      model.update(standing, 0, 10, 1)
       return model
     })
     const plants = guests.map((guest) => makePlant(guest.plant, guest.plantHeight, env))
@@ -297,6 +284,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     let frame = 0
     let timer = 0
     let stopped = false
+    let cheerAt = cheerFirst
     // A hidden document never fires animation frames, so the greeting keeps its own clock there.
     const schedule = (tick: (now: number) => void) => {
       if (document.hidden) timer = window.setTimeout(() => tick(performance.now()), 32)
@@ -304,7 +292,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     }
     if (reducedMotion) {
       drifter.apply(poseAt(1.4, 0))
-      crowd.models.forEach((model, index) => model.update(act(crowd.guests[index].kind, 1.4, true), 1.4, 10, 1))
+      crowd.models.forEach((model) => model.update(standing, 1.4, 10, 1))
       place(1.4, true)
       gl.render(scene, camera)
     } else {
@@ -321,7 +309,11 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
         const e = smooth(raw)
         drifter.apply(poseAt(time.current, blinkOf(step), raw))
         drifter.flutter(step)
-        crowd.models.forEach((model, index) => model.update(act(crowd.guests[index].kind, time.current, false), time.current, step, 1))
+        crowd.models.forEach((model) => model.update(standing, time.current, step, 1))
+        if (time.current >= cheerAt && raw === 0) {
+          cheerAt += cheerEvery
+          crowd.models.forEach((model, index) => window.setTimeout(() => { if (!stopped) model.play(residentGuide[crowd.guests[index].kind].signature) }, index * cheerStagger * 1000))
+        }
         place(time.current, false, e)
         if (raw > 0) { frameFor(e); dim(e) }
         gl.render(scene, camera)

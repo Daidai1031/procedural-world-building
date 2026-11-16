@@ -89,10 +89,11 @@ test('every resident species builds a seeded body with eyes below its top', () =
     model.object.traverse((child) => { if (child instanceof Mesh) meshes += 1 })
     // D-093: the clay residents are built as docs/creatures-clay.html builds them; the Frizzy Ball alone draws 55.
     assert.ok(meshes <= (isClayKind(kind) ? 60 : 40), `${kind} draws ${meshes} meshes`)
-    assert.ok(model.top > 0.3 && model.top < 1.6, `${kind} top ${model.top}`)
+    assert.ok(model.top > (kind === 'sentinel' ? 0.2 : 0.3) && model.top < 1.6, `${kind} top ${model.top}`)
     assert.ok(model.eyeLine > 0, `${kind} has eyes above its origin`)
     assert.equal(model.stalkPeek, kind === 'periscope')
-    if (!model.stalkPeek) assert.ok(model.eyeLine < model.top, `${kind} eyes sit inside its outline`)
+    // D-095: the clay residents' hiding gestures (screwed in, collapsed, mist) leave the hidden top below the eye line.
+    if (!model.stalkPeek && !isClayKind(kind)) assert.ok(model.eyeLine < model.top, `${kind} eyes sit inside its outline`)
     assert.equal(again.top, model.top, `${kind} is deterministic`)
     assert.notEqual(other.top, model.top, `${kind} varies with its seed`)
     model.update({ tuck: 0, shut: 0, peek: 0, shake: 0, walk: 1 }, 2, 0.05, 1)

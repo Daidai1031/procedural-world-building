@@ -49,6 +49,8 @@ export function planetSpecies(seed: string): ResidentKind {
 type GlanceStyle = 'snap' | 'sweep' | 'dart'
 interface TemperamentInput {
   speed?: number; wander?: number; retreat?: number; quiet?: number; flee?: number; social?: number; burrow?: number; population?: number
+  /** D-095: true, and noise never makes it hide; after `flee` ticks of it, it goes on strike (hides in place) instead of leaving. */
+  stand?: boolean
   look?: { every?: readonly [number, number]; out?: number; glance?: number; glanceRate?: number; glanceStyle?: GlanceStyle
     tremble?: number; gait?: number; plants?: number; crown?: number; scale?: number }
 }
@@ -68,6 +70,7 @@ export function temperament(species: ResidentKind) {
     companionBonus: rules.companionBonus * (input.social ?? 1),
     burrowBonus: rules.burrowBonus * (input.burrow ?? 1),
     population: input.population ?? 1,
+    stand: input.stand ?? false,
     look: {
       every: look.every ?? rules.look.every,
       out: look.out ?? rules.look.out,
@@ -466,7 +469,9 @@ function stepResident(world: World, state: RunState, resident: Resident, residen
   }
   // Leave ongoing work instead of waiting in place. A taken burrow stays taken.
   if (r.disturbedTicks >= nature.fleeTicks && tick - r.lastMoveTick >= rules.cooldownTicks) {
-    return beginSearch(world, state, r, residents)
+    if (!nature.stand) return beginSearch(world, state, r, residents)
+    r.state = 'hiding'
+  // D-095: a species that stands its ground does not leave; blocked for that long, it goes on strike where it is.
   }
   // A visitor that is content where it is stays put; one that is not may go looking (D-068).
   const content = r.origin !== state.seed && r.comfort >= tuning.migration.keepAbove
@@ -475,7 +480,7 @@ function stepResident(world: World, state: RunState, resident: Resident, residen
     const strolling = beginSearch(world, state, r, residents, true)
     if (strolling !== r) return strolling
   }
-  if (level > nature.retreatLevel) r.state = 'hiding'
+  if (level > nature.retreatLevel && !nature.stand) r.state = 'hiding'
   else if (r.state === 'hiding' && r.quietTicks >= nature.quietTicks) r.state = 'peeking'
   if (r.home) {
     const pose = r.state === 'hiding' || r.state === 'peeking' ? r.state : 'peeking'

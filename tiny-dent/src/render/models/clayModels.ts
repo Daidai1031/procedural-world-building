@@ -6,7 +6,9 @@ import {
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { palette } from '../../config/palette'
 import { residentGuide, type ClayKind } from '../../content/residentGuide'
-import { UP, ease, finish, makeEye, makeLegs, mesh, mulberry, pebble, seg, shade, type ClayEye, type Paint } from './clayResidents'
+import { UP, ease, finish, hash3, makeEye, makeLegs, mesh, mulberry, pebble, seg, shade, type ClayEye, type Paint } from './clayResidents'
+import { ACTIONS, type ClayAction } from './clayActions'
+import { tuning } from '../../config/tuning'
 import type { ResidentKit, ResidentModel, ResidentPose } from './residents'
 
 // D-093: the five clay residents of docs/creatures-clay.html, its BUILD functions ported line for line. Each takes
@@ -44,6 +46,8 @@ export interface ClayRig {
   by: number
   eyes: ClayEye[]
   legs: Group[]
+  /** How long a leg is: sitting lowers the body by this much. */
+  legLen: number
   hide: (h: number, t: number) => void
   sprout?: Group
   spin?: Group; bolt?: Group; sides?: number; edgeR?: number; nail?: boolean
@@ -76,7 +80,7 @@ const BUILD: Record<ClayKind, Build> = {
     }
     const eyes = [makeEye(paint, body, 0.105, -0.15, 0.44, 0.38), makeEye(paint, body, 0.105, 0.15, 0.44, 0.38)]
     const legs = makeLegs(paint, act, shade(col, 0.72))
-    return { body, by: 0.06, eyes, legs, sprout, hide(h) { body.position.y = 0.06 - 0.2 * h; legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h)); sprout.scale.setScalar(1 - 0.5 * h) } }
+    return { body, by: 0.06, eyes, legs, legLen: 0.2, sprout, hide(h) { body.position.y = 0.06 - 0.2 * h; legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h)); sprout.scale.setScalar(1 - 0.5 * h) } }
   },
   sentinel(act, v, paint) {
     const col = tone('sentinel', v) as string, dark = shade(col, 0.62), light = shade(col, 1.25)
@@ -111,7 +115,7 @@ const BUILD: Record<ClayKind, Build> = {
       eye = makeEye(paint, spin, 0.14, 0, 0.1, 0.12, clay.nutIris)
     }
     const legs = makeLegs(paint, act, dark, 0.16)
-    return { body, by, eyes: [eye], legs, spin, bolt, sides, edgeR, nail,
+    return { body, by, eyes: [eye], legs, legLen: 0.2, spin, bolt, sides, edgeR, nail,
       hide(h) { body.position.y = by - 0.75 * h; spin.rotation.y = h * Math.PI * 3; legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h)) } }
   },
   cairn(act, v, paint) {
@@ -144,7 +148,7 @@ const BUILD: Record<ClayKind, Build> = {
     // Hidden: the tower slumps into a pile of caps on the ground.
     const pile = caps.map((_cp, i) => i === 0 ? new Vector3(0, -0.18, 0) : new Vector3(Math.cos(i * 2.3 + 0.4) * (0.3 + i * 0.04), -0.2 + (i > 2 ? 0.12 : 0), Math.sin(i * 2.3 + 0.4) * (0.24 + i * 0.03) + 0.1))
     const tilt = caps.map((_cp, i) => i ? (i % 2 ? 0.5 : -0.6) : 0)
-    return { body, by: 0.19, eyes, legs, wobble: caps, top, hide(h, t) {
+    return { body, by: 0.19, eyes, legs, legLen: 0.17, wobble: caps, top, hide(h, t) {
       legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h))
       caps.forEach((cp, i) => { const e = ease(h * 1.2 - i * 0.08); cp.g.position.lerpVectors(cp.rest, pile[i], e); cp.g.rotation.z = tilt[i] * e + (1 - h) * Math.sin(t * 3 + i * 1.7) * 0.06 })
     } }
@@ -204,7 +208,7 @@ const BUILD: Record<ClayKind, Build> = {
     const ez = R0 - 0.005 + (v.variant === 2 ? 0.02 : 0)
     const eyes = [makeEye(paint, core, 0.12, -0.13 * f, 0.06 * f, ez, clay.fluffIris), makeEye(paint, core, 0.12, 0.13 * f, 0.06 * f, ez, clay.fluffIris)]
     const legs = makeLegs(paint, act, shade(yarn[2], 0.9), 0.15 * Math.min(1, f + 0.05), 0.2)
-    return { body, by: 0.02, cy: coreY + 0.02, eyes, legs, core, ends, hide(h, t) {
+    return { body, by: 0.02, cy: coreY + 0.02, eyes, legs, legLen: 0.2, core, ends, hide(h, t) {
       const k = ease(h)
       core.scale.setScalar(1 - 0.55 * k)
       body.position.y = 0.02 - 0.2 * k * f
@@ -261,7 +265,7 @@ const BUILD: Record<ClayKind, Build> = {
       const m = new Mesh(new SphereGeometry(0.09 + rv() * 0.07, 14, 10), vaporMat); m.visible = false; act.add(m)
       return { m, dir: new Vector3(rv() - 0.5, rv() * 0.8, rv() - 0.5).normalize(), sp: 0.4 + rv() * 0.5 }
     })
-    return { body, by: 0.09, eyes, legs, crown, crystals, puddle, vapor, vaporMat, own: [vaporMat], hide() {} }
+    return { body, by: 0.09, eyes, legs, legLen: 0.2, crown, crystals, puddle, vapor, vaporMat, own: [vaporMat], hide() {} }
   },
 }
 
@@ -280,18 +284,152 @@ export function buildClayRig(kind: ClayKind, v: ClayLook, kit: ResidentKit) {
 /** The guide's default look of a species: the first variant and colour at size 1, as its family portrait shows. */
 export const baseLook: ClayLook = { variant: 0, color: 0, size: 1, seed: 0 }
 
-// D-093: until step 4 wires the pose, idle and actions, a clay resident holds its rest pose. `look` defaults to the
-// one its seed draws; the opening passes the base look.
-export function createClayModel(kind: ClayKind, seed: number, kit: ResidentKit, look = clayLook(kind, seed)): ResidentModel {
-  const { object, rig } = buildClayRig(kind, look, kit)
-  object.updateMatrixWorld(true)
+// D-095: the HTML's main loop for one resident, on the game's pose. `shut` is the HTML's hide target (eased at its
+// rates, 3.2 in and 1.1 out); `tuck` sits it down (legs in, body one leg length lower) with its eyes open, which the HTML
+// has no pose for; `peek` only quickens the glance, as coming back out does in the HTML; a rise in `shake` plays the
+// species' STARTLE once; `walk` is a gait made from the HTML's own formulas (the game walks, the HTML does not).
+// Actions run on top, by id, as `play()`; the idle runs on the HTML's stop-motion clock of twelve frames a second.
+export interface ClayModel extends ResidentModel { rig: ClayRig; look: ClayLook; play(action: string): void; action(): string | null }
+
+const TAU = Math.PI * 2
+/** The HTML's id of each species, whose length seeds its stop-motion jitter there. */
+const stageId: Record<ClayKind, string> = { facet: 'pebble', sentinel: 'nut', cairn: 'stack', moss: 'fluff', crystal: 'crown' }
+
+export function createClayModel(kind: ClayKind, seed: number, kit: ResidentKit, look = clayLook(kind, seed)): ClayModel {
+  const { object, jump, rig } = buildClayRig(kind, look, kit)
+  const guide = residentGuide[kind], actions = ACTIONS[kind]
+  const rnd = mulberry(seed ^ 0x5bd1e995)
+  const phase = rnd() * TAU
+  // The game's eased channels, and the HTML's own state (h, its scare timer and the blink clock).
+  const s: ResidentPose = { tuck: 0, shut: 0, peek: 0, shake: 0, walk: 0 }
+  const st = { h: 0, target: 0, timer: 0, blink: 3 + rnd() * 3 }
+  let action: { id: string; t: number; def: ClayAction } | null = null
+  let stride = 0, roll = 0, hop = 0, lastShake = 0, lastShut = 0
+  // Walking speed in model units: the view walks a creature at `walk.speed` world units a second.
+  const speed = tuning.residents.look.walk.speed / tuning.residents.look.modelScale
+  const glides = kind === 'crystal'
+
+  function endAction() {
+    if (!action) return
+    action.def.end?.(rig)
+    rig.act.position.set(0, 0, 0); rig.act.rotation.set(0, 0, 0); rig.act.scale.set(1, 1, 1)
+    action = null
+  }
+  function scare() { if (st.target === 1) return; st.target = 1; st.timer = 2.4 + rnd() * 0.6 }
+  function play(id: string) {
+    if (id === 'hide') { endAction(); scare(); return }
+    if (!actions[id]) return
+    endAction()
+    action = { id, t: 0, def: actions[id] }
+  }
+
+  function apply(real: number, delta: number, gait: number) {
+    // Clay moves on twelves, like stop motion.
+    const t = Math.floor(real * 12) / 12
+    if (st.target === 1) { st.timer -= delta; if (st.timer <= 0) st.target = 0 }
+    const hTarget = Math.max(s.shut, st.target)
+    st.h += (hTarget - st.h) * Math.min(1, delta * (hTarget ? 3.2 : 1.1))
+    const h = st.h
+    const peek = (hTarget === 0 && h > 0.05) || s.peek > 0.5 ? 1 : 0
+    rig.hide(h, t)
+    // The crown has no hiding gesture: it is mist. Held here as the vapour action leaves it, so it sinks unseen.
+    const mist = glides ? Math.max(0.01, 1 - h) : 1
+    if (glides) rig.legs.forEach(l => { l.scale.y = Math.max(0.01, 1 - h) })
+    // Sitting, with the eyes open: legs in, body down one leg length, unless the hiding gesture has it down already.
+    const sit = Math.max(s.tuck, glides ? s.walk : 0)
+    rig.legs.forEach(l => { l.scale.y = Math.min(l.scale.y, Math.max(0.01, 1 - sit)) })
+    jump.position.y = -rig.legLen * sit * (1 - h)
+    jump.rotation.y = 0
+    // Idle: breathe, glance about, blink. Peeking (coming back out) makes the glance quicker.
+    const breathe = Math.sin(t * 2 + phase) * 0.012 * (1 - h)
+    rig.body.scale.set(mist, mist * (1 + breathe), mist)
+    const glance = Math.sin(t * (peek ? 3.2 : 0.7) + phase) * 0.35
+    rig.eyes.forEach(e => { e.pupil.position.x = glance * e.r * 0.45 })
+    st.blink -= delta; if (st.blink < 0) st.blink = 2.5 + rnd() * 3
+    const blink = st.blink < 0.12 ? 0.1 : 1
+    rig.eyes.forEach(e => { e.lid.scale.y = Math.max(0.06, Math.min(blink, 1 - h * 1.4)) })
+    if (rig.sprout) rig.sprout.rotation.z = Math.sin(t * 1.9 + phase) * 0.09
+    if (rig.wobble) rig.wobble.forEach((cp, i) => { if (h < 0.02) cp.g.rotation.z = Math.sin(t * 2.4 + i * 1.7) * 0.05 })
+    // The gait, from the HTML's formulas: quick steps, the patrol's roll or hop, the excited hop, the roll, the glide.
+    const w = s.walk
+    if (w > 0.001) {
+      stride += delta * 9 * gait * w
+      if (kind === 'facet') {
+        rig.legs.forEach((l, i) => { l.rotation.x = w * Math.sin(stride + (i ? Math.PI : 0)) * 0.55 })
+        jump.position.y += w * Math.abs(Math.sin(stride)) * 0.05
+      } else if (kind === 'sentinel') {
+        rig.legs.forEach(l => { l.scale.y = Math.min(l.scale.y, Math.max(0.01, 1 - w)) })
+        jump.rotation.y = -Math.PI / 2 * w
+        if (rig.nail) {
+          hop += delta * (7 * Math.PI / 4.2) * w
+          const bounce = Math.abs(Math.sin(hop))
+          rig.body.position.y = rig.by + bounce * 0.22 * w - 0.06 * w
+          rig.spin!.rotation.z = -0.18 * w
+        } else {
+          roll -= delta * speed * w / rig.edgeR!
+          if (w < 0.5) roll += (Math.round(roll / TAU) * TAU - roll) * Math.min(1, delta * 8)
+          rig.spin!.rotation.z = roll
+          const bump = Math.abs(Math.sin(roll * rig.sides! / 2))
+          rig.body.position.y = rig.by + (rig.sides === 4 ? -0.33 + 0.12 * bump : -0.19 - 0.06 * bump) * w
+        }
+      } else if (kind === 'cairn') {
+        hop += delta * (Math.PI / 0.8) * w
+        const b = Math.abs(Math.sin(hop))
+        rig.act.position.y = b * 0.5 * w
+        rig.act.scale.set(1 + (b < 0.15 ? 0.12 : 0) * w, 1 + (b < 0.15 ? -0.15 : 0.05) * w, 1 + (b < 0.15 ? 0.12 : 0) * w)
+      } else if (kind === 'moss') {
+        rig.legs.forEach(l => { l.scale.y = Math.min(l.scale.y, Math.max(0.01, 1 - w)) })
+        jump.rotation.y = -Math.PI / 2 * w
+        roll -= delta * speed * w / 0.4
+        if (w < 0.5) roll += (Math.round(roll / TAU) * TAU - roll) * Math.min(1, delta * 8)
+        const cy = rig.cy!, th = roll
+        rig.act.rotation.z = th
+        rig.act.position.set(cy * Math.sin(th), cy - cy * Math.cos(th) - 0.1 * w, 0)
+      }
+    } else if (kind === 'facet') rig.legs.forEach(l => { l.rotation.x = 0 })
+    if (action) {
+      action.t += delta
+      const k = Math.min(1, action.t / action.def.dur)
+      action.def.run(rig, k, t, real)
+      if (k >= 1) { endAction(); rig.hide(h, t) }
+    }
+    jump.position.x = (hash3(Math.floor(real * 12), stageId[kind].length, 1) - 0.5) * 0.006
+  }
+
+  // Measure the sitting body: its eye line with the eyes open, and its top while hidden.
+  const measure = (pose: Partial<ResidentPose>) => {
+    Object.assign(s, { tuck: 1, shut: 0, peek: 0, shake: 0, walk: 0 }, pose)
+    st.h = s.shut
+    apply(0, 0, 1)
+    object.updateMatrixWorld(true)
+  }
+  measure({})
   const eyeLine = Math.max(0, ...rig.eyes.map(eye => eye.g.getWorldPosition(new Vector3()).y))
   const eyeTop = Math.max(0, ...rig.eyes.map(eye => eye.g.getWorldPosition(new Vector3()).y + eye.r * look.size * 1.3))
-  const top = new Box3().setFromObject(rig.act).max.y
+  // The crown hides as mist, with its body gone, so its top is measured sitting: it sinks unseen below that.
+  measure(glides ? {} : { shut: 1 })
+  const bounds = new Box3()
+  object.traverseVisible(child => { if (child instanceof Mesh) bounds.expandByObject(child, false) })
+  const top = bounds.max.y
+  measure({ tuck: 0 })
   object.traverse(child => { if (child instanceof Mesh) child.raycast = () => {} })
+
   return {
-    object, top, eyeLine, eyeTop, stalkPeek: false,
-    update(_target: ResidentPose, _seconds: number, _delta: number, _gait: number) {},
+    object, rig, look, top, eyeLine, eyeTop, stalkPeek: false,
+    play, action: () => action?.id ?? null,
+    update(target, seconds, delta, gait) {
+      const a = 1 - Math.exp(-delta * 5)
+      s.tuck += (target.tuck - s.tuck) * a
+      s.peek += (target.peek - s.peek) * a
+      s.shake += (target.shake - s.shake) * a
+      s.walk += (target.walk - s.walk) * a
+      s.shut = target.shut
+      // Startled: not everyone hides. The crown going into hiding is mist first.
+      if (target.shake > 0.5 && lastShake <= 0.5) play(guide.startle)
+      if (glides && target.shut > 0.5 && lastShut <= 0.5 && action?.id !== 'vapor') play('vapor')
+      lastShake = target.shake; lastShut = target.shut
+      apply(seconds, delta, gait)
+    },
     dispose() {
       object.traverse(child => { if (child instanceof Mesh) child.geometry.dispose() })
       rig.own.forEach(material => material.dispose())

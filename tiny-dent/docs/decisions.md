@@ -1039,3 +1039,23 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Measured** (RTX 4060 laptop, 1280×800, frame cap off, from pressing Skip on the contractor page): landing on rock has one long frame of about 700 ms (the world's meshes), then nothing over 120 ms. Landing on fur (14 Fluffs) has the same first frame, then 13 frames of 112–169 ms, one Fluff each, so the last body appears about 1.7 s after the first; before, the bodies came in one 1.6 s frame. A Fluff builds in 100–134 ms in this browser, so one per frame is the floor without splitting a body's own geometry across frames, which was not done.
 - **Why:** the author chose the staggered build over caching geometry, and asked that the opening show the five new residents with their plants instead of the old designs.
 - **Affects:** `views/ResidentsView.tsx`, `config/tuning.ts` (`residents.look.buildMs`), `ui/OpeningTitle.tsx`, `render/models/clayModels.ts` (`baseLook`, `createClayModel(…, look)`).
+
+## D-095 — Poses, idle and emotion actions for the clay residents
+
+- **Date:** 2026-11-16
+- **Status:** accepted; step 4 of 6 built 2026-11-16; automated checks added, checked by storyboard against the HTML. Triggers from satisfaction are step 5; nothing plays an action by itself yet except fright.
+- **Context:** Step 4 of the clay residents (D-089–D-094). The bodies held their rest pose; the game drives a body with five blended channels (`tuck`, `shut`, `peek`, `shake`, `walk`), the HTML with one `h` and its own idle and actions.
+- **Decision:**
+  - **`render/models/clayActions.ts`** ports the HTML's `ACTIONS` line for line, durations and curves unchanged: Facet Pebble happy 1.8 s, lonely 3.4, tired 3.4; Nut Sentinel patrol 4.2 (hex rolls, square thumps from face to face, nail pogo-hops on its tip), tune 2.2, angry 1.8; Cap Cairn excited 2.0, sad 4.0 (the top cap falls and climbs back); Fluff roll 3.6, cold 2.6, sleepy 4.0; Crystal Crown shine 2.4, melt 5.0, vapor 4.6, angry 1.8. Hide is not an action: it is the pose.
+  - **`createClayModel`** now runs the HTML's main loop on the game's pose, and `ResidentModel` gains an optional `play(id)`. Idle (breathing, glancing, blinking, sprout sway, cap wobble) runs on the HTML's twelve-frames-a-second clock with its stop-motion jitter.
+    - `shut` is the HTML's hide target, eased at its rates (3.2 in, 1.1 out): gesture, eyes shut. The Pebble sinks and pulls its sprout in, the Nut screws itself in, the Cairn collapses to a pile, the Fluff balls up with its loose ends pulled long, the Crown turns to mist.
+    - `tuck` is a new pose the HTML lacks, as agreed: legs in, body down one leg length (0.2; Cairn 0.17), eyes open.
+    - `peek` quickens the glance, as coming back out does in the HTML.
+    - A rise in `shake` plays the species' startle once: the Nut glares (angry), the Crown turns to mist (vapor), the other three hide.
+    - `walk` is a gait built from the HTML's formulas: the Pebble steps with its legs; the Nut and Fluff roll (the Nut's hex and square keep their different thump, the nail hops) turned sideways so they roll along their way; the Cairn hops; the Crown glides with its legs in.
+  - **Nut Sentinel stands its ground.** New temperament flag `stand`: noise never sends it into hiding, and after `fleeTicks` of it it goes on strike where it stands (the hiding pose, the Nut screwed into the ground) instead of leaving, and comes back out when quiet. Test `D-095` covers it.
+  - **The opening** now idles on this loop and every 9 s the five play their signature action in turn, as the HTML's "everyone cheer" does.
+  - The tests' "eyes below the top" rule now applies only to the old bodies, since hiding gestures that screw in, collapse or turn to mist leave the hidden top below the eye line; the Sentinel's lower bound is 0.2.
+- **Checked:** for each species a storyboard, each action at four moments, beside the HTML playing the same action in real time, plus the game's four poses (standing, sitting, hidden, walking): pebble, crown, cairn and fluff match frame for frame; the nut's patrol, tune, angry and strike follow the same arcs.
+- **Not done:** satisfaction-driven triggers and the per-variant tweak list (step 5); the walking Nut and Fluff face sideways, because they roll along their way as the HTML's patrol does; the Cairn's hop while walking uses the excited hop at the walking rate.
+- **Affects:** `render/models/clayActions.ts` (new), `render/models/clayModels.ts`, `render/models/residents.ts` (`play`), `systems/residents.ts` and `config/tuning.ts` (`stand`), `ui/OpeningTitle.tsx`, `tests/clayResidents.test.ts`, `tests/residents.test.ts`, `tests/visual.test.ts`.

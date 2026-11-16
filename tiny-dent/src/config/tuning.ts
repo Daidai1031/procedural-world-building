@@ -220,7 +220,9 @@ export const tuning = {
         look: { every: [12, 20], out: 4.5, glance: 0.5, glanceRate: 0.5, glanceStyle: 'sweep', tremble: 0.5, gait: 0.75, crown: 0.4 } },
       crystal: { speed: 1.1, wander: 2, retreat: 0.65, quiet: 1.8, flee: 0.7,
         look: { every: [9, 16], out: 1.8, glance: 0.7, glanceRate: 3, glanceStyle: 'dart', tremble: 1.4 } },
-      sentinel: { speed: 0.9, wander: 1.5, retreat: 1.4, quiet: 0.6, flee: 1.3, social: 0.6, population: 0.7,
+      // D-095: the Nut Sentinel does not hide from noise; it stands and glares, and after `flee` ticks of it goes on
+      // strike where it stands (screws itself into the ground) until it is quiet again.
+      sentinel: { speed: 0.9, wander: 1.5, retreat: 1.4, quiet: 0.6, flee: 1.3, social: 0.6, population: 0.7, stand: true,
         look: { every: [4, 7], out: 4.5, glance: 1.2, glanceRate: 0.9, glanceStyle: 'sweep', tremble: 0.7 } },
       hermit: { speed: 0.6, wander: 4, retreat: 0.7, quiet: 2.2, flee: 1.2, social: -1.5, burrow: 1.6, population: 0.6,
         look: { every: [14, 24], out: 2, glance: 0.6, glanceRate: 2.6, glanceStyle: 'dart', crown: 0.45 } },

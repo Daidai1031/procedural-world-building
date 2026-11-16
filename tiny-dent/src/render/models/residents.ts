@@ -31,6 +31,8 @@ export interface ResidentModel {
   stalkPeek: boolean
   /** Eases toward `target`; `gait` scales the stepping rate. */
   update(target: ResidentPose, seconds: number, delta: number, gait: number): void
+  /** D-095: a clay resident plays one of its guide's emotion actions by id; the D-059 bodies have none. */
+  play?(action: string): void
   dispose(): void
 }
 

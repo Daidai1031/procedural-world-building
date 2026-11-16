@@ -3,7 +3,9 @@ import test from 'node:test'
 import { Box3, Group, Mesh, MeshStandardMaterial, ShaderLib, type Material } from 'three'
 import { createResidentKit, createResidentModel } from '../src/render/models/residents'
 import { makeEye, makeLegs, pebble, seg, type ClayFinish } from '../src/render/models/clayResidents'
-import { buildClayRig, clayLook } from '../src/render/models/clayModels'
+import { buildClayRig, clayLook, createClayModel } from '../src/render/models/clayModels'
+import { ACTIONS } from '../src/render/models/clayActions'
+import type { ResidentPose } from '../src/render/models/residents'
 import { clayKinds, residentGuide, type ClayKind } from '../src/content/residentGuide'
 import { palette } from '../src/config/palette'
 
@@ -156,8 +158,109 @@ test('a clay model carries its own size and stands on the ground with its eyes f
     model.object.traverseVisible(child => { if (child instanceof Mesh) box.expandByObject(child, false) })
     // Feet reach the ground, a few hundredths below the origin at most (a hidden crown puddle sits on it).
     assert.ok(box.min.y > -0.08 && box.min.y < 0.03, `${kind} feet at ${box.min.y}`)
-    assert.ok(model.eyeLine > 0 && model.eyeLine < model.top, `${kind} eyes inside the outline`)
+    // The nut's hidden top is below its eye line: hiding screws it three quarters of its height into the ground.
+    assert.ok(model.eyeLine > 0 && model.top > 0, `${kind} eyes and top above the origin`)
     assert.equal(model.stalkPeek, false)
+    model.dispose()
+  }
+  kit.dispose()
+})
+
+// D-095: the HTML's loop on the game's pose: hiding is its gesture with the eyes shut, sitting tucks the legs and lowers
+// the body, walking is a gait, actions run by id for their duration and put everything back, fright plays the startle.
+const step = (model: ReturnType<typeof createClayModel>, pose: Partial<ResidentPose>, seconds: number, frames = 60, gait = 1) => {
+  const target = { tuck: 0, shut: 0, peek: 0, shake: 0, walk: 0, ...pose }
+  let time = seconds
+  for (let i = 0; i < frames; i += 1) { time += 1 / 60; model.update(target, time, 1 / 60, gait) }
+  model.object.updateMatrixWorld(true)
+  return time
+}
+const legScale = (model: ReturnType<typeof createClayModel>) => Math.max(...model.rig.legs.map(leg => leg.scale.y))
+const jumpOf = (model: ReturnType<typeof createClayModel>) => model.object.children[0].children[0] as Group
+
+test('hiding plays the HTML gesture with the eyes shut; sitting tucks the legs and lowers the body with the eyes open', () => {
+  const kit = createResidentKit()
+  const pebble = createClayModel('facet', 1, kit)
+  step(pebble, {}, 0, 120)
+  assert.ok(legScale(pebble) > 0.99, 'standing: legs out')
+  assert.ok(pebble.rig.eyes[0].lid.scale.y > 0.9, 'standing: eyes open')
+  step(pebble, { shut: 1 }, 2, 240)
+  assert.ok(legScale(pebble) < 0.05, 'hidden: legs in')
+  assert.ok(Math.abs(pebble.rig.body.position.y - (0.06 - 0.2)) < 0.01, `hidden: body down the HTML's 0.2 (${pebble.rig.body.position.y})`)
+  assert.equal(pebble.rig.eyes[0].lid.scale.y, 0.06, 'hidden: eyes shut')
+  assert.ok(pebble.rig.sprout!.scale.x < 0.52, 'hidden: the sprout pulled in')
+  step(pebble, { tuck: 1 }, 6, 240)
+  assert.ok(legScale(pebble) < 0.05, 'sitting: legs in')
+  assert.ok(Math.abs(jumpOf(pebble).position.y + 0.2) < 0.01, `sitting: down one leg length (${jumpOf(pebble).position.y})`)
+  assert.ok(pebble.rig.eyes[0].lid.scale.y > 0.9, 'sitting: eyes open')
+  const cairn = createClayModel('cairn', 1, kit)
+  step(cairn, { shut: 1 }, 0, 240)
+  const caps = cairn.rig.wobble!
+  assert.ok(caps[1].g.position.distanceTo(caps[1].rest) > 0.2, 'hidden cairn: the caps slumped into a pile')
+  const crown = createClayModel('crystal', 1, kit)
+  step(crown, { shut: 1 }, 0, 400)
+  assert.ok(crown.rig.body.scale.x < 0.05, 'hidden crown: mist, the body gone')
+  step(crown, {}, 7, 400)
+  assert.ok(crown.rig.body.scale.x > 0.95, 'back: the body condensed again')
+  for (const model of [pebble, cairn, crown]) model.dispose()
+  kit.dispose()
+})
+
+test('each species walks with its own gait from the HTML formulas', () => {
+  const kit = createResidentKit()
+  const hexSeed = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(seed => clayLook('sentinel', seed).variant === 0)!
+  const nut = createClayModel('sentinel', hexSeed, kit)
+  assert.equal(nut.look.variant, 0)
+  step(nut, { walk: 1 }, 0, 90)
+  assert.ok(Math.abs(jumpOf(nut).rotation.y + Math.PI / 2) < 0.05, 'the nut turns its rim along the way')
+  assert.ok(Math.abs(nut.rig.spin!.rotation.z) > 0.5, 'and rolls')
+  assert.ok(legScale(nut) < 0.05, 'legs tucked while rolling')
+  step(nut, {}, 2, 180)
+  assert.ok(Math.abs(nut.rig.spin!.rotation.z % (Math.PI * 2)) < 0.05, 'stopped: upright again, bolt on top')
+  const fluff = createClayModel('moss', 1, kit)
+  step(fluff, { walk: 1 }, 0, 90)
+  assert.ok(Math.abs(fluff.rig.act.rotation.z) > 0.5, 'the fluff rolls')
+  assert.ok(Math.abs(jumpOf(fluff).rotation.y + Math.PI / 2) < 0.05)
+  const cairn = createClayModel('cairn', 1, kit)
+  let peak = 0
+  const target = { tuck: 0, shut: 0, peek: 0, shake: 0, walk: 1 }
+  for (let i = 0; i < 120; i += 1) { cairn.update(target, i / 60, 1 / 60, 1); peak = Math.max(peak, cairn.rig.act.position.y) }
+  assert.ok(peak > 0.4, `the cairn hops (${peak})`)
+  const crown = createClayModel('crystal', 1, kit)
+  step(crown, { walk: 1 }, 0, 120)
+  assert.ok(legScale(crown) < 0.05 && Math.abs(jumpOf(crown).position.y + 0.2) < 0.02, 'the crown glides, legs in, on the ground')
+  const pebble = createClayModel('facet', 1, kit)
+  step(pebble, { walk: 1 }, 0, 7)
+  assert.ok(Math.abs(pebble.rig.legs[0].rotation.x) > 0.05, 'the pebble steps')
+  for (const model of [nut, fluff, cairn, pebble, crown]) model.dispose()
+  kit.dispose()
+})
+
+test('actions run for the HTML duration, change the body meanwhile, and put it back; fright plays the startle', () => {
+  const kit = createResidentKit()
+  for (const kind of clayKinds) {
+    const model = createClayModel(kind, 2, kit)
+    for (const { id } of residentGuide[kind].actions) {
+      if (id === 'hide') continue
+      const dur = ACTIONS[kind][id].dur
+      model.play(id)
+      assert.equal(model.action(), id)
+      step(model, {}, 0, Math.round(dur * 60 * 0.5))
+      assert.equal(model.action(), id, `${kind} ${id} still running at half its ${dur} s`)
+      step(model, {}, dur * 0.5, Math.round(dur * 60 * 0.6))
+      assert.equal(model.action(), null, `${kind} ${id} ended`)
+      assert.deepEqual(model.rig.act.position.toArray(), [0, 0, 0], `${kind} ${id} put the act group back`)
+      assert.deepEqual(model.rig.act.scale.toArray(), [1, 1, 1])
+    }
+    // A rise in shake plays the species' startle: the nut gets angry, the crown turns to mist, the rest hide.
+    model.update({ tuck: 0, shut: 0, peek: 0, shake: 1, walk: 0 }, 20, 1 / 60, 1)
+    const startle = residentGuide[kind].startle
+    if (startle === 'hide') {
+      step(model, { shake: 1 }, 20, 120)
+      assert.ok(legScale(model) < 0.1, `${kind} hid when startled`)
+    } else {
+      assert.equal(model.action(), startle, `${kind} plays ${startle} when startled`)
+    }
     model.dispose()
   }
   kit.dispose()

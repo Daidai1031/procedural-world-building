@@ -269,3 +269,30 @@ test('D-083: a resident with nowhere to go climbs out of its burrow along the tu
   }
   assert.ok(distance(at, mouth) < 1e-9)
 })
+
+// D-095: the Nut Sentinel stands its ground: noise never sends it into hiding, and after `fleeTicks` of it, it goes on
+// strike where it stands (hides in place) instead of leaving, coming back out once it is quiet again.
+test('D-095: a Sentinel does not hide from noise, strikes in place after enough of it, and never leaves', () => {
+  const seed = 's4/signal-2'
+  assert.equal(planetSpecies(seed), 'sentinel')
+  const world = new PlanetWorld(seed)
+  const store = createRunStore(seed)
+  const start = store.getState().residents.find(resident => resident.home && !resident.burrowId)!
+  const index = store.getState().residents.indexOf(start)
+  const nature = temperamentOf('sentinel')
+  assert.equal(nature.stand, true)
+  for (let tick = 0; tick < nature.fleeTicks - 1; tick += 1) {
+    recordDisturbance(store, start.home!, 'manual', false)
+    stepResidents(world, store)
+    assert.equal(store.getState().residents[index].state, 'peeking', `still standing at tick ${tick}`)
+  }
+  for (let tick = 0; tick < 3; tick += 1) { recordDisturbance(store, start.home!, 'manual', false); stepResidents(world, store) }
+  const striking = store.getState().residents[index]
+  assert.equal(striking.state, 'hiding')
+  assert.deepEqual(striking.home, start.home, 'it did not leave')
+  assert.equal(striking.path.length, 0)
+  for (let tick = 0; tick < 600; tick += 1) stepResidents(world, store)
+  const back = store.getState().residents[index]
+  assert.equal(back.state, 'peeking')
+  assert.deepEqual(back.home, start.home)
+})
