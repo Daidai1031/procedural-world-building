@@ -1,3 +1,4 @@
+import { systemPlanets } from '../src/systems/system'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRunStore } from '../src/state/runState'
@@ -162,4 +163,32 @@ test('SYS: the overview lists visited planets and unvisited signal planets once,
   const [x, y, z] = planetPosition('home/signal-1')
   const reach = Math.hypot(x, y, z)
   assert.ok(reach > 5 && reach < 12)
+})
+
+
+test('the whole system caps at ten worlds including home and unvisited responses', () => {
+  const store = createRunStore('capped')
+  const registry = registryFor(store)
+  store.setState({ signal: { hasBroadcast: true, broadcastCount: 100, exposureScore: 100 } })
+  const first = systemPlanets(store)
+  assert.equal(first.length, 6)
+  registry.save({ ...store.getState(), seed: 'capped/signal-1' })
+  const full = systemPlanets(store)
+  assert.equal(full.length, 10)
+  assert.ok(registry.atCapacity)
+  assert.ok(full.some(planet => planet.seed === 'capped'))
+  assert.ok(full.some(planet => !planet.visited), 'unvisited discoveries count toward the cap')
+  registry.save({ ...store.getState(), seed: 'capped/signal-2' })
+  assert.deepEqual(systemPlanets(store).map(planet => planet.seed).sort(), full.map(planet => planet.seed).sort(), 'later signals never displace admitted planets')
+  const before = store.getState()
+  travelTo(store, 'capped/signal-1/signal-5')
+  assert.equal(store.getState(), before, 'an eleventh planet cannot be visited')
+  assert.throws(() => registry.world('overflow'), /Planet limit/)
+  registry.save({ ...store.getState(), seed: 'overflow' })
+  assert.equal(registry.snapshot('overflow'), undefined)
+  travelTo(store, 'capped/signal-1')
+  assert.equal(store.getState().seed, 'capped/signal-1', 'known planets remain reachable at the cap')
+  travelTo(store, 'capped')
+  assert.equal(store.getState().seed, 'capped')
+  assert.equal(systemPlanets(store).length, 10)
 })

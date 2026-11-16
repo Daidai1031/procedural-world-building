@@ -1,5 +1,6 @@
 import type { createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
+import { registryFor } from '../state/planets'
 import type { PlanetWorld } from '../world/planet'
 import { scale, surfaceRadius, type Vec3 } from './geometry'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
@@ -229,7 +230,7 @@ export function stepAutopilot(world: PlanetWorld, store: RunStore) {
   }
 
   const { autopilot, signal, simTick } = store.getState()
-  const due = autopilot.autoBroadcast && antennaCount(store.getState()) > 0 && visiblePlanetCount(signal.broadcastCount) < tuning.signal.maxPlanets
+  const due = autopilot.autoBroadcast && !registryFor(store).atCapacity && antennaCount(store.getState()) > 0 && visiblePlanetCount(signal.broadcastCount) < tuning.signal.maxPlanets
     && (autopilot.lastBroadcastTick === null || simTick - autopilot.lastBroadcastTick >= rules.broadcastEvery)
   const sent = due && broadcast(store)
   if (changed || sent) {

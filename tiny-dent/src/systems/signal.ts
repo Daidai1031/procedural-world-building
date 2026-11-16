@@ -19,6 +19,8 @@ export function broadcast(store: Store) {
     signal: { hasBroadcast: true, broadcastCount: state.signal.broadcastCount + conductivity, exposureScore },
     hidden: { ...state.hidden, cosmicExposure: exposureScore },
   })
+  const registry = registryFor(store)
+  for (const planet of distantPlanets(state.seed).slice(0, visiblePlanetCount(store.getState().signal.broadcastCount))) registry.reserve(planet.seed)
   return true
 }
 
@@ -62,6 +64,7 @@ export function travelTo(store: Store, seed: string) {
   const current = store.getState()
   if (current.seed === seed) return
   const registry = registryFor(store)
+  if (!registry.reserve(seed)) return
   registry.world(current.seed).remeshDirty(Infinity)
   registry.save(current)
   const next = registry.snapshot(seed) ?? createInitialRunState(seed)

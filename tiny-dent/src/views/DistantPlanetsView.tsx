@@ -4,6 +4,7 @@ import { Vector3 } from 'three'
 import type { createRunStore } from '../state/runState'
 import { distantPlanets, visiblePlanetCount, type DistantPlanet } from '../systems/signal'
 import { createDistantBody } from '../render/distantPlanet'
+import { registryFor } from '../state/planets'
 import { tuning } from '../config/tuning'
 
 const DEPTH = 30
@@ -23,7 +24,11 @@ export function DistantPlanetsView({ store, seed, onHover, onSelect }: {
   const hovered = useRef<number | null>(null)
   const lift = useRef<number[]>([])
   const planets = useMemo(() => distantPlanets(seed), [seed])
-  const bodies = useMemo(() => planets.map(planet => createDistantBody(planet.seed)), [planets])
+  // A planet is known once the player has landed on it; every other signal planet is only a wire outline.
+  const bodies = useMemo(() => {
+    const visited = registryFor(store).list.getState().planets
+    return planets.map(planet => createDistantBody(planet.seed, visited.some(entry => entry.seed === planet.seed)))
+  }, [planets, store])
   useEffect(() => () => bodies.forEach(body => body.dispose()), [bodies])
   // Three.js raycasting ignores visibility, so a planet only answers once it has mostly faded in.
   const reachable = (index: number) => bodies[index].group.userData.fade > 0.5
@@ -35,7 +40,7 @@ export function DistantPlanetsView({ store, seed, onHover, onSelect }: {
     const count = visiblePlanetCount(store.getState().signal.broadcastCount)
     planets.forEach((planet, index) => {
       const entry = bodies[index]
-      const shown = index < count
+      const shown = index < count && registryFor(store).reserve(planet.seed)
       if (shown && appeared.current[index] == null) appeared.current[index] = clock.elapsedTime
       const fade = shown ? Math.min(1, (clock.elapsedTime - appeared.current[index]!) / (still ? 0.01 : tuning.signal.planetFadeSeconds)) : 0
       entry.group.visible = fade > 0

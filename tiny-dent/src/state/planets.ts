@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { tuning } from '../config/tuning'
 import { PlanetWorld, hashSeed } from '../world/planet'
 import type { RunState, createRunStore } from './runState'
 import { emptyLogistics, type LogisticsState } from '../systems/logisticsState'
@@ -16,6 +17,7 @@ export function planetName(seed: string, homeSeed: string) {
 // so switching planets only swaps which one is visible. Funds are shared.
 export class PlanetRegistry {
   readonly homeSeed: string
+  private readonly known = new Set<string>()
   private readonly worlds = new Map<string, PlanetWorld>()
   private readonly snapshots = new Map<string, RunState>()
   private readonly backgroundStores = new Map<string, Store>()
@@ -30,12 +32,25 @@ export class PlanetRegistry {
     this.add(homeSeed)
   }
 
+  get atCapacity() { return this.known.size >= tuning.system.maxPlanets }
+
+  // Unvisited signal responses also occupy a slot, so later broadcasts cannot displace them.
+  reserve(seed: string) {
+    if (this.known.has(seed)) return true
+    if (this.atCapacity) return false
+    this.known.add(seed)
+    return true
+  }
+
   private add(seed: string) {
+    if (!this.reserve(seed)) return false
     const { planets } = this.list.getState()
     if (!planets.some(p => p.seed === seed)) this.list.setState({ planets: [...planets, { seed, name: planetName(seed, this.homeSeed) }] })
+    return true
   }
 
   world(seed: string) {
+    if (!this.reserve(seed)) throw new RangeError('Planet limit reached')
     let world = this.worlds.get(seed)
     if (!world) { world = new PlanetWorld(seed); this.worlds.set(seed, world) }
     return world
@@ -57,7 +72,7 @@ export class PlanetRegistry {
     store.setState(state, true)
     return store
   }
-  save(state: RunState) { this.snapshots.set(state.seed, state); this.add(state.seed) }
+  save(state: RunState) { if (this.add(state.seed)) this.snapshots.set(state.seed, state) }
   discover(seed: string) { this.add(seed) }
   // Deliveries and migration can address either the visible planet or a saved one.
   patchSnapshot(seed: string, change: (state: RunState) => Partial<RunState>) {

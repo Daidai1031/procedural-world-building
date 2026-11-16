@@ -102,7 +102,7 @@ export function systemPlanets(store: Store): SystemPlanet[] {
     if (!state) continue
     const count = visiblePlanetCount(state.signal.broadcastCount)
     for (const planet of distantPlanets(seed).slice(0, count)) {
-      if (out.some(p => p.seed === planet.seed)) continue
+      if (out.some(p => p.seed === planet.seed) || !registry.reserve(planet.seed)) continue
       out.push({ seed: planet.seed, name: planetName(planet.seed, registry.homeSeed), position: planetPosition(planet.seed), parent: parentSeed(planet.seed), visited: false,
         active: false, remaining: null, plants: 0, antennas: 0, robotsRunning: 0, residents: 0, residentsSearching: 0, stock: 0, kinds: 0, material: materials[nativeMaterial(planet.seed)].name.toLowerCase(), traits: planetTraits(planet.seed) })
     }

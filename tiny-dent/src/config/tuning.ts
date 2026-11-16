@@ -232,6 +232,7 @@ export const tuning = {
   signal: { pulseSeconds: 3.2, planetsAfter: 3, maxPlanets: 5, planetFadeSeconds: 4 },
   // D-049: pulling the camera back to see every known world. All values are guesses until playtested.
   system: {
+    maxPlanets: 10, // Includes the home planet and unvisited signal discoveries.
     pullSeconds: 1.4, diveSeconds: 1.3, arriveSeconds: 0.9, holdMs: 900,
     focusDistanceFactor: 6.5,
     distance: { min: 14, max: 64, margin: 1.1 },

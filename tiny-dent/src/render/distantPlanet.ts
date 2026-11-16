@@ -1,9 +1,10 @@
 import {
-  BackSide, Color, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh, MeshStandardMaterial,
-  RingGeometry, ShaderMaterial, SphereGeometry, Vector3,
+  BackSide, BoxGeometry, type BufferGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, RingGeometry, ShaderMaterial, SphereGeometry, TetrahedronGeometry, TorusGeometry, Vector3,
 } from 'three'
 import { palette } from '../config/palette'
-import { hashSeed, planetConfig } from '../world/planet'
+import { tuning } from '../config/tuning'
+import { hashSeed, planetConfig, type PlanetShape } from '../world/planet'
 import { valueNoise3D } from '../world/voxels/voxelMath.js'
 import type { SurfaceKind } from '../content/surfaces'
 
@@ -25,9 +26,25 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 
-function bodyGeometry(seed: string, kind: SurfaceKind) {
+// The planet's own solid at unit scale (the sphere's radius is 1), as it is before anyone digs. `detail` is how finely it
+// is cut: the outline of an unknown world is coarse, the body of a known one is smooth.
+function shapeGeometry(shape: PlanetShape, detail: number): BufferGeometry {
+  const { cubeHalf, tetraReach, donut, nail } = tuning.planets
+  const cut = detail * 2
+  switch (shape) {
+    case 'cube': return new BoxGeometry(2 * cubeHalf, 2 * cubeHalf, 2 * cubeHalf, cut, cut, cut)
+    case 'tetra': return new TetrahedronGeometry(tetraReach, detail)
+    case 'donut': return new TorusGeometry(donut.major, donut.minor, 6 * detail, 14 * detail).rotateX(Math.PI / 2)
+    case 'nail': return new CylinderGeometry(nail.shaft * nail.scale, nail.shaft * nail.scale, 2.4 * nail.scale, 8 * detail, cut)
+    default: return new IcosahedronGeometry(1, detail)
+  }
+}
+
+function bodyGeometry(seed: string, kind: SurfaceKind, shape: PlanetShape) {
   const recipe = recipes[kind]
-  const geometry = new IcosahedronGeometry(1, 5)
+  const geometry = shapeGeometry(shape, 5)
+  // Only the round worlds get the bumpy relief; the other solids keep their crisp shape.
+  const round = shape === 'sphere' || shape === 'apple'
   const noiseSeed = hashSeed(`${seed}:distant`)
   const low = new Color(recipe.low), high = new Color(recipe.high), steep = new Color(recipe.steep), contour = new Color(recipe.contour)
   const bands = palette.surface.plastic.bands.map(color => new Color(color))
@@ -40,8 +57,10 @@ function bodyGeometry(seed: string, kind: SurfaceKind) {
     const medium = valueNoise3D(v.x * 4.6, v.y * 4.6 + 5, v.z * 4.6, noiseSeed + 1)
     const fine = valueNoise3D(v.x * 11, v.y * 11, v.z * 11 + 9, noiseSeed + 2)
     const height = (broad * 4 + medium * 2 + fine) / 7
-    const radius = 1 + recipe.relief * (height - 0.5) * 2
-    position.setXYZ(i, v.x * radius, v.y * radius, v.z * radius)
+    if (round) {
+      const radius = 1 + recipe.relief * (height - 0.5) * 2
+      position.setXYZ(i, v.x * radius, v.y * radius, v.z * radius)
+    }
     if (kind === 'plastic') {
       const band = Math.floor(((v.y * 0.5 + 0.5) * bands.length * 1.7 + medium * 1.6)) % bands.length
       c.copy(bands[band]).lerp(high, smooth(0.55, 0.8, fine) * 0.35)
@@ -130,13 +149,34 @@ export interface DistantBody {
   dispose(): void
 }
 
-export function createDistantBody(seed: string): DistantBody {
-  const kind = planetConfig(seed).surface
+// A world nobody has visited is only known by its shape: a wire outline, no material, air, ring or moon.
+function createOutlineBody(seed: string): DistantBody {
+  const { shape } = planetConfig(seed)
+  const hash = hashSeed(seed)
+  const group = new Group()
+  group.rotation.z = ((hash % 100) / 100 - 0.5) * 0.7
+  const geometry = shapeGeometry(shape, 1)
+  const material = new MeshBasicMaterial({ color: palette.system.wire, wireframe: true, transparent: true, opacity: 0 })
+  const body = new Mesh(geometry, material)
+  group.add(body)
+  return {
+    group, body,
+    setFade(amount) { material.opacity = amount },
+    setLift(amount) { material.color.set(amount > 0.5 ? palette.system.wireHover : palette.system.wire) },
+    update(_seconds, delta, still) { if (!still) body.rotation.y += delta * 0.08 },
+    dispose() { geometry.dispose(); material.dispose() },
+  }
+}
+
+// `known` is a world the player has landed on: it shows its original solid with its material. Otherwise only an outline.
+export function createDistantBody(seed: string, known: boolean): DistantBody {
+  if (!known) return createOutlineBody(seed)
+  const { surface: kind, shape } = planetConfig(seed)
   const recipe = recipes[kind]
   const hash = hashSeed(seed)
   const group = new Group()
   group.rotation.z = ((hash % 100) / 100 - 0.5) * 0.7
-  const geometry = bodyGeometry(seed, kind)
+  const geometry = bodyGeometry(seed, kind, shape)
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: recipe.roughness, metalness: kind === 'metal' ? 0.25 : 0, transparent: true, opacity: 0 })
   const body = new Mesh(geometry, material)
   group.add(body)
