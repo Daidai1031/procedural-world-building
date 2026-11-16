@@ -10,7 +10,7 @@ import { broadcast } from '../src/systems/signal'
 import { PlanetWorld, burrowSites, planetConfig, surfaceOf } from '../src/world/planet'
 import { HALF, surfaceRadius, type Vec3 } from '../src/systems/geometry'
 import { burrowOpen, isValidHome } from '../src/systems/residents'
-import { placeGardener, startGardener, stepGardeners } from '../src/systems/gardener'
+import { pauseGardener, placeGardener, setGardenerJob, startGardener, stepGardeners } from '../src/systems/gardener'
 import { placeBuilder, startBuilder, stepBuilders } from '../src/systems/builder'
 import { crackBurrows, meltUnderRobots, stepSurface } from '../src/systems/surface'
 import { shearDirection } from '../src/systems/shear'
@@ -100,7 +100,8 @@ test('SUR-T2: fur is quiet and plastic halves the Builder\'s work and thins the 
   assert.equal(store.getState().habitat.sources[0].level, tuning.residents.disturbance.manual / 2)
   assert.equal((surfaces.plastic.crew as { work: { builder: number } }).work.builder, 0.5)
   assert.ok(surfaceOf(seedOf('plastic')).population < 1)
-  assert.equal(surfaceOf(seedOf('plastic')).plantable, false)
+  // D-088: no material is barren any more.
+  for (const kind of surfaceKinds) assert.equal(surfaces[kind].plantable, true, kind)
 })
 
 test('SUR-11: ice is Crystal Crown\'s home and fur is Moss Cap\'s, and siblings still differ', () => {
@@ -172,17 +173,47 @@ const ground3 = (world: PlanetWorld, direction: Vec3): Vec3 => {
   return [direction[0] * r, direction[1] * r, direction[2] * r]
 }
 
-test('SUR-T6: on plastic the Gardener stops with its own reason and plants nothing', () => {
-  const seed = sphereOf('plastic')
+// D-088: plastic is no longer barren, and a fur planet's Gardener plants until it is set to shear.
+const sowsPlants = (kind: SurfaceKind) => {
+  const seed = sphereOf(kind)
   const world = new PlanetWorld(seed)
   const store = createRunStore(seed)
   placeGardener(store, world, 'gardener-0', ground3(world, [0, 1, 0]), 1.6)
   startGardener(store, 'gardener-0')
-  for (let i = 0; i < 40; i += 1) stepGardeners(world, store)
-  const gardener = store.getState().gardeners[0]
-  assert.equal(gardener.stopReason, 'barren')
-  assert.equal(store.getState().structures.length, 0)
-  assert.ok(commsMessages(store.getState()).some(message => message.text === 'Nothing takes root in plastic.'))
+  for (let i = 0; i < 2400 && store.getState().structures.length === 0 && store.getState().gardeners[0].stopReason === null; i += 1) stepGardeners(world, store)
+  return store
+}
+
+test('D-088: the Gardener plants on plastic and, by default, on fur', () => {
+  for (const kind of ['plastic', 'fur'] as const) {
+    const store = sowsPlants(kind)
+    assert.equal(store.getState().gardenerJob, 'plant')
+    assert.ok(store.getState().structures.some(structure => structure.kind === 'plant'), `${kind} grew a plant`)
+    assert.equal(store.getState().gardeners[0].stopReason, null, kind)
+  }
+})
+
+test('D-088: switching the Gardener\'s job on fur drops its site and starts the new job over', () => {
+  const seed = sphereOf('fur')
+  const world = new PlanetWorld(seed)
+  const store = createRunStore(seed)
+  placeGardener(store, world, 'gardener-0', ground3(world, [0, 1, 0]), 1.6)
+  startGardener(store, 'gardener-0')
+  for (let i = 0; i < 2400 && store.getState().gardeners[0].site === null; i += 1) stepGardeners(world, store)
+  assert.ok(store.getState().gardeners[0].site, 'it chose a site to plant')
+  setGardenerJob(store, 'shear')
+  const running = store.getState().gardeners[0]
+  assert.equal(store.getState().gardenerJob, 'shear')
+  assert.equal(running.site, null)
+  assert.equal(running.phase, 'scanning')
+  assert.equal(running.step, 0)
+  stepGardeners(world, store)
+  assert.ok(store.getState().gardeners[0].site, 'shearing goes straight to its first cut')
+  pauseGardener(store, 'gardener-0')
+  setGardenerJob(store, 'plant')
+  assert.equal(store.getState().gardeners[0].phase, 'paused')
+  assert.equal(store.getState().gardeners[0].resumePhase, 'scanning')
+  assert.equal(store.getState().gardeners[0].site, null)
 })
 
 test('SUR-T6: every shearing pattern stays inside the area and they differ', () => {
@@ -208,13 +239,14 @@ test('SUR-T6: on fur the Gardener shears bald ground that regrows paler, and the
   const store = createRunStore(seed)
   const solid = world.planetRemaining
   const center = ground3(world, [0, 1, 0])
+  setGardenerJob(store, 'shear')
   placeGardener(store, world, 'gardener-0', center, 0.6)
   startGardener(store, 'gardener-0')
   for (let i = 0; i < 2400 && store.getState().gardeners[0].stopReason === null; i += 1) stepGardeners(world, store)
   const gardener = store.getState().gardeners[0]
   assert.equal(gardener.stopReason, 'pattern-done')
   assert.ok(gardener.placed > 5, `${gardener.placed} cuts`)
-  assert.equal(store.getState().structures.length, 0, 'no plants on fur')
+  assert.equal(store.getState().structures.length, 0, 'shearing plants nothing')
   assert.equal(world.planetRemaining, solid)
   world.remeshDirty(Infinity)
   assert.ok(maxEdit(world, 1) > 0.5, 'shaved ground is bald')

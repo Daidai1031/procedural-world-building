@@ -513,8 +513,8 @@ The design and table are in [surface-brief.md](surface-brief.md). Decisions: D-0
 | SUR-04 | Terrain meshes at every LOD and the merged system-view geometry carry `aEdit` (scar, bald, comb). | MVP | done |
 | SUR-05 | Scar never falls, through rebound, fill or regrowth. Reloading is out of scope (PLN-06), but travel keeps it. | MVP | done |
 | SUR-06 | Metal: reflective env map, engraved contours, brushed scar; Miner power ×2; one broadcast counts as two. | MVP | done |
-| SUR-07 | Plastic: clearcoat, hard color bands, parting lines, stress whitening; Builder fastest; Gardener cannot plant and says why; fewer residents; excavated soil adds permanent microplastics to the atmosphere. | MVP | done |
-| SUR-08 | Fur: shells near the camera, sheen far away; dug or sheared ground is bald and regrows paler; Gardener shears the chosen pattern; Builder's Flatten combs; a resident on shaved ground loses its shelter. | MVP | done |
+| SUR-07 | Plastic: clearcoat, hard color bands, parting lines, stress whitening; Builder fastest; Gardener plants (D-088; D-060 had it barren); fewer residents; excavated soil adds permanent microplastics to the atmosphere. | MVP | done |
+| SUR-08 | Fur: shells near the camera, sheen far away; dug or sheared ground is bald and regrows paler; Gardener plants or shears the chosen pattern, switched in its panel and starting on plant (D-088); Builder's Flatten combs; a resident on shaved ground loses its shelter. | MVP | done |
 | SUR-09 | Jelly: transmission, ripples from disturbance sources, ground returns to its original shape after a rest; a chunk being edited does not settle; structures and residents react to rebound. | MVP | removed (D-087) |
 | SUR-10 | Ice: transmission, Voronoi cracks that follow scar; digging chips a seeded polyhedron; cracks can block a burrow tunnel; a robot staying in one place melts the ground and sinks. | MVP | done |
 | SUR-11 | `planetSpecies` applies a surface affinity. Siblings still never share a species. | MVP | done |

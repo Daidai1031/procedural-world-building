@@ -8,6 +8,7 @@ import type { WorkArea } from './miner'
 import { addStructure, groundPoint, isSowable, slopeAt, surfaceNormal, type StructureKind } from './structures'
 import { recordDisturbance } from './residents'
 import { shearDirection } from './shear'
+import type { SurfaceKind } from '../content/surfaces'
 
 type RunStore = ReturnType<typeof createRunStore>
 
@@ -152,6 +153,11 @@ function survey(spec: PlacerSpec, world: PlanetWorld, store: RunStore, robot: Pl
   return best
 }
 
+/** D-088: a Gardener on fur shears instead of planting only while its planet's job is set to shear. */
+export function isShearing(state: Pick<RunState, 'gardenerJob'>, kind: StructureKind, surface: SurfaceKind) {
+  return kind === 'plant' && surface === 'fur' && state.gardenerJob === 'shear'
+}
+
 function stop(robot: PlacerState, reason: PlacerStopReason) {
   robot.phase = 'stopped'
   robot.stopReason = reason
@@ -175,8 +181,8 @@ function stepPlacer(spec: PlacerSpec, world: PlanetWorld, store: RunStore, sourc
   const robot: PlacerState = { ...source }
   const area = robot.area
   if (!area || !['scanning', 'moving', 'working'].includes(robot.phase)) return robot
-  // D-060: on fur the Gardener shears instead of planting; there is nothing to survey, only the next cut to reach.
-  const shearing = kind === 'plant' && world.surface === 'fur'
+  // D-060/D-088: on fur the Gardener shears when set to; there is nothing to survey, only the next cut to reach.
+  const shearing = isShearing(store.getState(), kind, world.surface)
 
   // AUT-07 for placers: the chosen ground may have been dug, buried or taken since the last tick.
   if (robot.site && !shearing && !isSowable(world, store.getState().structures, kind, robot.site.anchor, robot.site.normal, store.getState().patches)) {
@@ -199,7 +205,7 @@ function stepPlacer(spec: PlacerSpec, world: PlanetWorld, store: RunStore, sourc
       return robot
     }
     if (robot.phaseTicks < rules.scanTicks) return robot
-    // D-060: nothing takes root on some materials, whatever the ground looks like.
+    // D-060: nothing takes root on a material marked unplantable, whatever the ground looks like (none is, since D-088).
     if (kind === 'plant' && !surfaceOf(store.getState().seed).plantable) {
       stop(robot, 'barren')
       return robot

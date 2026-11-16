@@ -1,11 +1,11 @@
 import { RobotHelp } from './RobotHelp'
 import { useCallback } from 'react'
 import type { createRunStore } from '../state/runState'
-import { pauseGardener, setGardenerArea, startGardener } from '../systems/gardener'
+import { pauseGardener, setGardenerArea, setGardenerJob, startGardener } from '../systems/gardener'
 import { pauseRigger, setRiggerArea, startRigger } from '../systems/rigger'
 import { areaSown, placerFull, type PlacerPhase } from '../systems/placer'
 import { tuning } from '../config/tuning'
-import { shearPatterns } from '../content/surfaces'
+import { shearPatterns, type GardenerJob } from '../content/surfaces'
 import { planetConfig } from '../world/planet'
 
 const phaseText: Record<PlacerPhase, string> = {
@@ -16,6 +16,8 @@ const track: { phase: PlacerPhase; label: string }[] = [
   { phase: 'scanning', label: 'Survey' }, { phase: 'moving', label: 'Fly' }, { phase: 'working', label: 'Work' },
 ]
 const running = ['scanning', 'moving', 'working']
+// D-088: on fur the Gardener can plant or shear.
+const gardenerJobs: readonly (readonly [GardenerJob, string])[] = [['plant', 'Plant'], ['shear', 'Shear']]
 
 const roles = {
   gardener: {
@@ -41,7 +43,9 @@ export function PlacerPanel({ role, useRunStore, onMessage }: {
   const full = useRunStore((state) => placerFull(state, spec.kind))
   const sown = useRunStore((state) => role === 'gardener' && areaSown(state, state[spec.list][0]))
   const { id, phase, stopReason, placed } = robot
-  const shearing = useRunStore((state) => role === 'gardener' && planetConfig(state.seed).surface === 'fur')
+  const onFur = useRunStore((state) => role === 'gardener' && planetConfig(state.seed).surface === 'fur')
+  const job = useRunStore((state) => state.gardenerJob)
+  const shearing = onFur && job === 'shear'
   const pattern = useRunStore((state) => state.shearPattern)
   const radius = robot.area?.radius ?? spec.rules.area.default
   const isRunning = running.includes(phase)
@@ -68,6 +72,10 @@ export function PlacerPanel({ role, useRunStore, onMessage }: {
       </span>
     </div>
 
+    {onFur && <div className="seg seg-small" role="group" aria-label="Gardener job">
+      {gardenerJobs.map(([choice, label]) => <button key={choice} type="button" aria-pressed={job === choice}
+        onClick={(event) => { setGardenerJob(useRunStore, choice); event.currentTarget.blur() }}>{label}</button>)}
+    </div>}
     {shearing && <div className="seg seg-small" role="group" aria-label="Shearing pattern">
       {shearPatterns.map((choice) => <button key={choice} type="button" aria-pressed={pattern === choice}
         onClick={(event) => { useRunStore.setState({ shearPattern: choice }); event.currentTarget.blur() }}>{choice[0].toUpperCase() + choice.slice(1)}</button>)}

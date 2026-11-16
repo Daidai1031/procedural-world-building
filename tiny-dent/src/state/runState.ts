@@ -13,7 +13,7 @@ import type { AutopilotState } from '../systems/autopilot'
 import type { Vec3 } from '../systems/geometry'
 import { hashSeed } from '../world/planet'
 import { emptyInventory, type Inventory } from '../systems/inventory'
-import { shearPatterns, type ShearPattern } from '../content/surfaces'
+import { shearPatterns, type GardenerJob, type ShearPattern } from '../content/surfaces'
 import type { ResidentKind } from '../content/residents'
 import type { MaterialId } from '../content/materials'
 import type { Patch } from '../systems/patches'
@@ -146,6 +146,8 @@ export interface RunState {
   habitat: HabitatState
   // D-060: what the Gardener shears on a fur planet.
   shearPattern: ShearPattern
+  // D-088: whether the Gardener plants or shears on a fur planet. Read only on fur.
+  gardenerJob: GardenerJob
   // SUR-10: how long each robot has stayed over one spot of ice.
   heat: Record<string, { direction: Vec3; ticks: number }>
   simTick: number
@@ -200,6 +202,7 @@ export function createInitialRunState(seed: string): RunState {
     residents: spawnResidents(seed),
     habitat: { tick: 0, sources: [], candidates: [] },
     shearPattern: shearPatterns[hashSeed(`${seed}:shear`) % shearPatterns.length],
+    gardenerJob: 'plant',
     heat: {},
     simTick: 0,
   }

@@ -32,7 +32,7 @@ export function commsMessages(state: RunState): CommsMessage[] {
     text: 'The Leveler is short of material for a patch, a platform or a road. Dig more, or send some by train.' })
   if (builder.stopReason === 'blocked') out.push({ id: 'builder-blocked', from: 'Leveler 01', level: 'warn',
     text: 'The Leveler could not reach its site and stopped.', action: { kind: 'robot', robot: 'builder', label: 'Place the Leveler' } })
-  if (gardener.stopReason === 'barren') out.push({ id: 'gardener-barren', from: 'Gardener 01', level: 'info', text: 'Nothing takes root in plastic.' })
+  if (gardener.stopReason === 'barren') out.push({ id: 'gardener-barren', from: 'Gardener 01', level: 'info', text: 'Nothing takes root in this ground.' })
   if (gardener.stopReason === 'pattern-done') out.push({ id: 'gardener-pattern', from: 'Gardener 01', level: 'info',
     text: 'Pattern finished. Move the Gardener to shear somewhere else.', action: { kind: 'robot', robot: 'gardener', label: 'Place the Gardener' } })
   for (const [id, name, robot, kind, noun] of [['gardener', 'Gardener', gardener, 'plant', 'Plant'], ['rigger', 'Rigger', rigger, 'antenna', 'Antenna']] as const) {

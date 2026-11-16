@@ -7,6 +7,8 @@ import type { MaterialId } from './materials'
 
 export type SurfaceKind = 'rock' | 'metal' | 'plastic' | 'fur' | 'ice'
 export type ShearPattern = 'stripes' | 'rings' | 'spiral'
+/** D-088: what the Gardener does on a fur planet. Everywhere else it plants. */
+export type GardenerJob = 'plant' | 'shear'
 
 export interface SurfaceProfile {
   name: string
@@ -28,7 +30,7 @@ export interface SurfaceProfile {
   crew: { power?: Partial<Record<AutoRobot, number>>; work?: Partial<Record<AutoRobot, number>> }
   /** Multiplies residents that start on the surface. */
   population: number
-  /** False: the Gardener cannot plant here. */
+  /** False: the Gardener cannot plant here. D-088: every material is plantable now. */
   plantable: boolean
   /** Added to a species' score when a planet chooses its native. */
   natives: Partial<Record<ResidentKind, number>>
@@ -71,14 +73,14 @@ export const surfaces = {
   plastic: {
     name: 'Plastic', hardness: 0.6, elasticity: 0, brittleness: 0, noise: 1, conductivity: 1, material: 'plastic',
     price: 0.6,
-    crew: { work: { builder: 0.5 } }, population: 0.6, plantable: false, natives: { cairn: 2 },
+    crew: { work: { builder: 0.5 } }, population: 0.6, plantable: true, natives: { cairn: 2 },
     company: { line: 'Planet™. 100% recyclable*', fine: '*not really' },
     look: { roughness: 0.4, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.6 },
   },
   fur: {
     name: 'Fur', hardness: 0.7, elasticity: 0, brittleness: 0, noise: 0.5, conductivity: 1, material: 'fiber',
     price: 1,
-    crew: { work: { gardener: 0.3 } }, population: 1.2, plantable: false, natives: { moss: 4 },
+    crew: { work: { gardener: 0.3 } }, population: 1.2, plantable: true, natives: { moss: 4 },
     company: { line: 'Wool futures: shear the planet every quarter.' },
     look: { roughness: 0.85, metalness: 0, sheen: 1, sheenRoughness: 0.8 },
   },

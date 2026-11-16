@@ -61,7 +61,7 @@ Residents “vote with their feet.” Their hiding, return and migration make en
 Planet size, terrain and resource abundance should vary independently within feasible limits. Shared rules interact with different starting conditions and choices. Preserve outcomes so players can revisit and compare them; a different seed alone is not yet a persistent multi-planet system.
 
 ### 2.2b A material is a personality
-A planet's material changes how it plays, not only how it looks (D-060). Metal is loud and conducts signals, plastic grows nothing and never forgets its dust, fur is quiet and hides residents until it is shaved, jelly refuses to stay dug, ice breaks further than you meant. See [surface-brief.md](surface-brief.md).
+A planet's material changes how it plays, not only how it looks (D-060). Metal is loud and conducts signals, plastic never forgets its dust, fur is quiet and hides residents until it is shaved, jelly refuses to stay dug, ice breaks further than you meant. See [surface-brief.md](surface-brief.md).
 
 ### 2.3 Funny first, then frightening
 The final result is never "good planet / evil planet". It is an object the player can picture immediately. The player laughs at their green pineapple or corporate meatball, and only then realizes that something else in the universe has finished auditing the planet too.
