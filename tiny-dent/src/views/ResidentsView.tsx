@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Matrix4, Quaternion, Vector3, type Group } from 'three'
 import type { createRunStore } from '../state/runState'
 import { burrowSites, hashSeed, type Burrow, type PlanetWorld } from '../world/planet'
@@ -14,6 +14,7 @@ import { audiencePlaces, type VisitPose } from '../systems/fieldVisit'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import type { ResidentKind } from '../content/residents'
 import { createResidentKit, createResidentModel, type ResidentPose } from '../render/models/residents'
+import { clayEnvironment } from '../render/models/clayResidents'
 
 type Store = ReturnType<typeof createRunStore>
 type World = Pick<PlanetWorld, 'densityAt'>
@@ -149,7 +150,8 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
   const seed = store(state => state.seed)
   // D-068: a planet can hold several species, so a body is chosen per resident, keyed by id and species together.
   const ids = store(state => state.residents.map(resident => `${resident.id}|${resident.species}`).join(' '))
-  const kit = useMemo(() => createResidentKit(), [])
+  const gl = useThree(state => state.gl)
+  const kit = useMemo(() => createResidentKit(clayEnvironment(gl)), [gl])
   useEffect(() => () => kit.dispose(), [kit])
   const models = useMemo(() => {
     return ids ? ids.split(' ').map(key => { const [id, species] = key.split('|'); return createResidentModel(species as ResidentKind, hashSeed(`${seed}:${id}:body`), kit) }) : []

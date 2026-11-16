@@ -4,6 +4,7 @@ import { CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, Ambien
 import type { ResidentKind } from '../content/residents'
 import { createDrifter, drifterJoints, drifterPose, type DrifterPose } from '../render/models/drifter'
 import { createResidentKit, createResidentModel, type ResidentPose } from '../render/models/residents'
+import { clayEnvironment } from '../render/models/clayResidents'
 import { useContractor } from '../state/contractor'
 
 const FADE_MS = 400
@@ -181,7 +182,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
   }, [])
   const drifter = useMemo(() => createDrifter(useContractor.getState().appearance), [])
   const crowd = useMemo(() => {
-    const kit = createResidentKit()
+    const kit = createResidentKit(clayEnvironment(gl))
     const guests = scatterGuests()
     const models = guests.map((guest) => {
       const model = createResidentModel(guest.kind, guest.seed, kit)
@@ -189,7 +190,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
       return model
     })
     return { kit, models, guests }
-  }, [])
+  }, [gl])
   const shadow = useMemo(() => new Mesh(
     new CircleGeometry(1.7, 40),
     new MeshBasicMaterial({ color: '#d9d3c6', transparent: true, opacity: 0.4, depthWrite: false }),

@@ -1,7 +1,8 @@
 import {
   Box3, BoxGeometry, BufferAttribute, Color, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh,
-  MeshStandardMaterial, OctahedronGeometry, Raycaster, SphereGeometry, Vector3, type BufferGeometry, type Material,
+  MeshStandardMaterial, OctahedronGeometry, Raycaster, SphereGeometry, Vector3, type BufferGeometry, type Material, type Texture,
 } from 'three'
+import { createClayMaterial, type ClayFinish } from './clayResidents'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { palette } from '../../config/palette'
 import { residentSpecies, type ResidentKind } from '../../content/residents'
@@ -32,9 +33,18 @@ export interface ResidentModel {
 }
 
 // Materials shared by every resident on screen. Geometry belongs to each model.
-export function createResidentKit() {
+// D-090: `clay` gives the clay residents their materials, one per colour and finish, made once and shared like the
+// HTML's matCache. `environment` is the clay studio light (clayEnvironment); without it (tests) clay has no reflections.
+export function createResidentKit(environment: Texture | null = null) {
   const solids = new Map<string, MeshStandardMaterial>()
+  const clays = new Map<string, MeshStandardMaterial>()
   const kit = {
+    clay(color: string, kind: ClayFinish = 'body') {
+      const key = color + kind
+      let material = clays.get(key)
+      if (!material) clays.set(key, material = createClayMaterial(color, kind, environment))
+      return material
+    },
     rock: new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 }),
     rockDouble: new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9, side: DoubleSide }),
     limb: new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.7 }),
@@ -47,8 +57,9 @@ export function createResidentKit() {
       return material
     },
     dispose() {
-      for (const material of [kit.rock, kit.rockDouble, kit.limb, kit.white, kit.ink, ...solids.values()]) material.dispose()
+      for (const material of [kit.rock, kit.rockDouble, kit.limb, kit.white, kit.ink, ...solids.values(), ...clays.values()]) material.dispose()
       solids.clear()
+      clays.clear()
     },
   }
   return kit

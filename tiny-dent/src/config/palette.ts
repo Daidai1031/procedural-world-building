@@ -52,6 +52,14 @@ export const palette = {
       softBody: ['#edc7a8', '#e9bfc2', '#d8cfaa'],
       crystal: ['#f0ca55', '#79cde0', '#df82c1', '#88d59f'],
     },
+    // D-090: the fixed colours of the clay residents (docs/creatures-clay.html), as written there. Each species'
+    // own colours are in content/residentGuide.ts. `eyeWhite` and `eyeInk` match the accents above; `glint` is
+    // the catch-light every eye of the family shares.
+    clay: {
+      eyeWhite: '#fff8e9',
+      eyeInk: '#272331',
+      glint: '#ffffff',
+    },
   },
   // D-060: planet materials. `scar` is the color of ground that remembers an edit (D-061).
   surface: {
