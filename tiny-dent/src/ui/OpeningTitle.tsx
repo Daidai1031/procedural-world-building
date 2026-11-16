@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
-import { CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, AmbientLight, Mesh, MeshBasicMaterial, PerspectiveCamera } from 'three'
-import type { ResidentKind } from '../content/residents'
+import {
+  Box3, CircleGeometry, Color, DirectionalLight, Group, HemisphereLight, AmbientLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  MeshStandardMaterial, PerspectiveCamera, type Material, type Texture,
+} from 'three'
+import type { ClayKind } from '../content/residentGuide'
+import type { VegetationKind } from '../content/vegetation'
 import { createDrifter, drifterJoints, drifterPose, type DrifterPose } from '../render/models/drifter'
-import { createResidentKit, createResidentModel, type ResidentPose } from '../render/models/residents'
+import { createResidentKit, type ResidentPose } from '../render/models/residents'
+import { baseLook, createClayModel } from '../render/models/clayModels'
 import { clayEnvironment } from '../render/models/clayResidents'
+import { paintedGeometries, vegetationFinishes, vegetationGeometries } from '../render/models/vegetation'
 import { useContractor } from '../state/contractor'
 
 const FADE_MS = 400
@@ -37,26 +43,27 @@ const fillDay = new Color('#ffffff'), fillNight = new Color('#a9c9ee')
 const cameraAt = { x: 0, y: 1.85, z: 16.4 }
 const aimAt = { x: 0, y: 1.55, z: 0 }
 
-const species: ResidentKind[] = ['facet', 'moss', 'slab', 'crystal', 'sentinel', 'hermit', 'cairn', 'periscope', 'shard', 'glassfin']
-const fit: Record<ResidentKind, number> = {
-  facet: 0.95, moss: 0.95, slab: 0.62, crystal: 0.85, sentinel: 0.9,
-  hermit: 0.82, cairn: 0.82, periscope: 1, shard: 0.72, glassfin: 0.95,
-}
+// D-094: the five clay residents in the guide's order, each in its base look, each with one plant of its material: the
+// game's own plant, drawn at the height of the stand-in the guide's family portrait puts beside it (resident units).
+const family: { kind: ClayKind; plant: VegetationKind; plantHeight: number }[] = [
+  { kind: 'facet', plant: 'tree', plantHeight: 0.7 }, { kind: 'sentinel', plant: 'coil', plantHeight: 0.43 },
+  { kind: 'cairn', plant: 'cap', plantHeight: 0.37 }, { kind: 'moss', plant: 'edelweiss', plantHeight: 0.34 },
+  { kind: 'crystal', plant: 'prism', plantHeight: 0.28 },
+]
+/** The HTML stands the plant beside the resident at this offset, in the resident's units. */
+const plantBeside: [number, number, number] = [0.56, 0, -0.3]
 
-type Guest = { kind: ResidentKind; seed: number; at: [number, number, number]; scale: number }
+type Guest = { kind: ClayKind; plant: VegetationKind; plantHeight: number; at: [number, number, number]; scale: number }
 
-// Five species, a new draw each visit, scattered in the air around the Drifter.
+// The five, scattered anew each visit in the air around the Drifter.
 function scatterGuests(): Guest[] {
   let seed = (Math.floor(Math.random() * 0x7fffffff) || 1) >>> 0
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return seed / 0x100000000
   }
-  const pool = [...species]
-  const picked: ResidentKind[] = []
-  while (picked.length < 5) picked.push(pool.splice(Math.floor(random() * pool.length), 1)[0])
   const spots: { x: number; y: number; z: number }[] = []
-  return picked.map((kind) => {
+  return family.map(({ kind, plant, plantHeight }) => {
     let spot = { x: 2, y: 2, z: 0 }
     for (let attempt = 0; attempt < 30; attempt++) {
       const onLeft = spots.filter(place => place.x < 0).length
@@ -70,18 +77,41 @@ function scatterGuests(): Guest[] {
         const dx = other.x - spot.x
         const dy = other.y - spot.y
         const dz = other.z - spot.z
-        return dx * dx + dy * dy * 1.4 + dz * dz > 1.7
+        // Room for the plant beside each one.
+        return dx * dx + dy * dy * 1.4 + dz * dz > 2.8
       })
       if (clear) break
     }
     spots.push(spot)
-    return {
-      kind,
-      seed: 1 + Math.floor(random() * 997),
-      at: [spot.x, spot.y, spot.z],
-      scale: fit[kind] * (0.92 + random() * 0.12),
-    }
+    return { kind, plant, plantHeight, at: [spot.x, spot.y, spot.z], scale: 1 }
   })
+}
+
+// One plant of the guide's family portrait: the game's own model, painted per finish, still (no sway), `height` tall.
+function makePlant(kind: VegetationKind, height: number, env: Texture) {
+  const group = new Group()
+  const own: Material[] = []
+  const bounds = new Box3()
+  for (const { finish, geometry } of paintedGeometries(vegetationGeometries(kind, 'opening', 1))) {
+    geometry.computeBoundingBox()
+    bounds.union(geometry.boundingBox!)
+    const look = vegetationFinishes[finish]
+    const base = {
+      color: '#ffffff', vertexColors: true, roughness: look.roughness, metalness: look.metalness ?? 0, flatShading: look.flat ?? false,
+      emissive: look.emissive ?? '#000000', emissiveIntensity: look.emissiveIntensity ?? 0,
+      transparent: (look.opacity ?? 1) < 1, opacity: look.opacity ?? 1,
+    }
+    const material = look.clearcoat || look.sheen || look.iridescence
+      ? new MeshPhysicalMaterial({ ...base, clearcoat: look.clearcoat ?? 0, clearcoatRoughness: look.clearcoatRoughness ?? 0,
+        sheen: look.sheen ?? 0, sheenRoughness: look.sheenRoughness ?? 1, sheenColor: look.sheenColor ?? '#000000',
+        iridescence: look.iridescence ? 1 : 0, iridescenceIOR: 1.7, iridescenceThicknessRange: [250, 900] })
+      : new MeshStandardMaterial(base)
+    if (look.metalness || look.clearcoat) { material.envMap = env; material.envMapIntensity = look.metalness ? 1 : 0.6 }
+    own.push(material)
+    group.add(new Mesh(geometry, material))
+  }
+  group.scale.setScalar(height / Math.max(1e-6, bounds.max.y - bounds.min.y))
+  return { object: group, dispose() { group.traverse(child => { if (child instanceof Mesh) child.geometry.dispose() }); own.forEach(material => material.dispose()) } }
 }
 
 function faceUser(x: number, z: number) {
@@ -100,63 +130,36 @@ function pulse(time: number, every: number, hold: number) {
 }
 
 // Each species does what it is known for, instead of the whole row watching the player.
-function act(kind: ResidentKind, time: number, still: boolean): ResidentPose {
+function act(kind: ClayKind, time: number, still: boolean): ResidentPose {
   switch (kind) {
     case 'facet':
       return { tuck: 0, shut: 0, peek: still ? 0.65 : 0.4 + 0.55 * Math.sin(time * 1.2), shake: 0, walk: 0 }
     case 'moss':
       return { tuck: 0.06, shut: 0, peek: 0.12, shake: 0, walk: 0 }
-    case 'slab':
-      return { tuck: 0, shut: 0, peek: 0.06, shake: 0, walk: 0 }
     case 'crystal': {
       const peek = still ? 0.85 : pulse(time, 3.4, 0.28)
       return { tuck: peek > 0.2 ? 0.05 : 0.4, shut: 1 - peek, peek, shake: 0.15 + peek * 0.75, walk: 0 }
     }
     case 'sentinel':
       return { tuck: 0, shut: 0, peek: 1, shake: 0, walk: 0 }
-    case 'hermit': {
-      const out = still ? 0.2 : pulse(time, 6.5, 0.18)
-      return { tuck: 0.25 + (1 - out) * 0.45, shut: 1 - out, peek: out * 0.45, shake: 0, walk: 0 }
-    }
     case 'cairn':
       return { tuck: 0, shut: 0, peek: 0.85, shake: 0.3, walk: still ? 0.2 : 0.5 }
-    case 'periscope':
-      return { tuck: 0.78, shut: 0, peek: still ? 0.75 : 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(time * 0.75)), shake: 0, walk: 0 }
-    case 'shard':
-      return { tuck: 0, shut: 0, peek: still ? 0.4 : (Math.sin(time * 3.4) > 0 ? 0.95 : 0.1), shake: 0.15, walk: still ? 0 : 0.9 }
-    case 'glassfin':
-      return { tuck: 0, shut: 0, peek: 0.2, shake: 0, walk: still ? 0 : 0.45 }
   }
 }
 
-function manner(kind: ResidentKind, time: number, still: boolean) {
+function manner(kind: ClayKind, time: number, still: boolean) {
   const bob = (amount: number, speed: number, phase: number) => still ? amount * 0.5 : amount * 0.5 + Math.sin(time * speed + phase) * amount * 0.5
   switch (kind) {
     case 'facet':
       return { x: 0, y: bob(0.08, 1.1, 0.4), z: 0, yaw: Math.sin(time * 0.7) * (still ? 0.35 : 0.7) }
     case 'moss':
       return { x: 0, y: bob(0.03, 0.45, 1), z: 0, yaw: 0.4 }
-    case 'slab':
-      return { x: 0, y: 0.02, z: 0, yaw: -0.22 }
     case 'crystal':
       return { x: 0, y: bob(0.03, 2.2, 0), z: 0, yaw: Math.sin(time * 2.6) * (still ? 0 : 0.18) }
     case 'sentinel':
       return { x: 0, y: bob(0.06, 0.8, 0.2), z: 0, yaw: Math.sin(time * 0.42) * (still ? 0.35 : 0.95) }
-    case 'hermit':
-      return { x: 0, y: 0.02, z: 0, yaw: 1.05 }
     case 'cairn':
       return { x: 0, y: bob(0.05, 1.6, 2), z: 0, yaw: 0.55 + Math.sin(time * 1.5) * (still ? 0 : 0.2) }
-    case 'periscope':
-      return { x: 0, y: -0.04, z: 0, yaw: Math.sin(time * 0.55) * (still ? 0.2 : 0.55) }
-    case 'shard':
-      return { x: Math.sin(time * 1.7) * (still ? 0 : 0.22), y: bob(0.04, 1.7, 0.6), z: 0, yaw: Math.cos(time * 1.7) * (still ? 0.2 : 0.55) }
-    case 'glassfin':
-      return {
-        x: Math.sin(time * 0.8) * (still ? 0.1 : 0.42),
-        y: 0.2 + (still ? 0 : Math.sin(time * 1.15) * 0.14),
-        z: Math.cos(time * 0.8) * (still ? 0 : 0.12),
-        yaw: still ? 0.7 : Math.atan2(Math.cos(time * 0.8), -Math.sin(time * 0.8)),
-      }
   }
 }
 
@@ -182,14 +185,16 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
   }, [])
   const drifter = useMemo(() => createDrifter(useContractor.getState().appearance), [])
   const crowd = useMemo(() => {
-    const kit = createResidentKit(clayEnvironment(gl))
+    const env = clayEnvironment(gl)
+    const kit = createResidentKit(env)
     const guests = scatterGuests()
     const models = guests.map((guest) => {
-      const model = createResidentModel(guest.kind, guest.seed, kit)
+      const model = createClayModel(guest.kind, 0, kit, baseLook)
       model.update(act(guest.kind, 0, true), 0, 10, 1)
       return model
     })
-    return { kit, models, guests }
+    const plants = guests.map((guest) => makePlant(guest.plant, guest.plantHeight, env))
+    return { kit, models, plants, guests }
   }, [gl])
   const shadow = useMemo(() => new Mesh(
     new CircleGeometry(1.7, 40),
@@ -201,6 +206,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
   useEffect(() => () => {
     drifter.dispose()
     for (const model of crowd.models) model.dispose()
+    for (const plant of crowd.plants) plant.dispose()
     crowd.kit.dispose()
     shadow.geometry.dispose()
     ;(shadow.material as MeshBasicMaterial).dispose()
@@ -255,8 +261,8 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
         const z = Math.max(-1.3, Math.min(2.2, guest.at[2] + move.z))
         node.position.set(x, guest.at[1] + move.y + drift + leave * 0.9, z)
         node.scale.setScalar(Math.max(0.0001, 1 - leave))
-        // The swimmer heads along its path. Everyone else stays readable, then turns into their own habit.
-        node.rotation.y = guest.kind === 'glassfin' ? move.yaw : faceUser(x, z) + move.yaw
+        // Everyone stays readable, then turns into their own habit.
+        node.rotation.y = faceUser(x, z) + move.yaw
       })
     }
     // Where the setup page keeps the Drifter: the middle of its preview stage, seen with the preview's camera.
@@ -350,8 +356,9 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     {crowd.models.map((model, index) => {
       const guest = crowd.guests[index]
       return <group key={guest.kind} ref={(node) => { guestAnchors.current[index] = node }}
-        position={guest.at} rotation={[0, faceUser(guest.at[0], guest.at[2]), 0]}>
-        <primitive object={model.object} scale={guest.scale} />
+        position={guest.at} rotation={[0, faceUser(guest.at[0], guest.at[2]), 0]} scale={guest.scale}>
+        <primitive object={model.object} />
+        <primitive object={crowd.plants[index].object} position={plantBeside} />
       </group>
     })}
   </group>

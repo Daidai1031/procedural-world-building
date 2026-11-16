@@ -13,7 +13,7 @@ import { HALF, type Vec3 } from '../systems/geometry'
 import { audiencePlaces, type VisitPose } from '../systems/fieldVisit'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import type { ResidentKind } from '../content/residents'
-import { createResidentKit, createResidentModel, type ResidentPose } from '../render/models/residents'
+import { createResidentKit, createResidentModel, type ResidentModel, type ResidentPose } from '../render/models/residents'
 import { clayEnvironment } from '../render/models/clayResidents'
 import { isClayKind } from '../content/residentGuide'
 
@@ -154,9 +154,10 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
   const gl = useThree(state => state.gl)
   const kit = useMemo(() => createResidentKit(clayEnvironment(gl)), [gl])
   useEffect(() => () => kit.dispose(), [kit])
-  const models = useMemo(() => {
-    return ids ? ids.split(' ').map(key => { const [id, species] = key.split('|'); return createResidentModel(species as ResidentKind, hashSeed(`${seed}:${id}:body`), kit) }) : []
-  }, [seed, ids, kit])
+  // D-094: bodies are built a few per frame (see tuning.residents.look.buildMs), in list order, and added to the group
+  // as they come; a resident without a body yet is not drawn. Landing on fur no longer stalls for over a second.
+  const models = useRef<(ResidentModel | undefined)[]>([])
+  const pending = useRef<{ index: number; id: string; species: ResidentKind }[]>([])
   const shown = useRef<Vector3[]>([])
   const heading = useRef<Vector3[]>([])
   const glance = useRef<number[]>([])
@@ -164,19 +165,31 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
     shown.current = []
     heading.current = []
     glance.current = []
-    return () => models.forEach(model => model.dispose())
-  }, [models])
+    models.current = []
+    pending.current = ids ? ids.split(' ').map((key, index) => { const [id, species] = key.split('|'); return { index, id, species: species as ResidentKind } }) : []
+    return () => { models.current.forEach(model => model?.dispose()); models.current = []; pending.current = [] }
+  }, [seed, ids, kit])
 
   useFrame(({ clock }, delta) => {
     const { residents: list, habitat, seed: current, structures } = store.getState()
     if (current !== seed) return
+    if (pending.current.length && group.current) {
+      const start = performance.now()
+      do {
+        const next = pending.current.shift()!
+        const model = createResidentModel(next.species, hashSeed(`${seed}:${next.id}:body`), kit)
+        models.current[next.index] = model
+        group.current.add(model.object)
+      } while (pending.current.length && performance.now() - start < look.buildMs)
+    }
+    const models_ = models.current
     const burrows = burrowSites(seed)
     const time = clock.elapsedTime
     const visit = visitRef?.current
     const crowd = new Map((visit?.shown ? audiencePlaces(list.map((resident) => ({ id: resident.id, position: resident.position })), visit) : []).map((place) => [place.id, place]))
     if (placesRef) placesRef.current.clear()
     list.forEach((resident, index) => {
-      const model = models[index]
+      const model = models_[index]
       if (!model) return
       const nature = temperamentOf(resident.species)
       const node = model.object
@@ -286,7 +299,5 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
     })
   })
 
-  return <group ref={group}>
-    {models.map((model, index) => <primitive key={`${seed}:${index}`} object={model.object} dispose={null} />)}
-  </group>
+  return <group ref={group} />
 }

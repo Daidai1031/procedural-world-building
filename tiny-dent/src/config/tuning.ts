@@ -193,6 +193,9 @@ export const tuning = {
       // D-083: a drawn creature further than `near` (world units along the ground) from where it should be walks there
       // over the ground at no more than `speed` units a second (a little faster than the Drifter hurries), never in a line.
       walk: { near: 0.08, speed: 0.45 },
+      // D-094: on landing, bodies are built a few per frame, at least one, until this many milliseconds of a frame are
+      // spent; a Fluff takes about 120 ms, the other clay residents 20–30, so a fur planet's fill in over a second.
+      buildMs: 8,
       plants: { radius: 1.2, fullAt: 4, periodScale: 0.55, outBonus: 1.8 },
       glance: 0.9, glanceRate: 2.1,
       tremble: { amount: 0.2, roll: 0.18, rate: 11 },

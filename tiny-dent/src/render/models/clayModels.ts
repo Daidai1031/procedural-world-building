@@ -277,9 +277,12 @@ export function buildClayRig(kind: ClayKind, v: ClayLook, kit: ResidentKit) {
   return { object, jump, rig }
 }
 
-// D-093: until step 4 wires the pose, idle and actions, a clay resident holds its rest pose.
-export function createClayModel(kind: ClayKind, seed: number, kit: ResidentKit): ResidentModel {
-  const look = clayLook(kind, seed)
+/** The guide's default look of a species: the first variant and colour at size 1, as its family portrait shows. */
+export const baseLook: ClayLook = { variant: 0, color: 0, size: 1, seed: 0 }
+
+// D-093: until step 4 wires the pose, idle and actions, a clay resident holds its rest pose. `look` defaults to the
+// one its seed draws; the opening passes the base look.
+export function createClayModel(kind: ClayKind, seed: number, kit: ResidentKit, look = clayLook(kind, seed)): ResidentModel {
   const { object, rig } = buildClayRig(kind, look, kit)
   object.updateMatrixWorld(true)
   const eyeLine = Math.max(0, ...rig.eyes.map(eye => eye.g.getWorldPosition(new Vector3()).y))
