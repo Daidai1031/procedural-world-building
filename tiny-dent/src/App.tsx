@@ -33,7 +33,6 @@ import { crewNames } from './content/crew'
 import { LandingMarkers } from './views/LandingMarkers'
 import { findLandingSites, landingQuality, type LandingSite } from './systems/exploration'
 import type { Vec3 } from './systems/geometry'
-import { PlanetStatus } from './ui/PlanetStatus'
 import { updateSiteIndicators } from './systems/economy'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
@@ -55,7 +54,6 @@ import { ModeSwitch, type PlayMode } from './ui/ModeSwitch'
 import { AutoPanel } from './ui/AutoPanel'
 import { cancelAutopilot, startAutopilot } from './systems/autopilot'
 import { ManualPanel } from './ui/ManualPanel'
-import { SitePanel } from './ui/SitePanel'
 import { ScreenProjector, type ProjectSphere, type ProjectToScreen } from './views/ScreenProjector'
 import { PlanetView } from './views/PlanetView'
 import { DetectorView } from './views/DetectorView'
@@ -68,7 +66,6 @@ import { StructuresView } from './views/StructuresView'
 import { PatchesView } from './views/PatchesView'
 import { WaterView } from './views/WaterView'
 import { RoadsView } from './views/RoadsView'
-import { TrafficPanel } from './ui/TrafficPanel'
 import { ResidentRunner, ResidentsView } from './views/ResidentsView'
 import { disturbanceAt, residentSummary } from './systems/residents'
 import { AtmosphereView } from './views/AtmosphereView'
@@ -395,10 +392,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
             {surfaceSite && <button onClick={returnToOrbit}><PixelIcon glyph="orbit" />Return to orbit</button>}
           </div>
         </div>
-        <div className="site-reports" role="region" aria-label="Site reports">
-        <SitePanel useRunStore={useRunStore} slotRefs={slotRefs} />
-        <PlanetStatus useRunStore={useRunStore} />
-        </div>
       </div>
       {flights.map((flight) => <CollectChip key={flight.key} flight={flight}
         target={slotRefs.current[flight.category] ?? null} onDone={() => arrive(flight)} />)}
@@ -412,7 +405,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       {pulledBack && <HoldToTravel planets={systemWorlds} layout={layout} sphereRef={sphereRef} />}
       <SystemWorldList planets={systemWorlds} />
       <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />
-      {!surfaceSite && !pulledBack && <TrafficPanel store={useRunStore} world={world} />}
       <SystemCaption planets={systemWorlds} />
       <SystemReturn />
       {!surfaceSite && !introOpen && <WorldClock registry={registry} />}

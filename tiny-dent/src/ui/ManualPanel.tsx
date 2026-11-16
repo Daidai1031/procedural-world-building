@@ -23,7 +23,6 @@ export function ManualPanel({ useRunStore, tool, terrainMode, flattenOrientation
   detectorCount: number | null
 }) {
   return <>
-    <p className="kicker">Manual · your hands</p>
     <div className="seg" role="group" aria-label="Manual tool">
       <button type="button" aria-pressed={tool === 'terrain'} onClick={(event) => { onTool('terrain'); event.currentTarget.blur() }}>Terrain</button>
       <button type="button" aria-pressed={tool === 'detector'} onClick={(event) => { onTool('detector'); event.currentTarget.blur() }}>Detector</button>

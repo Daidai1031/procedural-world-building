@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
 import type { createRunStore } from '../state/runState'
-import { antennaCount, broadcast } from '../systems/signal'
-import { tuning } from '../config/tuning'
+import { antennaCount } from '../systems/signal'
 import { surfaceOf } from '../world/planet'
 
 export function PlanetStatus({ useRunStore }: { useRunStore: ReturnType<typeof createRunStore> }) {
@@ -12,15 +10,7 @@ export function PlanetStatus({ useRunStore }: { useRunStore: ReturnType<typeof c
   const plants = useRunStore(s => s.structures.filter(s => s.kind === 'plant').length)
   const antennas = useRunStore(antennaCount)
   const broadcasts = useRunStore(s => s.signal.broadcastCount)
-  const bankrupt = useRunStore(s => s.economy.bankrupt)
   const surface = useRunStore(s => surfaceOf(s.seed))
-  const [sending, setSending] = useState(false)
-  useEffect(() => {
-    if (!sending) return
-    const timer = window.setTimeout(() => setSending(false), tuning.signal.pulseSeconds * 1000)
-    return () => window.clearTimeout(timer)
-  }, [sending])
-  const send = () => { if (broadcast(useRunStore)) setSending(true) }
   return <section className="planet-status" aria-label="Planet condition">
     <p className="kicker">Planet condition</p>
     <p className="planet-surface"><strong>{surface.name}</strong>{surface.company.line}{surface.company.fine && <small>{surface.company.fine}</small>}</p>
@@ -33,9 +23,6 @@ export function PlanetStatus({ useRunStore }: { useRunStore: ReturnType<typeof c
           <meter min={0} max={100} value={value} aria-label={name} /></div>)}
     </dl>
     <p className="planet-meta">{plants} living plants <span>·</span> {antennas} antennas</p>
-    <button className="broadcast" disabled={!antennas || sending || bankrupt} onClick={send}>
-      {sending ? 'Broadcasting…' : antennas ? `Broadcast signal · ${antennas} antenna${antennas === 1 ? '' : 's'}` : 'Broadcast needs an antenna'}
-    </button>
     <p className="planet-meta">{broadcasts ? `${broadcasts} signal${broadcasts === 1 ? '' : 's'} sent` : 'No signal sent yet'}</p>
   </section>
 }

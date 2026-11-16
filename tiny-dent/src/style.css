@@ -433,10 +433,6 @@ main[data-view='surface'] .sidebar-controls { padding: 0; }
 .game-over-copy button { min-height: 44px; padding: 10px 18px; border: 1px solid var(--ink); border-radius: 8px; background: var(--ink); color: var(--paper); font: inherit; cursor: pointer; }
 
 /* Broadcast and travel */
-.broadcast { width: 100%; min-height: 36px; margin: 12px 0 6px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--card); cursor: pointer; font-weight: 600; pointer-events: auto; }
-.broadcast:hover:enabled { border-color: #c98a2b; }
-.broadcast:active:enabled { transform: scale(.98); }
-.broadcast:disabled { color: var(--ink-soft); background: var(--paper); cursor: default; }
 
 /* Communicator: square-cornered handheld screen, never a card inside a panel. */
 .notice { border-radius: 0; border-left: 3px solid var(--rust); }
