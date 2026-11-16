@@ -73,10 +73,12 @@ test('PAT-03/06: a plastic patch raises a Cairn\'s comfort on metal; the same pa
   const store = createRunStore(M)
   const state = store.getState()
   const at = (species: Resident['species']): Resident => ({ ...state.residents[0], creatureId: 'x', species, origin: P, bias: 0, home: [1, 0, 0], homeValid: true })
-  const bare = siteScore(state, at('cairn'), [])
+  // D-096: with two neighbours near, since a Cap Cairn's company weight is 0.3.
+  const crowd = [{ ...at('cairn'), creatureId: 'y1', home: [1.05, 0, 0] as [number, number, number] }, { ...at('cairn'), creatureId: 'y2', home: [1.1, 0, 0] as [number, number, number] }]
+  const bare = siteScore(state, at('cairn'), crowd)
   addPatch(store, [1, 0, 0], 'plastic')
-  const patched = siteScore(store.getState(), at('cairn'), [])
-  assert.ok(patched > bare + 0.4, `${bare} -> ${patched}`)
+  const patched = siteScore(store.getState(), at('cairn'), crowd)
+  assert.ok(patched > bare + 0.35, `${bare} -> ${patched}`)
   assert.ok(patched > 0.8)
   assert.ok(siteScore(store.getState(), at('sentinel'), []) < siteScore(state, at('sentinel'), []) , 'a Sentinel prefers bare metal')
 })

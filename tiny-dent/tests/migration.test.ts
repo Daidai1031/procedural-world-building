@@ -102,7 +102,9 @@ test('MIG-04: bare foreign ground scores low, native ground high, a companion he
   assert.ok(siteScore(state, cairn({}), [friend]) > alone)
   assert.equal(siteScore(state, cairn({ home: null }), []), 0)
   const native = createRunStore(P1).getState()
-  assert.ok(siteScore(native, { ...cairn({}), home: [1, 0, 0] }, []) > 0.8)
+  // D-096: a Cap Cairn's company weight is 0.3, so it is judged with two neighbours near.
+  const crowd = [cairn({ creatureId: 'c3', home: [1.05, 0, 0] }), cairn({ creatureId: 'c4', home: [1.1, 0, 0] })]
+  assert.ok(siteScore(native, { ...cairn({}), home: [1, 0, 0] }, crowd) > 0.8)
   assert.equal(homeSurface('cairn'), 'plastic')
   assert.equal(homeSurface('sentinel'), 'metal')
   assert.equal(wantedMaterial('cairn'), 'plastic')

@@ -161,7 +161,10 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
   const shown = useRef<Vector3[]>([])
   const heading = useRef<Vector3[]>([])
   const glance = useRef<number[]>([])
+  // D-096: the tick of the feeling each resident was last seen with, so a change plays its action once.
+  const felt = useRef(new Map<string, number>())
   useEffect(() => {
+    felt.current.clear()
     shown.current = []
     heading.current = []
     glance.current = []
@@ -191,6 +194,11 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
     list.forEach((resident, index) => {
       const model = models_[index]
       if (!model) return
+      // A new feeling plays its emotion action once; a resident first seen with one only records it.
+      const was = felt.current.get(resident.id)
+      const now = resident.feeling?.tick ?? -1
+      if (was !== undefined && now !== was && resident.feeling) model.play?.(resident.feeling.name)
+      felt.current.set(resident.id, now)
       const nature = temperamentOf(resident.species)
       const node = model.object
       if (isAquatic(resident.species)) {

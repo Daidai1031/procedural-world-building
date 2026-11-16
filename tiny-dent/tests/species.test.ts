@@ -10,6 +10,7 @@ import { creatureLines, siteScore, wantedMaterial } from '../src/systems/migrati
 import { fitOn, homeSurface } from '../src/systems/habitat'
 import { addPatch } from '../src/systems/patches'
 import { planetConfig } from '../src/world/planet'
+import { plantKind } from '../src/systems/structures'
 
 const kinds = Object.keys(residentSpecies) as ResidentKind[]
 // D-073: a swimmer is judged by the water, not a surface; tests/water.test.ts covers it.
@@ -56,11 +57,13 @@ test('ECO-01: the table agrees with the surfaces that favour each species, and e
 
 test('ECO-01: each species scores its own ground far above bare foreign ground, and asks for its own material there', () => {
   for (const kind of landKinds) {
-    const own = siteScore(states[homeSurface(kind)].getState(), at(kind), [])
+    // D-096: a species that wants company (the Cap Cairn's company weight is 0.3) is judged with two neighbours near.
+    const friends = speciesHabitat[kind].solitary ? [] : [at(kind, { creatureId: 'f1', home: [1.05, 0, 0] }), at(kind, { creatureId: 'f2', home: [1.1, 0, 0] })]
+    const own = siteScore(states[homeSurface(kind)].getState(), at(kind), friends)
     assert.ok(own > 0.7, `${kind} at home ${own}`)
     for (const surface of surfaceKinds) {
       if (surface === homeSurface(kind)) continue
-      const there = siteScore(states[surface].getState(), at(kind), [])
+      const there = siteScore(states[surface].getState(), at(kind), friends)
       assert.ok(own - there > 0.2, `${kind} on ${surface}: ${there} against ${own}`)
     }
   }
@@ -85,11 +88,19 @@ test('ECO-01: a patch of a species\' material lifts it on foreign ground, for ev
 
 test('ECO-01: species differ in what they care about, all from the table', () => {
   const score = (kind: ResidentKind, state: RunState, others: Resident[] = [], extra: Partial<Resident> = {}) => siteScore(state, at(kind, extra), others)
-  // Moss Cap likes plants near its home; a Facet Pebble does not mind.
-  const rock = states.rock.getState()
-  const planted: RunState = { ...rock, structures: Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, kind: 'plant' as const, position: [1, 0.05 * i, 0] as [number, number, number], normal: [1, 0, 0] as [number, number, number], bornTick: 0 })) }
-  assert.ok(score('moss', planted) - score('moss', rock) > 0.1)
-  assert.equal(score('facet', planted), score('facet', rock))
+  // A Fluff likes edelweiss and felt bushes near its home (D-096); a Facet Pebble's plants weight is 0.1, a Sentinel's 0.
+  const rock = states.rock.getState(), fur = states.fur.getState()
+  const plantsOf = (state: RunState, wanted: (kind: string) => boolean): RunState => {
+    const ids: string[] = []
+    for (let i = 0; ids.length < 6; i += 1) if (wanted(plantKind(state.seed, `p${i}`))) ids.push(`p${i}`)
+    return { ...state, structures: ids.map((id, i) => ({ id, kind: 'plant' as const, position: [1, 0.05 * i, 0] as [number, number, number], normal: [1, 0, 0] as [number, number, number], bornTick: 0 })) }
+  }
+  const blanket = plantsOf(fur, kind => kind === 'edelweiss' || kind === 'felt')
+  assert.ok(score('moss', blanket) - score('moss', fur) > 0.05)
+  assert.equal(score('moss', plantsOf(fur, kind => kind === 'puff')), score('moss', fur), 'puffs are not a blanket')
+  const planted = plantsOf(rock, () => true)
+  assert.ok(score('facet', planted) > score('facet', rock))
+  assert.equal(score('sentinel', planted), score('sentinel', rock))
   // Noise: a Crystal Crown loses more of its comfort than a Sentinel.
   const noisy = createRunStore('1380')
   recordDisturbance(noisy, [1, 0, 0], 'manual', false)

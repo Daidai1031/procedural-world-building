@@ -49,6 +49,8 @@ export interface Resident {
   bias: number
   arrivedTick: number
   lifeTick: number
+  /** D-096: what a clay resident currently feels (an action id of its guide) and since when; the view plays it once. */
+  feeling?: { name: string; tick: number }
   /** The material it says would help, while it is unhappy on foreign ground. */
   request: MaterialId | null
   passport: PassportEntry[]

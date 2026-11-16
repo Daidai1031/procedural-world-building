@@ -8,6 +8,8 @@ import { withPassport } from './creatures'
 import { sendHome } from './logistics'
 import { fitOn, homeSurface, wantedMaterial, surfaceUnder } from './habitat'
 import { speciesHabitat } from '../content/species'
+import { plantKind } from './structures'
+import { feelingOf, nextFeeling, type Terms } from './moods'
 import { isAquatic, waterFit } from './water'
 import { wakeBuilders } from './builder'
 
@@ -20,8 +22,17 @@ const clamp01 = (n: number) => Math.max(0, Math.min(1, n))
 
 // MIG-04: how well one site suits one creature, 0..1. Material fit weighs most; a hard veto (no valid home) scores 0.
 export function siteScore(state: Pick<RunState, 'seed' | 'habitat' | 'patches' | 'structures'>, resident: Resident, others: readonly Resident[]): number {
-  if (!resident.home) return 0
-  const { weights: w, solitary } = speciesHabitat[resident.species]
+  const t = siteTerms(state, resident, others)
+  const { weights: w } = speciesHabitat[resident.species]
+  return resident.home ? clamp01(w.fit * t.fit + w.stable * t.stable + w.quiet * t.quiet + w.company * t.company + w.plants * t.plants + resident.bias) : 0
+}
+
+// D-096: the five terms of that score, each 0..1 before its weight: how the ground fits, whether the home stands, how quiet
+// it is, how much company (or, for a solitary species, how little) and how many of the plants it counts are near. A
+// resident without a home has all of them at 0.
+export function siteTerms(state: Pick<RunState, 'seed' | 'habitat' | 'patches' | 'structures'>, resident: Resident, others: readonly Resident[]): Terms {
+  if (!resident.home) return { fit: 0, stable: 0, quiet: 0, company: 0, plants: 0 }
+  const { solitary, plantKinds } = speciesHabitat[resident.species]
   // D-073: a swimmer's fit is the depth of the water over its territory, not a surface.
   const fit = isAquatic(resident.species) ? waterFit(resident.species, state.seed, resident.home) : fitOn(resident.species, surfaceUnder(state, resident.home))
   const stable = resident.homeValid ? 1 : 0
@@ -29,8 +40,9 @@ export function siteScore(state: Pick<RunState, 'seed' | 'habitat' | 'patches' |
   const neighbours = others.filter(other => other.creatureId !== resident.creatureId && other.species === resident.species && other.home
     && distance(other.home, resident.home!) <= rules.companyRadius).length
   const company = solitary ? 1 - clamp01(neighbours / rules.companyFull) : clamp01(neighbours / rules.companyFull)
-  const plants = plantCoverAt(state.structures, resident.home)
-  return clamp01(w.fit * fit + w.stable * stable + w.quiet * quiet + w.company * company + w.plants * plants + resident.bias)
+  const counted = plantKinds ? state.structures.filter(item => item.kind === 'plant' && plantKinds.includes(plantKind(state.seed, item.id))) : state.structures
+  const plants = plantCoverAt(counted, resident.home)
+  return { fit, stable, quiet, company, plants }
 }
 
 // MIG-05: one decision, with a trial first and a gap between "enter" and "leave" thresholds so a creature does not flip.
@@ -64,6 +76,8 @@ export function stepMigration(store: Store) {
   const residents = state.residents.map(resident => {
     const score = siteScore(state, resident, state.residents)
     let next: Resident = { ...resident, comfort: resident.comfort + (score - resident.comfort) * 0.5 }
+    // D-096: a clay resident's feeling follows its terms and its smoothed comfort.
+    next.feeling = nextFeeling(resident.feeling, feelingOf(resident.species, siteTerms(state, resident, state.residents), next.comfort), tick)
     if (resident.origin === state.seed) return next
     const homeless = !resident.home
     if (homeless && tick - resident.arrivedTick < rules.homelessGrace) return { ...next, comfort: resident.comfort }
