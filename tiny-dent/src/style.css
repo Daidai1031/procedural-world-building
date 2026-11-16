@@ -365,6 +365,16 @@ main[data-view='surface'] .sidebar-controls { padding: 0; }
 .field-card-facts div { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; }
 .field-card-facts dt { color: var(--ink-soft); }
 .field-card-facts dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+/* D-099: why a resident is as satisfied as it is, and what it has been through. */
+.field-card-section { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.field-card-section h3 { margin: 0 0 6px; font-family: var(--font-ui); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+.field-card-reasons, .field-card-history { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.4; }
+.field-card-reasons li { display: grid; grid-template-columns: 4.4em 1fr; gap: 8px; align-items: baseline; }
+.field-card-points { padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.field-card-reasons li[data-tone='up'] .field-card-points { color: #4f6b45; border-color: #4f6b45; }
+.field-card-reasons li[data-tone='down'] .field-card-points { color: #8c4a35; border-color: #8c4a35; }
+.field-card-history li { color: var(--ink-soft); }
+.field-card-history li:last-child { color: var(--ink); font-weight: 600; }
 .world-clock { position: relative; grid-column: 2; grid-row: 2; align-self: start; justify-self: center; z-index: 3; margin: 20px 0 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
 .surface-clock { margin: 0 0 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .field-card button { flex: none; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }

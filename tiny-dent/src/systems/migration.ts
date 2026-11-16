@@ -27,6 +27,12 @@ export function siteScore(state: Pick<RunState, 'seed' | 'habitat' | 'patches' |
   return resident.home ? clamp01(w.fit * t.fit + w.stable * t.stable + w.quiet * t.quiet + w.company * t.company + w.plants * t.plants + resident.bias) : 0
 }
 
+// D-099: how many others of its species have a home within reach of this one's.
+export function neighbourCount(resident: Resident, others: readonly Resident[]) {
+  return resident.home ? others.filter(other => other.creatureId !== resident.creatureId && other.species === resident.species && other.home
+    && distance(other.home, resident.home!) <= rules.companyRadius).length : 0
+}
+
 // D-096: the five terms of that score, each 0..1 before its weight: how the ground fits, whether the home stands, how quiet
 // it is, how much company (or, for a solitary species, how little) and how many of the plants it counts are near. A
 // resident without a home has all of them at 0.
@@ -37,8 +43,7 @@ export function siteTerms(state: Pick<RunState, 'seed' | 'habitat' | 'patches' |
   const fit = isAquatic(resident.species) ? waterFit(resident.species, state.seed, resident.home) : fitOn(resident.species, surfaceUnder(state, resident.home))
   const stable = resident.homeValid ? 1 : 0
   const quiet = 1 - clamp01(disturbanceAt(state.habitat, resident.home) / tuning.residents.retreatLevel)
-  const neighbours = others.filter(other => other.creatureId !== resident.creatureId && other.species === resident.species && other.home
-    && distance(other.home, resident.home!) <= rules.companyRadius).length
+  const neighbours = neighbourCount(resident, others)
   const company = solitary ? 1 - clamp01(neighbours / rules.companyFull) : clamp01(neighbours / rules.companyFull)
   const counted = plantKinds ? state.structures.filter(item => item.kind === 'plant' && plantKinds.includes(plantKind(state.seed, item.id))) : state.structures
   const plants = plantCoverAt(counted, resident.home)

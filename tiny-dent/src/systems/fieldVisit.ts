@@ -1,8 +1,8 @@
 import { tuning } from '../config/tuning'
 import { residentSpecies } from '../content/residents'
 import { planetSpecies } from './residents'
-import { creatureLines } from './migration'
-import type { Resident } from '../state/runState'
+import { experiences, satisfactionReasons, type Reason } from './satisfaction'
+import type { Resident, RunState } from '../state/runState'
 import { plantKind, plantStage, type Structure } from './structures'
 import { vegetation } from '../content/vegetation'
 import { hashSeed } from '../world/planet'
@@ -33,6 +33,10 @@ export interface FieldCard {
   body: string
   /** D-082: the record behind it, one line each: when it appeared, who made it, how it is doing. */
   facts?: FieldFact[]
+  /** D-099: why a resident is as satisfied as it is, one line per term of its score. */
+  reasons?: Reason[]
+  /** D-099: what a resident has been through, oldest first, ending with how it is now. */
+  history?: string[]
 }
 
 export type FieldKind = 'resident' | 'plant' | 'antenna'
@@ -130,7 +134,10 @@ function structureFacts(structure: Structure | undefined, verb: string): FieldFa
   ]
 }
 
-export function fieldCardFor(target: FieldTarget, seed: string, nameOf: (seed: string) => string = id => id): FieldCard {
+/** D-099: what a resident's satisfaction is judged from, so its card can say why. */
+export interface CardSite { state: Pick<RunState, 'seed' | 'habitat' | 'patches' | 'structures'>; residents: readonly Resident[] }
+
+export function fieldCardFor(target: FieldTarget, seed: string, nameOf: (seed: string) => string = id => id, site?: CardSite): FieldCard {
   if (target.kind === 'plant') {
     const grown = target.structure?.grownAt ?? []
     const number = numberOf(target.id)
@@ -154,16 +161,16 @@ export function fieldCardFor(target: FieldTarget, seed: string, nameOf: (seed: s
   }
   const species = residentSpecies[target.creature?.species ?? planetSpecies(seed)]
   const kicker = target.manner === 'follow' ? 'Following the Drifter'
-    : target.manner === 'watch' ? 'Watching the Drifter' : 'Native life'
-  // A native's card stays as it was; a visitor's adds its story.
-  const story = target.creature && target.creature.life !== 'native' ? ` ${creatureLines(target.creature, nameOf).join(' · ')}` : ''
+    : target.manner === 'watch' ? 'Watching the Drifter' : target.creature && target.creature.life !== 'native' ? 'Visitor' : 'Native life'
   const creature = target.creature
   const number = numberOf(creature?.creatureId ?? target.id)
   const facts: FieldFact[] = creature ? [
     { label: 'Resident', value: `No. ${number ?? '?'}${creature.origin !== seed ? ` of ${nameOf(creature.origin)}` : ''}` },
     { label: 'Satisfaction', value: `${Math.round(creature.comfort * 100)}%` },
   ] : []
-  return { id: target.id, kicker, title: species.name, body: species.nature + story, facts }
+  return { id: target.id, kicker, title: species.name, body: species.nature, facts,
+    reasons: creature && site ? satisfactionReasons(site.state, creature, site.residents) : undefined,
+    history: creature ? experiences(creature, seed, nameOf) : undefined }
 }
 
 // D-082: a pit's card reads its record: when it was dug, by whom, and who has filled it since.
@@ -212,6 +219,9 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
   tick: number
   pose: VisitPose | null
   pits?: readonly Pit[]
+  /** D-099: with both, a resident's card says why it is as satisfied as it is. */
+  habitat?: RunState['habitat']
+  patches?: RunState['patches']
   densityAt?: (x: number, y: number, z: number) => number
 }): FieldCard | null {
   const manners = new Map((input.pose?.shown ? audiencePlaces(input.residents, input.pose) : []).map((place) => [place.id, place.manner]))
@@ -232,7 +242,10 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
     : null
   const ground = input.densityAt ? groundHit(origin, direction, input.densityAt, visit.pickRange) : null
   const hit = pickFieldTarget(origin, direction, targets, ground ? ground.distance + Math.max(...Object.values(visit.pickRadius)) : visit.pickRange, occluder)
-  if (hit) return fieldCardFor(hit, input.seed, input.nameOf)
+  const site: CardSite | undefined = input.habitat && input.patches
+    ? { state: { seed: input.seed, habitat: input.habitat, patches: input.patches, structures: input.structures as Structure[] },
+      residents: input.residents.filter((resident): resident is Resident => 'creatureId' in resident) } : undefined
+  if (hit) return fieldCardFor(hit, input.seed, input.nameOf, site)
   // Nothing standing there: the ground itself may remember being dug.
   const pit = ground && input.pits ? pitAt(input.pits, ground.point) : null
   return pit ? pitCard(pit) : null

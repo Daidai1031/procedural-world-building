@@ -159,6 +159,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       tick: state.simTick,
       pose: visitPose.current,
       pits: state.pits,
+      habitat: state.habitat,
+      patches: state.patches,
       densityAt: world.densityAt.bind(world),
     })
     setFieldCard(card)
