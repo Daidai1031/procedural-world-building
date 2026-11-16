@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>材质居民性格图鉴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Outfit:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: the five residents stand in a row on the left stage; the right column is their field guide and the style notes. Single theme: the game's paper world. */
+:root {
+  --paper: #F3F1EB;
+  --card: #FBFAF6;
+  --ink: #353632;
+  --ink-soft: #62635c;
+  --line: #d6d3ca;
+  --accent: #c98a2b;
+  --font-title: 'Audiowide', 'Outfit', ui-sans-serif, sans-serif;
+  --font-display: 'Outfit', 'Noto Sans SC', ui-sans-serif, sans-serif;
+  --font-ui: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.6; }
+.app { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); min-height: 100%; }
+.stage { position: sticky; top: 0; height: 100vh; min-height: 520px; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+header { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 4px; }
+h1 { margin: 0; font-family: var(--font-title); font-weight: 400; font-size: 26px; letter-spacing: -0.01em; line-height: 1.1; }
+h1 small { font-family: var(--font-display); font-size: 15px; font-weight: 500; color: var(--ink-soft); margin-left: 10px; letter-spacing: 0; }
+header p { margin: 0; color: var(--ink-soft); font-size: 13.5px; max-width: 62ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 24px 0; }
+.tab { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: 500 13.5px var(--font-display); cursor: pointer; transition: background .2s var(--ease); }
+.tab:hover { background: var(--card); }
+.tab[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tab:focus-visible, .btn:focus-visible, .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.canvas-wrap { position: relative; flex: 1; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+canvas:active { cursor: grabbing; }
+.controls { position: absolute; left: 24px; right: 24px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; pointer-events: none; }
+.controls > * { pointer-events: auto; }
+.btn { border: 1px solid var(--ink); background: var(--card); color: var(--ink); font: 600 13px var(--font-display); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.hint { font-size: 12px; color: var(--ink-soft); background: rgba(243,241,235,.85); padding: 2px 8px; border-radius: 6px; }
+.guide { padding: 26px 28px 48px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+h2 span { font-size: 14px; font-weight: 500; color: var(--ink-soft); margin-left: 8px; }
+.lede { margin: 0; color: var(--ink-soft); }
+.rule { margin: 0; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 10px 10px 0; font-size: 14px; }
+.rule ol { margin: 6px 0 0; padding-left: 20px; }
+.rule strong { font-family: var(--font-display); }
+.cards { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; transition: border-color .2s var(--ease); }
+.card:hover, .card.active { border-color: var(--ink); }
+.card h3 { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-family: var(--font-display); font-size: 19px; font-weight: 600; }
+.card h3 em { font-style: normal; font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+.mat { margin-left: auto; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 6px; color: var(--ink); border: 1px solid var(--line); background: var(--paper); display: inline-flex; gap: 6px; align-items: center; }
+.mat i { width: 10px; height: 10px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+.card dt { color: var(--ink-soft); font-size: 12.5px; font-weight: 600; padding-top: 2px; white-space: nowrap; }
+.card dd { margin: 0; }
+.styles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.style { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.style.on { border-color: var(--ink); }
+.style b { font-family: var(--font-display); font-size: 15px; }
+.style .pro { color: #4f6b45; }
+.style .con { color: #8c4a35; }
+.acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.act { border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 500 12.5px var(--font-display); padding: 4px 11px; border-radius: 999px; cursor: pointer; }
+.act:hover, .act:focus-visible { border-color: var(--ink); outline: none; }
+.act.playing { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.mood { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mood ul { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 3px; }
+.mood h4 { margin: 0 0 4px; font: 600 12.5px var(--font-display); }
+.mood .up h4 { color: #4f6b45; } .mood .down h4 { color: #8c4a35; }
+.persona { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 500; }
+.story { margin: 0; font-size: 14px; color: var(--ink); }
+.weights { font-size: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.overview { width: 100%; border-collapse: collapse; font-size: 13px; }
+.overview th, .overview td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.overview th { font: 600 12px var(--font-display); color: var(--ink-soft); }
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px; }
+@media (max-width: 520px) { .mood { grid-template-columns: 1fr; } }
+.tabs { padding-top: 12px; }
+.variants { border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.variants h4 { margin: 0; font: 600 12.5px var(--font-display); display: flex; align-items: center; gap: 8px; }
+.variants ol { margin: 0; padding-left: 20px; font-size: 13.5px; display: flex; flex-direction: column; gap: 3px; }
+.variants b { font-family: var(--font-display); font-weight: 600; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 12.5px; color: var(--ink-soft); align-items: center; }
+.swatches span { display: inline-flex; align-items: center; gap: 4px; }
+.swatches i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.show { margin-left: auto; }
+.footer-note { font-size: 12.5px; color: var(--ink-soft); border-top: 1px solid var(--line); padding-top: 14px; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .stage { position: relative; height: 70vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  header, .tabs { padding-left: 16px; padding-right: 16px; }
+  .controls { left: 16px; right: 16px; }
+  .guide { padding: 22px 16px 40px; }
+  .styles { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+  <section class="stage" aria-label="居民预览">
+    <header>
+      <h1>Tiny Dent<small>材质居民 · 性格图鉴</small></h1>
+      <p>五种星球材质各有一种原住民，用粘土风格呈现。它们共用一套身体，性格、喜好和表达情绪的方式各不相同。点右侧卡片上的按钮，看它们的情绪动作；切到某个物种，可以看它的三种变体。</p>
+    </header>
+    <div class="tabs" id="modes" role="group" aria-label="舞台上看什么"></div>
+    <div class="canvas-wrap">
+      <canvas id="c" aria-label="五个居民站成一排，点击某个居民会看到它的招牌动作"></canvas>
+      <div class="controls">
+        <button type="button" class="btn" id="scare">吓一下全部</button>
+        <button type="button" class="btn" id="cheer">大家一起开心</button>
+        <button type="button" class="btn" id="reroll">随机颜色和大小</button>
+        <span class="hint" id="hint">点居民看它的招牌动作 · 拖动旋转 · 滚轮缩放</span>
+      </div>
+    </div>
+  </section>
+  <main class="guide" id="guide"></main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ------------------------------------------------------------------ content */
+const STYLES = {
+  clay: { zh: '粘土', en: 'Clay',
+    pro: '圆润、带指纹和小凹凸，动作按每秒 12 帧跳动，像定格动画。最有温度，也最贴合“挖坑”的手感。',
+    con: '需要更多面数；金属和冰会被画成“涂了颜色的粘土”，材质差异要靠颜色和形状撑。' },
+  ink: { zh: '手绘线条', en: 'Hand-drawn',
+    pro: '卡通分色加会“抖”的描边，暗部有排线，像手绘动画。居民在复杂地形上也一眼能认出来。',
+    con: '描边要多画一遍，所有居民和植被要一起换成这种画法才统一。' },
+  lowpoly: { zh: '低多边形', en: 'Low-poly', note: '现有',
+    pro: '和现在的地形、机器人、居民模型一致，面数最少，性能最好。',
+    con: '和新的分叉植被、圆润的材质放在一起会显得偏硬。' },
+  paper: { zh: '纸雕', en: 'Papercraft',
+    pro: '折纸平面、纸纹和折痕线，和现在的纸色背景最协调，安静又精致。',
+    con: '动作表现力弱一点，挤压、晃动这类软的动作不太像纸。' },
+};
+
+const CREATURES = [
+  { id: 'pebble', zh: '石豆', en: 'Facet Pebble', mat: '岩石', swatch: '#bdbab3',
+    keywords: '好奇、合群、胆小', move: '小碎步', robot: '躲进最近的空洞', want: '树下的洞和邻居',
+    persona: '热心肠的小区八卦王。好奇心比胆子大一圈：什么新鲜事都想凑近看，可真有动静，又是第一个躲起来的。',
+    story: 'Ares-9 最早的居民。石豆一直以为自己就是普通石头，直到有一天发现石头不会眨眼。从那以后，它们特别在意“有没有人看见我”：爱串门，爱扎堆晒太阳，还会把捡到的亮晶晶的矿渣放在邻居洞口当见面礼。公司把这颗星球登记成“空无一物”，石豆们并不知道。',
+    up: ['附近有 2 到 4 个同伴，可以扎堆聊天', '自己的洞在冠树底下，有树荫，还能看风景', '附近出现新东西：刚长出的植物、刚停下的机器人（远远地看）', '洞口有邻居送来的矿渣'],
+    down: ['附近一个同伴都没有：孤独，开始一个洞一个洞地串门找伴', '机器人在附近工作：害怕，躲进最近的空洞，机器人走后很久才敢出来', '要走很远才找到新洞：累了，下次出门变慢，坐在洞口发呆', '自己的洞被挖掉：最大的打击，会在原地徘徊很久'],
+    weights: 'fit 0.5 · stable 0.1 · quiet 0.15 · company 0.15 · plants 0.1',
+    actions: [['happy', '开心', '原地小跳三下，眼睛笑成弯月'], ['hide', '害怕', '收腿闭眼，变回一块石头'], ['lonely', '孤独', '左右张望找同伴'], ['tired', '累', '一屁股坐下，眼皮打架']] },
+  { id: 'nut', zh: '螺母哨兵', en: 'Nut Sentinel', mat: '金属', swatch: '#b9bdc2',
+    keywords: '守规矩、记仇、独居', move: '竖起来沿棱边滚', robot: '不躲，站过去瞪着它', want: '一条完整的巡逻路线',
+    persona: '一丝不苟的“社区保安”。爱规矩、爱巡逻、有点官僚，嘴硬心软。它不怕机器人，反而会站出来跟机器人对视。',
+    story: '据说第一家来金属星球开矿的公司掉了一颗螺母。它在导电的地壳里听了几百年无线电，听着听着就长出了一只眼睛。所以哨兵认得公司的机器人，也最记仇。每只哨兵都有一条自己的巡逻路线，每天竖起来沿着棱边滚一圈，滚过的地方就算它的“辖区”。',
+    up: ['巡逻路线平整连贯：它热爱秩序，Builder 平整过的路反而让它开心', '辖区里有天线：它把广播当收音机听，天线越多越安心', '有弹簧草丛：巡逻间隙可以靠着歇一会儿的岗亭', '辖区里没有别的哨兵（领地意识强）'],
+    down: ['巡逻路线被挖断：滚不过去，原地生气，把自己越拧越紧', '机器人挡路：它不躲，会站到机器人面前瞪着；挡太久就罢工，把自己拧进地里', '附近有水或冰：会生锈，走起来嘎吱响，满意度慢慢往下掉', '别的哨兵闯进辖区'],
+    weights: 'fit 0.6 · stable 0.25 · quiet 0 · company 0.15（独居：奖励身边没有同类）',
+    actions: [['patrol', '巡逻', '竖起来，沿着棱边滚过去再滚回来'], ['tune', '调频', '头顶螺栓转圈，像在调收音机'], ['angry', '生气', '眯眼，原地抖着拧紧自己'], ['hide', '罢工', '像拧螺丝一样把自己拧进地里']] },
+  { id: 'stack', zh: '瓶盖堆', en: 'Cap Cairn', mat: '塑料', swatch: '#e29400',
+    keywords: '兴奋、爱收集、群居', move: '蹦跳', robot: '塌成一堆假装是垃圾', want: '更多瓶盖、更多同伴',
+    persona: '永远兴奋的派对动物。爱收集、爱炫耀、爱热闹，一开心就转圈蹦高。心思简单，情绪来得快去得也快。',
+    story: '塑料星球是公司的“回收中心”，瓶盖堆是从回收线上逃出来的。它们相信叠得越高越受尊敬，所以一辈子都在找新瓶盖往头上加，部落里最高的那一堆就是首领。瓶盖花是它们垒给喜欢的人的礼物。',
+    up: ['同伴越多越好：5 只以上就开派对，一起转圈', '捡到新的塑料碎片：Miner 挖出来的碎屑在它们眼里是宝贝，挖掘反而让它们高兴', '附近开满瓶盖花', '地面有起伏可以爬高：站得高显得自己更高'],
+    down: ['落单：会把最上面一层摘下来抱着发呆', '被震动震掉一层：哭完自己一层一层叠回去', 'Builder 把地面压平、把“垃圾”清走：收藏全没了', '瓶盖花被拆'],
+    weights: 'fit 0.5 · stable 0.05 · quiet 0.05 · company 0.3 · plants 0.1（只认瓶盖花）',
+    actions: [['excited', '兴奋', '原地转两圈，然后高高蹦起来'], ['sad', '伤心', '最上面一层掉下来，再自己爬回去'], ['hide', '害怕', '塌成一地瓶盖，假装是垃圾']] },
+  { id: 'fluff', zh: '绒绒', en: 'Fluff', mat: '绒毛', swatch: '#ecd3b3',
+    keywords: '慵懒、恋家、怕冷', move: '滚', robot: '缩成紧紧一小团，线头绷得老长', want: '安静和“被子”',
+    persona: '慵懒的撒娇鬼，一团会眨眼的毛线球。恋家、怕冷、爱睡觉，能滚绝不走。脾气很好，最怕的是“秃”和被人扯线头。',
+    story: '绒毛星球每年换一次毛，掉下来的毛被风搓成线，又一圈圈缠成了毛线球，滚着滚着就睁开了一双棕色的眼睛。身上总有几根线头呲出来，那是它还没缠完的部分。所以绒绒把整颗星球当成妈妈，地上的毛就是它们的被子。公司那句“每季度剪一次星球”，对它们来说就是每三个月被掀一次被子。',
+    up: ['安静：绒毛星球的噪音本来只有一半，它们最喜欢', '附近有雪绒花或毛毡球，像盖了被子', '能晒到太阳（星球朝向恒星的一面）', '和 1 到 2 个同伴挤在一起取暖（太多会热）'],
+    down: ['附近被剪秃：又冷又暴露，会一直发抖', '有噪音：把自己缠得又紧又小，线头全被扯直', '离家太远：懒得走，会一路滚回去', '附近有水：毛一湿就塌，最难受'],
+    weights: 'fit 0.5 · stable 0.1 · quiet 0.25 · company 0.05 · plants 0.1',
+    actions: [['roll', '打滚', '滚到旁边，再滚回来'], ['cold', '怕冷', '毛炸起来，直发抖'], ['sleepy', '犯困', '闭眼歪头，身子一起一伏'], ['hide', '害怕', '身体缩成紧紧的一小团，线头被拉得老长']] },
+  { id: 'crown', zh: '冰晶冠', en: 'Crystal Crown', mat: '冰晶', swatch: '#a9d7e8',
+    keywords: '敏感、诗意、最胆小', move: '贴地滑行', robot: '化成雾，换个地方再凝结', want: '阴凉和冰晶花',
+    persona: '敏感又诗意的艺术家。情绪全写在身上：开心会发光，难过会化成水，受惊会化成雾。最胆小，也最美。',
+    story: '冰晶冠是冰星球凝结出来的“记忆”。头顶每一根冰晶记着它经历过的一个寒冬，所以年纪越大，冠越华丽。它们的体温跟着情绪走，情绪一激动，身体就换一种物态。它们从不挖洞，因为化成一滩水或一团雾，谁也找不到它们。',
+    up: ['寒冷、安静、阴凉：冰塔林的影子底下最好', '附近有冰晶花丛：同类的结构，看着就安心', '夜晚，星光会让冠上的冰晶闪光', '附近没有停着的机器人'],
+    down: ['机器人停太久：热量把地面融化，它也会难过得化成一滩水', '挖掘的震动：受惊化成雾，过一阵在别处凝结', '附近的冰晶花被打碎', '阳光直射'],
+    weights: 'fit 0.55 · stable 0.1 · quiet 0.3 · company 0.05',
+    actions: [['shine', '开心', '冠上的冰晶转圈发光'], ['melt', '伤心', '融化成一滩水，再慢慢冻回来'], ['vapor', '受惊', '化成一团雾消失，再重新凝结'], ['angry', '生气', '冰晶变长变尖']] },
+];
+
+// Variants: each species comes in three typical builds, plus a color and a size picked per individual.
+const VARIANTS = {
+  pebble: { note: '发型就是头顶的叶子数，叶子越少越年轻。',
+    list: [['一根呆毛', '头顶一片叶子，翘得老高。最常见，多半是刚成年的石豆，什么都想凑过去看。'],
+           ['双叶小辫', '两片叶子往两边分开，像扎了两个小辫。爱串门的那几只大多是这个发型。'],
+           ['三叶草', '三片小叶围成一圈，石豆们认为这是“好运发型”。邻居送矿渣，总是先送到它家门口。']],
+    colorNote: '颜色跟着它出生的岩层走' },
+  nut: { note: '螺母家族的三个型号，滚法各不一样。',
+    list: [['六角螺母', '标准款，竖起来沿棱边滚着巡逻，滚得又快又稳。'],
+           ['方螺母', '老型号，四条棱，滚起来一下一下“咚、咚”地翻面。脾气比六角的更倔，最不肯让路。'],
+           ['钉子', '圆杆子没法滚，只能踩着钉尖一蹦一蹦地巡逻。调频时转的是钉帽，罢工时把自己钉进地里。']],
+    colorNote: '颜色取决于它是从哪家公司的机器上掉下来的' },
+  stack: { note: '变体就是叠了几层、按什么顺序叠。',
+    list: [['三层', '普通成员，红蓝橙三层是最经典的叠法。'],
+           ['两层小矮个', '刚凑齐两个瓶盖的年轻人，找新瓶盖最拼命，一捡到就往头上加。'],
+           ['五层首领', '部落里最高的一堆。中间夹着一个捡来的大号瓶盖，上大下小，走起路来一直晃，但它很得意。']],
+    colorNote: '每一层的颜色和顺序都随机，按“随机颜色和大小”会重新洗牌' },
+  fluff: { note: '变体是缠得多紧、线头呲出来多少。',
+    list: [['标准毛线团', '松紧刚好，身上七根线头，滚起来最顺。'],
+           ['紧实团', '缠得又紧又小，几乎看不到线头。最爱干净，也最怕冷，总想往被子里钻。'],
+           ['炸毛团', '缠得松松垮垮，线圈鼓起来，呲出十几根卷卷的线头。刚睡醒，或者刚被风吹过。']],
+    colorNote: '毛色跟着它掉毛那一季的星球毛色' },
+  crown: { note: '变体是它最初冻成的形状。',
+    list: [['圆冰', '由一滴水冻成，圆润，五根冰晶。最常见的形态。'],
+           ['方冰', '在冰缝里冻成的方块，棱角后来被磨圆了。比较稳重，化成水也化得慢一点。'],
+           ['冰柱', '在冰塔林里长成的六棱柱，个子最高，头顶只有三根长冰晶。']],
+    colorNote: '体内那颗“核”的颜色，记着它经历的是哪一种寒冬' },
+};
+
+/* ------------------------------------------------------------------ helpers */
+function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const l = (a, b, t) => a + (b - a) * t, c = (dx, dy, dz) => hash3(xi + dx, yi + dy, zi + dz);
+  return l(l(l(c(0,0,0), c(1,0,0), u), l(c(0,1,0), c(1,1,0), u), v), l(l(c(0,0,1), c(1,0,1), u), l(c(0,1,1), c(1,1,1), u), v), w) * 2 - 1;
+}
+const UP = new THREE.Vector3(0, 1, 0);
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ------------------------------------------------------------------ style system */
+// Each style decides how much geometry a shape gets and how a color is painted.
+const DETAIL = {
+  lowpoly: { ico: 1, seg: 7, rough: 0.09, smooth: false },
+  ink: { ico: 3, seg: 22, rough: 0.035, smooth: true },
+  clay: { ico: 4, seg: 32, rough: 0.05, smooth: true, lumps: true },
+  paper: { ico: 1, seg: 6, rough: 0.05, smooth: false },
+};
+
+let style = 'clay';
+const shared = { boil: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } };
+const toonRamp = (() => { const t = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+
+const matCache = new Map();
+function paint(color, kind = 'body') {
+  const key = style + color + kind;
+  if (matCache.has(key)) return matCache.get(key);
+  let m;
+  const metal = kind === 'metal', ice = kind === 'ice', glossy = kind === 'glossy';
+  if (style === 'lowpoly') {
+    m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: metal ? 0.35 : ice ? 0.12 : glossy ? 0.3 : 0.85, metalness: metal ? 0.75 : 0,
+      transparent: ice, opacity: ice ? 0.82 : 1 });
+  } else if (style === 'ink') {
+    m = new THREE.MeshToonMaterial({ color, gradientMap: toonRamp, transparent: ice, opacity: ice ? 0.9 : 1 });
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+        float baseL = max(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)), 0.05);
+        float L = dot(outgoingLight, vec3(0.299, 0.587, 0.114)) / baseL;
+        float h1 = abs(fract((gl_FragCoord.x + gl_FragCoord.y) / 7.0) - 0.5);
+        float h2 = abs(fract((gl_FragCoord.x - gl_FragCoord.y) / 7.0) - 0.5);
+        if (L < 0.62 && h1 < 0.085) outgoingLight *= 0.42;
+        if (L < 0.4 && h2 < 0.085) outgoingLight *= 0.42;
+        #include <opaque_fragment>`);
+    };
+  } else if (style === 'clay') {
+    m = new THREE.MeshStandardMaterial({ color, roughness: metal ? 0.42 : ice ? 0.3 : 0.62, metalness: metal ? 0.18 : 0 });
+    // Thumbprints and small dents, as a bump on the normal: rings around seeded centers, plus slow lumps.
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vClay;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvClay = position;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vClay;
+        float ch(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec3 q = vClay * 3.2; vec3 cell = floor(q); vec3 lc = fract(q) - 0.5 - (vec3(ch(cell), ch(cell + 1.7), ch(cell + 3.1)) - 0.5) * 0.4;
+        float d = length(lc);
+        float hgt = sin(d * 120.0) * smoothstep(0.42, 0.12, d) * step(0.55, ch(cell + 9.0)) * 0.0011
+                  + (sin(vClay.x * 23.0 + sin(vClay.y * 17.0)) + sin(vClay.z * 19.0 + vClay.y * 11.0)) * 0.0016;
+        vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+        float dhx = dFdx(hgt), dhy = dFdy(hgt);
+        vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+        float det = dot(dpx, r1);
+        normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2));`);
+    };
+  } else {
+    m = new THREE.MeshLambertMaterial({ color, flatShading: true, transparent: ice, opacity: ice ? 0.88 : 1 });
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+        vec2 g = floor(gl_FragCoord.xy / 1.5);
+        outgoingLight *= 0.93 + 0.07 * fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
+        #include <opaque_fragment>`);
+    };
+  }
+  matCache.set(key, m);
+  return m;
+}
+
+// Hand-drawn outline: an inverted hull pushed out in screen space, its width wobbling every few frames ("line boil").
+const outlineMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: { uBoil: shared.boil, uRes: shared.res, uPx: { value: 2.6 }, uColor: { value: new THREE.Color('#2a2722') } },
+  vertexShader: `uniform float uBoil; uniform vec2 uRes; uniform float uPx;
+    void main() {
+      vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec3 vn = normalize(normalMatrix * normal);
+      float w = 0.55 + 0.9 * (0.5 + 0.5 * sin(dot(position, vec3(23.1, 17.3, 29.7)) * 3.0 + uBoil * 6.283));
+      clip.xy += normalize(vn.xy + 1e-5) * uPx * w * 2.0 / uRes * clip.w;
+      gl_Position = clip;
+    }`,
+  fragmentShader: 'uniform vec3 uColor; void main(){ gl_FragColor = vec4(uColor, 1.0); }',
+});
+const edgeMats = new Map();
+
+// Shape helpers. Every geometry ends up with smooth normals in smooth styles (needed by the outline hull).
+function finish(geo, { lumps = 0.006 } = {}) {
+  const D = DETAIL[style];
+  geo.deleteAttribute('uv');
+  if (D.smooth) { geo = mergeVertices(geo, 1e-4); }
+  if (D.lumps) {
+    geo.computeVertexNormals();
+    const p = geo.attributes.position, n = geo.attributes.normal, v = new THREE.Vector3(), nn = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); nn.fromBufferAttribute(n, i); v.addScaledVector(nn, vnoise(v.x * 6, v.y * 6, v.z * 6) * lumps); p.setXYZ(i, v.x, v.y, v.z); }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+function pebble(r, sx, sy, sz, seed) {
+  const D = DETAIL[style], rnd = mulberry(seed);
+  let geo = mergeVertices(new THREE.IcosahedronGeometry(r, D.ico).deleteAttribute('normal').deleteAttribute('uv'));
+  const p = geo.attributes.position, v = new THREE.Vector3(), o = rnd() * 10;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + vnoise(v.x * 3 + o, v.y * 3, v.z * 3) * D.rough * 2.2; v.multiplyScalar(k); v.y = v.y < -r * 0.55 ? -r * 0.55 + (v.y + r * 0.55) * 0.3 : v.y; p.setXYZ(i, v.x * sx, v.y * sy, v.z * sz); }
+  geo.computeVertexNormals();
+  return finish(geo, { lumps: 0.012 });
+}
+const seg = (n = 1) => Math.max(5, Math.round(DETAIL[style].seg * n));
+
+class Spring { constructor(k = 120, d = 9) { this.x = 0; this.v = 0; this.k = k; this.d = d; } kick(v) { this.v += v; } step(dt) { this.v += (-this.k * this.x - this.d * this.v) * dt; this.x += this.v * dt; return this.x; } }
+
+/* ------------------------------------------------------------------ the shared body grammar */
+// Every resident: two short legs, a body on top, and the same eyes (white ball, ink pupil). Only the shell and the
+// hiding gesture change with the material.
+function mesh(geo, material, parent) { const m = new THREE.Mesh(geo, material); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+
+function makeEye(parent, r, x, y, z, iris) {
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  const lid = new THREE.Group(); g.add(lid);
+  mesh(finish(new THREE.SphereGeometry(r, seg(1.2), seg(0.8))).scale(1, 1, 0.6), paint('#fff8e9', 'glossy'), lid);
+  const pupil = new THREE.Group(); pupil.position.z = r * 0.42; lid.add(pupil);
+  if (iris) mesh(finish(new THREE.SphereGeometry(r * 0.62, seg(1), seg(0.7))).scale(1, 1, 0.35), paint(iris, 'glossy'), pupil);
+  mesh(finish(new THREE.SphereGeometry(r * (iris ? 0.32 : 0.5), seg(1), seg(0.7))).scale(1, 1, 0.45).translate(0, 0, iris ? r * 0.12 : 0.02), paint('#272331', 'glossy'), pupil);
+  // A small catch-light, the same in every eye of the family.
+  mesh(finish(new THREE.SphereGeometry(r * 0.17, seg(0.7), seg(0.5))).translate(-r * 0.18, r * 0.2, iris ? r * 0.2 : r * 0.26), paint('#ffffff', 'glossy'), pupil);
+  return { g, lid, pupil, r };
+}
+function makeLegs(parent, color, spread = 0.17, len = 0.2) {
+  return [-1, 1].map(s => {
+    const pivot = new THREE.Group(); pivot.position.set(s * spread, len + 0.02, 0); parent.add(pivot);
+    mesh(finish(new THREE.CapsuleGeometry(0.065, len * 0.75, 3, seg(0.9))).translate(0, -len * 0.5, 0), paint(color), pivot);
+    mesh(finish(new THREE.SphereGeometry(0.085, seg(0.9), seg(0.6))).scale(1.1, 0.6, 1.35).translate(0, -len + 0.01, 0.03), paint(color), pivot);
+    return pivot;
+  });
+}
+
+// Colors each species can come in. Index 0 is the default look.
+const PALETTES = {
+  pebble: [['#a59aac', '灰紫'], ['#d9b079', '砂岩黄'], ['#d68f83', '红陶'], ['#7289a8', '板岩蓝'], ['#98705b', '赭石'], ['#85a486', '玉绿']],
+  nut: [['#9aa0a8', '钢灰'], ['#c9a54a', '黄铜'], ['#b87745', '紫铜'], ['#6f8794', '蓝钢']],
+  stack: [['#c4200e', '红'], ['#e29400', '橙'], ['#008a74', '绿'], ['#1a48bd', '蓝'], ['#d9468f', '粉'], ['#fff8e8', '白']],
+  fluff: [[['#ecd3b3', '#e6c2ad', '#d7b48f', '#f2dcc0'], '奶茶'], [['#f2c4c8', '#e9a9b2', '#f7d9da', '#dca0a8'], '樱粉'], [['#c9d6b8', '#b3c49f', '#dde6cf', '#a5b78f'], '抹茶'], [['#d9cde6', '#c6b5d9', '#e8e0f0', '#b8a5cf'], '香芋']],
+  crown: [[['#cfeaf5', '#79cde0'], '冰蓝'], [['#e9dff5', '#b59ad9'], '紫晶'], [['#d9f2e4', '#88d59f'], '薄荷'], [['#f6e3ec', '#df82c1'], '樱冻']],
+};
+const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// v = { variant, color, size, seed }. Every builder returns the parts the idle loop and the actions drive,
+// plus `by`, the body's rest height, so actions that sit or squash return to the right place.
+const BUILD = {
+  pebble(c, v) {
+    const col = PALETTES.pebble[v.color][0];
+    const body = new THREE.Group(); body.position.y = 0.06; c.root.add(body);
+    mesh(pebble(0.42, 1.12, 0.86, 1, 11 + v.seed % 7).translate(0, 0.36, 0), paint(col), body);
+    // A little moss cap, and the hairdo: one, two or three leaves on a short stem.
+    mesh(pebble(0.2, 1.2, 0.32, 1, 4).translate(-0.04, 0.68, -0.05), paint('#78985f'), body);
+    const sprout = new THREE.Group(); sprout.position.set(0.02, 0.72, 0); body.add(sprout);
+    const leafCol = ['#86b85f', '#63a455', '#9aa86a'];
+    const n = v.variant + 1, stem = [0.15, 0.12, 0.09][v.variant];
+    mesh(finish(new THREE.CylinderGeometry(0.012, 0.016, stem, seg(0.4)).translate(0, stem / 2, 0)), paint('#56624b'), sprout);
+    for (let i = 0; i < n; i++) {
+      const a = n === 1 ? 0.5 : n === 2 ? (i ? Math.PI : 0) + 0.3 : i / 3 * Math.PI * 2 + 0.5;
+      const lift = n === 1 ? 0.75 : n === 2 ? 0.55 : 0.35, L = n === 3 ? 0.11 : 0.135;
+      const leaf = new THREE.Group(); leaf.position.y = stem; leaf.rotation.set(0, a, lift, 'YXZ'); sprout.add(leaf);
+      // A leaf is a flattened bean with a raised tip.
+      mesh(finish(new THREE.SphereGeometry(1, seg(0.8), seg(0.5))).scale(L, 0.022, L * 0.55).translate(L * 0.95, 0, 0), paint(leafCol[i % 3]), leaf);
+    }
+    const eyes = [makeEye(body, 0.105, -0.15, 0.44, 0.38), makeEye(body, 0.105, 0.15, 0.44, 0.38)];
+    const legs = makeLegs(c.root, shade(col, 0.72));
+    return { body, by: 0.06, eyes, legs, sprout, hide(h) { body.position.y = 0.06 - 0.2 * h; legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h)); sprout.scale.setScalar(1 - 0.5 * h); } };
+  },
+  nut(c, v) {
+    const col = PALETTES.nut[v.color][0], dark = shade(col, 0.62), light = shade(col, 1.25);
+    const nail = v.variant === 2;
+    const by = nail ? 0.2 : 0.22;
+    const body = new THREE.Group(); body.position.y = by; c.root.add(body);
+    const spin = new THREE.Group(); spin.position.y = nail ? 0.38 : 0.42; body.add(spin);
+    let eye, bolt;
+    if (!nail) {
+      // Hex nut, or a square nut: same build, different number of sides.
+      const sides = v.variant === 1 ? 4 : 6, R = sides === 4 ? 0.4 : 0.42, off = sides === 4 ? Math.PI / 4 : Math.PI / 6;
+      const shape = new THREE.Shape(); for (let i = 0; i <= sides; i++) { const a = i / sides * Math.PI * 2 + off; (i ? shape.lineTo : shape.moveTo).call(shape, Math.cos(a) * R, Math.sin(a) * R); }
+      const hole = new THREE.Path(); hole.absarc(0, 0, 0.2, 0, Math.PI * 2, true); shape.holes.push(hole);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: sides === 4 ? 0.26 : 0.3, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 4, curveSegments: seg(1.4) }).translate(0, 0, sides === 4 ? -0.13 : -0.15);
+      mesh(finish(geo, { lumps: 0.008 }), paint(col, 'metal'), spin);
+      for (let i = 0; i < 3; i++) mesh(finish(new THREE.TorusGeometry(0.2, 0.012, 4, seg(1.5))).translate(0, 0, -0.1 + i * 0.1), paint(dark, 'metal'), spin);
+      eye = makeEye(spin, 0.17, 0, 0, 0.0, '#72d7ad');
+      bolt = new THREE.Group(); bolt.position.set(0, sides === 4 ? 0.3 : 0.4, 0); spin.add(bolt);
+      mesh(finish(new THREE.CylinderGeometry(0.028, 0.028, 0.16, seg(0.8))).translate(0, 0.08, 0), paint(dark, 'metal'), bolt);
+      mesh(finish(new THREE.CylinderGeometry(0.075, 0.075, 0.055, 6)).translate(0, 0.18, 0), paint(light, 'metal'), bolt);
+      c.sides = sides; c.edgeR = sides === 4 ? 0.37 : 0.44;
+    } else {
+      // The nail: a round shaft standing on two legs, a flat head on top (it spins when tuning), a dull tip below.
+      mesh(finish(new THREE.CylinderGeometry(0.15, 0.15, 0.66, seg(1.2))), paint(col, 'metal'), spin);
+      for (let i = 0; i < 4; i++) mesh(finish(new THREE.TorusGeometry(0.152, 0.011, 4, seg(1.2))).rotateX(Math.PI / 2).translate(0, -0.28 + i * 0.05, 0), paint(dark, 'metal'), spin);
+      mesh(finish(new THREE.ConeGeometry(0.15, 0.14, seg(1.2))).rotateX(Math.PI).translate(0, -0.4, 0), paint(dark, 'metal'), spin);
+      bolt = new THREE.Group(); bolt.position.set(0, 0.33, 0); spin.add(bolt);
+      mesh(finish(new THREE.CylinderGeometry(0.3, 0.32, 0.08, seg(1.6))).translate(0, 0.035, 0), paint(light, 'metal'), bolt);
+      mesh(finish(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 6)).translate(0, 0.086, 0), paint(dark, 'metal'), bolt);
+      eye = makeEye(spin, 0.14, 0, 0.1, 0.12, '#72d7ad');
+      c.nail = true;
+    }
+    const legs = makeLegs(c.root, dark, 0.16);
+    return { body, by, eyes: [eye], legs, spin, bolt, hide(h, t) { body.position.y = by - 0.75 * h; spin.rotation.y = h * Math.PI * 3; legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h)); } };
+  },
+  stack(c, v) {
+    const rnd = mulberry(v.seed * 7 + 3);
+    const body = new THREE.Group(); c.root.add(body);
+    // How many caps, and in what order of sizes. The chief has one oversized cap balanced near the top.
+    const dims = [
+      [[0.37, 0.18], [0.32, 0.17], [0.28, 0.2]],
+      [[0.36, 0.2], [0.3, 0.21]],
+      [[0.38, 0.15], [0.33, 0.14], [0.25, 0.13], [0.34, 0.14], [0.26, 0.18]],
+    ][v.variant];
+    // Color order: the default look keeps red-blue-orange, a reroll shuffles from the whole palette.
+    const pal = PALETTES.stack.map(p => p[0]);
+    const order = v.color === 0 && v.variant === 0 ? ['#c4200e', '#1a48bd', '#e29400'] : [pal[v.color], ...shuffle(pal.filter(x => x !== pal[v.color]), rnd)];
+    const caps = [];
+    let y = 0;
+    dims.forEach(([r, h], i) => {
+      const colr = order[i % order.length];
+      const g = new THREE.Group(); g.position.set((i % 2 ? 0.03 : -0.02) + (rnd() - 0.5) * 0.03, y, i * 0.01); body.add(g);
+      mesh(finish(new THREE.CylinderGeometry(r, r * 1.02, h, seg(1.6), 1)).translate(0, h / 2, 0), paint(colr, 'glossy'), g);
+      mesh(finish(new THREE.TorusGeometry(r * 0.98, 0.018, 4, seg(1.6))).rotateX(Math.PI / 2).translate(0, h * 0.15, 0), paint(colr, 'glossy'), g);
+      if (i < dims.length - 1) mesh(finish(new THREE.CylinderGeometry(r * 0.82, r * 0.82, 0.01, seg(1.6))).translate(0, h + 0.004, 0), paint('#fff8e8', 'glossy'), g);
+      caps.push({ g, rest: g.position.clone(), y0: y, h, r });
+      y += h + 0.012;
+    });
+    const top = caps[caps.length - 1], rt = top.r;
+    const eyes = [makeEye(top.g, 0.085, -rt * 0.39, top.h * 0.55, rt * 0.89), makeEye(top.g, 0.085, rt * 0.39, top.h * 0.55, rt * 0.89)];
+    const legs = makeLegs(c.root, shade(order[1], 0.9), 0.15, 0.17);
+    body.position.y = 0.19;
+    // Hidden: the tower slumps into a pile of caps on the ground.
+    const pile = caps.map((cp, i) => i === 0 ? new THREE.Vector3(0, -0.18, 0) : new THREE.Vector3(Math.cos(i * 2.3 + 0.4) * (0.3 + i * 0.04), -0.2 + (i > 2 ? 0.12 : 0), Math.sin(i * 2.3 + 0.4) * (0.24 + i * 0.03) + 0.1));
+    const tilt = caps.map((cp, i) => i ? (i % 2 ? 0.5 : -0.6) : 0);
+    return { body, by: 0.19, eyes, legs, wobble: caps, top, hide(h, t) {
+      legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h));
+      caps.forEach((cp, i) => { const e = ease(h * 1.2 - i * 0.08); cp.g.position.lerpVectors(cp.rest, pile[i], e); cp.g.rotation.z = tilt[i] * e + (1 - h) * Math.sin(t * 3 + i * 1.7) * 0.06; });
+    } };
+  },
+  fluff(c, v) {
+    // A ball of yarn. Variants change how tightly it is wound and how many loose ends stick out.
+    const P = [
+      { R0: 0.37, bands: 6, loops: 5, gap: 0.042, wob: 0, ends: 7, len: [0.13, 0.08] },   // standard
+      { R0: 0.31, bands: 8, loops: 5, gap: 0.034, wob: 0, ends: 2, len: [0.08, 0.03] },   // wound tight
+      { R0: 0.4, bands: 6, loops: 4, gap: 0.05, wob: 0.035, ends: 18, len: [0.17, 0.14] }, // frizzy
+    ][v.variant];
+    const yarn = PALETTES.fluff[v.color][0];
+    const body = new THREE.Group(); body.position.y = 0.02; c.root.add(body);
+    const R0 = P.R0, coreY = 0.05 + R0, rnd = mulberry(5 + v.seed);
+    const core = new THREE.Group(); core.position.y = coreY; body.add(core);
+    mesh(finish(new THREE.SphereGeometry(R0 - 0.015, seg(1.4), seg(1))), paint(yarn[2]), core);
+    const wraps = new Map();
+    for (let b = 0; b < P.bands; b++) {
+      const axis = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis);
+      const col = yarn[b % yarn.length], half = (P.loops - 1) / 2;
+      for (let j = -half; j <= half; j++) {
+        const d = j * P.gap + (rnd() - 0.5) * 0.01, R = R0 + 0.004 + b * 0.002, r = Math.sqrt(R * R - d * d), a0 = rnd() * 6.28, ph = rnd() * 6;
+        // Frizzy yarn wanders off its loop and lifts off the ball.
+        const pts = Array.from({ length: 33 }, (_, k) => { const a = a0 + k / 32 * Math.PI * 2, rr = r * (1 + P.wob * Math.sin(a * 5 + ph));
+          return new THREE.Vector3(Math.cos(a) * rr, Math.sin(a) * rr, d + P.wob * 0.6 * Math.sin(a * 3 + ph)).applyQuaternion(q); });
+        const geo = finish(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 48, 0.019, seg(0.35), true));
+        wraps.set(col, [...(wraps.get(col) || []), geo]);
+      }
+    }
+    for (const [col, list] of wraps) mesh(mergeGeometries(list.map(g => g.index ? g.toNonIndexed() : g)), paint(col), core);
+    // Loose ends point outward anywhere except the face and the underside.
+    const fixed = [[-0.55, 0.75, 0.2], [0.6, 0.7, -0.1], [0.05, 0.95, -0.3], [-0.85, 0.1, -0.3], [0.85, -0.05, 0.25], [0.3, 0.3, -0.9], [-0.3, -0.5, -0.8]];
+    const dirs = [];
+    if (P.ends <= 7) dirs.push(...fixed.slice(0, P.ends === 2 ? 0 : P.ends));
+    if (P.ends === 2) dirs.push([0.1, 0.98, -0.1], [0.8, 0.4, -0.3]);
+    while (dirs.length < P.ends) { const n = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(); if ((n.z > 0.4 && n.y < 0.55) || n.y < -0.55) continue; dirs.push([n.x, n.y, n.z]); }
+    const ends = [];
+    dirs.forEach(([x, y, z], i) => {
+      const n = new THREE.Vector3(x, y, z).normalize();
+      const len = P.len[0] + rnd() * P.len[1], pts = [], curl = v.variant === 2 ? 0.045 : 0.025;
+      for (let j = 0; j <= 8; j++) { const k = j / 8; pts.push(new THREE.Vector3(Math.sin(k * 7 + i) * curl * k, k * len, Math.cos(k * 5 + i) * curl * 0.8 * k)); }
+      const g = new THREE.Group(); g.position.copy(n).multiplyScalar(R0 - 0.01); g.quaternion.setFromUnitVectors(UP, n); core.add(g);
+      const ec = yarn[(i + 1) % yarn.length];
+      mesh(finish(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.011, seg(0.3), false)), paint(ec), g);
+      mesh(finish(new THREE.SphereGeometry(0.014, seg(0.4), seg(0.3))).translate(pts[8].x, pts[8].y, pts[8].z), paint(ec), g);
+      ends.push({ g, n, ph: rnd() * 6 });
+    });
+    const f = R0 / 0.37;
+    for (const sx of [-1, 1]) mesh(finish(new THREE.SphereGeometry(0.05, seg(0.8), seg(0.5))).scale(1.2, 0.75, 0.35).translate(sx * 0.21 * f, -0.08 * f, 0.33 * f + (v.variant === 2 ? 0.02 : 0)), paint('#eaa2a6'), core);
+    const ez = R0 - 0.005 + (v.variant === 2 ? 0.02 : 0);
+    const eyes = [makeEye(core, 0.12, -0.13 * f, 0.06 * f, ez, '#8a5a3c'), makeEye(core, 0.12, 0.13 * f, 0.06 * f, ez, '#8a5a3c')];
+    const legs = makeLegs(c.root, shade(yarn[2], 0.9), 0.15 * Math.min(1, f + 0.05), 0.2);
+    return { body, by: 0.02, cy: coreY + 0.02, eyes, legs, core, ends, hide(h, t) {
+      const k = ease(h);
+      core.scale.setScalar(1 - 0.55 * k);
+      body.position.y = 0.02 - 0.2 * k * f;
+      ends.forEach(e => {
+        e.g.scale.set(1 - 0.4 * k, 1 + 4.5 * k, 1 - 0.4 * k);
+        e.g.position.copy(e.n).multiplyScalar(R0 - 0.01);
+        e.g.rotation.z = 0; e.g.quaternion.setFromUnitVectors(UP, e.n);
+        if (k > 0.05) e.g.rotateX(Math.sin(t * 40 + e.ph) * 0.03 * k);
+      });
+      eyes.forEach(e => e.g.scale.setScalar(1 + 0.35 * k));
+      legs.forEach(l => l.scale.y = Math.max(0.01, 1 - k));
+    } };
+  },
+  crown(c, v) {
+    const [shell, inner] = PALETTES.crown[v.color][0];
+    const body = new THREE.Group(); body.position.y = 0.09; c.root.add(body);
+    let crownY, eyeY, eyeZ;
+    if (v.variant === 0) {
+      mesh(pebble(0.36, 1.1, 0.95, 1, 31).translate(0, 0.34, 0), paint(shell, 'ice'), body);
+      mesh(pebble(0.2, 1, 1, 1, 33).translate(0, 0.3, -0.02), paint(inner, 'ice'), body);
+      crownY = 0.58; eyeY = 0.38; eyeZ = 0.33;
+    } else if (v.variant === 1) {
+      // An ice cube with softened corners: a segmented box pulled toward a rounded box.
+      const geo = new THREE.BoxGeometry(0.66, 0.6, 0.6, 8, 8, 8), p = geo.attributes.position, q = new THREE.Vector3(), inn = new THREE.Vector3(), rr = 0.09;
+      const hx = 0.33 - rr, hy = 0.3 - rr, hz = 0.3 - rr;
+      for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); inn.set(THREE.MathUtils.clamp(q.x, -hx, hx), THREE.MathUtils.clamp(q.y, -hy, hy), THREE.MathUtils.clamp(q.z, -hz, hz)); q.sub(inn); if (q.lengthSq() > 0) q.setLength(rr); q.add(inn); p.setXYZ(i, q.x, q.y, q.z); }
+      mesh(finish(mergeVertices(geo.deleteAttribute('normal').deleteAttribute('uv')).translate(0, 0.36, 0), { lumps: 0.01 }), paint(shell, 'ice'), body);
+      mesh(finish(new THREE.BoxGeometry(0.28, 0.26, 0.26, 3, 3, 3).translate(0, 0.34, -0.02)), paint(inner, 'ice'), body);
+      crownY = 0.65; eyeY = 0.41; eyeZ = 0.3;
+    } else {
+      // A tall six-sided column, one face to the front.
+      mesh(finish(new THREE.CylinderGeometry(0.29, 0.32, 0.66, 6, 4).rotateY(Math.PI / 6).translate(0, 0.42, 0), { lumps: 0.01 }), paint(shell, 'ice'), body);
+      mesh(finish(new THREE.CylinderGeometry(0.13, 0.15, 0.4, 6).rotateY(Math.PI / 6).translate(0, 0.42, -0.02)), paint(inner, 'ice'), body);
+      crownY = 0.74; eyeY = 0.5; eyeZ = 0.27;
+    }
+    const crown = new THREE.Group(); crown.position.y = crownY; crown.scale.setScalar(v.variant ? 1.2 : 1); body.add(crown);
+    const tints = [inner, '#df82c1', '#f0ca55', '#88d59f', inner], crystals = [];
+    const nC = v.variant === 2 ? 3 : 5;
+    for (let i = 0; i < nC; i++) {
+      const len = (0.18 + (i % 2) * 0.08) * (v.variant === 2 ? 1.25 : 1), r = 0.045;
+      const g = new THREE.Group(); g.rotation.set(v.variant === 2 ? 0.3 : 0.42, i / nC * Math.PI * 2 + 0.3, 0, 'YXZ'); crown.add(g);
+      mesh(finish(new THREE.CylinderGeometry(r * 0.9, r, len * 0.72, 6).translate(0, len * 0.36, 0)), paint(tints[i], 'ice'), g);
+      mesh(finish(new THREE.ConeGeometry(r * 0.9, len * 0.28, 6).translate(0, len * 0.86, 0)), paint(tints[i], 'ice'), g);
+      crystals.push(g);
+    }
+    const eyes = [makeEye(body, 0.1, -0.14, eyeY, eyeZ), makeEye(body, 0.1, 0.14, eyeY, eyeZ)];
+    const legs = makeLegs(c.root, shade(inner, 0.85));
+    const puddle = mesh(finish(new THREE.CylinderGeometry(0.5, 0.56, 0.035, seg(2)), { lumps: 0.02 }).translate(0, 0.02, 0), paint(shade(shell, 0.95), 'ice'), c.root);
+    puddle.visible = false; puddle.castShadow = false;
+    const vaporMat = new THREE.MeshStandardMaterial({ color: shell, emissive: shell, emissiveIntensity: 0.25, roughness: 0.6, transparent: true, opacity: 0, depthWrite: false });
+    const rv = mulberry(9);
+    const vapor = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09 + rv() * 0.07, 14, 10), vaporMat); m.visible = false; c.root.add(m);
+      return { m, dir: new THREE.Vector3(rv() - 0.5, rv() * 0.8, rv() - 0.5).normalize(), sp: 0.4 + rv() * 0.5 }; });
+    return { body, by: 0.09, eyes, legs, crown, crystals, puddle, vapor, vaporMat, hide() {} };
+  },
+};
+
+
+/* ------------------------------------------------------------------ emotions */
+// Each action runs for `dur` seconds on top of the idle pose. `k` is 0..1 through it; `w` rises and falls at its ends.
+const win = (k, a = 0.15) => Math.min(ease(k / a), ease((1 - k) / a));
+const ACTIONS = {
+  pebble: {
+    happy: { dur: 1.8, run(c, k) { const b = Math.abs(Math.sin(k * Math.PI * 3)); c.act.position.y = b * 0.2; c.act.scale.set(1 + (1 - b) * 0.06 * win(k), 1 - (1 - b) * 0.1 * win(k), 1); c.eyes.forEach(e => e.lid.scale.y = 0.35); } },
+    lonely: { dur: 3.4, run(c, k, t) { const w = win(k, 0.2); c.act.rotation.y = Math.sin(k * Math.PI * 3) * 0.7 * w; c.body.rotation.x = 0.16 * w; c.eyes.forEach(e => { e.pupil.position.x = Math.sin(k * Math.PI * 3) * e.r * 0.5; e.lid.scale.y = 0.75; }); },
+      end(c) { c.body.rotation.x = 0; } },
+    tired: { dur: 3.4, run(c, k, t) { const w = win(k, 0.2); c.legs.forEach(l => l.scale.y = 1 - 0.55 * w); c.body.position.y = c.by - 0.1 * w; c.act.scale.y = 1 + Math.sin(t * 2.4) * 0.03 * w; c.eyes.forEach(e => e.lid.scale.y = 1 - 0.65 * w); } },
+  },
+  nut: {
+    patrol: { dur: 4.2, run(c, k) {
+      const w = win(k, 0.12);
+      c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - w));
+      const x = Math.sin(k * Math.PI * 2) * 0.55 * w;
+      if (c.nail) {
+        // A nail cannot roll: it pogo-hops along its beat on the tip, legs tucked up.
+        const hop = Math.abs(Math.sin(k * Math.PI * 7));
+        c.act.position.x = x; c.body.position.y = c.by + hop * 0.22 * w - 0.06 * w; c.spin.rotation.z = Math.cos(k * Math.PI * 2) * -0.18 * w;
+        return;
+      }
+      const a = -x / c.edgeR;
+      c.act.position.x = x; c.spin.rotation.z = a;
+      // A square nut thumps from face to face; a hex nut rolls almost smoothly.
+      const bump = Math.abs(Math.sin(a * c.sides / 2));
+      c.body.position.y = c.by + (c.sides === 4 ? -0.33 + 0.12 * bump : -0.19 - 0.06 * bump) * w; },
+      end(c) { c.spin.rotation.z = 0; } },
+    tune: { dur: 2.2, run(c, k) { c.bolt.rotation.y = ease(k) * Math.PI * 6; c.act.position.y = Math.abs(Math.sin(k * Math.PI * 4)) * 0.05; c.eyes[0].lid.scale.y = 0.55; }, end(c) { c.bolt.rotation.y = 0; } },
+    angry: { dur: 1.8, run(c, k, t, real) { const w = win(k, 0.1); c.spin.rotation.z = Math.sin(real * 45) * 0.1 * w; c.act.position.x = Math.sin(real * 60) * 0.015 * w; c.eyes[0].lid.scale.y = 1 - 0.55 * w; }, end(c) { c.spin.rotation.z = 0; } },
+  },
+  stack: {
+    excited: { dur: 2.0, run(c, k) {
+      if (k < 0.6) { const kk = k / 0.6; c.act.rotation.y = ease(kk) * Math.PI * 4; c.wobble.forEach((cp, i) => cp.g.rotation.z = Math.sin(kk * 30 + i * 2) * 0.12); }
+      else { const kk = (k - 0.6) / 0.4, b = Math.sin(kk * Math.PI); c.act.rotation.y = 0; c.act.position.y = b * 0.5; c.act.scale.set(1 + (b < 0.15 ? 0.12 : 0) , b < 0.15 ? 0.85 : 1.05, 1 + (b < 0.15 ? 0.12 : 0)); }
+      c.eyes.forEach(e => e.lid.scale.y = 0.4); } },
+    sad: { dur: 4, run(c, k) {
+      const top = c.top, fall = ease(k / 0.18), back = ease((k - 0.6) / 0.35);
+      const ground = new THREE.Vector3(0.48, -0.17, 0.16);
+      const p = top.rest.clone().lerp(ground, fall);
+      if (k > 0.6) { p.copy(ground).lerp(top.rest, back); p.y += Math.sin(back * Math.PI) * 0.25; }
+      top.g.position.copy(p); top.g.rotation.z = -1.3 * (k > 0.6 ? 1 - back : fall);
+      c.eyes.forEach(e => { e.lid.scale.y = 0.55; e.pupil.position.y = -e.r * 0.2; }); },
+      end(c) { c.top.g.position.copy(c.top.rest); c.top.g.rotation.z = 0; c.eyes.forEach(e => e.pupil.position.y = 0); } },
+  },
+  fluff: {
+    roll: { dur: 3.6, run(c, k) {
+      const w = win(k, 0.1), cy = c.cy;
+      c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - w));
+      const x = Math.sin(k * Math.PI * 2) * 0.5 * w, th = -x / 0.4;
+      c.act.rotation.z = th; c.act.position.set(x + cy * Math.sin(th), cy - cy * Math.cos(th) - 0.1 * w, 0); } },
+    cold: { dur: 2.6, run(c, k, t, real) { const w = win(k, 0.15); c.body.scale.set(1 + 0.12 * w, 1 + 0.12 * w, 1 + 0.12 * w); c.act.position.x = Math.sin(real * 55) * 0.014 * w; c.eyes.forEach(e => e.lid.scale.y = 1 - 0.35 * w); } },
+    sleepy: { dur: 4, run(c, k, t) { const w = win(k, 0.2); c.act.rotation.z = 0.22 * w; c.body.scale.set(1 + Math.sin(t * 1.8) * 0.04 * w, 1 - Math.sin(t * 1.8) * 0.03 * w, 1); c.eyes.forEach(e => e.lid.scale.y = Math.max(0.06, 1 - w)); } },
+  },
+  crown: {
+    shine: { dur: 2.4, run(c, k) { c.crown.rotation.y = ease(k) * Math.PI * 2; c.crystals.forEach((g, i) => g.scale.setScalar(1 + Math.abs(Math.sin(k * Math.PI * 4 + i)) * 0.3 * win(k))); c.act.position.y = Math.abs(Math.sin(k * Math.PI * 2)) * 0.08; c.eyes.forEach(e => e.lid.scale.y = 0.4); },
+      end(c) { c.crown.rotation.y = 0; c.crystals.forEach(g => g.scale.setScalar(1)); } },
+    melt: { dur: 5, run(c, k) {
+      const m = k < 0.35 ? ease(k / 0.35) : k < 0.65 ? 1 : 1 - ease((k - 0.65) / 0.35);
+      c.body.scale.set(1 + 0.55 * m, 1 - 0.85 * m, 1 + 0.55 * m); c.body.position.y = c.by - 0.1 * m;
+      c.eyes.forEach(e => { e.g.scale.set(1 / (1 + 0.55 * m), 1 / (1 - 0.85 * m) * (1 - 0.25 * m), 1); e.lid.scale.y = 0.6; e.pupil.position.y = -e.r * 0.25; });
+      c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - m)); c.crystals.forEach(g => g.scale.setScalar(Math.max(0.01, 1 - m)));
+      c.puddle.visible = m > 0.02; c.puddle.scale.set(0.3 + 0.8 * m, 1, 0.3 + 0.8 * m); },
+      end(c) { c.body.scale.set(1, 1, 1); c.body.position.y = c.by; c.eyes.forEach(e => { e.g.scale.set(1, 1, 1); e.pupil.position.y = 0; }); c.crystals.forEach(g => g.scale.setScalar(1)); c.puddle.visible = false; } },
+    vapor: { dur: 4.6, run(c, k) {
+      const gone = k < 0.25 ? ease(k / 0.25) : k < 0.6 ? 1 : 1 - ease((k - 0.6) / 0.35);
+      c.body.scale.setScalar(Math.max(0.01, 1 - gone)); c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - gone));
+      const spread = k < 0.6 ? ease(k / 0.5) : 1 - ease((k - 0.6) / 0.35);
+      c.vaporMat.opacity = Math.min(0.85, Math.sin(Math.min(1, k / 0.55) * Math.PI) * 0.85 + (k > 0.6 ? Math.sin((k - 0.6) / 0.4 * Math.PI) * 0.5 : 0));
+      c.vapor.forEach(v => { v.m.visible = c.vaporMat.opacity > 0.02; v.m.position.set(v.dir.x * spread * 0.6 * v.sp, 0.4 + v.dir.y * spread * 0.9 * v.sp + spread * 0.25, v.dir.z * spread * 0.6 * v.sp); v.m.scale.setScalar(0.6 + spread * 0.8); }); },
+      end(c) { c.body.scale.setScalar(1); c.vaporMat.opacity = 0; c.vapor.forEach(v => v.m.visible = false); } },
+    angry: { dur: 1.8, run(c, k, t, real) { const w = win(k, 0.12); c.crystals.forEach(g => g.scale.set(1 - 0.2 * w, 1 + 0.6 * w, 1 - 0.2 * w)); c.act.position.x = Math.sin(real * 50) * 0.012 * w; c.eyes.forEach(e => e.lid.scale.y = 1 - 0.5 * w); },
+      end(c) { c.crystals.forEach(g => g.scale.setScalar(1)); } },
+  },
+};
+// What each species does when the whole planet is startled: not everyone hides.
+const STARTLE = { pebble: 'hide', nut: 'angry', stack: 'hide', fluff: 'hide', crown: 'vapor' };
+const SIGNATURE = { pebble: 'happy', nut: 'patrol', stack: 'excited', fluff: 'roll', crown: 'melt' };
+function play(c, id) {
+  if (id === 'hide') { endAction(c); scare(c); return; }
+  endAction(c);
+  c.action = { id, t: 0, def: ACTIONS[c.def.id][id] };
+  document.querySelectorAll(`.act[data-c="${c.def.id}"]`).forEach(b => b.classList.toggle('playing', b.dataset.a === id));
+}
+function endAction(c) {
+  if (!c.action) return;
+  c.action.def.end?.(c);
+  c.act.position.set(0, 0, 0); c.act.rotation.set(0, 0, 0); c.act.scale.set(1, 1, 1);
+  c.action = null;
+  document.querySelectorAll(`.act[data-c="${c.def.id}"]`).forEach(b => b.classList.remove('playing'));
+}
+
+/* ------------------------------------------------------------------ the small piece of each home planet they stand on */
+function tile(id, parent) {
+  const g = new THREE.Group(); parent.add(g);
+  const colors = { pebble: '#bdbab3', nut: '#d3d6d9', stack: '#e29400', fluff: '#ecd3b3', crown: '#a9d7e8' };
+  const kind = { nut: 'metal', crown: 'ice', stack: 'glossy' }[id] || 'body';
+  const top = new THREE.CylinderGeometry(0.88, 0.98, 0.2, seg(2.4), 1);
+  const p = top.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y > 0) v.y += vnoise(v.x * 2.4 + 5, 0, v.z * 2.4) * 0.03; p.setXYZ(i, v.x, v.y, v.z); }
+  const m = mesh(finish(top.translate(0, -0.1, 0), { lumps: 0.02 }), paint(colors[id], kind), g);
+  m.castShadow = false; m.userData.ground = true;
+  if (id === 'stack') mesh(finish(new THREE.CylinderGeometry(0.98, 0.98, 0.06, seg(2.4))).translate(0, -0.17, 0), paint('#008a74', 'glossy'), g);
+  // One plant from the vegetation set, so each resident is shown at home.
+  const plant = new THREE.Group(); plant.position.set(0.56, 0, -0.3); g.add(plant);
+  const P = (geo, col, k) => mesh(finish(geo), paint(col, k), plant);
+  if (id === 'pebble') {
+    P(new THREE.CylinderGeometry(0.03, 0.045, 0.42, seg(0.7)).translate(0, 0.21, 0), '#56624b');
+    [[0, 0.5, 0, 0.16], [-0.11, 0.42, 0.05, 0.11], [0.11, 0.44, -0.04, 0.12], [0.02, 0.6, 0.02, 0.1]].forEach(([x, y, z, r], i) => P(new THREE.IcosahedronGeometry(r, style === 'clay' || style === 'ink' ? 2 : 0).translate(x, y, z), ['#63a455', '#86b85f', '#4f814e', '#3f9a58'][i]));
+  } else if (id === 'nut') {
+    class Helix extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = t * 6 * Math.PI * 2; return o.set(Math.cos(a) * 0.06 * (1 - t * 0.5), t * 0.42, Math.sin(a) * 0.06 * (1 - t * 0.5)); } }
+    P(new THREE.TubeGeometry(new Helix(), 120, 0.012, 5), '#b87745', 'metal');
+    const h2 = P(new THREE.TubeGeometry(new Helix(), 120, 0.01, 5), '#9aa0a8', 'metal'); h2.position.set(0.14, 0, 0.08); h2.scale.y = 0.7;
+  } else if (id === 'stack') {
+    P(new THREE.CylinderGeometry(0.014, 0.014, 0.32, 6).translate(0, 0.16, 0), '#63a455', 'glossy');
+    ['#c4200e', '#e29400', '#008a74', '#1a48bd', '#c4200e', '#e29400'].forEach((col, i) => P(new THREE.CylinderGeometry(0.06, 0.06, 0.03, seg(1)).rotateX(0.45).translate(0, 0.01, 0.075).rotateY(i / 6 * Math.PI * 2).translate(0, 0.32, 0), col, 'glossy'));
+    P(new THREE.CylinderGeometry(0.06, 0.06, 0.03, seg(1)).translate(0, 0.335, 0), '#1a48bd', 'glossy');
+  } else if (id === 'fluff') {
+    P(new THREE.CylinderGeometry(0.014, 0.018, 0.28, 6).translate(0, 0.14, 0), '#a7ab95');
+    for (let i = 0; i < 8; i++) P(new THREE.SphereGeometry(1, seg(0.8), seg(0.5)).scale(0.1, 0.018, 0.035).translate(0.095, 0, 0).rotateZ(0.25).rotateY(i / 8 * Math.PI * 2).translate(0, 0.29, 0), '#fbf4e6');
+    P(new THREE.SphereGeometry(0.035, seg(0.8), seg(0.5)).translate(0, 0.3, 0), '#e6d28a');
+  } else {
+    [['#a9dcf5', 0], ['#f2c2e6', 1], ['#a9dcf5', 2], ['#ffffff', 3], ['#f2c2e6', 4], ['#a9dcf5', 5]].forEach(([col, i]) => {
+      const len = 0.24 + (i % 2) * 0.06, q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.55, i / 6 * Math.PI * 2, 0, 'YXZ'));
+      P(new THREE.CylinderGeometry(0.03, 0.035, len * 0.74, 6).translate(0, len * 0.37, 0).applyQuaternion(q), col, 'ice');
+      P(new THREE.ConeGeometry(0.03, len * 0.26, 6).translate(0, len * 0.87, 0).applyQuaternion(q), col, 'ice');
+    });
+  }
+  return g;
+}
+
+/* ------------------------------------------------------------------ scene */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#F3F1EB');
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100); camera.position.set(0.2, 4.6, 10);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0.35, -0.6); controls.enableDamping = true; controls.minDistance = 3; controls.maxDistance = 30; controls.enablePan = false;
+controls.maxPolarAngle = Math.PI * 0.49;
+{
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(5, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(vec3(0.114,0.125,0.149), vec3(0.953,0.945,0.922), smoothstep(-0.35, 0.45, h)), 1.); }' })));
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, 0.02).texture;
+  scene.environmentIntensity = 0.5;
+}
+const hemi = new THREE.HemisphereLight('#ffffff', '#b8b5ae', 1.5); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#ffffff', 2.3); sun.position.set(4, 7, 5);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 4, bottom: -3, near: 1, far: 20 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 48).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.12 }));
+floor.position.y = -0.21; floor.receiveShadow = true; scene.add(floor);
+
+let world = null, creatures = [], highlight = null;
+// A shallow arc facing the camera, so the row uses the depth of the stage instead of its width.
+const ARC = [-1.15, -0.575, 0, 0.575, 1.15], R = 3.4;
+
+function buildWorld() {
+  if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  matCache.forEach(m => m.dispose()); matCache.clear();
+  world = new THREE.Group(); scene.add(world);
+  renderer.toneMapping = style === 'ink' || style === 'paper' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  hemi.intensity = style === 'ink' ? 1.2 : style === 'paper' ? 1.9 : 1.5;
+  const arc = mode === 'all' ? ARC : [-0.62, 0, 0.62];
+  creatures = slots.map((slot, i) => {
+    const def = CREATURES.find(d => d.id === slot.id), a = arc[i];
+    const holder = new THREE.Group(); holder.position.set(Math.sin(a) * R, 0, -Math.cos(a) * R + R * 0.55); holder.rotation.y = -a * 0.55; world.add(holder);
+    tile(def.id, holder);
+    const root = new THREE.Group(); root.position.set(-0.12, 0, 0.12); root.scale.setScalar(slot.size); holder.add(root);
+    const jump = new THREE.Group(); root.add(jump);
+    const act = new THREE.Group(); jump.add(act);
+    const c = { def, slot, root: act, act, holder, action: null };
+    Object.assign(c, BUILD[def.id](c, slot));
+    c.state = { h: 0, target: 0, timer: 0, look: 0, blink: 3 + i, phase: i * 1.3, hop: new Spring(140, 9), lift: 0 };
+    c.jump = jump;
+    jump.traverse(o => { o.userData.creature = c; });
+    return c;
+  });
+  const hint = document.getElementById('hint');
+  if (mode === 'all') hint.textContent = '点居民看它的招牌动作 · 拖动旋转 · 滚轮缩放';
+  else hint.textContent = '从左到右：' + slots.map(sl => VARIANTS[sl.id].list[sl.variant][0] + (sl.color || sl.size !== 1 ? `（${PALETTES[sl.id][sl.color][1]} · ${sl.size.toFixed(2)} 倍）` : '')).join(' · ');
+  // Outlines for the hand-drawn style; fold lines for paper.
+  world.traverse(o => {
+    if (!o.isMesh || o.userData.decor) return;
+    if (style === 'ink') { const ol = new THREE.Mesh(o.geometry, outlineMat); ol.userData.decor = true; ol.raycast = () => {}; o.add(ol); }
+    if (style === 'paper') {
+      const col = new THREE.Color(o.material.color).multiplyScalar(0.72).getHexString();
+      if (!edgeMats.has(col)) edgeMats.set(col, new THREE.LineBasicMaterial({ color: '#' + col }));
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 28), edgeMats.get(col)); e.userData.decor = true; e.raycast = () => {}; o.add(e);
+    }
+  });
+}
+
+// What the stage shows: the whole family, or one species in its three variants.
+let mode = 'all', slots = [];
+function defaultSlots() {
+  slots = mode === 'all' ? CREATURES.map(d => ({ id: d.id, variant: 0, color: 0, size: 1, seed: 0 }))
+    : [0, 1, 2].map(i => ({ id: mode, variant: i, color: 0, size: 1, seed: i }));
+}
+function reroll() {
+  const r = Math.random;
+  slots = slots.map(sl => ({ id: sl.id, variant: mode === 'all' ? Math.floor(r() * 3) : sl.variant,
+    color: Math.floor(r() * PALETTES[sl.id].length), size: +(0.82 + r() * 0.36).toFixed(2), seed: 1 + Math.floor(r() * 999) }));
+  buildWorld();
+}
+function setMode(m) {
+  mode = m; defaultSlots(); buildWorld(); fitCamera();
+  document.querySelectorAll('#modes .tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+}
+document.getElementById('modes').innerHTML = [['all', '全家福'], ...CREATURES.map(c => [c.id, c.zh])]
+  .map(([m, zh]) => `<button type="button" class="tab" data-mode="${m}" aria-pressed="${m === 'all'}">${zh}</button>`).join('');
+document.querySelectorAll('#modes .tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.getElementById('reroll').addEventListener('click', reroll);
+
+function scare(c) { if (c.state.target === 1) return; c.state.target = 1; c.state.timer = 2.4 + Math.random() * 0.6; }
+
+/* ------------------------------------------------------------------ page */
+function renderGuide() {
+  const li = list => list.map(x => `<li>${x}</li>`).join('');
+  const cards = CREATURES.map(c => `
+    <article class="card" data-id="${c.id}">
+      <h3>${c.zh}<em>${c.en}</em><span class="mat"><i style="background:${c.swatch}"></i>${c.mat}</span></h3>
+      <p class="persona">${c.persona}</p>
+      <p class="story">${c.story}</p>
+      <div class="mood">
+        <div class="up"><h4>满意度上升</h4><ul>${li(c.up)}</ul></div>
+        <div class="down"><h4>满意度下降</h4><ul>${li(c.down)}</ul></div>
+      </div>
+      <div class="acts" role="group" aria-label="${c.zh}的情绪动作">${c.actions.map(([a, zh, tip]) => `<button type="button" class="act" data-c="${c.id}" data-a="${a}" title="${tip}">${zh}：${tip}</button>`).join('')}</div>
+      <div class="variants">
+        <h4>变体 · ${VARIANTS[c.id].note}<button type="button" class="act show" data-show="${c.id}">在舞台上看三种变体</button></h4>
+        <ol>${VARIANTS[c.id].list.map(([n, d]) => `<li><b>${n}</b>：${d}</li>`).join('')}</ol>
+        <div class="swatches">颜色（${VARIANTS[c.id].colorNote}）：${PALETTES[c.id].map(([col, zh]) => `<span><i style="background:${Array.isArray(col) ? `linear-gradient(135deg, ${col[0]} 50%, ${col[1]} 50%)` : col}"></i>${zh}</span>`).join('')}</div>
+        <div class="swatches">大小：每只随机 0.82 到 1.18 倍，年纪越大个头越大。</div>
+      </div>
+      <div class="weights">数值建议（species.ts 的 comfort weights）：${c.weights}</div>
+    </article>`).join('');
+  const rows = CREATURES.map(c => `<tr><td><b>${c.zh}</b></td><td>${c.keywords}</td><td>${c.move}</td><td>${c.robot}</td><td>${c.want}</td></tr>`).join('');
+  document.getElementById('guide').innerHTML = `
+    <h2>五种材质的原住民<span>粘土 · Clay</span></h2>
+    <div class="table-wrap"><table class="overview">
+      <thead><tr><th>居民</th><th>性格</th><th>怎么移动</th><th>遇到机器人</th><th>最想要</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="rule"><strong>同一个家族，不同的脾气。</strong>五个居民共用一套身体（石子大小、同一种眼睛、两条短腿），所以一眼能看出是一家。差异来自三处：材质决定外壳，性格决定什么让它开心或难过，材质的物理特性决定它怎么表达情绪。所以不是每个都会躲：螺母哨兵会站出来瞪机器人，冰晶冠直接化成雾。每个物种还有三种典型变体，再叠加颜色和大小，所以同一种居民走在一起也不会长得一模一样。上方切到某个物种可以看它的三种变体，点“随机颜色和大小”可以随机换一批（在全家福里也会随机换变体）。</div>
+    <div class="cards">${cards}</div>
+    <p class="footer-note">五个物种分别接替现有的 Facet Pebble、Cyclops Sentinel、Cairn、Moss Cap 和 Crystal Crown。满意度加减项都能接到现有系统：同伴数量、植物覆盖、噪音、机器人位置、洞的距离，以及剪毛、水、挖掘等事件。数值建议是起点，需要在游戏里实测调整。</p>`;
+  document.querySelectorAll('.card').forEach(el => {
+    const c = () => creatures.find(x => x.def.id === el.dataset.id);
+    el.addEventListener('mouseenter', () => { highlight = el.dataset.id; el.classList.add('active'); });
+    el.addEventListener('mouseleave', () => { highlight = null; el.classList.remove('active'); });
+  });
+  document.querySelectorAll('.act[data-a]').forEach(b => b.addEventListener('click', () => creatures.filter(x => x.def.id === b.dataset.c).forEach((c, i) => setTimeout(() => play(c, b.dataset.a), i * 110))));
+  document.querySelectorAll('.act[data-show]').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.show); document.querySelector('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+}
+document.getElementById('scare').addEventListener('click', () => creatures.forEach((c, i) => setTimeout(() => play(c, STARTLE[c.def.id]), i * 90)));
+document.getElementById('cheer').addEventListener('click', () => creatures.forEach((c, i) => setTimeout(() => play(c, SIGNATURE[c.def.id]), i * 120)));
+
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  const r = canvas.getBoundingClientRect();
+  ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(world, true).find(h => h.object.userData.creature);
+  if (hit) play(hit.object.userData.creature, SIGNATURE[hit.object.userData.creature.def.id]);
+});
+
+function route() { style = 'clay'; defaultSlots(); buildWorld(); renderGuide(); }
+
+/* ------------------------------------------------------------------ loop */
+function fitCamera() {
+  // Frame the whole arc: the family needs about 10 units of width, one species' three variants about 6.
+  const half = mode === 'all' ? 5.1 : 3.1;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const dist = Math.max(mode === 'all' ? 7.5 : 5.6, half / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect));
+  camera.position.copy(controls.target).addScaledVector(dir, dist);
+}
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, pr = renderer.getPixelRatio();
+  if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) {
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    // Frame the whole arc: about 9 units wide must fit the view.
+    fitCamera();
+  }
+  shared.res.value.set(w, h);
+}
+const clock = new THREE.Clock();
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let boilT = 0;
+route();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), real = clock.elapsedTime;
+  resize();
+  // Clay moves on twelves, like stop motion; the ink line boils a few times a second.
+  const t = style === 'clay' ? Math.floor(real * 12) / 12 : real;
+  boilT += dt; if (boilT > 0.14) { boilT = 0; shared.boil.value = Math.random(); }
+  for (const c of creatures) {
+    const s = c.state;
+    if (s.target === 1) { s.timer -= dt; if (s.timer <= 0) s.target = 0; }
+    s.h += (s.target - s.h) * Math.min(1, dt * (s.target ? 3.2 : 1.1));
+    const peek = s.target === 0 && s.h > 0.05 ? 1 : 0;
+    c.hide(s.h, t);
+    // Idle: breathe, glance about, blink. Peeking (coming back out) makes the glance quicker.
+    if (!reduced) {
+      const breathe = Math.sin(t * 2 + s.phase) * 0.012 * (1 - s.h);
+      c.body.scale.set(1, 1 + breathe, 1);
+      const look = Math.sin(t * (peek ? 3.2 : 0.7) + s.phase) * 0.35;
+      c.eyes.forEach(e => { e.pupil.position.x = look * e.r * 0.45; });
+      s.blink -= dt; if (s.blink < 0) s.blink = 2.5 + Math.random() * 3;
+      const blink = s.blink < 0.12 ? 0.1 : 1;
+      c.eyes.forEach(e => { e.lid.scale.y = Math.max(0.06, Math.min(blink, 1 - s.h * 1.4)); });
+      if (c.sprout) c.sprout.rotation.z = Math.sin(t * 1.9 + s.phase) * 0.09;
+      if (c.wobble) c.wobble.forEach((cp, i) => { if (s.h < 0.02) cp.g.rotation.z = Math.sin(t * 2.4 + i * 1.7) * 0.05; });
+    }
+    if (c.action) {
+      c.action.t += dt;
+      const k = Math.min(1, c.action.t / c.action.def.dur);
+      c.action.def.run(c, k, t, real);
+      if (k >= 1) endAction(c);
+    }
+    const hop = s.hop.step(dt);
+    s.lift += ((highlight === c.def.id ? 1 : 0) - s.lift) * Math.min(1, dt * 8);
+    c.jump.position.y = Math.max(0, hop) * 0.12 + s.lift * 0.04;
+    if (style === 'clay') c.jump.position.x = (hash3(Math.floor(real * 12), c.def.id.length, 1) - 0.5) * 0.006;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
