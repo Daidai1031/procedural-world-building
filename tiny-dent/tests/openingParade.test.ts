@@ -197,19 +197,19 @@ test('the Drifter floats in, centered and high, then lands before the followers 
   parade.setIntro(1)
   parade.update(50, 1 / 60)
   assert.equal(parade.hero.model.clip, 'drift', 'he floats while in the air')
-  assert.ok(parade.actors.filter(a => a !== parade.hero.node).every(a => !a.visible), 'nobody else is there yet')
+  assert.ok(parade.actors.filter(a => a !== parade.hero.node).every(a => a.scale.x < 0.01), 'nobody else is there yet (drawn at a vanishing scale)')
   const seen: string[] = []
   for (let time = openingIntro.followFrom; time < openingIntro.ui; time += 0.05) {
     parade.setIntro(time)
     parade.update(50, 0.05)
-    for (const actor of parade.actors) if (actor !== parade.hero.node && actor.visible && !seen.includes(actor.name)) seen.push(actor.name)
+    for (const actor of parade.actors) if (actor !== parade.hero.node && actor.scale.x > 0.01 && !seen.includes(actor.name)) seen.push(actor.name)
   }
   assert.deepEqual(seen, [...openingArrival], 'followers appear in the arrival order')
   const lastStart = openingIntro.followFrom + (openingArrival.length - 1) * openingIntro.gap
   assert.ok(openingIntro.ui >= lastStart, 'the title waits for the last arrival to start')
   parade.setIntro(lastStart + openingIntro.pop + 0.05)
   parade.update(50, 0.05)
-  assert.ok(parade.actors.every(a => a === parade.hero.node || a.visible && Math.abs(a.scale.x - 1) < 0.01), 'everyone ends at full size')
+  assert.ok(parade.actors.every(a => a === parade.hero.node || Math.abs(a.scale.x - 1) < 0.01), 'everyone ends at full size')
   parade.dispose()
 })
 
