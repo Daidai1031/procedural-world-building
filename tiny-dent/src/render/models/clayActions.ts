@@ -15,6 +15,26 @@ export interface ClayAction {
 
 const win = (k: number, a = 0.15) => Math.min(ease(k / a), ease((1 - k) / a))
 
+/** Each seam opens after takeoff and closes later up the stack. Caps keep their rigid shape. */
+export function capHop(c: ClayRig, k: number, weight = 1) {
+  const flight = Math.max(0, Math.min(1, (k - 0.12) / 0.6))
+  c.act.position.y = 4 * flight * (1 - flight) * 0.5 * weight
+  const crouch = k < 0.12 ? Math.sin(k / 0.12 * Math.PI) : 0
+  const landing = k > 0.72 ? Math.sin((k - 0.72) / 0.28 * Math.PI) * Math.exp(-(k - 0.72) * 10) : 0
+  c.body.position.y = c.by - (crouch * 0.045 + landing * 0.035) * weight
+  c.legs.forEach(l => { l.scale.y = Math.min(l.scale.y, 1 - (crouch * 0.25 + landing * 0.2) * weight) })
+  let lift = 0
+  c.wobble!.forEach((cp, i) => {
+    const u = Math.max(0, Math.min(1, (k - 0.12 - i * 0.018) / 0.72))
+    const opening = Math.sin(u * Math.PI) ** 2
+    if (i > 0) lift += opening * 0.11 * weight
+    cp.g.position.copy(cp.rest)
+    cp.g.position.y += lift
+    cp.g.position.x += Math.sin(i * 1.9) * opening * 0.012 * weight
+    cp.g.rotation.set(Math.sin(i * 1.3) * opening * 0.035 * weight, 0, Math.sin(i * 2.1) * opening * 0.055 * weight)
+  })
+}
+
 export const ACTIONS: Record<ClayKind, Record<string, ClayAction>> = {
   facet: {
     happy: { dur: 1.8, run(c, k) { const b = Math.abs(Math.sin(k * Math.PI * 3)); c.act.position.y = b * 0.2; c.act.scale.set(1 + (1 - b) * 0.06 * win(k), 1 - (1 - b) * 0.1 * win(k), 1); c.eyes.forEach(e => e.lid.scale.y = 0.35) } },
@@ -45,8 +65,9 @@ export const ACTIONS: Record<ClayKind, Record<string, ClayAction>> = {
   cairn: {
     excited: { dur: 2.0, run(c, k) {
       if (k < 0.6) { const kk = k / 0.6; c.act.rotation.y = ease(kk) * Math.PI * 4; c.wobble!.forEach((cp, i) => cp.g.rotation.z = Math.sin(kk * 30 + i * 2) * 0.12) }
-      else { const kk = (k - 0.6) / 0.4, b = Math.sin(kk * Math.PI); c.act.rotation.y = 0; c.act.position.y = b * 0.5; c.act.scale.set(1 + (b < 0.15 ? 0.12 : 0), b < 0.15 ? 0.85 : 1.05, 1 + (b < 0.15 ? 0.12 : 0)) }
-      c.eyes.forEach(e => e.lid.scale.y = 0.4) } },
+      else { c.act.rotation.y = 0; capHop(c, (k - 0.6) / 0.4) }
+      c.eyes.forEach(e => e.lid.scale.y = 0.4) },
+      end(c) { c.body.position.y = c.by; c.wobble!.forEach(cp => { cp.g.position.copy(cp.rest); cp.g.rotation.set(0, 0, 0) }) } },
     sad: { dur: 4, run(c, k) {
       const top = c.top!, fall = ease(k / 0.18), back = ease((k - 0.6) / 0.35)
       const ground = new Vector3(0.48, -0.17, 0.16)

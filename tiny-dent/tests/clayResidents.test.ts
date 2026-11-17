@@ -4,7 +4,7 @@ import { Box3, Group, Mesh, MeshStandardMaterial, ShaderLib, type Material } fro
 import { createResidentKit, createResidentModel } from '../src/render/models/residents'
 import { makeEye, makeLegs, pebble, seg, type ClayFinish } from '../src/render/models/clayResidents'
 import { buildClayRig, clayLook, createClayModel } from '../src/render/models/clayModels'
-import { ACTIONS } from '../src/render/models/clayActions'
+import { ACTIONS, capHop } from '../src/render/models/clayActions'
 import type { ResidentPose } from '../src/render/models/residents'
 import { clayKinds, residentGuide, type ClayKind } from '../src/content/residentGuide'
 import { palette } from '../src/config/palette'
@@ -127,8 +127,14 @@ test('each variant has the parts the guide describes', () => {
   assert.deepEqual([0, 1, 2].map(v => { const r = rigOf('sentinel', v); return r.nail ? 'nail' : r.sides }), [6, 4, 'nail'])
   // Cap Cairn: three, two, five caps; the default three are red, blue, orange.
   assert.deepEqual([0, 1, 2].map(v => rigOf('cairn', v).wobble!.length), [3, 2, 5])
-  const classic = rigOf('cairn', 0).wobble!.map(cap => ((cap.g.children[0] as Mesh).material as MeshStandardMaterial).color.getHexString())
-  assert.deepEqual(classic, ['c4200e', '1a48bd', 'e29400'])
+  const classic = rigOf('cairn', 0).wobble!
+  const colors = classic.map(cap => ((cap.g.children[0] as Mesh).material as MeshStandardMaterial).color.getHexString())
+  assert.deepEqual(colors, ['c4200e', '1a48bd', 'e29400'])
+  // Every face of a cap, including the seam, is that cap's colour.
+  for (const cap of classic) {
+    const shell = ((cap.g.children[0] as Mesh).material as MeshStandardMaterial).color.getHexString()
+    for (const child of cap.g.children) if (child instanceof Mesh) assert.equal(((child.material as MeshStandardMaterial).color.getHexString()), shell)
+  }
   // Fluff: seven, two, eighteen loose ends.
   assert.deepEqual([0, 1, 2].map(v => rigOf('moss', v).ends!.length), [7, 2, 18])
   // Crystal Crown: five, five, three crystals; a puddle and sixteen puffs of vapour wait hidden.
@@ -177,6 +183,66 @@ const step = (model: ReturnType<typeof createClayModel>, pose: Partial<ResidentP
 }
 const legScale = (model: ReturnType<typeof createClayModel>) => Math.max(...model.rig.legs.map(leg => leg.scale.y))
 const jumpOf = (model: ReturnType<typeof createClayModel>) => model.object.children[0].children[0] as Group
+
+test('cap shells have a covered lid and a hollow underside without overlapping seam discs', () => {
+  const kit = createResidentKit()
+  for (const variant of [0, 1, 2]) {
+    const { rig } = buildClayRig('cairn', { variant, color: 0, size: 1, seed: 3 }, kit)
+    for (const cp of rig.wobble!) {
+      const meshes = cp.g.children.filter(child => child instanceof Mesh) as Mesh[]
+      assert.equal(meshes.length, 1, 'one continuous shell per cap')
+      const p = meshes[0].geometry.attributes.position
+      const normal = meshes[0].geometry.attributes.normal
+      for (let i = 0; i < p.count; i++) {
+        if (Math.hypot(p.getX(i), p.getZ(i)) < cp.r * 0.8) {
+          assert.ok(p.getY(i) > cp.h - 0.03, 'only the lid spans the centre; the bottom stays open')
+        }
+        if (Math.hypot(p.getX(i), p.getZ(i)) > cp.r * 0.99 && p.getY(i) > cp.h * 0.3 && p.getY(i) < cp.h * 0.7) {
+          assert.ok(normal.getX(i) * p.getX(i) + normal.getZ(i) * p.getZ(i) > 0, 'outer wall faces outward')
+        }
+      }
+      assert.ok(Array.from(meshes[0].geometry.attributes.normal.array).every(Number.isFinite))
+    }
+  }
+  kit.dispose()
+})
+
+test('hopping caps separate at every seam and settle in order without stretching the shells', () => {
+  const kit = createResidentKit()
+  for (const variant of [0, 1, 2]) {
+    const { rig } = buildClayRig('cairn', { variant, color: 0, size: 1, seed: 3 }, kit)
+    const caps = rig.wobble!
+    capHop(rig, 0.5)
+    assert.ok(rig.act.position.y > 0.4)
+    for (let i = 1; i < caps.length; i++) {
+      assert.ok(caps[i].g.position.y - caps[i - 1].g.position.y - caps[i - 1].h > 0.09, 'visible air between caps at the apex')
+      assert.deepEqual(caps[i].g.scale.toArray(), [1, 1, 1])
+    }
+    capHop(rig, 0.82)
+    assert.equal(rig.act.position.y, 0, 'feet have landed while upper caps still settle')
+    assert.ok(caps.at(-1)!.g.position.y > caps.at(-1)!.rest.y)
+    capHop(rig, 1)
+    for (const cp of caps) {
+      assert.ok(cp.g.position.distanceTo(cp.rest) < 1e-8)
+      assert.ok(Math.abs(cp.g.rotation.z) < 1e-8)
+    }
+    assert.equal(rig.body.position.y, rig.by)
+  }
+  kit.dispose()
+})
+
+test('interrupting a cap jump restores the stack before the next action', () => {
+  const kit = createResidentKit()
+  const model = createClayModel('cairn', 2, kit)
+  model.play('excited')
+  step(model, {}, 0, 96)
+  assert.ok(model.rig.top!.g.position.y > model.rig.top!.rest.y + 0.05)
+  model.play('sad')
+  for (const cp of model.rig.wobble!) assert.ok(cp.g.position.distanceTo(cp.rest) < 1e-8)
+  assert.deepEqual(model.rig.act.scale.toArray(), [1, 1, 1])
+  model.dispose()
+  kit.dispose()
+})
 
 test('hiding plays the HTML gesture with the eyes shut; sitting tucks the legs and lowers the body with the eyes open', () => {
   const kit = createResidentKit()

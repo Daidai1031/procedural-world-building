@@ -476,7 +476,7 @@ const BUILD = {
       const g = new THREE.Group(); g.position.set((i % 2 ? 0.03 : -0.02) + (rnd() - 0.5) * 0.03, y, i * 0.01); body.add(g);
       mesh(finish(capShell(r, h)), paint(colr, 'glossy'), g);
       mesh(finish(new THREE.TorusGeometry(r * 0.98, 0.018, 4, seg(1.6))).rotateX(Math.PI / 2).translate(0, h * 0.15, 0), paint(colr, 'glossy'), g);
-      if (i < dims.length - 1) mesh(finish(new THREE.CylinderGeometry(r * 0.82, r * 0.82, 0.01, seg(1.6))).translate(0, h + 0.004, 0), paint('#fff8e8', 'glossy'), g);
+      if (i < dims.length - 1) mesh(finish(new THREE.CylinderGeometry(r, r, 0.016, seg(1.6))).translate(0, h + 0.003, 0), paint(colr, 'glossy'), g);
       caps.push({ g, rest: g.position.clone(), y0: y, h, r });
       y += h + 0.012;
     });

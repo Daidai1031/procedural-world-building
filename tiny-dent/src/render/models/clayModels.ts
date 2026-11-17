@@ -1,13 +1,13 @@
 import {
   Box3, BoxGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Group, MathUtils, Mesh,
-  MeshStandardMaterial, Path, Quaternion, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3,
+  LatheGeometry, MeshStandardMaterial, Path, Quaternion, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
   type BufferGeometry, type Material,
 } from 'three'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { palette } from '../../config/palette'
 import { residentGuide, type ClayKind } from '../../content/residentGuide'
 import { UP, ease, finish, hash3, makeEye, makeLegs, mesh, mulberry, pebble, seg, shade, type ClayEye, type Paint } from './clayResidents'
-import { ACTIONS, type ClayAction } from './clayActions'
+import { ACTIONS, capHop, type ClayAction } from './clayActions'
 import { tuning } from '../../config/tuning'
 import type { ResidentKit, ResidentModel, ResidentPose } from './residents'
 
@@ -60,23 +60,33 @@ export interface ClayRig {
 
 type Build = (act: Group, v: ClayLook, paint: Paint, kit: ResidentKit) => Omit<ClayRig, 'act' | 'own'> & { own?: Material[] }
 
-/** Sixteen narrow ribs on a cap wall. They only stand proud, and they taper before the lid and the lower lip. */
+/** A closed lid with a rolled lip and an open underside, all in one continuous shell. */
 function capShell(r: number, h: number) {
   const flutes = 16
-  const geo = new CylinderGeometry(r, r * 1.02, h, flutes * 6, 5).translate(0, h / 2, 0)
+  const profile = [
+    [0, h], [r * 0.6, h], [r * 0.9, h],
+    [r * 0.96, h - 0.004], [r * 0.992, h - 0.012], [r, h - 0.024],
+    [r * 1.005, h * 0.65], [r * 1.012, h * 0.35],
+    [r * 1.025, 0.024], [r * 1.03, 0.014], [r * 1.018, 0.004],
+    [r * 0.985, 0], [r * 0.95, 0.005], [r * 0.94, 0.016],
+    [r * 0.94, h - 0.035], [r * 0.91, h - 0.026],
+    [r * 0.6, h - 0.026], [0, h - 0.026],
+  ].reverse().map(([x, y]) => new Vector2(x, y))
+  const geo = new LatheGeometry(profile, flutes * 6)
   const p = geo.attributes.position
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
     const rad = Math.hypot(x, z)
-    if (rad < r * 0.72) continue
+    if (rad < r * 0.98) continue
     const along = y / h
     const skirt = ease((along - 0.08) / 0.12) * (1 - ease((along - 0.8) / 0.14))
     const lobe = Math.cos(Math.atan2(z, x) * flutes)
     const ridge = lobe > 0 ? lobe ** 2.4 : 0
-    const next = rad + r * 0.07 * skirt * ridge
+    const next = rad + r * 0.045 * skirt * ridge
     p.setXYZ(i, x * next / rad, y, z * next / rad)
   }
-  return geo
+  // Weld the lathe seam before computing normals so the highlight stays continuous.
+  return finish(mergeVertices(geo.deleteAttribute('normal').deleteAttribute('uv')), { lumps: 0.0015 })
 }
 
 const BUILD: Record<ClayKind, Build> = {
@@ -154,9 +164,7 @@ const BUILD: Record<ClayKind, Build> = {
     dims.forEach(([r, h], i) => {
       const colr = order[i % order.length]
       const g = new Group(); g.position.set((i % 2 ? 0.03 : -0.02) + (rnd() - 0.5) * 0.03, y, i * 0.01); body.add(g)
-      mesh(finish(capShell(r, h)), paint(colr, 'glossy'), g)
-      mesh(finish(new TorusGeometry(r * 0.98, 0.018, 4, seg(1.6))).rotateX(Math.PI / 2).translate(0, h * 0.15, 0), paint(colr, 'glossy'), g)
-      if (i < dims.length - 1) mesh(finish(new CylinderGeometry(r * 0.82, r * 0.82, 0.01, seg(1.6))).translate(0, h + 0.004, 0), paint(clay.capLid, 'glossy'), g)
+      mesh(capShell(r, h), paint(colr, 'glossy'), g)
       caps.push({ g, rest: g.position.clone(), y0: y, h, r })
       y += h + 0.012
     })
@@ -168,8 +176,9 @@ const BUILD: Record<ClayKind, Build> = {
     const pile = caps.map((_cp, i) => i === 0 ? new Vector3(0, -0.18, 0) : new Vector3(Math.cos(i * 2.3 + 0.4) * (0.3 + i * 0.04), -0.2 + (i > 2 ? 0.12 : 0), Math.sin(i * 2.3 + 0.4) * (0.24 + i * 0.03) + 0.1))
     const tilt = caps.map((_cp, i) => i ? (i % 2 ? 0.5 : -0.6) : 0)
     return { body, by: 0.19, eyes, legs, legLen: 0.17, wobble: caps, top, hide(h, t) {
+      body.position.y = 0.19
       legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h))
-      caps.forEach((cp, i) => { const e = ease(h * 1.2 - i * 0.08); cp.g.position.lerpVectors(cp.rest, pile[i], e); cp.g.rotation.z = tilt[i] * e + (1 - h) * Math.sin(t * 3 + i * 1.7) * 0.06 })
+      caps.forEach((cp, i) => { const e = ease(h * 1.2 - i * 0.08); cp.g.position.lerpVectors(cp.rest, pile[i], e); cp.g.rotation.set(0, 0, tilt[i] * e + (1 - h) * Math.sin(t * 3 + i * 1.7) * 0.06) })
     } }
   },
   moss(act, v, paint) {
@@ -394,6 +403,7 @@ export function createClayModel(kind: ClayKind, seed: number, kit: ResidentKit, 
     if (rig.wobble) rig.wobble.forEach((cp, i) => { if (h < 0.02) cp.g.rotation.z = Math.sin(t * 2.4 + i * 1.7) * 0.05 })
     // The gait, from the HTML's formulas: quick steps, the patrol's roll or hop, the excited hop, the roll, the glide.
     const w = s.walk
+    if (kind === 'cairn' && !action) { rig.act.position.y = 0; rig.act.scale.set(1, 1, 1) }
     if (w > 0.001) {
       stride += delta * 9 * gait * w
       if (kind === 'facet') {
@@ -416,9 +426,7 @@ export function createClayModel(kind: ClayKind, seed: number, kit: ResidentKit, 
         }
       } else if (kind === 'cairn') {
         hop += delta * (Math.PI / 0.8) * w
-        const b = Math.abs(Math.sin(hop))
-        rig.act.position.y = b * 0.5 * w
-        rig.act.scale.set(1 + (b < 0.15 ? 0.12 : 0) * w, 1 + (b < 0.15 ? -0.15 : 0.05) * w, 1 + (b < 0.15 ? 0.12 : 0) * w)
+        if (!action && h < 0.02) capHop(rig, (hop % Math.PI) / Math.PI, w * (1 - h))
       } else if (kind === 'moss') {
         rig.legs.forEach(l => { l.scale.y = Math.min(l.scale.y, Math.max(0.01, 1 - w)) })
         jump.rotation.y = -Math.PI / 2 * w
