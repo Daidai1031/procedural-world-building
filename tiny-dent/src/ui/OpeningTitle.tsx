@@ -253,7 +253,7 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
   return <section className="opening-title" data-leaving={leaving} data-ui={shown ? 'shown' : 'pending'} aria-label="Game introduction">
     <div className="opening-title-copy">
       <h1>Tiny Dent</h1>
-      <em>We’re here to put a dent in the universe.</em>
+      <em>&nbsp;We’re here to put a dent in the universe.</em>
     </div>
     <div className="opening-actions">
     <button className="opening-start" data-holding={holding} style={{ '--hold-ms': `${HOLD_MS}ms` } as CSSProperties}
