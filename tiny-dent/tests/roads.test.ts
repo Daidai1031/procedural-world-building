@@ -260,10 +260,11 @@ test('RDS-T: the whole loop, from a shipped Cairn to a road that is cut and walk
   assert.ok(nav.finished >= 5, `${nav.finished} errands`)
   assert.ok(Math.max(...Object.values(nav.heat)) >= tuning.traffic.pathAt, 'a desire path shows')
   // Heavy traffic wears a road with no Builder and no material.
+  const scrapBeforeRoads = store.getState().inventory.scrap
   step(2500)
   const roads = store.getState().nav.roads
   assert.ok(roads.length >= 1, 'a road wore in')
-  assert.equal(store.getState().inventory.scrap, 60)
+  assert.equal(store.getState().inventory.scrap, scrapBeforeRoads, 'roads do not spend construction material')
   // Cut across it: the road is marked blocked and walkers find another way.
   const edge = graph.edges[graph.byId.get(roads[0])!]
   world.edit('dig', { x: edge.mid[0], y: edge.mid[1] + HALF, z: edge.mid[2] }, 1.5, 'radial')

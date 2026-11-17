@@ -143,11 +143,11 @@ Rule multipliers live in `src/content/surfaces.ts`; thresholds in `tuning.surfac
 
 | Material | Share | Hardness | Noise | Conductivity | Price | Population | Crew |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Rock | 28% (10% + the old jelly slot, D-087) | 1 | 1 | 1 | 1 | 1 | |
-| Metal | 18% | 2 | 2 | 2 | 1.5 | 1 | Miner power ×2 |
-| Plastic | 18% | 0.6 | 1 | 1 | 0.6 | 0.6 | Builder work ×0.5 |
-| Fur | 18% | 0.7 | 0.5 | 1 | 1 | 1.2 | Gardener work ×0.3 |
-| Ice | 18% | 1.2 | 1 | 1 | 1.3 | 1 | |
+| Rock | 20% | 1 | 1 | 1 | 1 | 1 | |
+| Metal | 20% | 2 | 2 | 2 | 1.5 | 1 | Miner power ×2 |
+| Plastic | 20% | 0.6 | 1 | 1 | 0.6 | 0.6 | Builder work ×0.5 |
+| Fur | 20% | 0.7 | 0.5 | 1 | 1 | 1.2 | Gardener work ×0.3 |
+| Ice | 20% | 1.2 | 1 | 1 | 1.3 | 1 | |
 
 | Parameter | Value | Meaning |
 | --- | --- | --- |
@@ -178,7 +178,7 @@ Implemented 2026-10-21 (D-041, D-045, D-046). Values live in `src/config/tuning.
 | `residents.headroom / minHomeSpacing` | 0.18 / 0.5 | Clear space above a home and separation between homes |
 | `residents.peekLift / hideDepth` | 0.015 / 0.075 | Simulation poses for a surface home (the view draws its own, below) |
 | `residents.look` | model drawn at 0.2 world units per model unit; lurk shows 30% of the height (hiding 20%) with eye rims ≥0.05 under; peek clears the eyes by 0.14; a peek every 6–12 s, 2.8 s out; tremble 0.2 body radius at 11 Hz | D-055/D-059 presentation: crown-only lurking, periodic look-around, trembling near work |
-| `residents.speciesJitter / solidRelief` | 1.5 profile steps / cube 2, tetra 3, nail 3 | D-059 choice of a signal planet's species from its size, relief and minerals |
+| `residents.nativeSpeciesChance` | 0.6 | Signal planets independently draw the species matching their material 60% of the time; each of the other four active species has a 10% chance. Home planets keep Facet Pebbles. |
 | `residents.temperament` | per species; multipliers on the shared values below | D-059 characters, summarised in the next table |
 
 | Species | speed | stroll interval | noise to hide | wait to return | noise endured | company | other | peeks |

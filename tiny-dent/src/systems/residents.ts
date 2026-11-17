@@ -4,7 +4,9 @@ import { burrowSites, createPlanetField, hashSeed, planetConfig, surfaceOf, type
 import { HALF, add, distance, dot, scale, unit, type Vec3 } from './geometry'
 import { groundRadius } from './exploration'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
-import { planetNatives, type ResidentKind } from '../content/residents'
+import type { ResidentKind } from '../content/residents'
+import { speciesHabitat } from '../content/species'
+import { randomStream } from '../world/resourceClusters'
 import { firstTerritory, isAquatic, stepSwimmer, type WaterWorld } from './water'
 import { suits } from './habitat'
 import { roadRoute } from './traffic'
@@ -16,34 +18,19 @@ const STEP = VOXEL_WORLD_SIZE / (tuning.grid.resolution - 1)
 
 export type { Home, Resident, ResidentState } from '../state/runState'
 
-// D-047/D-059: the home planet keeps the Facet Pebble. A signal planet gets the species whose authored native planet is
-// closest to it in size, relief and minerals (each on a 1–3 scale), plus a little seeded randomness. Planets found by
-// the same signal use distinct active species until the pool is exhausted.
-// D-060: a material favours its own natives, so Crystal Crown's home world is ice.
-const speciesCache = new Map<string, ResidentKind>()
+// The home planet keeps the Facet Pebble. Each signal planet independently draws a species by material:
+// 60% matching, 10% for each of the other four active species. Repeated species are allowed among siblings.
 export function planetSpecies(seed: string): ResidentKind {
-  // D-073: an ocean's own species, and nobody else's home.
-  if (planetConfig(seed).water > 0 && rules.activeKinds.includes('glassfin')) return 'glassfin'
-  const cached = speciesCache.get(seed)
-  if (cached) return cached
-  const match = /^(.*)\/signal-(\d+)$/.exec(seed)
-  if (!match) return 'facet'
-  const [, parent, index] = match
-  const taken = new Set<ResidentKind>([planetSpecies(parent)])
-  for (let i = 1; i < Number(index); i += 1) taken.add(planetSpecies(`${parent}/signal-${i}`))
   const config = planetConfig(seed)
-  const { radius, relief, minerals } = tuning.planets
-  const level = (value: number, [min, max]: readonly number[]) => 1 + 2 * Math.min(1, Math.max(0, (value - min) / (max - min)))
-  const solid: Partial<Record<string, number>> = rules.solidRelief
-  const profile = [level(config.radius, radius), solid[config.shape] ?? level(config.relief, relief), level(config.minerals, minerals)]
-  const natives = planetNatives.filter(native => rules.activeKinds.includes(native.resident) && native.resident !== planetSpecies(parent))
-  const open = natives.filter(native => !taken.has(native.resident))
-  const affinity = surfaceOf(seed).natives
-  const score = (native: typeof natives[number]) => hashSeed(`${seed}:species:${native.resident}`) / 4294967296 * rules.speciesJitter
-    + (affinity[native.resident] ?? 0) - Math.abs(profile[0] - native.size) - Math.abs(profile[1] - native.relief) - Math.abs(profile[2] - native.mineralAbundance)
-  const species = (open.length ? open : natives).reduce((best, native) => score(native) > score(best) ? native : best).resident
-  speciesCache.set(seed, species)
-  return species
+  // D-073: an ocean's own species, and nobody else's home.
+  if (config.water > 0 && rules.activeKinds.includes('glassfin')) return 'glassfin'
+  if (!/\/signal-\d+$/.test(seed)) return 'facet'
+  const land = rules.activeKinds.filter(kind => !speciesHabitat[kind].aquatic)
+  const natives = land.filter(kind => speciesHabitat[kind].home === config.surface)
+  const foreign = land.filter(kind => speciesHabitat[kind].home !== config.surface)
+  const random = randomStream(hashSeed(`${seed}:species`))
+  const pool = random() < rules.nativeSpeciesChance && natives.length ? natives : foreign.length ? foreign : natives
+  return pool[Math.floor(random() * pool.length)]
 }
 
 type GlanceStyle = 'snap' | 'sweep' | 'dart'

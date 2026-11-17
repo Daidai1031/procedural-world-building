@@ -47,10 +47,11 @@ test('SUR-T1: home planets are rock, the draw is stable and every material occur
     assert.equal(planetConfig(`x${i}/signal-1`).surface, surface)
   }
   for (const kind of surfaceKinds) assert.ok((seen.get(kind) ?? 0) > 80, `${kind} came up ${seen.get(kind)} times of 2000`)
-  // D-087: the old jelly slot is drawn as rock, so rock holds its own share and jelly's.
   const { surfaces: slots, surfaceWeights } = tuning.planets
+  assert.equal(slots.length, surfaceKinds.length)
   for (const kind of surfaceKinds) {
     const share = slots.reduce((sum, slot, i) => sum + (slot === kind ? surfaceWeights[i] : 0), 0)
+    assert.equal(share, 0.2, `${kind} has the same 20% draw probability`)
     assert.ok(Math.abs((seen.get(kind) ?? 0) / 2000 - share) < 0.035, `${kind}: ${seen.get(kind)} of 2000 against ${share}`)
   }
 })
@@ -104,19 +105,19 @@ test('SUR-T2: fur is quiet and plastic halves the Builder\'s work and thins the 
   for (const kind of surfaceKinds) assert.equal(surfaces[kind].plantable, true, kind)
 })
 
-test('SUR-11: ice is Crystal Crown\'s home and fur is Moss Cap\'s, and siblings still differ', () => {
+test('SUR-11: material matches remain likely in legacy ecology scenarios', () => {
   const share = (kind: SurfaceKind, species: string) => {
     let hits = 0, total = 0
-    for (let parent = 0; parent < 200; parent += 1) {
+    for (let parent = 0; parent < 5000; parent += 1) {
       const seed = `p${parent}/signal-1`
-      if (planetConfig(seed).surface !== kind) continue
+      if (planetConfig(seed).surface !== kind || planetConfig(seed).water > 0) continue
       total += 1
       if (planetSpecies(seed) === species) hits += 1
     }
     return hits / total
   }
-  assert.ok(share('ice', 'crystal') > 0.6, `crystal on ice ${share('ice', 'crystal')}`)
-  assert.ok(share('fur', 'moss') > 0.6, `moss on fur ${share('fur', 'moss')}`)
+  assert.ok(Math.abs(share('ice', 'crystal') - 0.6) < 0.05, `crystal on ice ${share('ice', 'crystal')}`)
+  assert.ok(Math.abs(share('fur', 'moss') - 0.6) < 0.05, `moss on fur ${share('fur', 'moss')}`)
 })
 
 const groundAt = (world: PlanetWorld, direction: Vec3) => {

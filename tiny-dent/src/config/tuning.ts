@@ -87,9 +87,8 @@ export const tuning = {
     smoothBelow: 0.04,
     // Share of signal planets per solid, in order of `shapes`.
     shapes: ['sphere', 'cube', 'tetra', 'donut', 'apple', 'nail'], shapeWeights: [0.25, 0.15, 0.15, 0.15, 0.15, 0.15],
-    // D-060: share of signal planets per material, in order of `surfaces`. Rock was the rare draw (10%) so a new planet usually felt new.
-    // D-087: jelly is gone. Its slot stays, drawn as rock (28% in all), so every other seed keeps the material it had.
-    surfaces: ['rock', 'metal', 'plastic', 'fur', 'rock', 'ice'], surfaceWeights: [0.1, 0.18, 0.18, 0.18, 0.18, 0.18],
+    // Signal planets draw each of the five materials with equal probability.
+    surfaces: ['rock', 'metal', 'plastic', 'fur', 'ice'], surfaceWeights: [0.2, 0.2, 0.2, 0.2, 0.2],
     // Every size below is a multiple of the sphere radius the config asks for, chosen so the solid fits the voxel world.
     cubeHalf: 0.72, cubeRound: 0.15, tetraReach: 1.05,
     donut: { major: 0.78, minor: 0.42 },
@@ -205,10 +204,8 @@ export const tuning = {
       glance: 0.9, glanceRate: 2.1,
       tremble: { amount: 0.2, roll: 0.18, rate: 11 },
     },
-    // D-059: a signal planet's species is the one whose authored native planet best matches it; this much seeded
-    // randomness (in steps of the 1–3 profile scales) is added to each species' score so near ties vary. Solids other
-    // than spheres have no noise relief; their edges count as this relief level instead (absent: flat).
-    speciesJitter: 1.5, solidRelief: { cube: 2, tetra: 3, nail: 3 },
+    // A signal planet draws its material's species 60% of the time; the remainder is shared equally by the others.
+    nativeSpeciesChance: 0.6,
     // D-059: each species bends the shared rules. Simulation fields multiply the shared value: `speed`, `wander` (the
     // stroll interval: lower is more restless), `retreat` (noise needed to hide: higher is braver), `quiet` (calm needed
     // to come back out), `flee` (noise endured before moving away), `social` (companionBonus; negative seeks solitude),

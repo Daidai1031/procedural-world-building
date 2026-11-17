@@ -3,7 +3,7 @@
 // content/residentGuide.ts; the keys stay as they were so saved runs and the other systems are untouched.
 // Only tuning.residents.activeKinds spawn in the app. Retired rows remain for the legacy ecology scenarios.
 // This is descriptive content. The numbers behind each character live in config/tuning.ts (residents.temperament),
-// and systems/residents.ts (planetSpecies) uses the native planets below to choose each signal planet's species.
+// and systems/residents.ts (planetSpecies) draws each signal planet's species using its material and speciesHabitat.home.
 
 export type ResidentKind = 'facet' | 'moss' | 'slab' | 'crystal' | 'sentinel' | 'hermit' | 'cairn' | 'periscope' | 'shard' | 'glassfin'
 export type ResidentRockFamily = 'gray' | 'sand' | 'rose' | 'slate' | 'basalt' | 'umber' | 'sage' | 'moss'
@@ -57,9 +57,8 @@ export interface PlanetNative {
   terrainTint: { low: string; high: string; steep: string }
 }
 
-// D-047/D-059: one native species per planet. The home planet keeps the Facet Pebble; a signal planet gets the species
-// whose native planet here best matches its size, relief and mineral abundance. Names, codes, clustering, shelter and
-// terrain tints are authored for later and are not read yet.
+// Authored native planet concepts. Runtime species selection uses material probabilities instead of these profiles.
+// Names, codes, clustering, shelter and terrain tints are authored for later and are not read yet.
 export const planetNatives: readonly PlanetNative[] = [
   { id: 'ares-9', name: 'Grey Plain', code: 'Ares-9', resident: 'facet', size: 2, relief: 2, mineralAbundance: 2, clustering: 2, shelter: 'sink', stage: 'S1',
     terrainTint: { low: '#6b6964', high: '#bdbab3', steep: '#4a4946' } },

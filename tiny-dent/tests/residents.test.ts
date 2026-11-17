@@ -6,6 +6,8 @@ import { HALF, distance, unit, type Vec3 } from '../src/systems/geometry'
 import { burrowOpen, disturbanceAt, homePreferenceScore, isValidHome, planetSpecies, plantCoverAt, recordDisturbance, residentHomeSites, spawnResidents, stepResidents, temperament, temperamentOf } from '../src/systems/residents'
 import { residentSpecies, type ResidentKind } from '../src/content/residents'
 import { clayKinds } from '../src/content/residentGuide'
+import { speciesHabitat } from '../src/content/species'
+import { surfaceKinds } from '../src/content/surfaces'
 import { burrowSites, planetConfig, surfaceOf } from '../src/world/planet'
 import { stepSimulation } from '../src/systems/simulation'
 import { useTerrainTool } from '../src/tools/terrainTool'
@@ -182,15 +184,14 @@ test('RES-T5: added terrain over a hidden resident carries it up to the new surf
   assert.ok(Math.hypot(...resident.position) > Math.hypot(...before.position))
 })
 
-test('only the five fine-tuned residents spawn, with distinct siblings until the pool is exhausted', () => {
+test('only the five fine-tuned residents spawn, with repeatable independent planet draws', () => {
   assert.equal(planetSpecies('1380'), 'facet')
   assert.deepEqual([...rules.activeKinds].sort(), [...clayKinds].sort())
   const all = new Set<string>()
   for (const home of ['1380', 'a', 'b', 'c', 'd', 'e']) {
     for (const parent of [home, `${home}/signal-2`]) {
       const children = [1, 2, 3, 4, 5].map(i => planetSpecies(`${parent}/signal-${i}`))
-      assert.equal(new Set(children.slice(0, 4)).size, 4, `siblings of ${parent} repeat before the pool is exhausted`)
-      assert.ok(!children.includes(planetSpecies(parent)), `a planet shares its finder's species (${parent})`)
+      assert.deepEqual(children, [1, 2, 3, 4, 5].map(i => planetSpecies(`${parent}/signal-${i}`)))
       assert.ok(children.every(kind => clayKinds.includes(kind as typeof clayKinds[number])))
       children.forEach(species => all.add(species))
     }
@@ -204,6 +205,40 @@ test('only the five fine-tuned residents spawn, with distinct siblings until the
     assert.ok(spawnResidents(seed).every(resident => rules.activeKinds.includes(resident.species)), seed)
   }
   assert.equal(planetSpecies('d/signal-3'), planetSpecies('d/signal-3'))
+})
+
+test('each species occurs on matching materials 60% of the time and each other material 10%', () => {
+  const counts = Object.fromEntries(surfaceKinds.map(surface => [surface,
+    Object.fromEntries(clayKinds.map(kind => [kind, 0]))])) as Record<string, Record<string, number>>
+  const sampleCount = 50000
+  let repeatedSibling = false, repeatedParent = false
+  for (let i = 0; i < sampleCount; i += 1) {
+    const parent = `distribution-${Math.floor(i / 5)}/signal-2`
+    const seed = `${parent}/signal-${i % 5 + 1}`
+    const kind = planetSpecies(seed)
+    counts[planetConfig(seed).surface][kind] += 1
+    if (i % 5 > 0 && kind === planetSpecies(`${parent}/signal-${i % 5}`)) repeatedSibling = true
+    if (kind === planetSpecies(parent)) repeatedParent = true
+  }
+  assert.ok(repeatedSibling, 'siblings can share species so their material probabilities stay independent')
+  assert.ok(repeatedParent, 'a discovered planet can share its parent\'s species')
+  for (const surface of surfaceKinds) {
+    const total = Object.values(counts[surface]).reduce((sum, count) => sum + count, 0)
+    assert.ok(Math.abs(total / sampleCount - 0.2) < 0.015, `${surface}: ${total} of ${sampleCount}`)
+    for (const kind of clayKinds) {
+      const expected = speciesHabitat[kind].home === surface ? 0.6 : 0.1
+      assert.ok(Math.abs(counts[surface][kind] / total - expected) < 0.02,
+        `${kind} on ${surface}: ${counts[surface][kind]} of ${total}, expected ${expected}`)
+    }
+  }
+  for (const kind of clayKinds) {
+    const total = surfaceKinds.reduce((sum, surface) => sum + counts[surface][kind], 0)
+    for (const surface of surfaceKinds) {
+      const expected = speciesHabitat[kind].home === surface ? 0.6 : 0.1
+      assert.ok(Math.abs(counts[surface][kind] / total - expected) < 0.02,
+        `${kind}'s material distribution on ${surface}: ${counts[surface][kind]} of ${total}, expected ${expected}`)
+    }
+  }
 })
 
 test('retired Glassfin cannot spawn even when ocean generation is re-enabled', () => {
@@ -235,7 +270,7 @@ test('D-059: temperaments bend the shared rules in each species\' direction', ()
 
 test('D-059: the same noise hides a skittish species but not a stoic one', () => {
   const find = (species: ResidentKind) => {
-    for (const home of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) for (let i = 1; i <= 5; i += 1) {
+    for (let home = 0; home < 500; home += 1) for (let i = 1; i <= 5; i += 1) {
       const seed = `${home}/signal-${i}`
       if (planetSpecies(seed) === species && surfaceOf(seed).noise === 1 && spawnResidents(seed).some(resident => !resident.burrowId)) return seed
     }
@@ -295,8 +330,9 @@ test('D-083: a resident with nowhere to go climbs out of its burrow along the tu
 // D-095: the Nut Sentinel stands its ground: noise never sends it into hiding, and after `fleeTicks` of it, it goes on
 // strike where it stands (hides in place) instead of leaving, coming back out once it is quiet again.
 test('D-095: a Sentinel does not hide from noise, strikes in place after enough of it, and never leaves', () => {
-  const seed = 's4/signal-2'
-  assert.equal(planetSpecies(seed), 'sentinel')
+  const seed = Array.from({ length: 500 }, (_, i) => `sentinel-strike-${i}/signal-1`).find(seed =>
+    planetSpecies(seed) === 'sentinel' && surfaceOf(seed).noise === 1 && spawnResidents(seed).some(resident => !resident.burrowId))
+  assert.ok(seed, 'a Sentinel planet with a surface resident must be available')
   const world = new PlanetWorld(seed)
   const store = createRunStore(seed)
   const start = store.getState().residents.find(resident => resident.home && !resident.burrowId)!

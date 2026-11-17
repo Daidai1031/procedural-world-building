@@ -32,7 +32,7 @@ export interface SurfaceProfile {
   population: number
   /** False: the Gardener cannot plant here. D-088: every material is plantable now. */
   plantable: boolean
-  /** Added to a species' score when a planet chooses its native. */
+  /** Authored material affinities. Runtime spawning uses speciesHabitat.home and residents.nativeSpeciesChance. */
   natives: Partial<Record<ResidentKind, number>>
   /** The company's line about this world, and the small print under it. */
   company: { line: string; fine?: string }
