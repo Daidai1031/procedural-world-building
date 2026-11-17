@@ -59,6 +59,10 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
   const lights = useRef<Group>(null)
   const reduced = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const timeline = useRef({ phase, elapsed: 0, reported: false, dx: 0, dy: 0, fov: 35 })
+  // Where the camera was before the outfit editor borrowed it, so closing the editor puts the planet back in frame.
+  const home = useRef({ position: new Vector3(), quaternion: new Quaternion(), up: new Vector3() })
+  const keepHome = () => { home.current.position.copy(camera.position); home.current.quaternion.copy(camera.quaternion); home.current.up.copy(camera.up) }
+  const restoreHome = () => { camera.position.copy(home.current.position); camera.quaternion.copy(home.current.quaternion); camera.up.copy(home.current.up); camera.updateMatrixWorld() }
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => { reduced.current = preference.matches }
@@ -74,21 +78,29 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
     gl.toneMappingExposure = 1
     camera.near = 0.015
     camera.updateProjectionMatrix()
+    keepHome()
     return () => {
+      if (timeline.current.phase === 'customize') restoreHome()
       gl.toneMapping = saved.tone
       gl.toneMappingExposure = saved.exposure
       gl.shadowMap.enabled = saved.shadows
       gl.shadowMap.type = saved.shadowType
       gl.setClearColor(0x000000, 0)
       camera.near = saved.near
+      if (camera instanceof PerspectiveCamera) { camera.clearViewOffset(); camera.fov = 42 }
       camera.updateProjectionMatrix()
+      // Closing the outfit editor from inside the game: the customize frames dimmed the world lights to nothing.
+      worldLights.current?.children.forEach((light, index) => { if (light instanceof Light) light.intensity = worldLightLevels[index] })
     }
-  }, [camera, gl])
+  }, [camera, gl, worldLights])
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
     const time = timeline.current
     const changed = time.phase !== phase
+    const previous = time.phase
     if (changed) {
+      if (phase === 'customize') keepHome()
+      if (phase === 'done' && previous === 'customize') restoreHome()
       time.phase = phase; time.elapsed = 0; time.reported = false
       if (phase === 'landing') { act.current.clip = 'idle'; act.current.elapsed = 0; model.play('idle', 0.5) }
       if (phase === 'welcome') { act.current.clip = 'wave'; act.current.elapsed = 0; model.play('wave', 0.4) }
@@ -111,8 +123,19 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
       if (visible && phase !== 'overview' && phase !== 'guide' && (!preview.dragging || phase !== 'customize')) { act.current.elapsed += dt; model.update(dt) }
     }
     if (phase === 'done' || phase === 'guide') {
-      if (camera instanceof PerspectiveCamera && changed && phase === 'guide') {
+      if (camera instanceof PerspectiveCamera && changed) {
         camera.clearViewOffset(); camera.fov = 42; camera.updateProjectionMatrix()
+      }
+      if (changed && phase === 'done') {
+        // Back from the outfit editor: stand the figure where it landed and give the world its lights again.
+        gl.setClearColor(0x000000, 0)
+        if (lights.current) lights.current.visible = false
+        worldLights.current?.children.forEach((light, index) => { if (light instanceof Light) light.intensity = worldLightLevels[index] })
+        if (rig.current) {
+          rig.current.position.copy(site.ground)
+          rig.current.quaternion.copy(site.rotation)
+          rig.current.scale.setScalar(tuning.drifter.height / model.height)
+        }
       }
       return
     }

@@ -104,7 +104,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const [introPhase, setIntroPhase] = useState<'wave' | 'reveal' | ArrivalPhase>(intro ? 'wave' : 'done')
   const [arrivalPreview, setArrivalPreview] = useState<ArrivalPreview>(() => ({ appearance: useContractor.getState().appearance, angle: -18, dragging: false }))
   const quality = useQuality(state => state.level)
-  const introOpen = introPhase !== 'done'
+  const [outfitOpen, setOutfitOpen] = useState(false)
+  const introOpen = introPhase !== 'done' || outfitOpen
   const cinematic = introOpen && introPhase !== 'guide'
   // The guide step asks the player to use the real controls, so only the earlier intro phases lock the page.
   const guideLocked = introOpen && introPhase !== 'guide'
@@ -129,6 +130,11 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     if (hasIntro && introPhase === 'done') document.querySelector<HTMLElement>('.sidebar-controls button')?.focus({ preventScroll: true })
   }, [hasIntro, introPhase])
   useUnsavedWarning(cloudConfigured && !visiting)
+  const closeOutfit = useCallback(() => setOutfitOpen(false), [])
+  const cancelOutfit = useCallback(() => {
+    setArrivalPreview(preview => ({ ...preview, appearance: useContractor.getState().appearance }))
+    setOutfitOpen(false)
+  }, [])
   const leaveWorld = useCallback(() => { window.location.assign('/') }, [])
   const customizeIntro = useCallback(() => setIntroPhase('customize'), [])
   const seed = useRunStore((state) => state.seed)
@@ -362,6 +368,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         </header>
         <nav className="project-nav" aria-label="Project navigation">
           {cloudConfigured && !introOpen && <button className="save-world" onClick={() => { if (!introOpen && hasUnsavedChanges()) setLeaving('visit'); else setVisitOpen(true) }}>Visit worlds</button>}
+          {!visiting && !introOpen && !surfaceSite && <button type="button" onClick={() => setOutfitOpen(true)}>Outfit</button>}
           <SettingsMenu />
           <a href="/" onClick={event => {
             if (cloudConfigured && hasUnsavedChanges()) { event.preventDefault(); setLeaving('home') }
@@ -372,9 +379,9 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         onPointerMissed={event => { if (event.button === 0) clearFocus() }}
         fallback={<p className="fallback">This game needs a browser with WebGL2 enabled.</p>}>
         {introPhase === 'wave' || introPhase === 'reveal' ? <OpeningGreeting dusk={introPhase === 'reveal'} /> : <>
-        {hasIntro && <ArrivalScene world={world} phase={introPhase} preview={arrivalPreview} visible={!surfaceSite} worldLights={worldLights}
+        {(hasIntro || outfitOpen) && <ArrivalScene world={world} phase={outfitOpen ? 'customize' : introPhase} preview={arrivalPreview} visible={!surfaceSite} worldLights={worldLights}
           onLand={welcomeArrival} onOverview={guideArrival} />}
-        <group visible={introPhase !== 'customize'}>
+        <group visible={introPhase !== 'customize' && !outfitOpen}>
         {/* VIS-01, D-027: warm white studio with one soft key light. */}
         <SkySync />
         <group ref={worldLights}>
@@ -476,6 +483,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     </main>
     {(introPhase === 'wave' || introPhase === 'reveal') && <OpeningTitle onReveal={revealIntro} onComplete={customizeIntro} onVisit={cloudConfigured ? () => setVisitOpen(true) : undefined} />}
     {(introPhase === 'reveal' || introPhase === 'customize' || introPhase === 'landing') && <ContractorSetup entering={introPhase === 'reveal'} departing={introPhase === 'landing'} onPreview={setArrivalPreview} onComplete={beginArrival} onBack={() => setIntroPhase('wave')} />}
+    {outfitOpen && <ContractorSetup editing onPreview={setArrivalPreview} onComplete={closeOutfit} onBack={cancelOutfit} />}
     {arrivalPhase && <ArrivalGuide phase={arrivalPhase} mode={mode} name={useContractor.getState().name || 'Contractor'} onOverview={overviewArrival} onComplete={completeIntro} />}
     {leaving && <LeaveDialog onLeave={leaving === 'home' ? leaveWorld : () => { setLeaving(null); setVisitOpen(true) }} onStay={() => setLeaving(null)} />}
     {visitOpen && <VisitDialog ownName={ownName} onClose={() => setVisitOpen(false)} />}

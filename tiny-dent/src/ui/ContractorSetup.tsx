@@ -65,14 +65,16 @@ function TypedMessage({ title, hint, headingRef, active }: { title: string; hint
 }
 
 // `entering` is the dusk before the page takes over: it is laid out and measured, but only the stars show.
-export function ContractorSetup({ entering = false, departing = false, onPreview, onComplete, onBack }: { entering?: boolean; departing?: boolean; onPreview: (preview: ArrivalPreview) => void; onComplete: () => void; onBack: () => void }) {
+// `editing` reopens the same steps from inside the game: the name is kept, so it starts at the color step and ends with Done.
+export function ContractorSetup({ entering = false, departing = false, editing = false, onPreview, onComplete, onBack }: { entering?: boolean; departing?: boolean; editing?: boolean; onPreview: (preview: ArrivalPreview) => void; onComplete: () => void; onBack: () => void }) {
   const rotationFadeId = useId()
   const saved = useContractor.getState()
+  const first = editing ? 1 : 0
   const [name, setName] = useState(saved.name)
   const [appearance, setAppearance] = useState<Appearance>({ ...saved.appearance })
   const [angle, setAngle] = useState(-18)
   const [arcProgress, setArcProgress] = useState(0.5)
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(first)
   const [customOpen, setCustomOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
@@ -140,7 +142,7 @@ export function ContractorSetup({ entering = false, departing = false, onPreview
     <div className="contractor-stars" aria-hidden="true">
       {stars.map((style, index) => <i key={index} style={{ ...style, height: style.width, '--star-opacity': style.opacity, animationDuration: `${6 + index % 9}s`, animationDelay: `${-(index * 1.73 % 15)}s` } as CSSProperties} />)}
     </div>
-    <div className="contractor-top"><span>Tiny Dent</span><button type="button" onClick={onBack}>Exit</button></div>
+    <div className="contractor-top"><span>Tiny Dent</span><button type="button" onClick={onBack}>{editing ? 'Cancel' : 'Exit'}</button></div>
     <div className="contractor-layout">
       <div className="contractor-preview">
         <div className="contractor-preview-stage" role="slider" tabIndex={0} aria-label="Rotate astronaut" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round((angle % 360 + 360) % 360)} aria-valuetext={`${Math.round((angle % 360 + 360) % 360)} degrees`} aria-describedby="contractor-drag-hint" data-dragging={dragging}
@@ -192,10 +194,11 @@ export function ContractorSetup({ entering = false, departing = false, onPreview
           return
         }
         if (step < steps.length - 1) { go(step + 1); return }
-        useContractor.getState().save(name, appearance)
+        if (editing) useContractor.getState().save(saved.name, appearance, saved.named)
+        else useContractor.getState().save(name, appearance)
         onComplete()
       }}>
-        <div className="contractor-progress" aria-label={`Step ${step + 1} of ${steps.length}`}><span>{String(step + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span><div>{steps.map((item, index) => <svg key={item.key} viewBox="7 0 14 26" aria-hidden="true" data-complete={index < step} data-current={index === step}><rect x="9" y="1" width="10" height="2.6" rx="1.3" /><rect x="12.9" y="3" width="2.2" height="11" /><path d="M8 14h12v3.4c0 3.6-2.6 6.6-6 7.3-3.4-.7-6-3.7-6-7.3z" /></svg>)}</div></div>
+        <div className="contractor-progress" aria-label={`Step ${step - first + 1} of ${steps.length - first}`}><span>{String(step - first + 1).padStart(2, '0')} / {String(steps.length - first).padStart(2, '0')}</span><div>{steps.slice(first).map((item, index) => <svg key={item.key} viewBox="7 0 14 26" aria-hidden="true" data-complete={index < step - first} data-current={index === step - first}><rect x="9" y="1" width="10" height="2.6" rx="1.3" /><rect x="12.9" y="3" width="2.2" height="11" /><path d="M8 14h12v3.4c0 3.6-2.6 6.6-6 7.3-3.4-.7-6-3.7-6-7.3z" /></svg>)}</div></div>
         <div className="contractor-step" key={current.key}>
           <TypedMessage title={current.title} hint={current.hint} headingRef={heading} active={!entering} />
           <div className="contractor-response" data-kind={current.key}>
@@ -203,15 +206,15 @@ export function ContractorSetup({ entering = false, departing = false, onPreview
           {colorKey && <fieldset className="contractor-color"><legend>{colorLabels[colorKey]}</legend><div className="contractor-color-options">{colors.map(([colorName, color]) => <button type="button" className="contractor-swatch" key={color} style={{ backgroundColor: color }} aria-label={`${colorLabels[colorKey]}: ${colorName}`} title={colorName} aria-pressed={appearance[colorKey] === color} onClick={() => { change(colorKey, color); setCustomOpen(false) }}>{appearance[colorKey] === color && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7" /></svg>}</button>)}<button type="button" className="contractor-more" aria-label="Customize color" aria-expanded={customOpen} aria-controls="contractor-custom-color" data-selected={!colors.some(([, color]) => color === appearance[colorKey])} onClick={() => setCustomOpen(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg></button></div>{customOpen && <label id="contractor-custom-color" className="contractor-custom-color"><span>Customize</span><input type="color" aria-label={`Custom ${colorLabels[colorKey].toLowerCase()} color`} value={appearance[colorKey]} onChange={event => change(colorKey, event.target.value)} /><span>{appearance[colorKey].toUpperCase()}</span></label>}</fieldset>}
           {current.key === 'expression' && <fieldset className="contractor-options"><legend>Expression</legend><div>{expressions.map(([value, label]) => <button type="button" key={value} aria-pressed={appearance.expression === value} onClick={() => change('expression', value)}><OptionIcon kind={value} /><span>{label}</span></button>)}</div></fieldset>}
           {current.key === 'badge' && <fieldset className="contractor-options"><legend>Badge</legend><div>{badges.map(([value, label]) => <button type="button" key={value} aria-pressed={appearance.badge === value} onClick={() => change('badge', value)}><OptionIcon kind={value} /><span>{label}</span></button>)}</div></fieldset>}
-          {current.key !== 'name' && <div className="contractor-actions">{step > 0 && <button type="button" className="contractor-back" onClick={() => go(step - 1)}>Back</button>}{step === steps.length - 1 ? <button className="contractor-enter" type="submit" disabled={checking}>Enter world<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M2 12h20m-7-7 7 7-7 7" /></svg></button> : <button className="contractor-reply" type="submit" disabled={checking}>Reply<span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" /></svg></span></button>}</div>}
+          {current.key !== 'name' && <div className="contractor-actions">{step > first && <button type="button" className="contractor-back" onClick={() => go(step - 1)}>Back</button>}{step === steps.length - 1 ? <button className="contractor-enter" type="submit" disabled={checking}>{editing ? 'Done' : 'Enter world'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M2 12h20m-7-7 7 7-7 7" /></svg></button> : <button className="contractor-reply" type="submit" disabled={checking}>Reply<span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" /></svg></span></button>}</div>}
           </div>
         </div>
       </form>
     </div>
-    <button type="button" className="contractor-skip" onClick={() => {
+    {!editing && <button type="button" className="contractor-skip" onClick={() => {
       useContractor.getState().save(name.trim() || 'Contractor', appearance, !!name.trim())
       onComplete()
-    }}>Skip</button>
+    }}>Skip</button>}
     {returning && <ReturningDialog card={returning}
       onContinue={async () => { loadRun(await loadWorld(returning.name), null) }}
       onCancel={() => { setReturning(null); nameInput.current?.focus() }} />}
