@@ -14,11 +14,19 @@ export function setSoundOn(on: boolean) {
   localStorage.setItem(storageKey, on ? 'on' : 'off')
 }
 
+// The player's own level, 0 to 1, scales the designed level in tuning.
+const volumeKey = 'tiny-dent:volume'
+export const getVolume = () => { const value = Number(localStorage.getItem(volumeKey) ?? 1); return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1 }
+export function setVolume(volume: number) {
+  localStorage.setItem(volumeKey, String(volume))
+  if (output) output.gain.value = tuning.surface.sound.volume * volume
+}
+
 function ensureContext() {
   if (context) return context
   context = new AudioContext()
   output = context.createGain()
-  output.gain.value = tuning.surface.sound.volume
+  output.gain.value = tuning.surface.sound.volume * getVolume()
   output.connect(context.destination)
   noise = context.createBuffer(1, context.sampleRate * 0.5, context.sampleRate)
   const samples = noise.getChannelData(0)

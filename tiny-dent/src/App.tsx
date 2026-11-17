@@ -31,7 +31,7 @@ import { clearFocus, escapeSystem, openSystem, resetSystem, toggleSystem, useSys
 import { showWorkArea } from './render/terrainMaterial'
 import { WorldMap } from './ui/WorldMap'
 import { PixelIcon } from './ui/PixelIcon'
-import { SoundToggle } from './ui/SoundToggle'
+import { SettingsMenu } from './ui/SoundToggle'
 import { QualityGovernor } from './ui/QualityGovernor'
 import { qualityDpr, useQuality } from './state/quality'
 import { SurfaceCamera } from './views/SurfaceCamera'
@@ -117,23 +117,18 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const [leaving, setLeaving] = useState<'home' | 'visit' | null>(null)
   const [visitOpen, setVisitOpen] = useState(false)
   const visiting = useSession(state => state.visiting)
-  const saving = useSession(state => state.saving)
   const ownName = useContractor(state => state.named ? state.name : '')
   const [saveNote, setSaveNote] = useState('')
   const beginArrival = useCallback(() => {
     setIntroPhase(phase => phase === 'customize' ? 'landing' : phase)
     // Entering a name starts the save: the world is claimed now, and later saves happen when the player asks or leaves.
-    if (cloudConfigured && useSession.getState().savedTick === null) saveRun().catch(() => setSaveNote('Could not reach the world server. Use Save to try again.'))
+    if (cloudConfigured && useSession.getState().savedTick === null) saveRun().catch(() => setSaveNote('Could not reach the world server. Your world will be saved when you leave.'))
   }, [])
   const completeIntro = useCallback(() => setIntroPhase('done'), [])
   useEffect(() => {
     if (hasIntro && introPhase === 'done') document.querySelector<HTMLElement>('.sidebar-controls button')?.focus({ preventScroll: true })
   }, [hasIntro, introPhase])
   useUnsavedWarning(cloudConfigured && !visiting)
-  const saveNow = useCallback(async () => {
-    setSaveNote('')
-    try { setSaveNote(await saveRun() ? 'World saved.' : '') } catch (e) { setSaveNote((e as Error).message) }
-  }, [])
   const leaveWorld = useCallback(() => { window.location.assign('/') }, [])
   const customizeIntro = useCallback(() => setIntroPhase('customize'), [])
   const seed = useRunStore((state) => state.seed)
@@ -365,9 +360,9 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <header className="brand">
           <h1>Tiny Dent</h1>
         </header>
-        <nav className="project-nav" aria-label="Project navigation"><SoundToggle />
+        <nav className="project-nav" aria-label="Project navigation">
           {cloudConfigured && !introOpen && <button className="save-world" onClick={() => { if (!introOpen && hasUnsavedChanges()) setLeaving('visit'); else setVisitOpen(true) }}>Visit worlds</button>}
-          {cloudConfigured && !visiting && ownName && <button className="save-world" onClick={saveNow} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>}
+          <SettingsMenu />
           <a href="/" onClick={event => {
             if (cloudConfigured && hasUnsavedChanges()) { event.preventDefault(); setLeaving('home') }
           }}>{visiting ? 'Leave' : 'Home'}</a></nav>

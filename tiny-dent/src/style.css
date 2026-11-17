@@ -118,6 +118,17 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid 
 .project-nav a, .project-nav button { color: inherit; min-height: 44px; display: flex; align-items: center; text-decoration: none; }
 .project-nav button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 .project-nav a:hover, .project-nav button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.settings-menu { position: relative; display: flex; }
+.settings-panel { position: fixed; z-index: 30; width: 280px; padding: 12px 14px; display: grid; gap: 12px; border-radius: 12px; background: #faf8f2; color: #2a2a28; box-shadow: 0 8px 28px #0003; font-size: 13px; white-space: normal; }
+.settings-row { display: grid; gap: 6px; }
+.settings-row > span { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.6; }
+.settings-volume { display: flex; align-items: center; gap: 10px; }
+.settings-volume input { flex: 1; min-width: 0; accent-color: #3d3d3a; }
+.settings-choices { display: flex; gap: 4px; }
+.settings-panel button { min-height: 32px; padding: 0 12px; border: 1px solid #2a2a2a40; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; justify-content: center; text-decoration: none; }
+.settings-panel button[aria-checked="true"] { background: #3d3d3a; border-color: #3d3d3a; color: #faf8f2; }
+.settings-panel button:hover { text-decoration: none; border-color: currentColor; }
+.settings-note { margin: 0; font-size: 12px; opacity: 0.65; }
 footer { bottom: 22px; left: 32px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; font-weight: 500; color: var(--ink-soft); pointer-events: none; }
 footer span { display: inline-flex; align-items: center; gap: 6px; }
 kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--card); color: var(--ink); font-family: var(--font-ui); font-size: 11px; font-weight: 700; }

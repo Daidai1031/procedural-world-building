@@ -1,17 +1,56 @@
-import { useEffect, useState } from 'react'
-import { isSoundOn, setSoundOn, unlockSound } from '../audio/surfaceAudio'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { getVolume, isSoundOn, setSoundOn, setVolume, unlockSound } from '../audio/surfaceAudio'
+import { qualityModes, useQuality, type QualityMode } from '../state/quality'
 
-// SUR-13: the choice is kept between visits. The first press anywhere on the page unlocks audio.
-export function SoundToggle() {
+const labels: Record<QualityMode, string> = { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low' }
+
+// SUR-13: the sound choice is kept between visits. The first press anywhere on the page unlocks audio.
+export function SettingsMenu() {
+  const [open, setOpen] = useState(false)
   const [on, setOn] = useState(isSoundOn)
+  const [volume, setVolumeState] = useState(getVolume)
+  const mode = useQuality(state => state.mode)
+  const level = useQuality(state => state.level)
+  const setMode = useQuality(state => state.setMode)
+  const root = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     window.addEventListener('pointerdown', unlockSound, { once: true })
     return () => window.removeEventListener('pointerdown', unlockSound)
   }, [])
-  const toggle = () => {
+  useEffect(() => {
+    if (!open) return
+    const away = (event: PointerEvent) => { const target = event.target as Node
+      if (!root.current?.contains(target) && !panel.current?.contains(target)) setOpen(false) }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    window.addEventListener('pointerdown', away)
+    window.addEventListener('keydown', escape)
+    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', escape) }
+  }, [open])
+  const toggleSound = () => {
     setSoundOn(!on)
     setOn(!on)
     if (!on) unlockSound()
   }
-  return <button type="button" aria-pressed={on} onClick={toggle}>Sound {on ? 'on' : 'off'}</button>
+  const changeVolume = (value: number) => {
+    setVolume(value)
+    setVolumeState(value)
+  }
+  return <div className="settings-menu" ref={root}>
+    <button type="button" aria-expanded={open} aria-controls="settings-panel" onClick={() => setOpen(value => !value)}>Settings</button>
+    {open && createPortal(<div id="settings-panel" ref={panel} className="settings-panel" role="group" aria-label="Settings" style={{ top: (root.current?.getBoundingClientRect().bottom ?? 60) + 6, right: Math.max(12, window.innerWidth - (root.current?.getBoundingClientRect().right ?? 0)) }}>
+      <div className="settings-row"><span>Sound</span>
+        <div className="settings-volume">
+          <button type="button" role="switch" aria-checked={!on} aria-label="Mute" onClick={toggleSound}>{on ? 'Mute' : 'Unmute'}</button>
+          <input type="range" min="0" max="100" step="5" value={Math.round(volume * 100)} aria-label="Volume" disabled={!on}
+            onChange={event => changeVolume(Number(event.target.value) / 100)} />
+        </div></div>
+      <div className="settings-row"><span>Performance</span>
+        <div className="settings-choices" role="radiogroup" aria-label="Performance">
+          {qualityModes.map(value => <button type="button" key={value} role="radio" aria-checked={mode === value} onClick={() => setMode(value)}>{labels[value]}</button>)}
+        </div></div>
+      {mode === 'auto' && <p className="settings-note">Auto is on {labels[level]} for now. It steps down if the game runs slowly.</p>}
+    </div>, document.body)}
+  </div>
 }
