@@ -147,7 +147,7 @@ export function ContractorSetup({ entering = false, departing = false, onPreview
           <button type="button" aria-label="Rotate character left" onClick={() => turnBy(-30)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4" /></svg>
           </button>
-          <span>360¡ã</span>
+          <span>360Â°</span>
           <button type="button" aria-label="Rotate character right" onClick={() => turnBy(30)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
           </button>
