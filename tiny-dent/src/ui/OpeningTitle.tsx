@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Color, DirectionalLight, HemisphereLight, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Vector3, type ShadowMapType, type ToneMapping } from 'three'
+import { Color, DirectionalLight, HemisphereLight, Matrix4, Mesh, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Vector3, type ShadowMapType, type ToneMapping } from 'three'
 import { createOpeningParade, openingDrift, openingHeroHeight, openingIntro, openingPlanetRadius, openingStations } from '../render/models/openingParade'
 import { useOpeningIntro } from '../state/openingIntro'
 import { clayEnvironment } from '../render/models/clayResidents'
@@ -86,6 +86,24 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     gl.shadowMap.type = PCFShadowMap
     return createOpeningParade(clayEnvironment(gl), useContractor.getState().appearance)
   }, [gl])
+  const credit = useRef<HTMLParagraphElement | null>(null)
+  const creditProjection = useMemo(() => ({
+    point: new Vector3(), matrix: new Matrix4(), viewProjection: new Matrix4(),
+    robots: parade.robots.map(robot => {
+      const meshes: { mesh: Mesh; points: Vector3[] }[] = []
+      robot.model.object.traverse(child => {
+        if (!(child instanceof Mesh)) return
+        const positions = child.geometry.getAttribute('position')
+        const unique = new Map<string, Vector3>()
+        for (let i = 0; i < positions.count; i++) {
+          const point = new Vector3().fromBufferAttribute(positions, i)
+          unique.set(`${point.x},${point.y},${point.z}`, point)
+        }
+        meshes.push({ mesh: child, points: [...unique.values()] })
+      })
+      return { node: robot.node, meshes }
+    }),
+  }), [parade])
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
     const sync = () => { reduced.current = preference.matches }
@@ -199,6 +217,35 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
       hero.node.quaternion.slerpQuaternions(hero.groundedRotation, previewRotation, handoff)
     }
     hero.model.object.scale.setScalar(mix(hero.scale, 1, handoff))
+    if (intro >= openingIntro.ui && !dusk) {
+      credit.current ??= document.querySelector<HTMLParagraphElement>('.opening-credit')
+      if (credit.current) {
+        parade.object.updateWorldMatrix(true, true)
+        camera.updateMatrixWorld()
+        const projection = creditProjection
+        projection.viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        let rightmost = -Infinity
+        for (const robot of projection.robots) {
+          if (!robot.node.visible) continue
+          let left = Infinity, right = -Infinity
+          for (const { mesh, points } of robot.meshes) {
+            projection.matrix.multiplyMatrices(projection.viewProjection, mesh.matrixWorld)
+            for (const point of points) {
+              projection.point.copy(point).applyMatrix4(projection.matrix)
+              const x = (projection.point.x + 1) * size.width / 2
+              left = Math.min(left, x)
+              right = Math.max(right, x)
+            }
+          }
+          // A robot crossing the viewport edge gives way to the next complete robot.
+          if (left >= 0 && right <= size.width) rightmost = Math.max(rightmost, right)
+        }
+        if (Number.isFinite(rightmost)) {
+          const canvas = gl.domElement.getBoundingClientRect()
+          credit.current.style.setProperty('--opening-credit-right', `${window.innerWidth - canvas.left - rightmost}px`)
+        }
+      }
+    }
     // Clear to transparent so the in-game sky (Starfield) shows behind the planet; the night colour fades in during dusk.
     // The same lamps stay where they are. Only their colour eases a step away from gold.
     gl.setClearColor(clearColor.lerpColors(dayColor, nightColor, e), e)
@@ -220,6 +267,62 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
 }
 
 export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () => void; onComplete: () => void; onVisit?: () => void }) {
+  const content = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const block = content.current!
+    const title = block.querySelector('h1')!
+    const subtitle = block.querySelector('em')!
+    const context = document.createElement('canvas').getContext('2d')!
+    const measure = (element: HTMLElement, size: number) => {
+      const style = getComputedStyle(element)
+      context.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`
+      context.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing
+      return context.measureText(element.textContent!)
+    }
+    const align = () => {
+      const tip = title.querySelector('.opening-title-t svg rect:last-child')!
+      // The final pixel of the shovel-shaped t is the shared right edge.
+      const width = tip.getBoundingClientRect().right - title.getBoundingClientRect().left
+      block.style.setProperty('--opening-copy-width', `${width}px`)
+      subtitle.style.removeProperty('font-size')
+      const size = parseFloat(getComputedStyle(subtitle).fontSize)
+      const natural = measure(subtitle, size)
+      subtitle.style.fontSize = `${size * Math.min(1, width / natural.width)}px`
+      const fitted = measure(subtitle, parseFloat(subtitle.style.fontSize))
+      subtitle.style.setProperty('--opening-sub-overhang', `${fitted.width - fitted.actualBoundingBoxRight}px`)
+      const creditLink = block.parentElement!.querySelector<HTMLAnchorElement>('.opening-credit a')!
+      const creditMetrics = measure(creditLink, parseFloat(getComputedStyle(creditLink).fontSize))
+      creditLink.parentElement!.style.setProperty('--opening-credit-overhang', `${creditMetrics.width - creditMetrics.actualBoundingBoxRight}px`)
+      const actions = [...block.querySelectorAll<HTMLButtonElement>('.opening-actions button')]
+      block.style.removeProperty('--opening-action-growth')
+      block.style.removeProperty('--opening-action-tracking')
+      if (actions.length === 2) {
+        const naturalWidth = actions.reduce((sum, action) => sum + action.offsetWidth, 0)
+        const trackingWidth = actions.reduce((sum, action) => sum + action.textContent!.trim().length * parseFloat(getComputedStyle(action).fontSize) * 0.06, 0)
+        const targetGap = Math.max(16, Math.min(48, width * 0.07))
+        let low = 0, high = 1
+        // Spend excess space on type, keeping a modest gap and bounded text expansion.
+        for (let step = 0; step < 10; step++) {
+          const amount = (low + high) / 2
+          const expandedWidth = (naturalWidth + trackingWidth * amount) * (1 + 0.35 * amount)
+          if (expandedWidth <= width - targetGap) low = amount
+          else high = amount
+        }
+        block.style.setProperty('--opening-action-growth', `${1 + 0.35 * low}`)
+        block.style.setProperty('--opening-action-tracking', `${0.06 * low}em`)
+      }
+    }
+    const observer = new ResizeObserver(align)
+    observer.observe(title)
+    window.addEventListener('resize', align)
+    document.fonts.addEventListener('loadingdone', align)
+    align()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', align)
+      document.fonts.removeEventListener('loadingdone', align)
+    }
+  }, [])
   const [leaving, setLeaving] = useState(false)
   const shown = useOpeningIntro(state => state.shown)
   const started = useRef(false)
@@ -251,6 +354,7 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
   }
   useEffect(() => () => window.clearTimeout(holdTimer.current), [])
   return <section className="opening-title" data-leaving={leaving} data-ui={shown ? 'shown' : 'pending'} aria-label="Game introduction">
+    <div className="opening-content" ref={content}>
     <div className="opening-title-copy">
       <h1>Tiny Den<span className="opening-title-t">t<svg viewBox="0 0 15 19" shapeRendering="crispEdges" aria-hidden="true">
         <g transform="rotate(9 7.5 2.28)">
@@ -266,7 +370,7 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
           <rect x="6" y="17.5" width="3" height="1.01" fill="currentColor" />
         </g>
       </svg></span></h1>
-      <em>&nbsp;We¡¯re here to put a dent in the universe.</em>
+      <em>Weâ€™re here to put a dent in the universe.</em>
     </div>
     <div className="opening-actions">
     <button className="opening-start" data-holding={holding} style={{ '--hold-ms': `${HOLD_MS}ms` } as CSSProperties}
@@ -288,7 +392,8 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
         <circle className="opening-shovel-clod" cx="23.5" cy="20" r="1.1" />
       </svg>
     </button>
-    {onVisit && !leaving && <button className="opening-visit" onClick={onVisit} disabled={!shown}>Visit other worlds</button>}
+    {onVisit && !leaving && <button className="opening-visit" onClick={onVisit} disabled={!shown}>Visit other worlds<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M1 12h22m-7-7 7 7-7 7" /></svg></button>}
+    </div>
     </div>
     <p className="opening-credit">Designed by <a href="https://www.daidingrdesigns.com/" target="_blank" rel="noopener noreferrer">Dingran Dai</a></p>
   </section>
