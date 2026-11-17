@@ -371,6 +371,11 @@ main[data-intro='wave'] .traffic-panel { display: none; }
 main[data-view='surface'] .world-canvas { touch-action: none; }
 .field-card { position: relative; grid-column: 2; grid-row: 2; align-self: end; justify-self: start; z-index: 4; width: min(300px, calc(100% - 32px)); min-height: 0; max-height: calc(100% - 76px); overflow-y: auto; margin: 16px; padding: 16px 16px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 14px 34px -20px rgba(53, 54, 50, 0.5); }
 .field-card .kicker { margin-bottom: 6px; }
+/* Both labels share one grid cell so the button keeps its width when the text swaps. */
+.opening-start-label { display: grid; justify-items: center; }
+.opening-start-label > span { grid-area: 1 / 1; }
+.opening-start-label > span:last-child, .opening-start[data-holding='true'] .opening-start-label > span:first-child { visibility: hidden; }
+.opening-start[data-holding='true'] .opening-start-label > span:last-child { visibility: visible; }
 .field-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .field-card h2 { font-size: 22px; }
 .field-card > p:not(.kicker) { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
@@ -635,13 +640,15 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 .contractor-options button[aria-pressed='true'] { border-color: var(--contractor-gold); background: #29261d; color: var(--contractor-gold); }
 .contractor-actions { position: relative; display: flex; flex: none; align-items: center; padding: 0; border: 0; }
 .contractor-back { position: absolute; top: calc(100% + 12px); right: 0; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: #cbd1d3; font-size: 14px; cursor: pointer; }
-.contractor-enter { display: flex; flex: none; align-items: center; justify-content: center; gap: 12px; width: auto; min-width: 108px; height: clamp(44px, 6.9dvh, 52px); padding: 6px 18px; border-style: solid; border-width: 3px 5px 6px; border-color: #f8e2a1 #b9963e #ad8733 #e1c365; border-radius: 3px; background: #e2c467; box-shadow: 0 5px 0 #80631f, 0 7px 0 1px #0c1319, 0 10px 12px #00000040, inset 0 1px 0 #fff0b5; color: #141b1d; font: inherit; font-size: clamp(16px, 0.92vw, 20px); font-weight: 600; white-space: nowrap; cursor: pointer; transition: translate 90ms ease-out; }
-.contractor-enter span { font-size: 26px; line-height: 1; }
+/* Same pill as the opening title's "Ready to go". */
+.contractor-enter { display: flex; flex: none; align-items: center; justify-content: center; gap: 0.6em; width: auto; min-width: 108px; height: clamp(44px, 6.9dvh, 52px); padding: 0 20px 0 26px; border: 0; border-radius: 999px; background: #f0b93a; box-shadow: 0 12px 24px -12px rgba(150, 100, 10, 0.7); color: #2f2a1c; font-family: var(--font-display); font-size: clamp(16px, 0.92vw, 20px); font-weight: 650; letter-spacing: 0.04em; white-space: nowrap; cursor: pointer; transition: background 160ms var(--ease), translate 160ms var(--ease), scale 120ms var(--ease); }
+.contractor-enter svg { flex: none; width: 1.3em; height: 1.3em; }
+.contractor-enter:hover { background: #f5c352; translate: 0 -2px; }
 .contractor-response:not([data-kind='name']) .contractor-actions { align-self: end; }
 .contractor-skip { position: fixed; right: var(--contractor-edge); bottom: max(3.3dvh, env(safe-area-inset-bottom)); z-index: 1; }
 .contractor-setup :is(button, input, [role='slider']):focus-visible { outline: 2px solid var(--contractor-gold); outline-offset: 4px; }
 .contractor-setup button:active { transform: scale(0.97); }
-.contractor-setup .contractor-enter:active { transform: none; translate: 0 4px; box-shadow: 0 1px 0 #80631f, 0 3px 0 1px #0c1319, inset 0 1px 0 #fff0b5; }
+.contractor-setup .contractor-enter:active { transform: none; translate: 0 0; scale: 0.97; }
 @media (hover: hover) and (pointer: fine) {
   .contractor-setup button:hover { filter: brightness(1.1); }
   .contractor-preview-rotation button:hover { background: #ffffff0d; color: var(--contractor-gold); }
