@@ -1,4 +1,4 @@
-import { Box3, CircleGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh, Object3D, Quaternion,
+import { Box3, CircleGeometry, type Camera, Color, Float32BufferAttribute, Group, IcosahedronGeometry, Mesh, Object3D, Quaternion,
   MeshBasicMaterial, MeshStandardMaterial, Vector3, type BufferGeometry, type Material, type Texture } from 'three'
 import { baseLook, createClayModel } from './clayModels'
 import { createResidentKit, type ResidentPose } from './residents'
@@ -370,6 +370,42 @@ export function createOpeningParade(environment: Texture | null = null, appearan
     }
   })
   let opacity = 1
+  // Where the four eyed performers look. `point` is a screen position in -1..1 on both axes (up is +y): the mouse
+  // pointer today, and a joystick later, since its two axes map straight onto this. Without one they glance on their own.
+  let gazePoint: { x: number; y: number } | null = null
+  let gazeCamera: Camera | null = null
+  let gazeAspect = 1
+  const heroEyes = heroModel.object.getObjectByName('drifter_eyes')!
+  const gazers = [
+    ...residents.map(({ kind, model }) => ({ name: kind, w: 0, gx: 0, gy: 0, r: model.rig.eyes[0].r, at: () => model.rig.eyes[0].g, busy: () => model.action() !== null,
+      aim(x: number, y: number, w: number) {
+        for (const eye of model.rig.eyes) {
+          eye.pupil.position.x += (x * eye.r * 0.5 - eye.pupil.position.x) * w
+          if (!model.action()) eye.pupil.position.y = y * eye.r * 0.4 * w
+        }
+      } })),
+    { name: 'drifter', w: 0, gx: 0, gy: 0, r: 0, at: () => heroEyes, busy: () => false,
+      aim(x: number, y: number, w: number) {
+        heroEyes.position.x += (x * 0.06 - heroEyes.position.x) * w
+        heroEyes.position.y += (y * 0.04 - heroEyes.position.y) * w
+      } },
+  ]
+  const gazeSpot = new Vector3()
+  const lookAtPoint = (delta: number) => {
+    for (const gazer of gazers) {
+      let tx = 0, ty = 0, on = 0
+      if (gazePoint && gazeCamera) {
+        gazeSpot.setFromMatrixPosition(gazer.at().matrixWorld).project(gazeCamera)
+        const dx = (gazePoint.x - gazeSpot.x) * gazeAspect, dy = gazePoint.y - gazeSpot.y
+        const reach = Math.sqrt(dx * dx + dy * dy + 0.12 * 0.12)
+        tx = dx / reach; ty = dy / reach; on = gazer.busy() ? 0 : 1
+      }
+      gazer.w += (on - gazer.w) * (1 - Math.exp(-delta * 8))
+      gazer.gx += (tx - gazer.gx) * (1 - Math.exp(-delta * 14)); gazer.gy += (ty - gazer.gy) * (1 - Math.exp(-delta * 14))
+      if (gazer.w > 0.002) gazer.aim(gazer.gx, gazer.gy, gazer.w)
+      else if (gazer.name !== 'drifter' && !gazer.busy()) gazer.aim(0, 0, 0)
+    }
+  }
   // Each one's own signature (the guide's): Pebble's happy hops, the bottle caps' spin and jump. Not in step with each other.
   let cueSeed = 7
   const cueRandom = () => { cueSeed = (cueSeed * 1103515245 + 12345) & 0x7fffffff; return cueSeed / 0x7fffffff }
@@ -414,8 +450,11 @@ export function createOpeningParade(environment: Texture | null = null, appearan
       heroModel.play(airborne ? 'drift' : still || !walkingHero ? 'idle' : 'walk', still ? 0 : 0.5)
       heroModel.update(still ? 0 : delta, { speed: walkingHero && !still && !airborne ? 1.15 : 0 })
       heroModel.flutter(still ? 0 : delta, airborne ? 0.4 : walkingHero && !still ? 0.65 : 0)
+      if (!still) lookAtPoint(delta)
       groundCast(still)
     },
+    /** Where the eyes look: a screen position (-1..1, up is +y) seen through `camera`, or null to let them glance about. */
+    setGaze(point: { x: number; y: number } | null, camera: Camera, aspect: number) { gazePoint = point; gazeCamera = camera; gazeAspect = aspect },
     fade(alpha: number) {
       if (opacity === alpha) return
       opacity = alpha

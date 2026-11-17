@@ -107,6 +107,29 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     }
   }, [camera, gl])
   useEffect(() => () => { parade.dispose() }, [parade])
+  // The pointer as a screen position in -1..1 (up is +y). A joystick would write the same value from its two axes.
+  const pointer = useRef<{ x: number; y: number } | null>(null)
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      const rect = gl.domElement.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) return
+      pointer.current = { x: ((event.clientX - rect.left) / rect.width) * 2 - 1, y: 1 - ((event.clientY - rect.top) / rect.height) * 2 }
+    }
+    const away = () => { pointer.current = null }
+    const lifted = (event: PointerEvent) => { if (event.pointerType !== 'mouse') pointer.current = null }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerdown', move)
+    window.addEventListener('pointerup', lifted)
+    window.addEventListener('pointercancel', away)
+    document.documentElement.addEventListener('pointerleave', away)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerdown', move)
+      window.removeEventListener('pointerup', lifted)
+      window.removeEventListener('pointercancel', away)
+      document.documentElement.removeEventListener('pointerleave', away)
+    }
+  }, [gl])
   useEffect(() => {
     useOpeningIntro.setState({ shown: false })
     return () => useOpeningIntro.setState({ shown: false })
@@ -120,6 +143,8 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     // Reduced motion skips the arrival and shows the finished scene at once.
     const intro = reduced.current ? Infinity : time.current
     parade.setIntro(intro)
+    // The eyes follow the pointer once the cast is in; they let go as the night comes on.
+    parade.setGaze(dusk || intro < openingIntro.followFrom ? null : pointer.current, camera, size.width / Math.max(1, size.height))
     if (intro >= openingIntro.ui && !useOpeningIntro.getState().shown) useOpeningIntro.setState({ shown: true })
     parade.update(time.current, dt, reduced.current, !dusk)
     parade.fade(1 - smooth(raw / 0.65))
