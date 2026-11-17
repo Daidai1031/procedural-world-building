@@ -102,6 +102,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const [arrivalPreview, setArrivalPreview] = useState<ArrivalPreview>(() => ({ appearance: useContractor.getState().appearance, angle: -18, dragging: false }))
   const introOpen = introPhase !== 'done'
   const cinematic = introOpen && introPhase !== 'guide'
+  // The guide step asks the player to use the real controls, so only the earlier intro phases lock the page.
+  const guideLocked = introOpen && introPhase !== 'guide'
   const arrivalPhase = introPhase === 'landing' || introPhase === 'welcome' || introPhase === 'overview' || introPhase === 'guide' ? introPhase : null
   const worldLights = useRef<Group>(null)
   const welcomeArrival = useCallback(() => setIntroPhase('welcome'), [])
@@ -244,6 +246,9 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     selectTool(next === 'auto' ? 'auto' : lastManualTool.current)
   }, [selectTool, useRunStore])
 
+  // The guide starts in Manual so the tools step can show the way to Auto.
+  useEffect(() => { if (introPhase === 'guide') selectMode('manual') }, [introPhase, selectMode])
+
   const handOver = useCallback(() => {
     if (!startAutopilot(useRunStore, world, useRunStore.getState().autopilot.counts)) return
     showWorkArea(null)
@@ -350,7 +355,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   return (
     <>
     <Starfield view={viewMode} />
-    <main inert={introOpen || bankrupt} aria-hidden={introOpen || bankrupt || undefined} data-intro={introPhase === 'overview' ? 'overview' : cinematic ? 'wave' : undefined} data-view={viewMode} data-visiting={visiting ? '' : undefined}>
+    <main inert={guideLocked || bankrupt} aria-hidden={guideLocked || bankrupt || undefined} data-intro={introPhase === 'overview' ? 'overview' : cinematic ? 'wave' : undefined} data-view={viewMode} data-visiting={visiting ? '' : undefined}>
       {introPhase === 'overview' && <div className="arrival-viewport" />}
       <div className="app-topbar">
         <header className="brand">
@@ -469,7 +474,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     </main>
     {(introPhase === 'wave' || introPhase === 'reveal') && <OpeningTitle onReveal={revealIntro} onComplete={customizeIntro} onVisit={cloudConfigured ? () => setVisitOpen(true) : undefined} />}
     {(introPhase === 'reveal' || introPhase === 'customize' || introPhase === 'landing') && <ContractorSetup entering={introPhase === 'reveal'} departing={introPhase === 'landing'} onPreview={setArrivalPreview} onComplete={beginArrival} onBack={() => setIntroPhase('wave')} />}
-    {arrivalPhase && <ArrivalGuide phase={arrivalPhase} name={useContractor.getState().name || 'Contractor'} onOverview={overviewArrival} onComplete={completeIntro} />}
+    {arrivalPhase && <ArrivalGuide phase={arrivalPhase} mode={mode} name={useContractor.getState().name || 'Contractor'} onOverview={overviewArrival} onComplete={completeIntro} />}
     {leaving && <LeaveDialog onLeave={leaving === 'home' ? leaveWorld : () => { setLeaving(null); setVisitOpen(true) }} onStay={() => setLeaving(null)} />}
     {visitOpen && <VisitDialog ownName={ownName} onClose={() => setVisitOpen(false)} />}
     {bankrupt && <GameOver />}
