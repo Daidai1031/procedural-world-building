@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tiny Dent — right sidebar redesign, three options</title>
+<style>
+@font-face { font-family: 'Bricolage Grotesque Variable'; font-weight: 200 800; src: url('../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Outfit Variable'; font-weight: 100 900; src: url('../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2') format('woff2'); }
+:root {
+  --paper: #F3F1EB; --card: #FBFAF6; --ink: #353632; --ink-soft: #62635c; --line: #d6d3ca; --graphite: #454641;
+  --mustard: #cfa726; --rust: #a4533a; --moss: #5f7a52; --sky: #4f7a8c;
+  --font-ui: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Outfit Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 28px 24px 60px; background: #e9e6dd; color: var(--ink); font-family: var(--font-ui); -webkit-font-smoothing: antialiased; }
+h1 { margin: 0 0 4px; font-family: var(--font-display); font-size: 24px; }
+.lede { margin: 0 0 24px; color: var(--ink-soft); font-size: 14px; }
+.row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+.option { flex: 1 1 380px; max-width: 440px; }
+.option > h2 { margin: 0 0 2px; font-family: var(--font-display); font-size: 17px; }
+.option > p { margin: 0 0 12px; font-size: 13px; color: var(--ink-soft); line-height: 1.45; min-height: 56px; }
+.pixel-icon { flex: none; image-rendering: pixelated; }
+
+/* The sidebar shell, the same as the game's. */
+.rail { height: 860px; display: flex; flex-direction: column; gap: 14px; padding: 20px 12px 12px; border-radius: 18px; background: rgba(251, 250, 246, 0.6); box-shadow: 0 14px 34px -22px rgba(53, 54, 50, 0.45); backdrop-filter: blur(10px); overflow: hidden; background-image: radial-gradient(#cfcabd 1px, transparent 1.2px); background-size: 46px 46px; background-color: rgba(251, 250, 246, 0.85); }
+.log { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c4c0b5 transparent; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:active { scale: 0.97; }
+
+/* ───────── A · Grouped list + timeline ───────── */
+.a .nav { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); flex: none; }
+.a .nav button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px 0 12px; border: 0; background: transparent; text-align: left; font-size: 13.5px; font-weight: 700; transition: background 160ms var(--ease); }
+.a .nav button + button { border-top: 1px solid var(--line); }
+.a .nav button:hover { background: #f1efe7; }
+.a .nav .chev { margin-left: auto; color: var(--ink-soft); font-size: 15px; font-weight: 500; }
+.a .nav .ico { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--paper); border: 1px solid var(--line); }
+.a .nav .ico .pixel-icon { width: 20px; height: 20px; }
+.a .head { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 6px 0; flex: none; }
+.a .head b { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+.a .head span { font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.a .log { position: relative; padding: 4px 8px 0 10px; }
+.a .log::before { content: ''; position: absolute; left: 21px; top: 10px; bottom: 10px; width: 2px; background: var(--line); border-radius: 2px; }
+.a .note { position: relative; padding: 7px 0 7px 30px; }
+.a .note::before { content: ''; position: absolute; left: 6px; top: 12px; z-index: 1; width: 10px; height: 10px; border-radius: 50%; background: var(--card); border: 2px solid var(--graphite); }
+.a .note[data-kind='alert']::before { border-color: var(--rust); background: var(--rust); }
+.a .note[data-kind='money']::before { border-color: var(--mustard); background: var(--mustard); }
+.a .note time { display: block; font-size: 11px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.a .note p { margin: 1px 0 0; font-size: 13.5px; line-height: 1.4; }
+.a .note[data-latest='true'] p { font-weight: 700; }
+
+/* ───────── B · Icon dock + notice board ───────── */
+.b .dock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: none; }
+.b .dock button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 4px 8px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); font-size: 11.5px; font-weight: 700; line-height: 1.15; text-align: center; transition: border-color 160ms var(--ease), translate 160ms var(--ease); }
+.b .dock button:hover { border-color: var(--graphite); translate: 0 -2px; }
+.b .dock .pixel-icon { width: 28px; height: 28px; }
+.b .dock button[data-tone='go'] { background: var(--graphite); color: var(--paper); border-color: var(--graphite); }
+.b .board { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 14px; background: #ece3c4; border: 1.5px solid #d9cb98; position: relative; padding-top: 8px; }
+.b .board::before { content: 'PLANET BOARD'; display: block; padding: 4px 16px 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.18em; color: #7d6a24; }
+.b .log { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+.b .note { position: relative; padding: 9px 12px 9px 16px; border-radius: 6px; background: var(--card); box-shadow: 0 2px 0 rgba(120, 100, 40, 0.18), 0 8px 14px -10px rgba(53, 54, 50, 0.5); overflow: hidden; }
+.b .note:nth-child(odd) { rotate: -0.4deg; } .b .note:nth-child(even) { rotate: 0.35deg; }
+.b .note::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--graphite); }
+.b .note[data-kind='alert']::before { background: var(--rust); }
+.b .note[data-kind='money']::before { background: var(--mustard); }
+.b .note[data-kind='grow']::before { background: var(--moss); }
+.b .note[data-kind='dig']::before { background: var(--sky); }
+.b .note time { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-soft); font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.b .note p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.4; }
+
+/* ───────── C · Ink console ───────── */
+.c.rail { background-color: rgba(53, 54, 50, 0.92); background-image: radial-gradient(#5c5d56 1px, transparent 1.2px); }
+.c .btns { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.c .btns button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px 0 12px; border: 1.5px solid #6a6b63; border-radius: 10px; background: transparent; color: var(--paper); font-size: 13px; font-weight: 700; letter-spacing: 0.02em; transition: background 160ms var(--ease), border-color 160ms var(--ease); }
+.c .btns button:hover { background: rgba(243, 241, 235, 0.08); border-color: var(--paper); }
+.c .btns button[data-tone='primary'] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.c .btns button[data-tone='primary']:hover { background: #fff; }
+.c .btns kbd { margin-left: auto; padding: 1px 6px; border: 1px solid currentColor; border-radius: 5px; font: 700 10.5px var(--font-ui); opacity: 0.55; }
+.c .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.c .split button { font-size: 12px; padding: 0 8px; gap: 6px; }
+.c .split .pixel-icon { width: 20px; height: 20px; }
+.c .head { display: flex; align-items: center; gap: 8px; padding: 4px 2px 0; color: #a8a99f; font: 700 10.5px var(--font-mono); letter-spacing: 0.14em; flex: none; }
+.c .head::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--moss); box-shadow: 0 0 0 3px rgba(95, 122, 82, 0.3); animation: pulse 2s infinite; }
+.c .head::after { content: ''; flex: 1; height: 1px; background: #5c5d56; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 5px rgba(95, 122, 82, 0); } }
+.c .log { scrollbar-color: #6a6b63 transparent; }
+.c .note { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 9px 4px; border-bottom: 1px dashed #5c5d56; }
+.c .note time { font: 600 11px var(--font-mono); color: var(--mustard); padding-top: 2px; white-space: nowrap; }
+.c .note p { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--paper); }
+.c .note[data-kind='alert'] p { color: #f0a58a; }
+.c .note[data-kind='alert'] time { color: #f0a58a; }
+.c .note[data-latest='true'] { background: rgba(243, 241, 235, 0.07); border-radius: 8px; border-bottom-color: transparent; }
+</style>
+</head>
+<body>
+<h1>Right sidebar — three directions</h1>
+<p class="lede">Three real buttons (World map &amp; landing, Return to orbit, Planet handbook) and the same sample notes from your screenshot. Hover the buttons; the log scrolls. Pick one and I'll build it into the game.</p>
+
+<div class="row">
+  <section class="option a">
+    <h2>A · Grouped list + timeline</h2>
+    <p>The three buttons merge into one quiet menu card with dividers and chevrons. Notes become a timeline: dots on a rail, no boxes, so more lines fit on screen. Newest line is bold; warnings and funds get a coloured dot.</p>
+    <div class="rail" id="railA"></div>
+  </section>
+  <section class="option b">
+    <h2>B · Icon dock + pinned notices</h2>
+    <p>Three square icon tiles in one row, which saves vertical height. "Return to orbit" is the filled primary tile. Notes are paper notices pinned on a cork-yellow board, with a coloured edge per kind (dig, plant, funds, warning).</p>
+    <div class="rail" id="railB"></div>
+  </section>
+  <section class="option c">
+    <h2>C · Ink console</h2>
+    <p>A dark graphite panel that reads as a ship console. Map and handbook are outline buttons, "Return to orbit" is the one solid button, with key hints. The log is a ledger with mustard timestamps, a live dot, and warnings in rust.</p>
+    <div class="rail c" id="railC"></div>
+  </section>
+</div>
+
+<script>
+const glyphs = {
+  map: ['....####....','...######...','..###..###..','..###..###..','...######...','....####....','.....##.....','.....##.....','..##.##.##..','.#........#.','..########..','............'],
+  orbit: ['.....##.....','....####....','....#..#....','....#..#....','....####....','....####....','...######...','..##.##.##..','..#..##..#..','.....##.....','....#..#....','............'],
+  handbook: ['............','..########..','..#......#..','..#.####.#..','..#......#..','..#.####.#..','..#......#..','..#.####.#..','..#......#..','..########..','.....##.....','............'],
+}
+const icon = g => `<svg class="pixel-icon" viewBox="0 0 12 12" width="24" height="24" shapeRendering="crispEdges"><path fill="currentColor" d="${glyphs[g].flatMap((r, y) => [...r].map((c, x) => c === '#' ? `M${x} ${y}h1v1h-1z` : '')).join('')}"/></svg>`
+
+const notes = [
+  ['06:06', 'Home site. The board is listening.', 'info'],
+  ['06:06', 'Funds are low, at ₡0. The run ends at -₡50.', 'money'],
+  ['07:07', '8 new holes in the ground.', 'dig'],
+  ['07:16', '8 new holes in the ground.', 'dig'],
+  ['07:25', '1 plant is growing.', 'grow'],
+  ['07:34', 'Funds reached ₡100.', 'money'],
+  ['07:43', '9 new holes in the ground.', 'dig'],
+  ['07:52', '3 plants are growing.', 'grow'],
+  ['08:01', 'Facet Pebble No. 10 has grown very unhappy.', 'alert'],
+]
+const day = 'Day 1'
+const lines = (fn) => notes.map((n, i) => fn(n, i === notes.length - 1)).join('')
+
+railA.innerHTML = `
+  <div class="nav">
+    <button><span class="ico">${icon('map')}</span>World map &amp; landing<span class="chev">›</span></button>
+    <button><span class="ico">${icon('orbit')}</span>Return to orbit<span class="chev">›</span></button>
+    <button><span class="ico">${icon('handbook')}</span>Planet handbook<span class="chev">›</span></button>
+  </div>
+  <div class="head"><b>Planet board</b><span>${day}</span></div>
+  <div class="log">${lines(([t, x, k], last) => `<article class="note" data-kind="${k === 'alert' || k === 'money' ? k : 'info'}" data-latest="${last}"><time>${t}</time><p>${x}</p></article>`)}</div>`
+
+railB.innerHTML = `
+  <div class="dock">
+    <button>${icon('map')}World map</button>
+    <button data-tone="go">${icon('orbit')}Return to orbit</button>
+    <button>${icon('handbook')}Handbook</button>
+  </div>
+  <div class="board"><div class="log">${lines(([t, x, k]) => `<article class="note" data-kind="${k}"><time>${day} · ${t}</time><p>${x}</p></article>`)}</div></div>`
+
+railC.innerHTML = `
+  <div class="btns">
+    <button>${icon('map')}World map &amp; landing<kbd>M</kbd></button>
+    <div class="split">
+      <button data-tone="primary">${icon('orbit')}Return to orbit</button>
+      <button>${icon('handbook')}Planet handbook</button>
+    </div>
+  </div>
+  <div class="head">PLANET BOARD · ${day.toUpperCase()}</div>
+  <div class="log">${lines(([t, x, k], last) => `<article class="note" data-kind="${k}" data-latest="${last}"><time>${t}</time><p>${x}</p></article>`)}</div>`
+
+document.querySelectorAll('.log').forEach(l => l.scrollTop = l.scrollHeight)
+</script>
+</body>
+</html>

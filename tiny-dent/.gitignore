@@ -2,3 +2,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 .npm-cache/
+
+# Scratch pages and verification screenshots (artifacts/opening/ is kept)
+zz-hand.html
+artifacts/*.png

@@ -33,6 +33,7 @@ The project is a **procedural sandbox where players freely reshape different pla
 | [interface-redesign.md](interface-redesign.md) | System Overview visual trials and creature fit review |
 | [contractor-preview.html](contractor-preview.html) | Standalone, live eight-step contractor setup for checking the supplied Mission Control reference in the Vite dev server |
 | [opening-preview.html](opening-preview.html) | The Drifter, three residents and three robots on a dusk-lit rolling planet in the lower right (D-105), plus the Start-to-setup transition |
+| [sidebar-redesign-preview.html](sidebar-redesign-preview.html) | Three options for the right sidebar redesign, kept as a design record |
 | [reviews/2026-10-20-crit.md](reviews/2026-10-20-crit.md) | Paraphrased crit themes, subsequent decisions and evidence to collect |
 | [drifter/board.html](drifter/board.html) | D-064 character board: turnaround and every clip of the Quiet Drifter, built from the game's own model (`npm run board:drifter`); `drifter/the-quiet-drifter.glb` is the same model with baked clips (`npm run export:drifter`) |
 | [component-board.html](component-board.html) | Existing D-027 visual comparison board; resident body still undecided |
