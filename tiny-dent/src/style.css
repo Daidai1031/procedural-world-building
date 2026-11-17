@@ -422,14 +422,11 @@ main[data-view='surface'] .world-canvas { touch-action: none; }
 
   .mode-switch { width: 200px; height: 44px; }
   .mode-switch strong { font-size: 13px; }
-  .btn-autopilot { font-size: 12px; padding: 5px 10px; min-height: 30px; }
   .crew-station { grid-template-columns: 1fr; padding: 8px; gap: 4px; }
   .crew-station > .crew-model { grid-column: 1; grid-row: 1; justify-self: center; }
   .crew-controls > .panel-title { grid-column: 1; grid-row: 2; width: 100%; }
   .crew-station .crew-controls > .facts { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; }
   .crew-station .crew-controls > .facts dd { text-align: right; margin: 0; }
-  .autopilot-header { flex-direction: column; align-items: stretch; gap: 8px; }
-  .btn-autopilot { width: 100%; }
   .robot-preview { height: 100px; }
   .crew-controls .facts { grid-template-columns: 1fr; }
   .crew-controls .facts dd { text-align: left; margin-bottom: 4px; }
@@ -457,10 +454,28 @@ main[data-view='surface'] .world-canvas { touch-action: none; }
 
 /* D-043 Autopilot panel - updated as Auto sub-mode */
 .autopilot-wrapper { display: flex; flex-direction: column; }
-.autopilot-header { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 14px; }
-.btn-autopilot { min-height: 46px; min-width: 70%; padding: 10px 24px; border: 1px solid var(--graphite); border-radius: 10px; background: var(--graphite); color: #fff; font-size: 16px; font-weight: 700; letter-spacing: 0.02em; cursor: pointer; white-space: nowrap; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22); transition: all 160ms ease; }
-.btn-autopilot:hover { background: var(--ink); border-color: var(--ink); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); }
-.btn-autopilot:active { scale: 0.97; }
+/* Autopilot lever: two columns that line up with the Auto / Manual halves above (title under Auto, lever under Manual). */
+.autopilot-lever { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; width: 100%; margin: 0 0 12px; padding: 0 4px; border: 0; border-radius: 16px; background: none; color: var(--ink); text-align: left; cursor: pointer; transition: scale 120ms var(--ease); }
+.autopilot-lever:active { scale: 0.985; }
+.autopilot-lever:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; }
+.autopilot-lever-title { font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.1; }
+.autopilot-lever svg { width: 112px; height: 72px; overflow: visible; }
+.al-arc { fill: none; stroke: #b9b5a8; stroke-width: 2; stroke-linecap: round; }
+.al-stop { fill: var(--paper); stroke: #b9b5a8; stroke-width: 2; transition: fill 200ms, stroke 200ms; }
+.autopilot-lever[aria-checked='false'] .al-stop-off { fill: var(--graphite); stroke: var(--graphite); }
+.autopilot-lever[aria-checked='true'] .al-stop-on { fill: var(--mustard); stroke: var(--mustard); }
+.al-arm { transform-origin: 55px 56px; transform: rotate(-50deg); transition: transform 480ms cubic-bezier(.34, 1.56, .64, 1); }
+.autopilot-lever[aria-checked='true'] .al-arm { transform: rotate(50deg); }
+.al-rod { stroke: var(--graphite); stroke-width: 4.5; stroke-linecap: round; }
+.al-ball { fill: var(--graphite); transition: fill 200ms; }
+.autopilot-lever[aria-checked='true'] .al-ball { fill: var(--mustard); }
+.al-pivot { fill: var(--graphite); }
+.al-pivot-dot { fill: var(--paper); }
+.al-label { font-family: var(--font-ui); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-anchor: middle; opacity: 0; transition: opacity 200ms; }
+.al-label-off { fill: #bdb9ac; }
+.al-label-on { fill: var(--mustard); }
+.autopilot-lever[aria-checked='false'] .al-label-off, .autopilot-lever[aria-checked='true'] .al-label-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .autopilot-lever, .al-arm, .al-stop, .al-ball, .al-label { transition: none; } }
 .btn-quiet { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
 .btn-quiet:hover { box-shadow: inset 0 0 0 1.5px var(--graphite); }
 .btn:disabled { opacity: 0.45; cursor: default; }

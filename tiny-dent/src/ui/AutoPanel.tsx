@@ -8,6 +8,7 @@ import { crewNames } from '../content/crew'
 import { pauseRobot, setWorkArea, startRobot, type RobotPhase, type StopReason } from '../systems/miner'
 import { tuning } from '../config/tuning'
 import { AutopilotSetup, AutopilotRunning } from './AutopilotPanel'
+import { AutopilotLever } from './AutopilotLever'
 
 const phaseText: Record<RobotPhase, string> = {
   idle: 'Ready', scanning: 'Scanning', moving: 'Flying to site',
@@ -36,20 +37,24 @@ export function AutoPanel({ useRunStore, onMessage, onStartAutopilot, onCancelAu
     onMessage(`Left click the surface to place the ${names[robot]}`)
   }
 
-  // 如果 Autopilot 正在运行，显示 Autopilot 运行面板
+  // The lever stays mounted across all three views so flipping it animates. ON means Autopilot is set up or running.
+  const leverOn = autopilotEnabled || showAutopilot
+  const flip = () => {
+    if (autopilotEnabled) { onCancelAutopilot?.(); setShowAutopilot(false) }
+    else if (showAutopilot) setShowAutopilot(false)
+    else if (onStartAutopilot) { setShowAutopilot(true); onMessage('Choose crew for Autopilot') }
+  }
+  const lever = <AutopilotLever on={leverOn} onToggle={flip} />
+
+  // Autopilot is running: show the crew roster.
   if (autopilotEnabled && onCancelAutopilot) {
-    return <AutopilotRunning useRunStore={useRunStore} onCancel={() => {
-      onCancelAutopilot()
-      setShowAutopilot(false)
-    }} />
+    return <>{lever}<AutopilotRunning useRunStore={useRunStore} /></>
   }
 
-  // 如果显示 Autopilot 设置，显示设置面板
+  // Choosing the crew before handing over.
   if (showAutopilot && onStartAutopilot) {
     return <div className="autopilot-wrapper">
-      <button type="button" className="btn btn-quiet" style={{ marginBottom: '12px' }} onClick={() => setShowAutopilot(false)}>
-        ← Back to crew stations
-      </button>
+      {lever}
       <AutopilotSetup useRunStore={useRunStore} onStart={() => {
         onStartAutopilot()
         setShowAutopilot(false)
@@ -58,15 +63,7 @@ export function AutoPanel({ useRunStore, onMessage, onStartAutopilot, onCancelAu
   }
 
   return <>
-    <div className="autopilot-header">
-      <button type="button" className="btn-autopilot"
-        onClick={() => {
-          setShowAutopilot(true)
-          onMessage('Choose crew for Autopilot')
-        }}>
-        ⚙ Autopilot
-      </button>
-    </div>
+    {lever}
     <div className="crew-stations">
       {(['miner', 'gardener', 'rigger', 'builder'] as const).map((robot) => <section className="crew-station" data-selected={selected === robot} key={robot} aria-label={names[robot] + ' controls'} tabIndex={0}
         onClick={(event) => {

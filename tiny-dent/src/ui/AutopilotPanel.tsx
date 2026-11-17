@@ -59,8 +59,8 @@ export function AutopilotSetup({ useRunStore, onStart }: { useRunStore: Store; o
   </>
 }
 
-// What the crew is doing right now, and the one button that returns control to the player.
-export function AutopilotRunning({ useRunStore, onCancel }: { useRunStore: Store; onCancel: () => void }) {
+// What the crew is doing right now. The Autopilot lever above it returns control to the player.
+export function AutopilotRunning({ useRunStore }: { useRunStore: Store }) {
   const roster = useRunStore(s => crewKinds.map(kind => (kind === 'miner' ? s.robots : kind === 'gardener' ? s.gardeners : kind === 'rigger' ? s.riggers : s.builders)
     .map(robot => `${kind}|${robot.id}|${robot.phase}`).join(';')).filter(Boolean).join(';'))
   const holding = useRunStore(s => s.autopilot.holding)
@@ -90,6 +90,5 @@ export function AutopilotRunning({ useRunStore, onCancel }: { useRunStore: Store
       <dt>Signals sent</dt><dd>{signals}</dd>
     </dl>
     <BroadcastToggle useRunStore={useRunStore} />
-    <button type="button" className="btn btn-quiet" onClick={event => { onCancel(); event.currentTarget.blur() }}>Cancel autopilot · back to Auto</button>
   </>
 }
