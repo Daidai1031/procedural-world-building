@@ -9,6 +9,7 @@ import { groundRadius, surfaceBasis } from '../systems/exploration'
 import { ORBIT_DISTANCE } from '../systems/systemView'
 import type { Vec3 } from '../systems/geometry'
 import type { PlanetWorld } from '../world/planet'
+import { qualityProfile, useQuality } from '../state/quality'
 import { surfaceNormal } from '../systems/structures'
 
 export type ArrivalPhase = 'customize' | 'landing' | 'welcome' | 'overview' | 'guide' | 'done'
@@ -67,7 +68,7 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
   useEffect(() => () => model.dispose(), [model])
   useEffect(() => {
     const saved = { tone: gl.toneMapping, exposure: gl.toneMappingExposure, shadows: gl.shadowMap.enabled, shadowType: gl.shadowMap.type, near: camera.near }
-    gl.shadowMap.enabled = true
+    gl.shadowMap.enabled = qualityProfile[useQuality.getState().level].shadows
     gl.shadowMap.type = PCFShadowMap
     gl.toneMapping = NeutralToneMapping
     gl.toneMappingExposure = 1

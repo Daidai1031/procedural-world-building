@@ -32,6 +32,8 @@ import { showWorkArea } from './render/terrainMaterial'
 import { WorldMap } from './ui/WorldMap'
 import { PixelIcon } from './ui/PixelIcon'
 import { SoundToggle } from './ui/SoundToggle'
+import { QualityGovernor } from './ui/QualityGovernor'
+import { qualityDpr, useQuality } from './state/quality'
 import { SurfaceCamera } from './views/SurfaceCamera'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
 import { FieldCardPanel } from './ui/FieldCardPanel'
@@ -100,6 +102,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const hasIntro = useRef(intro).current
   const [introPhase, setIntroPhase] = useState<'wave' | 'reveal' | ArrivalPhase>(intro ? 'wave' : 'done')
   const [arrivalPreview, setArrivalPreview] = useState<ArrivalPreview>(() => ({ appearance: useContractor.getState().appearance, angle: -18, dragging: false }))
+  const quality = useQuality(state => state.level)
   const introOpen = introPhase !== 'done'
   const cinematic = introOpen && introPhase !== 'guide'
   // The guide step asks the player to use the real controls, so only the earlier intro phases lock the page.
@@ -369,7 +372,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
           }}>{visiting ? 'Leave' : 'Home'}</a></nav>
         {saveNote && <p className="save-note" role="status" onAnimationEnd={() => setSaveNote('')}>{saveNote}</p>}
       </div>
-      <Canvas className="world-canvas" camera={{ position: [0, 0, 8], fov: 42 }} dpr={[1, 1.5]}
+      <Canvas className="world-canvas" camera={{ position: [0, 0, 8], fov: 42 }} dpr={qualityDpr[quality]}
         onPointerMissed={event => { if (event.button === 0) clearFocus() }}
         fallback={<p className="fallback">This game needs a browser with WebGL2 enabled.</p>}>
         {introPhase === 'wave' || introPhase === 'reveal' ? <OpeningGreeting dusk={introPhase === 'reveal'} /> : <>
@@ -421,6 +424,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <BackgroundRunner store={useRunStore} active={!introOpen && !bankrupt && !visiting} />
         <ScreenProjector projectRef={projectRef} sphereRef={sphereRef} />
         <RemeshScheduler world={world} onRemesh={() => setMeshRevision((revision) => revision + 1)} />
+        <QualityGovernor paused={introOpen || !!surfaceSite} />
         {debug && <FrameMeter onSample={setFps} />}
         {debug && <DebugHandles />}
         </group>

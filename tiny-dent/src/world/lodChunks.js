@@ -17,6 +17,10 @@ const CHUNK_WIDTH = sampleSpacing(LOD_RESOLUTION) * LOD_CELLS_PER_CHUNK
 export const LOD_FULL_DETAIL_DISTANCE = tuning.lod.fullDetailDistance
 export const LOD_BAND_WIDTH = tuning.lod.bandWidth
 
+// The quality level can change these while the game runs (state/quality.ts); the two constants above are the defaults.
+/** @type {{ fullDetail: number, band: number }} */
+export const lodDetail = { fullDetail: LOD_FULL_DETAIL_DISTANCE, band: LOD_BAND_WIDTH }
+
 // The view centers the planet at y=0; column distance uses that center.
 const LOD_COLUMN_HEIGHT = 0
 
@@ -33,7 +37,7 @@ function columnCenter(index) {
 // distance from the camera, up to the last level offered.
 export function chunkLevel(chunkX, chunkZ, camera, levelCount) {
   const distance = Math.hypot(columnCenter(chunkX) - camera.x, LOD_COLUMN_HEIGHT - camera.y, columnCenter(chunkZ) - camera.z)
-  return Math.min(levelCount - 1, Math.max(0, Math.floor((distance - LOD_FULL_DETAIL_DISTANCE) / LOD_BAND_WIDTH) + 1))
+  return Math.min(levelCount - 1, Math.max(0, Math.floor((distance - lodDetail.fullDetail) / lodDetail.band) + 1))
 }
 
 // The level of every column, in the order chunkZ * 4 + chunkX.

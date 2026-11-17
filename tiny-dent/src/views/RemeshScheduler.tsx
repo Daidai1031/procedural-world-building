@@ -1,12 +1,27 @@
+import { useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { tuning } from '../config/tuning'
+import { qualityProfile, useQuality } from '../state/quality'
+import { lodDetail } from '../world/lodChunks.js'
 import type { PlanetWorld } from '../world/planet'
+
+// Level-of-detail work always gets at least this much of a frame, so digging cannot starve it for good.
+const lodFloorMs = 1.5
 
 export function RemeshScheduler({ world, onRemesh }: { world: PlanetWorld; onRemesh: () => void }) {
   const { camera } = useThree()
+  const level = useQuality(state => state.level)
+  useEffect(() => {
+    // The terrain levels are re-chosen from the camera on the next frame, so a change here needs nothing else.
+    lodDetail.fullDetail = qualityProfile[level].lodFullDetail
+    lodDetail.band = qualityProfile[level].lodBand
+  }, [level])
   useFrame(() => {
-    const remeshed = world.remeshDirty(tuning.remesh.timeBudgetMs)
-    const lodChanged = world.setLodCamera(camera.position, tuning.remesh.timeBudgetMs)
+    // One budget for both jobs: edits are rebuilt first, level-of-detail gets what is left.
+    const budget = qualityProfile[level].frameBudgetMs
+    const started = performance.now()
+    const remeshed = world.remeshDirty(budget)
+    const left = Math.max(lodFloorMs, budget - (performance.now() - started))
+    const lodChanged = world.setLodCamera(camera.position, left)
     if (remeshed || lodChanged) onRemesh()
   })
   return null

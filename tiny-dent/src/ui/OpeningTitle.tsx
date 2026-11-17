@@ -5,6 +5,7 @@ import { createOpeningParade, openingDrift, openingHeroHeight, openingIntro, ope
 import { useOpeningIntro } from '../state/openingIntro'
 import { clayEnvironment } from '../render/models/clayResidents'
 import { useContractor } from '../state/contractor'
+import { qualityProfile, useQuality } from '../state/quality'
 
 /** How long the Start button must be held before the game opens. */
 const HOLD_MS = 1200
@@ -82,7 +83,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     // The default ACES curve crushes a cream-white suit toward tan; Neutral keeps the albedo and only rolls off the top.
     gl.toneMapping = NeutralToneMapping
     gl.toneMappingExposure = 1
-    gl.shadowMap.enabled = true
+    gl.shadowMap.enabled = qualityProfile[useQuality.getState().level].shadows
     gl.shadowMap.type = PCFShadowMap
     return createOpeningParade(clayEnvironment(gl), useContractor.getState().appearance)
   }, [gl])
@@ -112,7 +113,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     const position = camera.position.clone(), rotation = camera.quaternion.clone()
     const fov = camera instanceof PerspectiveCamera ? camera.fov : 42
     gl.setClearColor(dayColor, 0)
-    gl.shadowMap.enabled = true
+    gl.shadowMap.enabled = qualityProfile[useQuality.getState().level].shadows
     gl.shadowMap.type = PCFShadowMap
     return () => {
       preference.removeEventListener('change', sync)
