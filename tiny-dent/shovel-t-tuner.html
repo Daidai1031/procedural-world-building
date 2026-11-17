@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tiny Dent · shovel "t" tuner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Dev-only page (not part of the build). Run `npm run dev` in tiny-dent and open /game/shovel-t-tuner.html.
+  Six styles of the shovel that replaces the final "t" in the title. Pick a card, drag the sliders; every card keeps
+  its own values (saved in this browser). "Copy SVG" prints the markup to paste into src/ui/OpeningTitle.tsx.
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; display: grid; grid-template-columns: 330px 1fr; height: 100vh; font: 13px/1.35 system-ui, sans-serif; color: #2b2c28; background: #e6e3dc; }
+  aside { overflow-y: auto; padding: 16px 18px 28px; background: #f6f4ee; border-right: 1px solid #d3cfc5; }
+  h1 { margin: 0 0 2px; font-size: 16px; }
+  .note { margin: 0 0 14px; color: #6b6c64; font-size: 12px; }
+  fieldset { margin: 0 0 12px; padding: 8px 12px 4px; border: 1px solid #d9d5ca; border-radius: 10px; }
+  legend { padding: 0 6px; font-weight: 700; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6b6c64; }
+  .row { display: grid; grid-template-columns: 104px 1fr 48px; align-items: center; gap: 8px; margin: 0 0 6px; }
+  .row output { text-align: right; font: 12px ui-monospace, Consolas, monospace; }
+  .row input[type=range] { width: 100%; }
+  .row input[type=color] { grid-column: 2 / 4; width: 60px; height: 24px; padding: 0; border: 1px solid #c9c4b8; background: none; }
+  .buttons { display: flex; gap: 8px; margin: 4px 0 10px; flex-wrap: wrap; }
+  button { padding: 7px 12px; border: 0; border-radius: 8px; background: #454641; color: #f3f1eb; font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: #2b2c28; box-shadow: inset 0 0 0 1.5px #bdb8ac; }
+  textarea { width: 100%; height: 130px; padding: 8px; border: 1px solid #d3cfc5; border-radius: 8px; background: #fff; font: 11px ui-monospace, Consolas, monospace; }
+  main { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .hero { display: flex; align-items: flex-end; gap: 40px; padding: 28px 36px 24px; border-radius: 12px; background: #f8f7f3; box-shadow: 0 6px 24px rgba(60, 50, 40, .15); }
+  .hero .caption, .card .caption { font: 11px ui-monospace, Consolas, monospace; color: #6b6c64; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+  .card { padding: 14px 18px 10px; border-radius: 10px; background: #f8f7f3; cursor: pointer; box-shadow: inset 0 0 0 2px transparent; }
+  .card[aria-pressed=true] { box-shadow: inset 0 0 0 2px #e8a928; }
+  .card b { display: block; font-size: 12px; margin-bottom: 4px; }
+  .word { font-family: 'Audiowide', sans-serif; color: #353632; white-space: nowrap; line-height: 1.05; margin: 6px 0 4px; }
+  .word .t { color: transparent; }
+  .word svg { overflow: visible; vertical-align: baseline; color: #353632; }
+</style>
+<script type="module">
+  // The game's own title font, resolved by Vite from node_modules like src/main.tsx does.
+  import '@fontsource/audiowide'
+</script>
+</head>
+<body>
+<aside>
+  <h1>Shovel “t” tuner</h1>
+  <p class="note">Click a style, then drag. Each style keeps its own values.</p>
+  <div id="controls"></div>
+  <div class="buttons"><button id="copySvg">Copy SVG</button><button id="copyVals">Copy values</button><button id="reset" class="ghost">Reset style</button></div>
+  <textarea id="out" readonly></textarea>
+</aside>
+<main>
+  <div class="hero" id="hero"></div>
+  <div class="cards" id="cards"></div>
+</main>
+<script>
+const FIELDS = [
+  ['Overall', [
+    ['height', 'Height (em)', 0.5, 1.2, 0.01],
+    ['dx', 'Shift left/right (em)', -0.4, 0.4, 0.005],
+    ['dy', 'Shift up/down (em)', -0.2, 0.2, 0.005],
+    ['tilt', 'Tilt (°)', -35, 35, 1],
+  ]],
+  ['Handle', [
+    ['handleW', 'Width', 4, 18, 1],
+    ['handleH', 'Thickness', 1, 6, 0.5],
+    ['handleRound', 'Roundness', 0, 1, 0.05],
+  ]],
+  ['Stem', [
+    ['stemW', 'Width', 1, 6, 0.5],
+    ['stemLen', 'Length', 1, 12, 0.5],
+  ]],
+  ['Blade', [
+    ['bladeW', 'Width', 2, 14, 0.5],
+    ['bladeH', 'Height', 2, 12, 0.5],
+    ['shoulder', 'Straight part', 0, 0.9, 0.05],
+    ['tip', 'Round → pointed', 0, 1, 0.05],
+    ['dent', 'Dent bite', 0, 1, 0.05],
+  ]],
+  ['Line', [
+    ['stroke', 'Outline weight', 0.4, 2.5, 0.1],
+  ]],
+]
+const STYLES = [
+  ['pixel', 'A · Pixel', 'Stepped blocks, like the first version. Sliders snap to the grid.', { height: 0.69, dx: 0.165, dy: -0.01, tilt: 9, handleW: 11, handleH: 2.5, handleRound: 0, stemW: 2, stemLen: 5.5, bladeW: 6.5, bladeH: 7, shoulder: 0, tip: 0, dent: 0.1, stroke: 1 }],
+  ['smooth', 'B · Smooth flat', 'Clean vector spade with a rounded handle.', { height: 0.8, dx: 0, dy: 0, tilt: 0, handleW: 11, handleH: 2.5, handleRound: 1, stemW: 2, stemLen: 5, bladeW: 6, bladeH: 6, shoulder: 0.35, tip: 0.35, dent: 0, stroke: 1 }],
+  ['outline', 'C · Outline', 'Monoline, as thick as the letter strokes.', { height: 0.8, dx: 0, dy: 0, tilt: 0, handleW: 11, handleH: 2.5, handleRound: 1, stemW: 2, stemLen: 5, bladeW: 6, bladeH: 6, shoulder: 0.35, tip: 0.35, dent: 0, stroke: 1.4 }],
+  ['clay', 'D · Clay', 'Soft, chunky and rounded, like the residents.', { height: 0.85, dx: 0, dy: 0, tilt: 0, handleW: 10, handleH: 3.5, handleRound: 1, stemW: 3, stemLen: 4, bladeW: 8, bladeH: 6.5, shoulder: 0.1, tip: 0, dent: 0, stroke: 1 }],
+  ['dent', 'E · Dent', 'The blade has a bite taken out of it: a tiny dent.', { height: 0.85, dx: 0, dy: 0, tilt: 0, handleW: 11, handleH: 2.5, handleRound: 1, stemW: 2, stemLen: 4.5, bladeW: 8, bladeH: 6.5, shoulder: 0.15, tip: 0.1, dent: 0.55, stroke: 1 }],
+  ['tilted', 'F · Tilted', 'Same shape as the Ready to go icon, leaning in.', { height: 0.8, dx: 0.02, dy: 0, tilt: 24, handleW: 10, handleH: 2.6, handleRound: 1, stemW: 2.2, stemLen: 9.4, bladeW: 12, bladeH: 10, shoulder: 0.3, tip: 0.3, dent: 0, stroke: 1 }],
+]
+const COLORS = { handle: '#e8a928', body: '#353632' }
+const KEY = 'shovelT.v2'
+const clone = o => JSON.parse(JSON.stringify(o))
+let state = { selected: 'pixel', title: { size: 99, track: -0.015 }, colors: clone(COLORS), values: Object.fromEntries(STYLES.map(s => [s[0], clone(s[3])])) }
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) state = { ...state, ...saved, title: { ...state.title, ...saved.title }, values: { ...state.values, ...saved.values } } } catch {}
+const save = () => localStorage.setItem(KEY, JSON.stringify(state))
+
+let uid = 0
+const f = n => Math.round(n * 100) / 100
+
+// Right half-width of the blade at t (0 top .. 1 tip), as a fraction of half the blade width.
+function profile(t, p) {
+  if (t <= p.shoulder) return 1
+  const u = (t - p.shoulder) / (1 - p.shoulder)
+  return (1 - p.tip) * Math.sqrt(Math.max(0, 1 - u * u)) + p.tip * (1 - u)
+}
+
+function bladePath(p, cx, y0, hw) {
+  const n = 48, right = [], left = []
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, y = y0 + t * p.bladeH, w = hw * profile(t, p)
+    right.push([cx + w, y]); left.push([cx - w, y])
+  }
+  return 'M' + [...right, ...left.reverse()].map(([x, y]) => `${f(x)} ${f(y)}`).join('L') + 'Z'
+}
+
+function build(style, p, colors) {
+  const pixel = style === 'pixel'
+  const odd = v => 2 * Math.round((v - 1) / 2) + 1
+  const hW = pixel ? odd(p.handleW) : p.handleW
+  const bW = pixel ? odd(p.bladeW) : p.bladeW
+  const sW = pixel ? odd(p.stemW) : p.stemW
+  const hH = pixel ? Math.round(p.handleH) : p.handleH
+  const sL = pixel ? Math.round(p.stemLen) : p.stemLen
+  const bH = pixel ? Math.round(p.bladeH) : p.bladeH
+  const pad = style === 'outline' ? p.stroke : 0.5
+  const W = pixel ? 2 * Math.ceil(Math.max(hW, bW) / 2) + 1 : Math.max(hW, bW) + pad * 2
+  const H = hH + sL + bH + pad * 2
+  const cx = W / 2, top = pad
+  const q = { ...p, handleW: hW, bladeW: bW, stemW: sW, handleH: hH, stemLen: sL, bladeH: bH }
+  const id = 'm' + uid++
+  const hc = colors.handle, bc = colors.body
+  const parts = []
+  const handleX = cx - hW / 2
+  const bladeTop = top + hH + sL
+  if (pixel) {
+    parts.push(`<rect x="${f(handleX)}" y="${top}" width="${hW}" height="${hH}" fill="${hc}"/>`)
+    parts.push(`<rect x="${f(cx - sW / 2)}" y="${top + hH}" width="${sW}" height="${sL + 0.01}" fill="${bc}"/>`)
+    for (let i = 0; i < bH; i++) {
+      const t = (i + 0.5) / bH
+      let w = odd(Math.max(1, bW * profile(t, q)))
+      if (q.dent > 0 && i >= bH - Math.round(q.dent * bH * 0.5)) continue
+      parts.push(`<rect x="${f(cx - w / 2)}" y="${bladeTop + i}" width="${w}" height="1.01" fill="${bc}"/>`)
+    }
+    return { W, H, body: parts.join(''), attrs: 'shape-rendering="crispEdges"' }
+  }
+  const hr = Math.min(hH / 2, hW / 2) * p.handleRound
+  const blade = bladePath(q, cx, bladeTop, bW / 2)
+  if (style === 'outline') {
+    const s = p.stroke
+    parts.push(`<rect x="${f(handleX)}" y="${f(top)}" width="${hW}" height="${hH}" rx="${f(hr)}" fill="${hc}" stroke="${bc}" stroke-width="${s}" stroke-linejoin="round"/>`)
+    parts.push(`<path d="M${f(cx)} ${f(top + hH)}V${f(bladeTop + bH * 0.15)}" stroke="${bc}" stroke-width="${s}" stroke-linecap="round" fill="none"/>`)
+    const mask = q.dent > 0 ? `<mask id="${id}"><rect x="-5" y="-5" width="${W + 10}" height="${H + 10}" fill="#fff"/><circle cx="${f(cx)}" cy="${f(bladeTop + bH)}" r="${f(q.dent * bW * 0.32)}" fill="#000"/></mask>` : ''
+    parts.push(`<path d="${blade}" fill="none" stroke="${bc}" stroke-width="${s}" stroke-linejoin="round"${mask ? ` mask="url(#${id})"` : ''}/>`)
+    return { W, H, body: (mask ? `<defs>${mask}</defs>` : '') + parts.join(''), attrs: '' }
+  }
+  parts.push(`<rect x="${f(handleX)}" y="${f(top)}" width="${hW}" height="${hH}" rx="${f(hr)}" fill="${hc}"/>`)
+  if (style === 'clay') {
+    parts.push(`<rect x="${f(cx - sW / 2)}" y="${f(top + hH - 0.3)}" width="${sW}" height="${f(sL + 0.8)}" rx="${f(sW / 2)}" fill="${bc}"/>`)
+  } else {
+    parts.push(`<rect x="${f(cx - sW / 2)}" y="${f(top + hH - 0.01)}" width="${sW}" height="${f(sL + 0.02)}" fill="${bc}"/>`)
+  }
+  const mask = q.dent > 0 ? `<mask id="${id}"><rect x="-5" y="-5" width="${W + 10}" height="${H + 10}" fill="#fff"/><circle cx="${f(cx)}" cy="${f(bladeTop + bH)}" r="${f(q.dent * bW * 0.32)}" fill="#000"/></mask>` : ''
+  parts.push(`<path d="${blade}" fill="${bc}"${mask ? ` mask="url(#${id})"` : ''}/>`)
+  if (style === 'clay') parts.push(`<ellipse cx="${f(cx - bW * 0.18)}" cy="${f(bladeTop + bH * 0.28)}" rx="${f(bW * 0.12)}" ry="${f(bH * 0.1)}" fill="#fff" opacity=".22"/>`)
+  return { W, H, body: (mask ? `<defs>${mask}</defs>` : '') + parts.join(''), attrs: '' }
+}
+
+function svg(style, p, colors) {
+  const { W, H, body, attrs } = build(style, p, colors)
+  const hem = p.height, wem = hem * W / H
+  const rot = p.tilt ? `<g transform="rotate(${p.tilt} ${f(W / 2)} ${f(H * 0.12)})">${body}</g>` : body
+  return { markup: `<svg viewBox="0 0 ${f(W)} ${f(H)}" ${attrs} aria-hidden="true">${rot}</svg>`, hem, wem }
+}
+
+function word(style, p, size) {
+  const { markup, hem, wem } = svg(style, p, state.colors)
+  const el = document.createElement('div')
+  el.className = 'word'
+  el.style.fontSize = size + 'px'
+  el.style.letterSpacing = state.title.track + 'em'
+  el.innerHTML = `Tiny Den<span class="t">t</span>`
+  const s = el.querySelector('.t')
+  s.insertAdjacentHTML('beforeend', markup)
+  const v = s.querySelector('svg')
+  v.style.cssText = `height:${hem}em;width:${f(wem)}em;margin-left:${f(-wem + p.dx)}em;margin-right:${f(-p.dx)}em;position:relative;top:${f(-p.dy)}em;color:${state.colors.body}`
+  return { el, markup }
+}
+
+const controls = document.getElementById('controls')
+function buildControls() {
+  controls.innerHTML = ''
+  const p = state.values[state.selected]
+  const tf = document.createElement('fieldset')
+  tf.innerHTML = '<legend>Title (game values)</legend>'
+  for (const [key, label, min, max, step] of [['size', 'Size (px) · 6.2vw @1600', 40, 200, 1], ['track', 'Letter spacing (em)', -0.1, 0.1, 0.005]]) {
+    const row = document.createElement('div')
+    row.className = 'row'
+    row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${state.title[key]}"><output>${state.title[key]}</output>`
+    const input = row.querySelector('input'), out = row.querySelector('output')
+    input.addEventListener('input', () => { state.title[key] = parseFloat(input.value); out.textContent = state.title[key]; save(); render() })
+    tf.appendChild(row)
+  }
+  controls.appendChild(tf)
+  for (const [group, fields] of FIELDS) {
+    const fs = document.createElement('fieldset')
+    fs.innerHTML = `<legend>${group}</legend>`
+    for (const [key, label, min, max, step] of fields) {
+      const row = document.createElement('div')
+      row.className = 'row'
+      row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}" value="${p[key]}"><output>${p[key]}</output>`
+      const input = row.querySelector('input'), out = row.querySelector('output')
+      input.addEventListener('input', () => { p[key] = parseFloat(input.value); out.textContent = p[key]; save(); render() })
+      fs.appendChild(row)
+    }
+    controls.appendChild(fs)
+  }
+  const fs = document.createElement('fieldset')
+  fs.innerHTML = '<legend>Colours (all styles)</legend>'
+  for (const [key, label] of [['handle', 'Handle'], ['body', 'Stem & blade']]) {
+    const row = document.createElement('div')
+    row.className = 'row'
+    row.innerHTML = `<label>${label}</label><input type="color" value="${state.colors[key]}">`
+    row.querySelector('input').addEventListener('input', e => { state.colors[key] = e.target.value; save(); render() })
+    fs.appendChild(row)
+  }
+  controls.appendChild(fs)
+}
+
+function render() {
+  const hero = document.getElementById('hero'), cards = document.getElementById('cards')
+  const sel = STYLES.find(s => s[0] === state.selected)
+  hero.innerHTML = ''
+  const big = word(sel[0], state.values[sel[0]], state.title.size)
+  const small = word(sel[0], state.values[sel[0]], 48)
+  const a = document.createElement('div'); a.append(big.el)
+  const b = document.createElement('div'); b.append(small.el)
+  const cap = document.createElement('div'); cap.className = 'caption'; cap.textContent = sel[1] + ' — ' + sel[2]
+  const wrap = document.createElement('div'); wrap.append(a, cap)
+  hero.append(wrap, b)
+  cards.innerHTML = ''
+  for (const [key, name, blurb] of STYLES) {
+    const card = document.createElement('div')
+    card.className = 'card'; card.setAttribute('aria-pressed', key === state.selected)
+    card.innerHTML = `<b>${name}</b>`
+    card.append(word(key, state.values[key], Math.round(state.title.size * 0.64)).el)
+    const c = document.createElement('div'); c.className = 'caption'; c.textContent = blurb
+    card.append(c)
+    card.addEventListener('click', () => { state.selected = key; save(); buildControls(); render() })
+    cards.append(card)
+  }
+  const p = state.values[state.selected]
+  document.getElementById('out').value = JSON.stringify({ style: state.selected, title: state.title, colors: state.colors, ...p }, null, 1)
+  window.__lastSvg = svg(state.selected, p, state.colors).markup
+}
+
+document.getElementById('copySvg').onclick = () => navigator.clipboard.writeText(window.__lastSvg)
+document.getElementById('copyVals').onclick = () => navigator.clipboard.writeText(document.getElementById('out').value)
+document.getElementById('reset').onclick = () => { state.values[state.selected] = clone(STYLES.find(s => s[0] === state.selected)[3]); save(); buildControls(); render() }
+buildControls(); render()
+</script>
+</body>
+</html>
