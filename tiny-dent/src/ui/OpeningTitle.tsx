@@ -255,6 +255,7 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
       <h1>Tiny Dent</h1>
       <em>We’re here to put a dent in the universe.</em>
     </div>
+    <div className="opening-actions">
     <button className="opening-start" data-holding={holding} style={{ '--hold-ms': `${HOLD_MS}ms` } as CSSProperties}
       disabled={!shown} aria-label="Ready to go. Press and hold."
       onPointerDown={event => { if (event.button === 0) hold() }}
@@ -275,5 +276,7 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
       </svg>
     </button>
     {onVisit && !leaving && <button className="opening-visit" onClick={onVisit} disabled={!shown}>Visit other worlds</button>}
+    </div>
+    <p className="opening-credit">Designed by <a href="https://www.daidingrdesigns.com/" target="_blank" rel="noopener noreferrer">Dingran Dai</a></p>
   </section>
 }

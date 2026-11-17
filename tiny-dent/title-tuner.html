@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tiny Dent · title tuner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Dev-only page (not part of the build). Run `npm run dev` in tiny-dent and open /game/title-tuner.html.
+  It shows the real title screen in a frame the size of common screens and drives the `--t-*` custom properties that
+  src/style.css reads for the title block, so every slider is the live game. "Copy values" prints what to keep.
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; display: grid; grid-template-columns: 340px 1fr; height: 100vh; font: 13px/1.35 system-ui, sans-serif; color: #2b2c28; background: #e6e3dc; }
+  aside { overflow-y: auto; padding: 16px 18px 28px; background: #f6f4ee; border-right: 1px solid #d3cfc5; }
+  h1 { margin: 0 0 2px; font-size: 16px; }
+  .note { margin: 0 0 14px; color: #6b6c64; font-size: 12px; }
+  fieldset { margin: 0 0 14px; padding: 10px 12px 6px; border: 1px solid #d9d5ca; border-radius: 10px; }
+  legend { padding: 0 6px; font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #6b6c64; }
+  .row { display: grid; grid-template-columns: 112px 1fr 52px; align-items: center; gap: 8px; margin: 0 0 7px; }
+  .row label { color: #44453f; }
+  .row output { text-align: right; font: 12px ui-monospace, Consolas, monospace; }
+  .row input[type=range] { width: 100%; }
+  .row select { grid-column: 2 / 4; width: 100%; padding: 3px 4px; }
+  .buttons { display: flex; gap: 8px; margin: 4px 0 10px; }
+  button { padding: 7px 12px; border: 0; border-radius: 8px; background: #454641; color: #f3f1eb; font: inherit; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: #2b2c28; box-shadow: inset 0 0 0 1.5px #bdb8ac; }
+  textarea { width: 100%; height: 150px; padding: 8px; border: 1px solid #d3cfc5; border-radius: 8px; background: #fff; font: 12px ui-monospace, Consolas, monospace; }
+  main { display: flex; flex-direction: column; min-width: 0; }
+  .devices { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; background: #efece4; border-bottom: 1px solid #d3cfc5; }
+  .devices button { background: transparent; color: #2b2c28; box-shadow: inset 0 0 0 1.5px #c9c4b8; font-weight: 500; padding: 5px 10px; }
+  .devices button[aria-pressed=true] { background: #454641; color: #f3f1eb; box-shadow: none; }
+  .devices small { display: block; font-size: 10.5px; opacity: .7; }
+  .stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: 16px; overflow: hidden; }
+  .frame { position: relative; box-shadow: 0 10px 40px rgba(60, 50, 40, .25); border-radius: 6px; overflow: hidden; background: #f6f4ee; }
+  iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #f6f4ee; }
+  .size { position: absolute; left: 20px; top: 8px; color: #6b6c64; font: 12px ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Title tuner</h1>
+  <p class="note">The frame is the real game. Wait about six seconds for the title to appear, then drag. Values are kept in this browser.</p>
+  <div id="controls"></div>
+  <div class="buttons"><button id="copy">Copy values</button><button id="reset" class="ghost">Reset</button></div>
+  <textarea id="out" readonly></textarea>
+</aside>
+<main>
+  <div class="devices" id="devices"></div>
+  <div class="stage" id="stage">
+    <div class="size" id="size"></div>
+    <div class="frame" id="frame"><iframe id="game" src="./" title="Tiny Dent"></iframe></div>
+  </div>
+</main>
+<script>
+  // Browser-window sizes (CSS px) a visitor really gets: the screen minus the browser's own bar and, on a Mac, the menu bar.
+  const devices = [
+    ['MacBook Air 13″', '1440 × 900 screen', 1440, 790],
+    ['MacBook Air 13″ M2/M3', '1470 × 956 screen', 1470, 846],
+    ['MacBook Pro 14″', '1512 × 982 screen', 1512, 872],
+    ['MacBook Pro 16″', '1728 × 1117 screen', 1728, 1007],
+    ['iMac 24″', '2240 × 1260 screen', 2240, 1150],
+    ['Full HD monitor', '1920 × 1080 screen', 1920, 950],
+    ['QHD monitor', '2560 × 1440 screen', 2560, 1310],
+    ['Small laptop', '1366 × 768 screen', 1366, 640],
+    ['iPad landscape', '1180 × 820', 1180, 820],
+    ['iPhone portrait', '390 × 844', 390, 844],
+  ]
+  const fonts = {
+    'Audiowide (the title face)': "'Audiowide', 'Outfit Variable', ui-sans-serif, sans-serif",
+    'Outfit': "'Outfit Variable', ui-sans-serif, system-ui, sans-serif",
+    'Bricolage Grotesque': "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif",
+  }
+  // key, label, min, max, step, default (the same as the fallbacks in src/style.css), unit shown after the number
+  const groups = [
+    ['Block position', [
+      ['--t-left', 'From left', 0, 20, 0.1, 6.5, 'vw'],
+      ['--t-top', 'From top', 4, 40, 0.5, 21.5, 'dvh'],
+    ]],
+    ['Title', [
+      ['--t-title-font', 'Font', fonts, 'Audiowide (the title face)'],
+      ['--t-title-size', 'Size', 3, 10, 0.1, 6.2, 'vw'],
+      ['--t-title-lead', 'Line height', 0.8, 1.6, 0.01, 1.05, ''],
+      ['--t-title-track', 'Letter spacing', -0.06, 0.1, 0.005, -0.015, 'em'],
+      ['--t-title-weight', 'Weight', 300, 800, 50, 400, ''],
+    ]],
+    ['Tagline', [
+      ['--t-sub-font', 'Font', fonts, 'Bricolage Grotesque'],
+      ['--t-sub-size', 'Size', 0.9, 3, 0.05, 1.55, 'vw'],
+      ['--t-sub-lead', 'Line height', 1, 2, 0.01, 1.82, ''],
+      ['--t-sub-track', 'Letter spacing', -0.03, 0.15, 0.005, 0.03, 'em'],
+      ['--t-sub-weight', 'Weight', 200, 700, 50, 450, ''],
+      ['--t-sub-gap', 'Gap above', 0, 60, 1, 27, 'px'],
+    ]],
+    ['Buttons', [
+      ['--t-actions-gap', 'Gap above', 8, 120, 1, 48, 'px'],
+      ['--t-actions-col', 'Gap between', 8, 80, 1, 28, 'px'],
+      ['--t-btn-size', 'Start size', 1, 3, 0.05, 1.55, 'vw'],
+      ['--t-btn-height', 'Start height', 2, 4, 0.05, 2.8, 'em'],
+      ['--t-btn-weight', 'Start weight', 400, 800, 50, 650, ''],
+      ['--t-visit-size', 'Visit size', 0.8, 2.4, 0.05, 1.3, 'vw'],
+      ['--t-visit-weight', 'Visit weight', 200, 700, 50, 200, ''],
+    ]],
+  ]
+  const storeKey = 'tiny-dent-title-tuner'
+  const saved = JSON.parse(localStorage.getItem(storeKey) || '{}')
+  const state = {}
+  const inputs = {}
+  const controls = document.getElementById('controls')
+  for (const [name, items] of groups) {
+    const set = document.createElement('fieldset')
+    set.innerHTML = `<legend>${name}</legend>`
+    for (const item of items) {
+      const [key, label] = item
+      const row = document.createElement('div'); row.className = 'row'
+      const lab = document.createElement('label'); lab.textContent = label; row.append(lab)
+      if (typeof item[2] === 'object' && !Array.isArray(item[2])) {
+        const select = document.createElement('select')
+        for (const f of Object.keys(item[2])) select.add(new Option(f, f))
+        state[key] = saved[key] ?? item[3]; select.value = state[key]
+        select.oninput = () => { state[key] = select.value; changed() }
+        inputs[key] = { el: select, def: item[3] }
+        row.append(select)
+      } else {
+        const [, , min, max, step, def, unit] = item
+        const range = document.createElement('input'); Object.assign(range, { type: 'range', min, max, step })
+        const out = document.createElement('output')
+        state[key] = saved[key] ?? def; range.value = state[key]
+        const show = () => { out.textContent = Number(state[key]).toString().replace(/(\.\d{3})\d+/, '$1') + unit }
+        range.oninput = () => { state[key] = Number(range.value); show(); changed() }
+        show()
+        inputs[key] = { el: range, def, show }
+        row.append(range, out)
+      }
+      set.append(row)
+    }
+    controls.append(set)
+  }
+  const frame = document.getElementById('game')
+  const applyToGame = () => {
+    const title = frame.contentDocument?.querySelector('.opening-title')
+    if (!title) return
+    for (const [key, value] of Object.entries(state)) {
+      title.style.setProperty(key, typeof value === 'string' ? fonts[value] : String(value))
+    }
+  }
+  const textOf = () => {
+    const lines = []
+    for (const [key, value] of Object.entries(state)) {
+      if (value === inputs[key].def) continue
+      lines.push(`  ${key}: ${typeof value === 'string' ? fonts[value] : value};`)
+    }
+    return lines.length ? '.opening-title {\n' + lines.join('\n') + '\n}\n\n(only what differs from the current defaults)' : 'Nothing changed from the current defaults.'
+  }
+  const changed = () => {
+    localStorage.setItem(storeKey, JSON.stringify(state))
+    document.getElementById('out').value = textOf()
+    applyToGame()
+  }
+  setInterval(applyToGame, 400) // the title mounts a little after load and again if the game restarts
+  document.getElementById('reset').onclick = () => {
+    for (const [key, { el, def, show }] of Object.entries(inputs)) { state[key] = def; el.value = def; show?.() }
+    changed()
+  }
+  document.getElementById('copy').onclick = () => navigator.clipboard.writeText(textOf())
+
+  // Devices
+  let device = devices[0]
+  const bar = document.getElementById('devices')
+  const fit = () => {
+    const [name, note, w, h] = device
+    const stage = document.getElementById('stage')
+    const room = { w: stage.clientWidth - 32, h: stage.clientHeight - 56 }
+    const scale = Math.min(1, room.w / w, room.h / h)
+    const box = document.getElementById('frame')
+    box.style.width = w * scale + 'px'; box.style.height = h * scale + 'px'
+    frame.style.width = w + 'px'; frame.style.height = h + 'px'; frame.style.transform = `scale(${scale})`
+    document.getElementById('size').textContent = `${name} · window ${w} × ${h} · shown at ${Math.round(scale * 100)}%`
+  }
+  devices.forEach(d => {
+    const b = document.createElement('button')
+    b.innerHTML = `${d[0]}<small>${d[1]}</small>`
+    b.onclick = () => { device = d; bar.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fit() }
+    if (d === device) b.setAttribute('aria-pressed', 'true')
+    bar.append(b)
+  })
+  addEventListener('resize', fit)
+  fit(); changed()
+</script>
+</body>
+</html>

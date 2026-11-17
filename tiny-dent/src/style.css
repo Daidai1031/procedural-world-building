@@ -318,13 +318,13 @@ main { --rail-left: 324px; --rail-right: 270px; --layout-gap: 24px; display: gri
 footer { position: static; grid-row: 3; grid-column: 1 / -1; min-width: 0; min-height: 48px; gap: 6px 16px; align-content: center; padding: 6px 0 max(6px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); font-size: 11px; }
 
 /* Opening copy holds the upper left; the planet and cast fill the lower right (OpeningGreeting's titleComposition). */
-.opening-title { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: clamp(56px, 14dvh, 150px) clamp(24px, 5.5vw, 96px) 24px; background: transparent; color: var(--ink); pointer-events: none; transition: opacity 400ms var(--ease); }
+.opening-title { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: max(48px, calc(var(--t-top, 21.5) * 1dvh)) clamp(24px, 5.5vw, 96px) 24px max(24px, calc(var(--t-left, 6.5) * 1vw)); background: transparent; color: var(--ink); pointer-events: none; transition: opacity 400ms var(--ease); }
 .opening-title[data-leaving='true'] { opacity: 0; }
 .opening-title-copy { padding: 0; text-align: left; }
 /* The title, Start and the visit link wait for the 3D arrival (OpeningGreeting), then fade up one after another. */
-.opening-title:not([data-ui='shown']) :is(.opening-title-copy, .opening-start, .opening-visit) { opacity: 0; visibility: hidden; }
+.opening-title:not([data-ui='shown']) :is(.opening-title-copy, .opening-start, .opening-visit, .opening-credit) { opacity: 0; visibility: hidden; }
 .opening-title[data-ui='shown'] .opening-title-copy { animation: opening-copy-in 700ms var(--ease) both; }
-.opening-title[data-ui='shown'] .opening-visit { animation: opening-copy-in 600ms var(--ease) 500ms both; }
+.opening-title[data-ui='shown'] :is(.opening-visit, .opening-credit) { animation: opening-copy-in 600ms var(--ease) 500ms both; }
 main[data-intro='wave'] { display: block; height: 100dvh; overflow: hidden; padding: 0; }
 main[data-intro='wave'] .world-canvas { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
 main[data-intro='wave'] .left-sidebar, main[data-intro='wave'] .right-sidebar, main[data-intro='wave'] .panel,
@@ -332,10 +332,11 @@ main[data-intro='wave'] .site-reports, main[data-intro='wave'] .mode-switch, mai
 main[data-intro='wave'] .app-topbar, main[data-intro='wave'] .debug,
 main[data-intro='wave'] .traffic-panel { display: none; }
 .opening-title-copy p { margin: 0 0 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .18em; color: var(--ink-soft); }
-.opening-title-copy h1 { max-width: none; white-space: nowrap; font-size: clamp(36px, 6.2vw, 108px); line-height: 1.05; }
-.opening-title-copy em { display: block; margin-top: clamp(10px, 2dvh, 22px); font-family: var(--font-display); font-size: clamp(14px, 1.6vw, 24px); color: var(--ink-soft); }
+/* The numbers in var(--t-*) are the title tuner's knobs (title-tuner.html); the fallbacks are the chosen values. */
+.opening-title-copy h1 { max-width: none; white-space: nowrap; font-family: var(--t-title-font, var(--font-title)); font-size: clamp(36px, calc(var(--t-title-size, 6.2) * 1vw), 170px); font-weight: var(--t-title-weight, 400); line-height: var(--t-title-lead, 1.05); letter-spacing: calc(var(--t-title-track, -0.015) * 1em); }
+.opening-title-copy em { display: block; margin-top: calc(var(--t-sub-gap, 27) * 1px); font-family: var(--t-sub-font, var(--font-ui)); font-size: clamp(14px, calc(var(--t-sub-size, 1.55) * 1vw), 44px); font-weight: var(--t-sub-weight, 450); line-height: var(--t-sub-lead, 1.82); letter-spacing: calc(var(--t-sub-track, 0.03) * 1em); color: var(--ink-soft); }
 /* Warm yellow, taken from the Drifter's cuffs: the one coloured thing on the title. */
-.opening-start { display: inline-flex; align-items: center; gap: 0.65em; min-height: clamp(52px, 7.4dvh, 62px); padding: 0 1.2em 0 1.7em; border: 0; border-radius: 999px; background: #f0b93a; color: #2f2a1c; font-family: var(--font-display); font-size: clamp(18px, 1.55vw, 22px); font-weight: 700; letter-spacing: 0; pointer-events: auto; cursor: pointer; box-shadow: 0 12px 24px -12px rgba(150, 100, 10, 0.7); transition: background 160ms var(--ease), translate 160ms var(--ease), box-shadow 160ms var(--ease), scale 120ms var(--ease); }
+.opening-start { display: inline-flex; align-items: center; gap: 0.65em; min-height: calc(var(--t-btn-height, 2.8) * 1em); padding: 0 1.2em 0 1.7em; border: 0; border-radius: 999px; background: #f0b93a; color: #2f2a1c; font-family: var(--font-display); font-size: clamp(16px, calc(var(--t-btn-size, 1.55) * 1vw), 34px); font-weight: var(--t-btn-weight, 650); letter-spacing: 0; pointer-events: auto; cursor: pointer; box-shadow: 0 12px 24px -12px rgba(150, 100, 10, 0.7); transition: background 160ms var(--ease), translate 160ms var(--ease), box-shadow 160ms var(--ease), scale 120ms var(--ease); }
 .opening-start:hover { background: #f5c352; translate: 0 -2px; box-shadow: 0 16px 28px -12px rgba(150, 100, 10, 0.75); }
 .opening-start:active { translate: 0 0; scale: 0.97; box-shadow: 0 6px 14px -8px rgba(150, 100, 10, 0.7); }
 /* Hold to start: a darker amber fills the button from the left while it is pressed, and drains back if let go early. */
@@ -773,13 +774,20 @@ main[data-guide='tools'] .left-sidebar, main[data-guide='planet'] .right-sidebar
 
 /* Saving, leaving and visiting other worlds */
 /* It springs in once and then keeps still. */
-.opening-start { margin-top: clamp(24px, 6dvh, 56px); }
+.opening-start { margin: 0; }
+.opening-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px calc(var(--t-actions-col, 28) * 1px); margin-top: calc(var(--t-actions-gap, 48) * 1px); }
 .opening-title[data-ui='shown'] .opening-start { animation: opening-start-in 650ms cubic-bezier(0.34, 1.4, 0.64, 1) 350ms both; }
 .opening-title[data-leaving='true'] .opening-start { animation: none; }
 @keyframes opening-start-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .opening-start { animation: none; } }
-.opening-visit { position: fixed; right: clamp(20px, 4vw, 56px); top: clamp(16px, 5dvh, 48px); padding: 4px 0; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: 14px; font-weight: 600; pointer-events: auto; cursor: pointer; }
-.opening-visit:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.opening-visit { display: inline-flex; align-items: center; gap: 0.5em; padding: 6px 2px; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: clamp(13px, calc(var(--t-visit-size, 1.3) * 1vw), 26px); font-weight: var(--t-visit-weight, 200); pointer-events: auto; cursor: pointer; transition: color 160ms var(--ease); }
+.opening-visit::after { content: '\2192'; transition: translate 160ms var(--ease); }
+.opening-visit:hover { color: var(--ink); }
+.opening-visit:hover::after { translate: 3px 0; }
+.opening-credit { position: fixed; right: clamp(20px, 4vw, 56px); bottom: clamp(18px, 4dvh, 36px); margin: 0; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: #fff; text-shadow: 0 1px 8px rgba(70, 58, 44, 0.5); pointer-events: none; }
+.opening-credit a { color: inherit; font-weight: 700; text-decoration: none; pointer-events: auto; }
+.opening-credit a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.opening-credit a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .opening-visit:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .save-world { min-height: 32px; padding: 0 14px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .save-world:disabled { opacity: 0.5; cursor: progress; }
