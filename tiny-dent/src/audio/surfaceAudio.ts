@@ -101,3 +101,11 @@ export function playDig(kind: SurfaceKind, level: number) {
   lastPlayed = now
   voices[kind](context, now, level)
 }
+
+export function playTrainWhistle() {
+  if (!context || context.state !== 'running' || !isSoundOn()) return
+  const now = context.currentTime
+  tone(context, 'sine', 660, 620, now, 0.85, 0.22)
+  tone(context, 'sine', 880, 830, now + 0.025, 0.8, 0.12)
+  hiss(context, 'bandpass', 1800, 1.5, now, 0.65, 0.035)
+}

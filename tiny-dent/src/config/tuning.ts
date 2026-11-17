@@ -1,4 +1,6 @@
 // TERR-02, TERR-03, DET-01/04: mirrored in docs/tuning.md; OQ-10 remains provisional.
+import type { ResidentKind } from '../content/residents'
+
 export const tuning = {
   // Prototype balance; credits, kW, and credits per kW-minute.
   economy: { startingCapital: 0, bankruptcyLimit: -50, mineralPrice: 40, electricityRate: 0.55, manualTerrainRate: 0.02,
@@ -11,6 +13,7 @@ export const tuning = {
   // `routeBase` plus `routePerUnit` per world unit between the planets and takes `ticksPerUnit` ticks per unit. `lot` is
   // the size of the shipment button.
   logistics: { spaceportCost: 40, routeBase: 30, routePerUnit: 4, ticksPerUnit: 90, capacity: 60, feePerUnit: 0.1, lot: 20 },
+  diaspora: { probeSites: 96, maxCap: 8, checkEvery: 120, travelLine: 0.45, fluffLine: 0.35, crystalLine: 0.55, betterBy: 0.05, cooldownTicks: 600, quietBelow: 0.2, sunnyAbove: 0.15 },
   // D-068: how a visitor judges a place. Comfort is a weighted sum in 0..1 (material fit, stable home, quiet, company of
   // its own species, plus a personal `bias`; the weights belong to each species, see content/species.ts); belonging integrates comfort − 0.5 by `rate` at every check. After a
   // `trialTicks` trial, belonging at or above `establishAt` settles it for good and at or below `homesickAt` makes it
@@ -167,6 +170,8 @@ export const tuning = {
   // Broadcasting: each pulse lasts `pulseSeconds`; distant planets start to appear after `planetsAfter` broadcasts.
   // D-045/D-046: residents sink into valid surface homes. Lengths are world units; durations are 30 Hz ticks.
   residents: {
+    // Only the five fine-tuned clay residents participate in new worlds.
+    activeKinds: ['facet', 'sentinel', 'cairn', 'moss', 'crystal'] as readonly ResidentKind[],
     tickRate: 30,
     initialCount: [11, 13], size: [0.75, 1.25], minSoilDepth: 0.45, maxSlopeDeg: 25, headroom: 0.18, minHomeSpacing: 0.5,
     homeCandidates: 24, homeCandidateSamples: 128, peekLift: 0.015, hideDepth: 0.075,
@@ -251,13 +256,18 @@ export const tuning = {
       outwardSpread: 1.15, minGap: 1.35, separatePasses: 14,
     },
   },
-  // D-043: Autopilot hands the whole planet to the crew. Each robot sweeps `sectors` work areas of `radius` in turn;
-  // after a lap with no work it rests `restTicks`, doubling each fruitless lap up to `maxRestFactor` times. Builders
-  // instead share one queue of sectors, leave each after `builderJobsPerSector` jobs and retire when the queue is empty. Gardeners and Builders wait while funds sit below `holdBelow`
-  // and resume above `resumeAbove`. Signals go out every `broadcastEvery` ticks while antennas stand.
+  // D-043, revised: Autopilot picks work over the whole planet. A Miner goes to the nearest mineral, a Gardener to the
+  // flattest sowable ground, a Rigger to the sowable ground farthest from the centre; each gets a work area of `radius`
+  // around that spot (`globalSamples` directions are tried); two Miners never take minerals closer than `minerApart`. With nothing to do a robot rests `restTicks`, doubling each
+  // fruitless time up to `maxRestFactor`. Builders share a queue: every round the planet is surveyed (`planSamples`
+  // directions), the `planSectors` areas with the largest deviation are queued in that order, and when the queue is
+  // empty the planet is surveyed again (at most every `replanEvery` ticks). A Builder leaves an area after
+  // `builderJobsPerSector` jobs and never retires. Gardeners, Riggers and Builders wait while funds sit below
+  // `holdBelow` and resume above `resumeAbove`. Signals go out every `broadcastEvery` ticks while antennas stand.
   autopilot: {
     maxPerKind: 4, defaults: { miner: 2, gardener: 1, rigger: 1, builder: 1 },
-    miner: { sectors: 6, radius: 2.4 }, gardener: { sectors: 6, radius: 2.4 }, rigger: { sectors: 6, radius: 2.4 }, builder: { sectors: 12, radius: 1.4 },
+    miner: { radius: 1.0 }, gardener: { radius: 1.0 }, rigger: { radius: 1.0 }, builder: { radius: 1.4 }, minerApart: 0.3,
+    globalSamples: 500, planSamples: 500, planSectors: 5, replanEvery: 120,
     restTicks: 900, maxRestFactor: 16, builderJobsPerSector: 15, holdBelow: -20, resumeAbove: -10, broadcastEvery: 600,
   },
   // D-063: `sowSpacing` is how far apart a Gardener sets plants; `plantSpacing` is how close a plant's own seeds may land.

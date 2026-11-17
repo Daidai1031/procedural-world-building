@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type MutableRefObject } from 'react'
 import type { createRunStore } from '../state/runState'
 import { createPlanetField, type PlanetWorld } from '../world/planet'
-import { groundRadius, mapDirection, mapPoint, type LandingSite } from '../systems/exploration'
+import { groundRadius, landingQuality, mapDirection, mapPoint } from '../systems/exploration'
+import { LandHint, type LandTarget } from './LandHint'
 import type { Vec3 } from '../systems/geometry'
 import { HALF } from '../systems/geometry'
 import { resourceColors } from '../config/resourceColors'
@@ -29,9 +30,9 @@ function baseline(world: PlanetWorld, seed: string) {
   return originals.get(world)!
 }
 
-export function WorldMap({ world, useRunStore, sites, positionRef, onLand, onClose }: {
-  world: PlanetWorld; useRunStore: ReturnType<typeof createRunStore>; sites: LandingSite[];
-  positionRef: MutableRefObject<Vec3 | null>; onLand: (site: LandingSite) => boolean; onClose: () => void
+export function WorldMap({ world, useRunStore, positionRef, onLand, onClose }: {
+  world: PlanetWorld; useRunStore: ReturnType<typeof createRunStore>;
+  positionRef: MutableRefObject<Vec3 | null>; onLand: (direction: Vec3) => boolean; onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const seed = useRunStore(s => s.seed)
@@ -42,10 +43,22 @@ export function WorldMap({ world, useRunStore, sites, positionRef, onLand, onClo
   const [sample, setSample] = useState(() => ({ heights: directions.map(d => groundRadius(world, d)), player: positionRef.current,
     robots: crewPositions(useRunStore.getState()) }))
   const original = useMemo(() => baseline(world, seed), [world, seed])
-  const [layers, setLayers] = useState({ resources: true, development: true, landing: true })
-  const [landingError, setLandingError] = useState('')
-  const [selected, setSelected] = useState(sites.find(s => s.available)?.id ?? '')
-  const site = sites.find(s => s.id === selected)
+  const [layers, setLayers] = useState({ resources: true, development: true })
+  // D-108: hovering a place asks "Landing here?"; the hold itself lives in LandHint.
+  const [target, setTarget] = useState<LandTarget | null>(null)
+  const lastProbe = useRef(0)
+  const hover = (event: MouseEvent<SVGSVGElement>) => {
+    const now = performance.now()
+    if (now - lastProbe.current < 80) return
+    lastProbe.current = now
+    const svg = event.currentTarget, matrix = svg.getScreenCTM()
+    if (!matrix) return
+    const point = svg.createSVGPoint()
+    point.x = event.clientX; point.y = event.clientY
+    const { x, y } = point.matrixTransform(matrix.inverse())
+    const direction = mapDirection(x, y)
+    setTarget({ x: event.clientX, y: event.clientY, direction, ok: landingQuality(world, direction) <= 0.13 })
+  }
   useEffect(() => {
     dialog.current?.showModal()
     const timer = window.setInterval(() => {
@@ -60,10 +73,10 @@ export function WorldMap({ world, useRunStore, sites, positionRef, onLand, onClo
     <div className="map-heading"><div><p className="kicker">Orbital survey / live atlas</p><h2 id="map-title">World map</h2></div>
       <button className="map-close" onClick={onClose} aria-label="Close world map">Close ×</button></div>
     <div className="map-layers" aria-label="Map layers">
-      {(['resources', 'development', 'landing'] as const).map(layer => <label key={layer}><input type="checkbox" checked={layers[layer]}
-        onChange={event => setLayers(current => ({ ...current, [layer]: event.target.checked }))} />{layer === 'landing' ? 'Landing sites' : layer === 'development' ? 'Development' : 'Resources'}</label>)}
+      {(['resources', 'development'] as const).map(layer => <label key={layer}><input type="checkbox" checked={layers[layer]}
+        onChange={event => setLayers(current => ({ ...current, [layer]: event.target.checked }))} />{layer === 'development' ? 'Development' : 'Resources'}</label>)}
     </div>
-    <svg className="world-map" viewBox="0 0 800 400" aria-label="Equirectangular world map: terrain, resources and landing sites">
+    <svg className="world-map" viewBox="0 0 800 400" onMouseMove={hover} onMouseLeave={() => setTarget(null)} aria-label="Equirectangular world map: terrain and resources. Hover a place and hold to land.">
       <rect width="800" height="400" fill="#d8d4c8" />
       {sample.heights.map((height, index) => {
         const change = height - original[index]
@@ -88,26 +101,12 @@ export function WorldMap({ world, useRunStore, sites, positionRef, onLand, onClo
         const [x, y] = mapPoint(robot.position)
         return <g key={i} transform={'translate(' + x + ' ' + y + ')'}><circle r="6" fill="#353632" stroke="#fff" /><text y="-10" textAnchor="middle" fontSize="10" fill="#242720">{robot.label}</text></g>
       })}
-      {layers.landing && sites.map(s => {
-        const [x, y] = mapPoint(s.position)
-        return <g key={s.id} transform={'translate(' + x + ' ' + y + ')'} role="button" tabIndex={0}
-          aria-label={s.name + (s.available ? ', select landing site' : ', unavailable')} aria-pressed={selected === s.id}
-          onClick={() => setSelected(s.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(s.id) } }}>
-          <circle r="14" fill={selected === s.id ? '#353632' : '#fbfaf6'} stroke={s.available ? '#546d59' : '#9c3d22'} strokeWidth="2" />
-          <text textAnchor="middle" y="4" fontSize="11" fill={selected === s.id ? '#fff' : '#353632'}>{s.available ? '↓' : '×'}</text>
-          <text textAnchor="middle" y="-19" fontSize="11" fill="#242720" stroke="#fbfaf6" strokeWidth="3" paintOrder="stroke">{s.name}</text>
-        </g>
-      })}
       {sample.player && <g transform={'translate(' + mapPoint(sample.player).join(' ') + ')'}><circle r="8" fill="#426e9c" stroke="white" strokeWidth="2" /><text y="-13" textAnchor="middle" fontSize="12" fill="#253e59" stroke="#fff" strokeWidth="3" paintOrder="stroke">You</text></g>}
       <text x="8" y="16" fontSize="10" fill="#353632">90° N</text><text x="8" y="390" fontSize="10" fill="#353632">90° S</text>
     </svg>
-    <div className="map-legend"><span>◉ M Mineral</span><span>▲ Plants · ■ Antennas</span><span className="map-cut">■ Excavated</span><span className="map-fill">■ Filled</span><span>↓ Landing</span></div>
-    <p className="map-note">Surface height map · subsurface resources projected to the surface · updates every second</p>
-    <div className="map-summary"><span>{(remaining * 100).toFixed(1)}% planet remaining</span><span>{mined} minerals collected</span><span>{structures.filter(s => s.kind === 'plant').length} living plants</span><span>{sites.filter(s => s.available).length} landing sites available</span></div>
-    <div className="landing-picker"><label>Landing site <select value={selected} onChange={event => setSelected(event.target.value)}>
-      {sites.map(s => <option key={s.id} value={s.id}>{s.name}{s.available ? '' : ' — unavailable'}</option>)}
-    </select></label><p>{site?.available ? 'Walk the surface. Return to orbit at any time.' : 'Terrain is too steep or the ground is missing.'}</p>
-      <button disabled={!site?.available} onClick={() => { if (site && !onLand(site)) setLandingError('Ground has changed. Select a different landing site.') }}>Land here ↓</button></div>
-    {landingError && <p role="status" className="notice">{landingError}</p>}
+    <div className="map-legend"><span>◉ M Mineral</span><span>▲ Plants · ■ Antennas</span><span className="map-cut">■ Excavated</span><span className="map-fill">■ Filled</span></div>
+    <p className="map-note">Hover a place and hold to land there · surface height map · subsurface resources projected to the surface · updates every second</p>
+    <div className="map-summary"><span>{(remaining * 100).toFixed(1)}% planet remaining</span><span>{mined} minerals collected</span><span>{structures.filter(s => s.kind === 'plant').length} living plants</span></div>
+    <LandHint target={target} onLand={onLand} />
   </dialog>
 }

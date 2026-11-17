@@ -5,7 +5,7 @@ import type { Vec3 } from './geometry'
 import type { WorkArea } from './miner'
 import type { GardenerJob } from '../content/surfaces'
 import {
-  pausePlacer, placePlacer, setPlacerArea, spawnPlacer, startPlacer, stepPlacers,
+  bestSite, pausePlacer, placePlacer, setPlacerArea, spawnPlacer, startPlacer, stepPlacers,
   type PlacerPhase, type PlacerSpec, type PlacerState, type PlacerStopReason,
 } from './placer'
 
@@ -24,6 +24,7 @@ export const placeGardener = (store: RunStore, world: Pick<PlanetWorld, 'density
   placePlacer(spec, store, world, id, center, radius)
 export const startGardener = (store: RunStore, id: string) => startPlacer(spec, store, id)
 export const pauseGardener = (store: RunStore, id: string) => pausePlacer(spec, store, id)
+export const bestGardenerSite = (world: PlanetWorld, store: RunStore, samples: number, avoid: WorkArea[]) => bestSite(spec, world, store, samples, avoid)
 export const stepGardeners = (world: PlanetWorld, store: RunStore) => stepPlacers(spec, world, store)
 
 // D-088: switching between planting and shearing on fur drops the current site and starts the new job's work from the

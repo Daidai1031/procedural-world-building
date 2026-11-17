@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { type Appearance, type Badge, type Expression } from '../content/contractor'
-import { createDrifter, type DrifterClip } from '../render/models/drifter'
+import type { ArrivalPreview } from '../views/ArrivalScene'
 import { useContractor } from '../state/contractor'
+import { cloudConfigured, findWorld, loadWorld, type WorldCard } from '../systems/cloudSave'
+import { loadRun } from '../state/session'
+import { ReturningDialog } from './WorldDialogs'
 
 type ColorField = Exclude<keyof Appearance, 'expression' | 'badge'>
 const steps: { key: 'name' | keyof Appearance; title: string; hint: string }[] = [
-  { key: 'name', title: 'Hello, contractor.', hint: 'Every small adventure starts with a name.' },
+  { key: 'name', title: 'Hello, contractor.', hint: 'What should we call you?' },
   { key: 'skin', title: 'Your color.', hint: 'A little explorer, made your way.' },
   { key: 'expression', title: 'Your expression.', hint: 'How will you greet the universe?' },
   { key: 'cape', title: 'Your cape.', hint: 'A little color in the solar wind.' },
@@ -34,79 +36,21 @@ function OptionIcon({ kind }: { kind: Expression | Badge }) {
   </svg>
 }
 
-const previewGestures: { clip: DrifterClip; duration: number }[] = [
-  { clip: 'wave', duration: 3.8 }, { clip: 'look', duration: 6.5 },
-  { clip: 'sit', duration: 9 }, { clip: 'kneel', duration: 5 },
-]
-
-function Preview({ appearance, angle, dragging }: { appearance: Appearance; angle: number; dragging: boolean }) {
-  const performance = useRef({ clip: 'idle' as DrifterClip, elapsed: 0, remaining: 4.5, next: 0 })
-  const angleRef = useRef(angle)
-  angleRef.current = angle
-  const model = useMemo(() => {
-    const next = createDrifter(appearance)
-    next.object.rotation.y = angleRef.current * Math.PI / 180
-    // Changing a color keeps the gesture and its progress instead of standing the traveller up.
-    next.play(performance.current.clip, 0)
-    next.update(performance.current.elapsed)
-    return next
-  }, [appearance])
-  const camera = useThree(state => state.camera)
-  const reduced = useRef(false)
-  useEffect(() => {
-    camera.position.set(0, 2.15, 9)
-    camera.lookAt(0, 2, 0)
-    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => { reduced.current = preference.matches }
-    sync()
-    preference.addEventListener('change', sync)
-    return () => preference.removeEventListener('change', sync)
-  }, [camera])
-  useEffect(() => () => model.dispose(), [model])
-  useFrame((_, delta) => {
-    const target = angle * Math.PI / 180
-    model.object.rotation.y += (target - model.object.rotation.y) * (reduced.current ? 1 : 1 - Math.exp(-delta * 18))
-    if (!reduced.current && !dragging) {
-      const dt = Math.min(delta, 0.05)
-      const act = performance.current
-      act.remaining -= dt
-      if (act.remaining <= 0) {
-        if (act.clip === 'idle') {
-          const gesture = previewGestures[act.next % previewGestures.length]
-          act.clip = gesture.clip
-          act.remaining = gesture.duration
-          act.next += 1
-        } else {
-          act.clip = 'idle'
-          act.remaining = 4.5 + (act.next % 3) * 1.25
-        }
-        act.elapsed = 0
-        model.play(act.clip, 0.9)
-      }
-      act.elapsed += dt
-      model.update(dt)
-    }
-  })
-  return <>
-    <ambientLight intensity={0.65} />
-    <hemisphereLight args={['#fff8e9', '#6a7d91', 1.6]} />
-    <directionalLight position={[3, 5, 5]} intensity={2.5} />
-    <directionalLight position={[-3, 2, -4]} color="#a9c9ee" intensity={2} />
-    <primitive object={model.object} />
-  </>
-}
-
 // `entering` is the dusk before the page takes over: it is laid out and measured, but only the stars show.
-export function ContractorSetup({ entering = false, onComplete, onBack }: { entering?: boolean; onComplete: () => void; onBack: () => void }) {
+export function ContractorSetup({ entering = false, departing = false, onPreview, onComplete, onBack }: { entering?: boolean; departing?: boolean; onPreview: (preview: ArrivalPreview) => void; onComplete: () => void; onBack: () => void }) {
+  const rotationFadeId = useId()
   const saved = useContractor.getState()
   const [name, setName] = useState(saved.name)
   const [appearance, setAppearance] = useState<Appearance>({ ...saved.appearance })
   const [angle, setAngle] = useState(-18)
+  const [arcProgress, setArcProgress] = useState(0.5)
   const [step, setStep] = useState(0)
   const [customOpen, setCustomOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
-  const drag = useRef<{ id: number; x: number } | null>(null)
+  const [returning, setReturning] = useState<WorldCard | null>(null)
+  const [checking, setChecking] = useState(false)
+  const drag = useRef<{ id: number; x: number; arc?: { progress: number; start: number; startX: number; span: number } } | null>(null)
   const nameInput = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const current = steps[step]
@@ -114,53 +58,141 @@ export function ContractorSetup({ entering = false, onComplete, onBack }: { ente
   const colors = swatches
   const change = <K extends keyof Appearance>(key: K, value: Appearance[K]) => setAppearance(previous => ({ ...previous, [key]: value }))
   const go = (next: number) => { setStep(next); setCustomOpen(false) }
+  const arcX = 20 + 280 * arcProgress
+  const arcY = 8 + 84.8 * arcProgress * (1 - arcProgress)
+  const turnBy = (degrees: number) => {
+    setAngle(previous => previous + degrees)
+    setArcProgress(previous => ((previous + degrees / 360) % 1 + 1) % 1)
+  }
+  const beginRotation = (event: PointerEvent<Element>, onArc = false) => {
+    if (event.button !== 0 || drag.current) return
+    const matrix = onArc && event.currentTarget instanceof SVGGraphicsElement ? event.currentTarget.getScreenCTM() : null
+    if (onArc && !matrix) return
+    drag.current = { id: event.pointerId, x: event.clientX,
+      arc: matrix ? { progress: arcProgress, start: arcProgress, startX: event.clientX, span: 280 * Math.hypot(matrix.a, matrix.b) } : undefined }
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setDragging(true)
+  }
+  const moveRotation = (event: PointerEvent<Element>) => {
+    if (drag.current?.id !== event.pointerId) return
+    const movement = event.clientX - drag.current.x
+    drag.current.x = event.clientX
+    if (!movement) return
+    if (drag.current.arc) {
+      const arc = drag.current.arc
+      const progress = Math.max(0, Math.min(1, arc.start + (event.clientX - arc.startX) / arc.span))
+      const degrees = (progress - arc.progress) * 360
+      arc.progress = progress
+      setArcProgress(progress)
+      setAngle(previous => previous + degrees)
+    } else turnBy(movement * 0.55)
+  }
+  const endRotation = (event: PointerEvent<Element>) => {
+    if (drag.current?.id !== event.pointerId) return
+    drag.current = null
+    setDragging(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+  const rotationKeys = (event: KeyboardEvent<Element>) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault()
+      turnBy(event.key === 'ArrowRight' ? 15 : -15)
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      setAngle(0)
+      setArcProgress(0.55)
+    }
+  }
   useEffect(() => {
     if (entering) return
-    if (step === 0 && window.matchMedia('(pointer: fine)').matches) nameInput.current?.focus()
-    else heading.current?.focus()
+    heading.current?.focus({ preventScroll: true })
   }, [step, entering])
-  return <section className="contractor-setup" data-enter={entering ? 'dusk' : 'in'} inert={entering} aria-labelledby="contractor-title">
-    <div className="contractor-stars" aria-hidden="true">{stars.map((style, index) => <i key={index} style={{ ...style, height: style.width }} />)}</div>
-    <div className="contractor-top"><span>Tiny Dent</span><span className="contractor-departure">Departure preparation</span><button type="button" onClick={onBack}>Exit</button></div>
+  useEffect(() => { onPreview({ appearance, angle, dragging }) }, [appearance, angle, dragging, onPreview])
+  return <section className="contractor-setup" data-enter={entering ? 'dusk' : 'in'} data-departing={departing} inert={entering || departing} aria-hidden={departing || undefined} aria-labelledby="contractor-title">
+    <div className="contractor-stars" aria-hidden="true">
+      {stars.map((style, index) => <i key={index} style={{ ...style, height: style.width, '--star-opacity': style.opacity, animationDuration: `${6 + index % 9}s`, animationDelay: `${-(index * 1.73 % 15)}s` } as CSSProperties} />)}
+    </div>
+    <div className="contractor-top"><span>Tiny Dent</span><button type="button" onClick={onBack}>Exit</button></div>
     <div className="contractor-layout">
       <div className="contractor-preview">
         <div className="contractor-preview-stage" role="slider" tabIndex={0} aria-label="Rotate astronaut" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round((angle % 360 + 360) % 360)} aria-valuetext={`${Math.round((angle % 360 + 360) % 360)} degrees`} aria-describedby="contractor-drag-hint" data-dragging={dragging}
-          onPointerDown={event => { if (event.button !== 0 || drag.current) return; drag.current = { id: event.pointerId, x: event.clientX }; event.currentTarget.setPointerCapture(event.pointerId); setDragging(true) }}
-          onPointerMove={event => { if (drag.current?.id !== event.pointerId) return; const movement = event.clientX - drag.current.x; drag.current.x = event.clientX; setAngle(previous => previous + movement * 0.55) }}
-          onPointerUp={event => { if (drag.current?.id !== event.pointerId) return; drag.current = null; setDragging(false); event.currentTarget.releasePointerCapture(event.pointerId) }}
-          onPointerCancel={() => { drag.current = null; setDragging(false) }} onLostPointerCapture={() => { drag.current = null; setDragging(false) }}
-          onKeyDown={event => { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); setAngle(previous => previous + (event.key === 'ArrowRight' ? 15 : -15)) } else if (event.key === 'Home') { event.preventDefault(); setAngle(0) } }}>
-          <Canvas camera={{ position: [0, 2.15, 9], fov: 35 }} dpr={[1, 1.5]} fallback={<p>Enable WebGL2 to preview your character.</p>}><Preview appearance={appearance} angle={angle} dragging={dragging} /></Canvas>
+          onPointerDown={beginRotation} onPointerMove={moveRotation} onPointerUp={endRotation}
+          onPointerCancel={endRotation} onLostPointerCapture={endRotation} onKeyDown={rotationKeys}>
+          <span id="contractor-drag-hint" className="contractor-drag-description">Hold and drag to rotate the character, or use the arrow keys.</span>
         </div>
-        <div className="contractor-preview-caption"><strong>{name.trim() || 'Your contractor'}</strong><span id="contractor-drag-hint">Drag to rotate</span></div>
+        <div className="contractor-preview-rotation" role="group" aria-label="Character rotation">
+          <svg className="contractor-rotation-arc" viewBox="0 0 320 36" aria-label="Character rotation arc">
+            <defs>
+              <linearGradient id={rotationFadeId} x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
+                <stop offset="18%" stopColor="currentColor" stopOpacity="0.16" />
+                <stop offset="50%" stopColor="currentColor" stopOpacity="0.7" />
+                <stop offset="82%" stopColor="currentColor" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d="M20 8Q160 52 300 8Q160 48.8 20 8Z" fill={`url(#${rotationFadeId})`} />
+            <g className="contractor-rotation-handle" role="slider" tabIndex={0} aria-label="Drag to rotate character"
+              transform={`translate(${arcX} ${arcY})`}
+              aria-orientation="horizontal" aria-valuemin={0} aria-valuemax={359}
+              aria-valuenow={Math.round((angle % 360 + 360) % 360)}
+              aria-valuetext={`${Math.round((angle % 360 + 360) % 360)} degrees`}
+              aria-describedby="contractor-drag-hint" data-dragging={dragging}
+              onPointerDown={event => beginRotation(event, true)} onPointerMove={moveRotation} onPointerUp={endRotation}
+              onPointerCancel={endRotation} onLostPointerCapture={endRotation} onKeyDown={rotationKeys}>
+              <circle className="contractor-rotation-hit" r="24" />
+              <circle className="contractor-rotation-dot" r="3.5" />
+            </g>
+          </svg>
+          <button type="button" aria-label="Rotate character left" onClick={() => turnBy(-30)}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4" /></svg>
+          </button>
+          <span>360°</span>
+          <button type="button" aria-label="Rotate character right" onClick={() => turnBy(30)}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+          </button>
+        </div>
+        <div className="contractor-preview-caption"><strong>{name.trim() || 'Your contractor'}</strong></div>
       </div>
       <form className="contractor-form" onSubmit={event => {
         event.preventDefault()
         if (step === 0 && !name.trim()) { setError('Enter your name.'); nameInput.current?.focus(); return }
+        // A name that already has a saved world asks whether to pick it up. If the lookup fails the game just starts fresh.
+        if (step === 0 && cloudConfigured && !checking) {
+          setChecking(true)
+          findWorld(name).then(card => { if (card) setReturning(card); else go(1) }, () => go(1)).finally(() => setChecking(false))
+          return
+        }
         if (step < steps.length - 1) { go(step + 1); return }
         useContractor.getState().save(name, appearance)
         onComplete()
       }}>
-        <svg className="contractor-cable" viewBox="0 0 420 240" aria-hidden="true">
-          <path className="contractor-cable-body" pathLength="1" d="M420 70C350 70 335 118 262 126S176 140 126 146" />
-          <path className="contractor-cable-sheen" pathLength="1" d="M420 66C350 66 335 114 262 122S176 136 126 142" />
-          <rect className="contractor-plug" x="402" y="52" width="26" height="36" rx="9" />
-          <circle className="contractor-tip" cx="118" cy="147" r="9" />
-        </svg>
         <div className="contractor-progress" aria-label={`Step ${step + 1} of ${steps.length}`}><span>{String(step + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span><div>{steps.map((item, index) => <i key={item.key} data-complete={index < step} data-current={index === step} />)}</div></div>
+        <div className="contractor-transmission">
+          <svg viewBox="0 0 48 44" aria-hidden="true">
+            <path d="M10 7C1 15 1 29 10 37M17 12C11 18 11 26 17 32M38 7C47 15 47 29 38 37M31 12C37 18 37 26 31 32" />
+            <circle cx="24" cy="22" r="4" />
+          </svg>
+          <span>MISSION CONTROL</span>
+        </div>
         <div className="contractor-step" key={current.key}>
-          <h1 ref={heading} tabIndex={-1} id="contractor-title">{current.title}</h1><p className="contractor-step-hint">{current.hint}</p>
-          {current.key === 'name' && <div className="contractor-name"><label htmlFor="contractor-name">Your name</label><input ref={nameInput} id="contractor-name" value={name} maxLength={24} autoComplete="nickname" spellCheck={false} placeholder="What should we call you?" aria-invalid={!!error} aria-describedby={error ? 'contractor-error' : undefined} onChange={event => { setName(event.target.value); if (error && event.target.value.trim()) setError('') }} />{error && <p id="contractor-error" role="alert">{error}</p>}</div>}
+          <div className="contractor-message"><h1 ref={heading} tabIndex={-1} id="contractor-title">{current.title}</h1><p className="contractor-step-hint">{current.hint}</p></div>
+          <div className="contractor-response" data-kind={current.key}>
+          {current.key === 'name' && <div className="contractor-name"><label htmlFor="contractor-name">Your name</label><div className="contractor-name-field"><input ref={nameInput} id="contractor-name" value={name} maxLength={24} autoComplete="nickname" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? 'contractor-error' : undefined} onChange={event => { setName(event.target.value); if (error && event.target.value.trim()) setError('') }} /><button className="contractor-reply" type="submit" disabled={checking}>Reply<span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" /></svg></span></button></div>{error && <p id="contractor-error" role="alert">{error}</p>}</div>}
           {colorKey && <fieldset className="contractor-color"><legend>{colorLabels[colorKey]}</legend><div className="contractor-color-options">{colors.map(([colorName, color]) => <button type="button" className="contractor-swatch" key={color} style={{ backgroundColor: color }} aria-label={`${colorLabels[colorKey]}: ${colorName}`} title={colorName} aria-pressed={appearance[colorKey] === color} onClick={() => { change(colorKey, color); setCustomOpen(false) }}>{appearance[colorKey] === color && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7" /></svg>}</button>)}<button type="button" className="contractor-more" aria-label="Customize color" aria-expanded={customOpen} aria-controls="contractor-custom-color" data-selected={!colors.some(([, color]) => color === appearance[colorKey])} onClick={() => setCustomOpen(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg></button></div>{customOpen && <label id="contractor-custom-color" className="contractor-custom-color"><span>Customize</span><input type="color" aria-label={`Custom ${colorLabels[colorKey].toLowerCase()} color`} value={appearance[colorKey]} onChange={event => change(colorKey, event.target.value)} /><span>{appearance[colorKey].toUpperCase()}</span></label>}</fieldset>}
           {current.key === 'expression' && <fieldset className="contractor-options"><legend>Expression</legend><div>{expressions.map(([value, label]) => <button type="button" key={value} aria-pressed={appearance.expression === value} onClick={() => change('expression', value)}><OptionIcon kind={value} /><span>{label}</span></button>)}</div></fieldset>}
           {current.key === 'badge' && <fieldset className="contractor-options"><legend>Badge</legend><div>{badges.map(([value, label]) => <button type="button" key={value} aria-pressed={appearance.badge === value} onClick={() => change('badge', value)}><OptionIcon kind={value} /><span>{label}</span></button>)}</div></fieldset>}
+          {current.key !== 'name' && <div className="contractor-actions">{step > 0 && <button type="button" className="contractor-back" onClick={() => go(step - 1)}>Back</button>}{step === steps.length - 1 ? <button className="contractor-enter" type="submit" disabled={checking}>Enter world<span aria-hidden="true">&rarr;</span></button> : <button className="contractor-reply" type="submit" disabled={checking}>Reply<span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" /></svg></span></button>}</div>}
+          </div>
         </div>
-        <div className="contractor-actions"><button type="button" className="contractor-back" onClick={() => step === 0 ? onBack() : go(step - 1)}>Back</button><button className="contractor-enter" type="submit">{step === steps.length - 1 ? 'Enter world' : 'Next'}<span aria-hidden="true">&rarr;</span></button></div>
       </form>
     </div>
     <button type="button" className="contractor-skip" onClick={() => {
-      useContractor.getState().save(name.trim() || 'Contractor', appearance)
+      useContractor.getState().save(name.trim() || 'Contractor', appearance, !!name.trim())
       onComplete()
     }}>Skip</button>
+    {returning && <ReturningDialog card={returning}
+      onContinue={async () => { loadRun(await loadWorld(returning.name), null) }}
+      onCancel={() => { setReturning(null); nameInput.current?.focus() }} />}
   </section>
 }

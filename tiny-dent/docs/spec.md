@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Draft v0.6 — resident feedback and persistent planets (D-034–037) |
-| **Last updated** | 2026-11-04 |
+| **Last updated** | 2026-11-16 |
 | **Answers the question** | *What exactly must the game do, and how do we know it does?* |
 | **Sibling files** | Why: [`design.md`](design.md) · Values: [`tuning.md`](tuning.md) · Text: [`content.md`](content.md) · Order of work: [`roadmap.md`](roadmap.md) · Why we chose: [`decisions.md`](decisions.md) |
 
@@ -423,6 +423,7 @@ The Detector is a separate, close-range inspection tool. The later Scanner retai
 | AUD-03 | Calm chime for company notifications. | MVP | todo |
 | AUD-04 | On cosmic contact, ambience is removed first, then very low frequencies added. | MVP | todo |
 | AUD-05 | Archives contain noise, dropouts, and incomplete speech. | Stretch | todo |
+| AUD-06 | A passenger train sounds one station whistle when it arrives at the loaded planet. Cargo-only trains, and deliveries to a planet that is not loaded, stay silent. The digging mute silences it (D-091). | MVP | implemented; listening pending |
 
 ### 4.15 UI (UI)
 
@@ -638,6 +639,60 @@ Brief: [water-brief.md](water-brief.md). Source: `world/planet.ts`, `systems/wat
 | WAT-13 | The ground graph has nodes only on dry ground; swimmers leave no heat. | Stretch | done |
 | WAT-14 | Mounds, platforms and swimmers persist across planet switches. | Stretch | done |
 | WAT-15 | The overview names a Water planet and its depth. | Stretch | done |
+
+### 4.29 Diaspora and the passenger train (DIA) — D-091
+
+Partly implemented (2026-11-16): DIA-01–05 and AUD-06/DIA-08–10 are built. The panel sets two per-planet limits, residents book their own trips, Cairns travel and return as a group of three, and the same locomotive/carriage model runs in the system overview and docks at a surface arrival. Manual cargo shipping and the internal passenger API remain. DIA-06/07 (letters, cuttings and quarters) remain planned. Comfort still uses the existing habitat score; sunlight/shade is estimated from surface direction toward the studio sun, not a new climate or shadow simulation. Automated tests and build pass for this slice; visual/audio playtest remains pending.
+
+| ID | Requirement | Priority | Status |
+| --- | --- | --- | --- |
+| DIA-01 | Each planet stores `openness` and `outward`, whole numbers from 0 to 8, default 0, saved with the planet. Openness counts foreign residents present plus inbound reservations. Outward counts locals away plus outbound reservations. | MVP | implemented; diaspora tests pass |
+| DIA-02 | Lowering a cap removes no one. A local resident returning home spends neither cap. Booking reserves both seats; arrival, return and cancel release them. | MVP | implemented; diaspora tests pass |
+| DIA-03 | A logistics check books at most one departure per visited planet. The passenger is the least satisfied local under the travel line who has a destination looking better than home. Tall Slab, Hermit Shell, Periscope, Shard and Glassfin never book. | MVP | implemented; diaspora tests pass |
+| DIA-04 | Cap Cairns book only as three, the three least satisfied under the line, and only when both ends have three free seats. They prefer a destination that already has other species. If no one is there to meet, the three return together and file no material letter. | MVP | implemented; diaspora tests pass |
+| DIA-05 | A Facet Pebble books alone, the loneliest. A Nut Sentinel books alone, the angriest, and skips a destination that already has a Sentinel. A Fluff uses a stricter line and only a quiet, sunny, dry destination. A Crystal Crown uses a looser line and only a destination quieter and shadier than home. | MVP | implemented; diaspora tests pass |
+| DIA-06 | A visitor who outlasts its patience writes home. The origin ships that species' material when stock, route and fee allow; otherwise the letter waits. Enough of that material on the ground, and the origin ships one cutting from a mature signature plant, which stays and then waits out an interval. A destination already of that material skips the material letter. Letters, growth and quarters advance only on the active planet. | MVP | todo |
+| DIA-07 | A quarter is derived, not stored, when stayed residents, home material and a living signature plant match that species' shape: courtyard, beat, street, nest or winter room. | MVP | todo |
+| DIA-08 | On the surface of the arrival planet, each passenger is shown stepping down at the spaceport before becoming a searching resident. A tour of three steps down together. The camera stays with the Drifter. In orbit there is no step-down. | MVP | implemented; visual playtest pending |
+| DIA-09 | Interrupting the step-down still deposits each passenger exactly once (LOG-05). | MVP | implemented; logistics tests pass |
+| DIA-10 | Hand-shipped construction lots do not whistle and do not play a step-down. | MVP | implemented for cargo-only lots; logistics tests pass |
+
+
+### 4.30 Surface corner globe (GLO) — D-092
+
+Planned. Not built. The equirectangular world map stays the survey. Travel from a click is GO-01–04 (D-108); the globe does not bring back the marked landing sites.
+
+| ID | Requirement | Priority | Status |
+| --- | --- | --- | --- |
+| GLO-01 | While the Drifter is on the surface, third person or first, the top-right shows a live miniature of this planet's terrain. Orbit and the system view do not show it. | MVP | todo |
+| GLO-02 | The miniature marks the Drifter. It does not mark sampled landing sites. | MVP | todo |
+| GLO-03 | Hover grows the globe. Drag on the grown globe rotates it and does not move the surface camera or the Drifter. The pointer leaving shrinks it. | MVP | todo |
+| GLO-04 | A click on the grown globe's ground follows GO-03 and GO-04. Drag still only rotates. | MVP | todo |
+
+### 4.32 Click a place and stand there (GO) — D-108
+
+Built. These rows replaced the landing markers and the map's "Land here" step (D-029). The opening arrival from setup is unchanged.
+
+| ID | Requirement | Priority | Status |
+| --- | --- | --- | --- |
+| GO-01 | Orbit does not draw clickable landing markers. | MVP | done |
+| GO-02 | The world map does not mark sampled landing sites, and it has no site list and no confirm button for them. | MVP | done |
+| GO-03 | Hovering a place on the world map or on the orbit planet asks "Landing here?"; holding the button for 0.8 s moves the Drifter to that surface point. A plain click does not land (orbit clicks still dig). | MVP | done |
+| GO-04 | Missing ground or ground that is too steep refuses, and the Drifter stays where they were. | MVP | done |
+
+### 4.31 Company of other players (SOC) — D-107
+
+Built 2026-11-16: SOC-01, 02, 04, 06, 07. SOC-03 and 05 are not built. A visit still loads one read-only save (D-103). These rows add the people around that save. Presence, the friend list and photos are records beside `games/{key}`, and a visitor does not write the world parts.
+
+| ID | Requirement | Priority | Status |
+| --- | --- | --- | --- |
+| SOC-01 | A visit shows whether the owner is in the world. A fresh heartbeat means here. The save's last-written time is not the online mark. | MVP | done |
+| SOC-02 | The same visit shows where the owner is: in orbit, or on which planet, and on the ground whether they are sitting. | MVP | done |
+| SOC-03 | Two people who have landed on the same planet can sit and look at the stars, and walk the visit together. Each figure comes from that person's own presence. | MVP | todo |
+| SOC-04 | A friend list can add a friend and open that friend's home directly, without the public world list. | MVP | done (rules need deploying) |
+| SOC-05 | An album holds photos of a world. The angle is adjusted, then the photo is taken. | MVP | todo |
+| SOC-06 | While the owner is not in the world, robots do not work and the world clock does not advance. The clock resumes when the owner returns. A visitor does not start either. | MVP | done |
+| SOC-07 | Only the owner writes `games/{key}` and its parts. Each person writes only their own presence. | MVP | done (rules need deploying) |
 
 ## 5. Algorithms and rules
 
@@ -936,6 +991,10 @@ Current: cave detection/path strategy, resident body and tuning; account scope; 
 
 ## Change log
 
+- **2026-11-16 / D-108:** Added click-to-stand (GO-01–04). GLO-02 and GLO-04 no longer pick marked landing sites.
+- **2026-11-16 / D-107:** Added company of other players (SOC-01–07), specified before code.
+- **2026-11-16 / D-092:** Added the surface corner globe (GLO-01–04), specified before code.
+- **2026-11-15 / D-091:** Added diaspora and the passenger train (DIA-01–10, AUD-06), specified before code.
 - **2026-11-04 / D-071, D-073:** Species as data (ECO-01/02 done) and the Water planet (WAT-01–15, WAT-T1–T9), specified before code.
 - **2026-11-04 / D-065–D-071:** Added the multi-planet ecosystem: state §3.3, requirements MAT, LOG, MIG, PAT, RDS, ECO (§4.22–4.27) and their acceptance. MAT (Phase 1), LOG (Phase 2), MIG (Phase 3), PAT (Phase 4), RDS (Phase 5), ECO (land half) and WAT (Water) are built; the rest is planned.
 - **2026-10-30 / D-060–062:** Added planet surfaces (SUR-01–14, SUR-T1–T8) and the rename.
@@ -969,11 +1028,11 @@ Implemented 2026-10-21. Checks run in `tests/autopilot.test.ts`.
 | --- | --- |
 | AUTO-01 | Hand-over deploys the chosen crew, switches to Auto and starts each robot in its own sector. |
 | AUTO-02 | An empty crew cannot start; counts clamp to 4 per kind. |
-| AUTO-03 | The sector rings cover the whole planet for each kind. |
+| AUTO-03 | The Gardener is sent to the flattest ground of the whole planet and the Rigger to the highest. |
 | AUTO-04 | Unattended, minerals are mined and sold and ground is shaped. |
-| AUTO-05 | A stopped robot moves to the next sector; a Miner with no mineral left stays put. |
+| AUTO-05 | A stopped Miner goes to the nearest mineral left anywhere; with none left it stays put. |
 | AUTO-06 | Gardeners and Builders hold below ₡−20, resume above ₡−10; Miners keep working; comms reports it. |
 | AUTO-07 | Signals start with the first antenna, are 20 s apart, can be switched off, and stop once every planet answered. |
 | AUTO-08/09 | Cancel returns one paused robot per kind with default areas, even when a kind had none; counts are remembered. |
 | AUTO-10 | Index 0 spawns exactly as before. |
-| AUTO-11 | Builders take distinct sectors from one queue, share one level, stay within the job budget and retire. |
+| AUTO-11 | Builders take the five areas of largest deviation in order, share one level, and survey the planet again when the round is used up; they never retire. |

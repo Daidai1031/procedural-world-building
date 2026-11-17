@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { tuning } from '../src/config/tuning'
-import { buildNav, findPath, nodeCountFor } from '../src/graph/surfaceGraph'
+import { buildNav, findPath, nodeCountFor, type NavEdge, type NavGraph } from '../src/graph/surfaceGraph'
 import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
 import { placeBuilder, startBuilder } from '../src/systems/builder'
-import { HALF, distance, type Vec3 } from '../src/systems/geometry'
+import { HALF, distance, scale, unit, type Vec3 } from '../src/systems/geometry'
 import { addPatch } from '../src/systems/patches'
 import { stepSimulation } from '../src/systems/simulation'
 import { travelTo } from '../src/systems/signal'
 import { edgeCost, edgeInfo, emptyNav, leavesHeat, navGraph, refreshTraffic, roadFactorOf, roadRoute, routeFor, serviceNodes, servicePairs, stepTraffic, edgeId } from '../src/systems/traffic'
+import { planFootprints, shellRadius } from '../src/systems/footprints'
 import { notifyGroundChanged } from '../src/systems/workSites'
 import { groundPoint } from '../src/systems/structures'
 import { planetConfig } from '../src/world/planet'
@@ -279,4 +280,36 @@ test('RDS-T: the whole loop, from a shipped Cairn to a road that is cut and walk
   assert.deepEqual(store.getState().nav, saved.nav)
   assert.deepEqual(store.getState().patches, saved.patches)
   assert.deepEqual(mine().passport, saved.passport)
+})
+
+test('footprints are dents in the ground, and a print on top of another deepens it', () => {
+  const shell = 2
+  const world = { densityAt: (x: number, y: number, z: number) => Math.hypot(x, y - HALF, z) - shell }
+  const place = (dir: Vec3) => {
+    const pos = scale(unit(dir), shell)
+    return { dir: unit(pos), pos, valid: true }
+  }
+  const nodes = [place([0, 1, 0]), place([0.4, 1, 0])]
+  const span = distance(nodes[0].pos, nodes[1].pos)
+  const edge = (id: string): NavEdge => ({
+    id, a: 0, b: 1, len: span, slope: 0, passable: true,
+    mid: scale(unit(nodes[0].pos.map((value, axis) => value + nodes[1].pos[axis]) as Vec3), shell),
+  })
+  const graph: NavGraph = { nodes, edges: [edge('a'), edge('b')], around: [[], []], byId: new Map() }
+  const piled = planFootprints(world, graph, graph.edges)
+  const single = planFootprints(world, graph, [graph.edges[0]])
+  assert.equal(piled.length, single.length)
+  assert.ok(piled.every(print => print.overlaps >= 1))
+  assert.ok(piled.every(print => print.depth > single[0].depth))
+  for (const print of [...single, ...piled]) {
+    const ground = shellRadius(world.densityAt, unit(print.center))
+    const center = Math.hypot(...print.center)
+    assert.ok(center < ground - 0.007, `center ${center.toFixed(4)} should sit below ${ground.toFixed(4)}`)
+    assert.ok(center > ground - 0.04, `center ${center.toFixed(4)} sank through ${ground.toFixed(4)}`)
+    for (const vertex of print.rim) {
+      const at = shellRadius(world.densityAt, unit(vertex))
+      const gap = Math.hypot(...vertex) - at
+      assert.ok(gap > 0 && gap < 0.008, `rim floats by ${gap.toFixed(4)}`)
+    }
+  }
 })

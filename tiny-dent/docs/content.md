@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Draft v0.2 — sandbox copy and current/legacy separation |
-| **Last updated** | 2026-10-21 |
+| **Last updated** | 2026-11-15 |
 | **Purpose** | Every line the player reads, and every classification, in one place. Easy to edit, easy to review for tone. |
 | **Rule** | Entries use stable draft keys. Planned text is not implemented JSON. Some current UI text is still inline; verify its runtime location before changing it. |
 
@@ -390,6 +390,18 @@ To be written. Suggested shape: one short sentence per fate, in company voice fo
 
 ---
 
+## Diaspora notices — planned (D-091)
+
+Draft only. Nothing here is installed. The voice is the same quiet bulletin the planet already uses, not the company.
+
+| Draft key | Text | Use |
+| --- | --- | --- |
+| diaspora.counts | Visitors 2/3, away 1/2. | The two caps, with the live numbers. |
+| diaspora.closed | It wants to leave, but this planet is not sending anyone. | Outward is 0, or no seat is free. |
+| diaspora.nowhere | There is nowhere better than here. | Under the line, and every open planet looks worse. |
+| diaspora.cairns-short | Three Cap Cairns would like to visit. Only two seats are open. | A tour that will not split. |
+| diaspora.cairns-alone | The three came to meet someone, and found no one. They are going home. | A tour with no one to befriend. |
+
 ## 10. Unwritten (to fill as the game grows)
 
 - Extraction Terminal dialogue and sale confirmations
@@ -403,6 +415,7 @@ To be written. Suggested shape: one short sentence per fate, in company voice fo
 
 ## Change log
 
+- **2026-11-15 / D-091:** Drafted the diaspora bulletin lines. Not installed.
 - **2026-10-21 / D-044:** Removed obsolete resource-category copy; Mineral is the only resource.
 - **2026-10-20 / D-034–038:** Added draft resident observations, descriptive planet labels and compact operating guidance; separated proposed copy from current runtime and legacy narrative text. No JSON or inline UI strings were changed.
 

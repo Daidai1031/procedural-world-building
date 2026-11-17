@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Purpose** | The order of work, and what "done" means for each step. |
-| **Last updated** | 2026-11-15 |
+| **Last updated** | 2026-11-16 |
 | **Current focus** | Multi-planet ecosystem E1–E6 (D-065), in order; S1–S6 and Autopilot (D-043) still need a person's playtest |
 
 ## Next up — polish, onboarding and presentation (planned)
@@ -42,9 +42,41 @@ The course deliverable is how the game is shown, so this comes first.
 
 - [ ] Control the number of planets (a cap or a curated set), so the system stays readable and the frame cost stays bounded.
 
-### P7 — Interplanetary train cutscene
+### P7 — Interplanetary train arrival (D-091)
 
-- [ ] A cutscene for the interplanetary train journey (builds on E2 routes and shipments).
+The journey cutscene is not a camera that rides the train. A passenger train sounds one whistle at the loaded planet (AUD-06). While the Drifter is on that surface, the tourists step down at the spaceport and the camera stays with the Drifter (DIA-08/09).
+
+- [x] Whistle on passenger arrival. Cargo trains stay silent. Uses the digging mute and gesture-unlocked audio context.
+- [x] Surface step-down at the spaceport, including three passengers together. Automatic passenger booking and Cap Cairn tours are now built in E8.
+
+Implemented 2026-11-16: a simple surface platform uses the existing road service's spaceport direction; the atlas and orbital landing markers include Spaceport, subject to the normal terrain check. Passenger records are committed before presentation. Leaving the surface interrupts the animation without undoing delivery; returning does not replay it. Reduced-motion mode skips the step-down. `tests/logistics.test.ts` checks group delivery, interruption, distinct lanes, cargo, cancellations and off-world silence. Build passes. The full suite currently has one resident-model height failure in `tests/visual.test.ts` (Crystal Crown); browser playback and listening still need verification because browser automation was unavailable.
+
+### P11 — Click the map and stand there (D-108)
+
+The sampled landing markers and the map's confirm step go away (GO-01–04). Built 2026-11-16.
+
+- [x] Orbit has no clickable landing markers.
+- [x] The world map has no landing pins, site list or "Land here".
+- [x] Hovering a place asks "Landing here?" and holding for 0.8 s puts the Drifter there; a click alone does not.
+- [x] Missing or too steep ground refuses.
+
+### P10 — Presence, friends and photos (D-107)
+
+The owner can be seen while they are in their world. Friends, photos and the waiting clock are specified in SOC-01–07. Real accounts stay with P2. Slice 1 built 2026-11-16 (rules not yet deployed; not checked against the live server).
+
+- [x] A visit shows whether the owner is here, and where (orbit, planet, sitting).
+- [ ] On a shared landing, sit and look at the stars, and walk together.
+- [x] A friend list that opens a friend's home directly (by name, no request step; needs the new rules deployed).
+- [ ] An album: set the angle, then take the photo.
+- [x] Robots and the world clock wait until the owner is back. A visitor does not start them.
+- [x] Presence stays beside the world save (`presence/{key}`). A visitor does not write the world. Friends and photos are still to do.
+
+### P9 — Surface corner globe (D-092)
+
+While the Drifter is on the ground, the top-right shows this planet. Hover grows it. Drag rotates the grown globe and does not walk the Drifter. A click on its ground follows D-108 (GLO-01–04).
+
+- [ ] Small live globe, with the Drifter marked.
+- [ ] Hover to grow, drag to rotate, click the ground to stand there.
 
 ### P8 — Physical console and System Overview redesign
 
@@ -152,6 +184,17 @@ Built 2026-11-04. Tests: `tests/water.test.ts`. Seen on screen: an ocean planet 
 - [x] Mounds, erosion, platforms — WAT-10/11.
 - [x] Dry-ground rules for plants, antennas and the ground graph — WAT-12/13.
 - [x] Persistence and overview line — WAT-14/15.
+
+### E8 — Diaspora (D-091)
+
+Not started. Recorded 2026-11-15. Nothing here is built, and E1–E7 keep their current behaviour until it is.
+
+**Playable when:** a planet with outward above 0 sends its least satisfied locals, Cap Cairns only in threes, a visitor's material and then a cutting follow on their own, and a passenger arrival whistles and, on the surface, shows the step-down.
+
+- [ ] Openness and outward caps — DIA-01/02.
+- [ ] Departures from satisfaction, with the five manners — DIA-03–05.
+- [ ] Letters, material, cuttings and derived quarters — DIA-06/07.
+- [x] Whistle and surface step-down — DIA-08–10, AUD-06, and P7. Implemented; visual/audio playtest pending.
 - [x] Tests WAT-T1–T9.
 
 ## Current roadmap — D-034–037
@@ -436,6 +479,10 @@ Frame rate while remeshing · confusion about the two views · getting trapped f
 
 ## Change log
 
+- **2026-11-16 / D-108:** P11 records a click on the map that stands the Drifter there. P9's globe follows that click. Not started.
+- **2026-11-16 / D-107:** P10 records presence, friends, photos and a world that waits for its owner. Not started.
+- **2026-11-16 / D-092:** P9 records the surface corner globe. Not started.
+- **2026-11-15 / D-091:** P7 is the passenger-train whistle and surface step-down. E8 records the diaspora caps and self-started travel. Not started.
 - **2026-11-15 / D-076–D-081:** Added P8 for the System Overview visual experiment, creature fit review and mode-dependent physical console.
 
 - **2026-11-04:** Added the "Next up" backlog P1–P7 (presentation, login and gallery, onboarding, creature redesign, dig feel and sound, planet count, train cutscene). Planned only; no decisions yet. Then refined P1 (plan, then record weekly and re-record after changes) and P3 (point-out prompts, step-by-step guidance, automate once understood).

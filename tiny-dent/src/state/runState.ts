@@ -54,6 +54,9 @@ export interface Resident {
   /** The material it says would help, while it is unhappy on foreign ground. */
   request: MaterialId | null
   passport: PassportEntry[]
+  /** D-091: a tour keeps its three passengers together until they return home. */
+  travelGroup?: string
+  travelAfterTick?: number
   size: number
   home: Home | null
   /** Set while the resident occupies a seeded burrow. One burrow holds one resident. */
@@ -137,6 +140,8 @@ export interface RunState {
   mounds: Mound[]
   // D-067: a spaceport is the end of a rail route. Built once per planet.
   spaceport: boolean
+  openness: number
+  outward: number
   // AUT-15/16: plants and antennas standing on the surface.
   structures: Structure[]
   structureCounter: number
@@ -189,7 +194,7 @@ export function createInitialRunState(seed: string): RunState {
     gardeners: [spawnGardener(seed)],
     riggers: [spawnRigger(seed)],
     builders: [spawnBuilder(seed)],
-    autopilot: { enabled: false, counts: { ...tuning.autopilot.defaults }, autoBroadcast: true, holding: false, level: null, claimed: 0, lastBroadcastTick: null, crew: {} },
+    autopilot: { enabled: false, counts: { ...tuning.autopilot.defaults }, autoBroadcast: true, holding: false, level: null, queue: [], nextPlanTick: 0, lastBroadcastTick: null, crew: {} },
     economy: { mineralStock: 0, mineralsSold: 0, revenue: 0, electricitySpent: 0, terrainSpent: 0, bankrupt: false, preparedSamples: 0 },
     preparedSites: [],
     inventory: emptyInventory(),
@@ -197,6 +202,8 @@ export function createInitialRunState(seed: string): RunState {
     nav: emptyNav(),
     mounds: [],
     spaceport: false,
+    openness: 0,
+    outward: 0,
     structures: [],
     structureCounter: 0,
     pits: [],

@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { tuning } from '../src/config/tuning'
 import { takeBulletin, type BulletinMemory, type BulletinResident, type BulletinView } from '../src/systems/bulletin'
 
 const nameOf = (seed: string) => seed === 'home' ? 'Home site' : seed
 
 function view(over: Partial<BulletinView> = {}): BulletinView {
   return {
-    tick: 0, seed: 'home', planetName: 'Home site', nameOf,
+    seed: 'home', planetName: 'Home site', nameOf,
     pits: [], plants: 0, capital: 0, residents: [], planets: [{ seed: 'home', name: 'Home site' }],
     ...over,
   }
@@ -121,11 +120,12 @@ test('low funds are said once, and again only after they recover', () => {
   assert.deepEqual(again.lines, ['Funds are low, at −₡4. The run ends at −₡50.'])
 })
 
-test('an hour with nothing else to say is spoken once', () => {
-  let memory = opened().memory
-  const hour = tuning.clock.ticksPerMinute * 60
-  const spoken = takeBulletin(memory, view({ tick: hour }))
-  assert.deepEqual(spoken.lines, ['The hour is Day 1 · 07:00.'])
-  const same = takeBulletin(spoken.memory, view({ tick: hour + 10 }))
-  assert.deepEqual(same.lines, [])
+test('a travel refusal is announced once until its reason changes', () => {
+  const initial = opened().memory
+  const blocked = takeBulletin(initial, view({ travelNote: 'There is nowhere better.' }))
+  assert.ok(blocked.lines.includes('There is nowhere better.'))
+  const repeated = takeBulletin(blocked.memory, view({ travelNote: 'There is nowhere better.' }))
+  assert.equal(repeated.lines.length, 0)
+  const booked = takeBulletin(repeated.memory, view({ travelNote: 'A resident booked a trip.' }))
+  assert.ok(booked.lines.includes('A resident booked a trip.'))
 })

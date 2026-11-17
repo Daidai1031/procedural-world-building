@@ -32,6 +32,7 @@ export interface LogisticsState {
   routes: Route[]
   shipments: Shipment[]
   counter: number
+  travelNotes: Record<string, string>
 }
 
-export const emptyLogistics = (): LogisticsState => ({ tick: 0, routes: [], shipments: [], counter: 0 })
+export const emptyLogistics = (): LogisticsState => ({ tick: 0, routes: [], shipments: [], counter: 0, travelNotes: {} })

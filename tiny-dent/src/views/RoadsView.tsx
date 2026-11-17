@@ -5,44 +5,33 @@ import type { createRunStore } from '../state/runState'
 import type { PlanetWorld } from '../world/planet'
 import type { NavEdge, NavGraph } from '../graph/surfaceGraph'
 import { hasNavGraph, navGraph } from '../systems/traffic'
-import { scale, surfaceRadius, unit, type Vec3 } from '../systems/geometry'
+import { planFootprints } from '../systems/footprints'
+import { scale, type Vec3 } from '../systems/geometry'
 import { palette } from '../config/palette'
 import { tuning } from '../config/tuning'
 import { useNavLayers } from '../state/navLayers'
 
-const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const LIFT = 0.05
 const lifted = (p: Vec3): Vec3 => scale(p, 1 + LIFT / Math.max(Math.hypot(...p), 0.1))
 
-// Small alternating impressions, batched into one mesh for each traffic layer.
+// Small dents, one mesh per traffic layer. A print that lands on another deepens that dent instead of floating a second disc.
 function footprints(world: PlanetWorld, graph: NavGraph, edges: readonly NavEdge[]) {
   const positions: number[] = [], colors: number[] = [], indices: number[] = []
-  const shade = new Color(palette.road.road), rim = new Color(palette.road.path)
-  for (const edge of edges) {
-    const a = graph.nodes[edge.a].pos, b = graph.nodes[edge.b].pos
-    const along = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]])
-    const steps = Math.max(1, Math.floor(edge.len / 0.14))
-    for (let step = 0; step < steps; step++) {
-      const t = (step + 0.5) / steps
-      const centre: Vec3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
-      const side = unit(cross(along, unit(centre)))
-      const foot = step % 2 ? 0.025 : -0.025
-      const normal = unit(centre.map((v, axis) => v + side[axis] * foot) as Vec3)
-      const radius = surfaceRadius(world.densityAt, normal)
-      if (radius <= 0.5 || (world.waterRadius && radius <= world.waterRadius)) continue
-      const forward = unit(cross(normal, side))
-      const at = scale(normal, radius + 0.035)
-      const base = positions.length / 3
-      positions.push(...at)
-      colors.push(shade.r, shade.g, shade.b)
-      for (let i = 0; i < 8; i++) {
-        const angle = i * Math.PI / 4
-        for (let axis = 0; axis < 3; axis++) positions.push(at[axis] + side[axis] * Math.cos(angle) * 0.013 + forward[axis] * Math.sin(angle) * 0.026)
-        const tint = Math.sin(angle) > 0 ? shade : rim
-        colors.push(tint.r, tint.g, tint.b)
-        indices.push(base, base + 1 + i, base + 1 + (i + 1) % 8)
-      }
-    }
+  const shade = new Color(palette.road.road), rim = new Color(palette.road.path), sunk = new Color('#2c2a26')
+  const tone = new Color(), lip = new Color()
+  for (const print of planFootprints(world, graph, edges)) {
+    const worn = Math.min(1, print.overlaps / 3)
+    tone.copy(shade).lerp(sunk, worn)
+    lip.copy(rim).lerp(sunk, worn)
+    const base = positions.length / 3
+    positions.push(...print.center)
+    colors.push(tone.r, tone.g, tone.b)
+    print.rim.forEach((vertex, i) => {
+      positions.push(...vertex)
+      const tint = Math.sin(i * Math.PI / 4) > 0 ? tone : lip
+      colors.push(tint.r, tint.g, tint.b)
+      indices.push(base, base + 1 + i, base + 1 + (i + 1) % 8)
+    })
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
@@ -51,7 +40,7 @@ function footprints(world: PlanetWorld, graph: NavGraph, edges: readonly NavEdge
   return geometry
 }
 
-const ribbonMaterial = (color: string, opacity: number) => new MeshBasicMaterial({ color: new Color(color), transparent: opacity < 1, opacity, vertexColors: true, side: DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
+const ribbonMaterial = (color: string, opacity: number) => new MeshBasicMaterial({ color: new Color(color), transparent: opacity < 1, opacity, vertexColors: true, side: DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
 
 // RDS-09: footprints, worn tracks, heat and nodes, each its own layer. The ground graph is derived from the terrain;
 // this reads the planet's heat and roads twice a second and redraws only what changed.

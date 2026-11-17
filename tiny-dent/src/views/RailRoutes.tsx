@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { BufferGeometry, Color, Line, LineBasicMaterial, Mesh, Vector3 } from 'three'
+import { BufferGeometry, Color, Group, Line, LineBasicMaterial, Vector3 } from 'three'
 import type { createRunStore } from '../state/runState'
 import { registryFor } from '../state/planets'
 import type { SystemLayout } from '../systems/systemView'
@@ -9,6 +9,7 @@ import { palette } from '../config/palette'
 import { tuning } from '../config/tuning'
 import { systemViewFrame } from '../state/systemView'
 import { useRailLayers } from '../state/railLayers'
+import { TrainModel } from './TrainModel'
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -30,26 +31,37 @@ export function RailRoutes({ layout, store }: { layout: SystemLayout; store: Ret
     return { id: route.id, line }
   }), [routes, layout])
   useEffect(() => () => lines.forEach(({ line }) => { line.geometry.dispose(); (line.material as LineBasicMaterial).dispose() }), [lines])
-  const trains = useRef(new Map<string, Mesh>())
+  const trains = useRef(new Map<string, Group>())
   const point = useMemo(() => new Vector3(), [])
+  const heading = useMemo(() => new Vector3(), [])
+  const front = useMemo(() => new Vector3(0, 0, 1), [])
+  const between = useRef({ tick: -1, elapsed: 0 })
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const fade = smoothstep(tuning.system.fade.marks[0], tuning.system.fade.marks[1], systemViewFrame.pull)
     for (const { line } of lines) { line.visible = layers.routes && fade > 0.001; (line.material as LineBasicMaterial).opacity = 0.9 * fade }
     const state = logistics.getState()
+    if (between.current.tick !== state.tick) between.current = { tick: state.tick, elapsed: 0 }
+    else between.current.elapsed = Math.min(1, between.current.elapsed + delta * tuning.residents.tickRate)
+    const drawTick = state.tick + between.current.elapsed
     for (const shipment of state.shipments) {
       const mesh = trains.current.get(shipment.id)
       if (!mesh) continue
-      const at = shipmentPoint(shipment, state.routes, layout.positions, state.tick)
+      const at = shipmentPoint(shipment, state.routes, layout.positions, drawTick)
       mesh.visible = layers.flow && fade > 0.001 && !!at
-      if (at) mesh.position.copy(point.set(...at).add(lift))
+      if (at) {
+        mesh.position.copy(point.set(...at).add(lift))
+        mesh.scale.setScalar(0.45 * fade)
+        const ahead = shipmentPoint(shipment, state.routes, layout.positions, drawTick + 0.1)
+        if (ahead && heading.set(...ahead).sub(point.set(...at)).lengthSq() > 1e-12) mesh.quaternion.setFromUnitVectors(front, heading.normalize())
+      }
     }
   })
 
   return <>
     {lines.map(({ id, line }) => <primitive key={id} object={line} />)}
-    {shipments.filter(s => s.status === 'transit').map(s => <mesh key={s.id} ref={mesh => { if (mesh) trains.current.set(s.id, mesh); else trains.current.delete(s.id) }} visible={false} raycast={() => {}}>
-      <sphereGeometry args={[0.16, 10, 8]} /><meshBasicMaterial color={palette.system.rail} />
-    </mesh>)}
+    {shipments.filter(s => s.status === 'transit').map(s => <group key={s.id} ref={mesh => { if (mesh) trains.current.set(s.id, mesh); else trains.current.delete(s.id) }} visible={false}>
+      <TrainModel passenger={s.passengers.length > 0} />
+    </group>)}
   </>
 }

@@ -279,6 +279,76 @@ function buildShovel(wrist: Group, kit: Kit) {
   part(shovel, blade, kit.shovel, 0, -0.012, 0.35, 'shovel_blade')
 }
 
+// Signed distances for the mitten's blobs (negative inside). Ellipsoid: the usual first-order approximation.
+const sdEllipsoid = (p: Vector3, c: Vector3, r: Vector3) => {
+  const x = (p.x - c.x) / r.x, y = (p.y - c.y) / r.y, z = (p.z - c.z) / r.z
+  const k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / r.x, y / r.y, z / r.z)
+  return k1 < 1e-9 ? -Math.min(r.x, r.y, r.z) : k0 * (k0 - 1) / k1
+}
+const sdCapsule = (p: Vector3, a: Vector3, b: Vector3, radius: number) => {
+  const pax = p.x - a.x, pay = p.y - a.y, paz = p.z - a.z
+  const bax = b.x - a.x, bay = b.y - a.y, baz = b.z - a.z
+  const h = Math.max(0, Math.min(1, (pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz)))
+  return Math.hypot(pax - bax * h, pay - bay * h, paz - baz * h) - radius
+}
+// A polynomial smooth minimum: two blobs fuse with a soft crease instead of a hard seam.
+const smoothMin = (a: number, b: number, k: number) => {
+  const h = Math.max(k - Math.abs(a - b), 0) / k
+  return Math.min(a, b) - h * h * k * 0.25
+}
+
+/**
+ * A puffy, inflated mitten: a rounded cuff-end and a fat finger pad fused into one blob, with a plump thumb
+ * fused on at the side. The surface is found by marching rays from the palm to the blobs' union, so it is
+ * one closed, smooth volume with real thickness on every side (not a flat outline pushed out).
+ * Authored for the left hand with the thumb on -X; the right hand mirrors it. `grip` folds the thumb across the
+ * front of the fist and curls the fingers forward around the tool's handle.
+ */
+function mittenGeometry(grip: boolean) {
+  // A flattened paddle (a little thinner than it is wide) that narrows toward the cuff, and a plump thumb on -X.
+  const cuffEnd = new Vector3(0, -0.035, 0), cuffRadius = new Vector3(0.1, 0.095, 0.092)
+  const pad = new Vector3(0, -0.17, 0.005), padRadius = new Vector3(0.128, 0.152, 0.098)
+  const thumbA = grip ? new Vector3(-0.1, -0.085, 0.05) : new Vector3(-0.118, -0.085, 0.045)
+  const thumbB = grip ? new Vector3(-0.005, -0.15, 0.125) : new Vector3(-0.168, -0.2, 0.06)
+  const thumbRadius = grip ? 0.054 : 0.056
+  const field = (p: Vector3) => {
+    const body = smoothMin(sdEllipsoid(p, cuffEnd, cuffRadius), sdEllipsoid(p, pad, padRadius), 0.06)
+    return smoothMin(body, sdCapsule(p, thumbA, thumbB, thumbRadius), 0.022)
+  }
+  const sphere = new SphereGeometry(1, 80, 60)
+  const positions = sphere.getAttribute('position')
+  const origin = new Vector3(0, -0.15, 0.02), direction = new Vector3(), at = new Vector3()
+  for (let i = 0; i < positions.count; i++) {
+    direction.fromBufferAttribute(positions, i).normalize()
+    // March inward from outside so the outermost surface wins where blobs overlap, then bisect the crossing.
+    let outer = 0.36, inner = 0.36
+    for (let t = 0.36; t > 0; t -= 0.004) {
+      if (field(at.copy(direction).multiplyScalar(t).add(origin)) < 0) { inner = t; break }
+      outer = t
+    }
+    for (let k = 0; k < 14; k++) {
+      const mid = (inner + outer) / 2
+      if (field(at.copy(direction).multiplyScalar(mid).add(origin)) < 0) inner = mid; else outer = mid
+    }
+    at.copy(direction).multiplyScalar((inner + outer) / 2).add(origin)
+    positions.setXYZ(i, at.x, at.y, at.z)
+  }
+  return smooth(sphere)
+}
+
+function buildHand(wrist: Group, side: 1 | -1, kit: Kit) {
+  const geometry = mittenGeometry(side === 1)
+  const positions = geometry.getAttribute('position')
+  for (let i = 0; i < positions.count; i++) {
+    const y = positions.getY(i)
+    // The tool hand curls around the handle; the free hand has gently cupped fingers.
+    positions.setZ(i, positions.getZ(i) + ease((-y - 0.14) / 0.19) * (side === 1 ? 0.07 : 0.03))
+  }
+  geometry.computeVertexNormals()
+  const hand = part(wrist, geometry, kit.ivory, 0, 0, 0, `hand${side === 1 ? 'L' : 'R'}`)
+  hand.scale.x = side
+}
+
 function buildArm(spine: Group, side: 1 | -1, kit: Kit) {
   const s = side > 0 ? 'L' : 'R'
   const shoulder = joint(spine, `shoulder${s}` as DrifterJoint, side * SHOULDER.x, SHOULDER.y - HIP.y, 0)
@@ -287,9 +357,7 @@ function buildArm(spine: Group, side: 1 | -1, kit: Kit) {
   part(elbow, new CapsuleGeometry(0.138, 0.32, 8, 18), kit.ivory, 0, -0.22)
   part(elbow, roundedRing(0.1, 0.172, 0.16, 0.04), kit.cuff, 0, -0.41)
   const wrist = joint(elbow, `wrist${s}` as DrifterJoint, 0, -FORE, 0)
-  // A mitten: one rounded palm and a thumb on the side that faces forward and in.
-  part(wrist, new SphereGeometry(0.175, 20, 14).scale(0.82, 1.15, 0.74), kit.ivory, 0, -0.15)
-  part(wrist, new SphereGeometry(0.075, 12, 10).scale(1, 1.3, 1), kit.ivory, -side * 0.1, -0.1, 0.07)
+  buildHand(wrist, side, kit)
   if (side === 1) buildShovel(wrist, kit)
 }
 
@@ -523,6 +591,9 @@ export function drifterPose(clip: DrifterClip, time: number, amount = 1): Drifte
         limb(p, side, 'elbow', -0.03)
         limb(p, side, 'wrist', -0.6)
       }
+      // Turn the held shovel out beside the body while the other hand supports the lean.
+      limb(p, 'L', 'shoulder', 0.55, 0, 0.3)
+      limb(p, 'L', 'wrist', -0.6, 1.2)
       // Feet tap slowly, one after the other.
       limb(p, 'L', 'ankle', -0.65 - 0.2 * pos(Math.sin(2 * w)))
       limb(p, 'R', 'ankle', -0.65 - 0.2 * pos(-Math.sin(2 * w)))

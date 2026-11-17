@@ -15,6 +15,14 @@ export const unit = (v: Vec3): Vec3 => scale(v, 1 / (Math.hypot(v[0], v[1], v[2]
 export const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 export const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 
+// The k-th of `count` evenly spread directions (a Fibonacci sphere).
+export function sphereDirection(k: number, count: number): Vec3 {
+  const y = 1 - 2 * (k + 0.5) / count
+  const ring = Math.sqrt(1 - y * y)
+  const angle = k * 2.399963229728653
+  return [Math.cos(angle) * ring, y, Math.sin(angle) * ring]
+}
+
 // Radius of the outermost solid sample along a unit direction; walking inward from outside ignores overhangs.
 export function surfaceRadius(densityAt: DensityAt, direction: Vec3) {
   const spacing = VOXEL_WORLD_SIZE / (tuning.grid.resolution - 1)

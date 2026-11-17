@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | **Status** | Concept v0.7 — multi-planet procedural sandbox (D-034) |
-| **Last updated** | 2026-10-21 |
+| **Last updated** | 2026-11-16 |
 | **Answers the question** | *What is this game, why does it exist, and how should it feel?* |
 | **Not in this file** | Exact rules, numbers, data formats → [`spec.md`](spec.md). Tunable values → [`tuning.md`](tuning.md). Player-facing text → [`content.md`](content.md). |
 
@@ -81,6 +81,10 @@ The player encounters a gray, tactile planet with its own terrain and resource p
 In the next slice, small rock residents inhabit snug cavities. Brief vibration makes them retreat; sustained disturbance may make them relocate. After work ends, a newly created suitable cavity may attract residents. Small groups and repeated peeking make the changing settlement readable without a large dashboard.
 
 Later, the player discovers planets with different starting conditions, returns to previous sites, and compares their edited shapes and resident distributions in a 3D system view. Residents and that persistent system view are planned, not implemented.
+
+### 3.1 Other people's worlds (D-107) — planned
+
+A visit already opens someone else's last save. The planned visit also says whether that owner is in the world, and where they are. On a shared landing the two can sit and look at the stars, and walk together. A friend list opens a friend's home directly. Photos are taken after the angle is set, and kept in an album. Robots and the world clock run only while the owner is in the world; they wait until the owner comes back. A guest does not start that clock. Presence, friends and photos are kept beside the save, so a visit can show a person without rewriting their planet.
 
 ---
 
@@ -170,6 +174,10 @@ Robots learn targets through bounded scans; they do not start knowing the whole 
 
 Dig/Add/Flatten and Detector remain useful forms of player choice, not temporary substitutes for automation. Outer-surface exploration and an atlas are implemented (D-029); full cave traversal, emergency extraction, backpack/loadout gameplay and upgrades remain deferred.
 
+**Planned (D-092), not in the game.** On the surface the top-right shows the whole planet, small. Hover grows it. Drag rotates the grown globe, and does not move the Drifter. The flat world map remains the survey.
+
+**Implemented (D-108).** The orbit markers and the map's few landing pins are retired, and so is the confirm that follows them. Hovering a place asks "Landing here?" and holding for 0.8 s puts the Drifter there; a click alone does not. Ground that is missing or too steep refuses. The globe, once built, uses that same click.
+
 ### 7.6 Background accounting, compact feedback
 
 Mineral sales, electricity billing, manual terrain charges and bankruptcy already exist. Keep their implementation distinct from the desired interface: money may be calculated internally, without listing every expense on screen. A compact operating status and contextual messages must explain any restriction or termination and the available next action.
@@ -191,6 +199,8 @@ Resident responses can prompt a player decision. Keep broadcasting an explicit p
 | Ecology (D-071) | Visit planets of other materials | Expect Water before it has its own design |
 
 In this slice Plastic's traveller is the Cairn and Metal's is the Cyclops Sentinel; the brief's "Rubber Duck" and "Drillhead" are roles, not new bodies (D-065).
+
+**D-091 status (2026-11-16):** The whistle and surface step-down are implemented over the shared shipment system, with a shared mute and delivery committed before animation. Visual/audio playtest pending. Automatic travel, per-planet caps and three-person tours are also implemented. Letters, cuttings and quarters below remain planned. The same paper/graphite locomotive and two carriages appear on system routes and at a surface arrival; cargo cars carry ribs instead of passenger windows. The player stops choosing who rides. Each planet has an openness cap for foreign residents and an outward cap for its own residents away, both starting at 0. Residents under their travel line leave by themselves, least satisfied first, and only toward somewhere better than home. Cap Cairns leave as a tour of three to meet new friends. Home material, then a cutting of a home plant, follows a visitor who stays. A quarter appears only when the people, the ground and the plant all hold. A passenger train sounds one whistle at the loaded planet. On the surface the Drifter sees the tourists step down at the spaceport; the camera stays with the Drifter.
 
 ---
 
@@ -275,6 +285,8 @@ On a first playthrough the exact thresholds are never shown. The underground arc
 ### 10.1 Planet views and system overview
 
 **Implemented:** orbital work view and returnable outer-surface exploration share the current world. A 2D atlas samples terrain and exposes resource projections; it is a survey exception to the local-only Detector.
+
+**Implemented (D-108); planned (D-092).** A click on the map puts the Drifter on the clicked ground; the marked landing sites are gone. The surface view will keep a small live globe in the top-right. Hover enlarges it and drag rotates it. A click on the map, or on that globe once it exists, puts the Drifter on the clicked ground.
 
 **Planned:** a 3D system overview contains every discovered planet, with actual edited silhouettes and concise hover information. Clicking selects/visits a planet; leaving preserves its site for return. D-032's current reset-style travel and screen-positioned icons are an initial discovery prototype, not this persistent system.
 
@@ -489,6 +501,7 @@ The [first visual pass](interface-redesign.md) explores a precision-instrument t
 - Old archives contain noise, dropouts, and incomplete speech.
 - On cosmic contact, strip out most ambience first, then add very low frequencies.
 - *"We heard you"* is quiet and faint, never a jump scare.
+- A passenger train (D-091) sounds one station whistle when it arrives at the planet the player is on. Cargo trains stay silent. The same mute covers it.
 
 ---
 
@@ -590,6 +603,10 @@ Tracked in detail in [`decisions.md`](decisions.md#open-questions). Design-level
 
 ## Change log
 
+- **2026-11-16 / D-108:** Recorded a click on the map that stands the Drifter on that spot, without marked landing sites or a confirm. Built.
+- **2026-11-16 / D-107:** Recorded visits that show whether the owner is home and where, sitting and walking together, a friend list, a photo album, and a world clock that waits until the owner returns. Not built.
+- **2026-11-16 / D-092:** Recorded the surface corner globe: hover to enlarge, rotate to choose another landing. Not built.
+- **2026-11-15 / D-091:** Recorded self-started travel from satisfaction, the two per-planet caps, the Cap Cairn tour of three, and the passenger train's whistle and surface step-down. Not built.
 - **2026-11-15 / D-076–D-081:** Recorded the optional console, mode-dependent knob controls, and the System Overview visual experiment with creature fit checks. See [interaction-spec.md](interaction-spec.md) and [interface-redesign.md](interface-redesign.md).
 
 - **2026-10-30 / D-060–062:** Added material personalities and surface memory; renamed the game Tiny Dent and retired the numbered-contractor identity.
@@ -605,3 +622,28 @@ Tracked in detail in [`decisions.md`](decisions.md#open-questions). Design-level
 
 | 2026-10-14 | v0.6 / components | D-027: component styles chosen on the component board (robots, plants, antennas, minerals, terrain, work area, atmosphere). |
 | 2026-10-14 | v0.6 | D-022: robot-led procedural terraforming, simplified prototype, subtitle, and deferred management/navigation. |
+
+
+### Opening parade (D-101, implemented 2026-11-16)
+
+The title sits above a line of six left-facing performers: the basic Nut Sentinel, Facet Pebble and Cap Cairn, then Miner, Gardener and Builder. Their characteristic motion loops in place while three depths of paper-toned scenery scroll right. Start remains below the cast and hands off through dusk to customization. Reduced-motion mode holds the scene still. The standalone development preview is `docs/opening-preview.html`; browser visual verification remains pending.
+
+
+### Opening composition refinement (D-102, implemented 2026-11-16)
+
+The larger Drifter now stands in the center and foreground, walking with the three basic residents on its left and Miner, Gardener and Builder on its right. The supporting figures are smaller and slightly farther back. Residents turn toward the camera far enough to show their faces, while still heading left. A faceted rocky planet with small boulders and craters rolls beneath the group. The same Drifter continues into the customization handoff after Start.
+
+
+### Grounded opening cast (D-104, implemented 2026-11-16)
+
+The seven opening figures now follow the actual rocky mesh beneath them. Their current soles or rolling/work contact points determine their height through each movement cycle. The caps take short alternating steps with a small wobble. The planet surface is clear of separate boulders, crater rims and particles; only the rocky material and the cast's contact shadows remain. The Drifter starts its customization handoff after the ground has faded.
+
+
+### Dusk-lit title composition (D-105, implemented 2026-11-16)
+
+The title copy and Start sit at the upper left. A partial planet enters from the lower right; the camera stands front-left of the Drifter, low enough to show the horizon's curve, the slope under its feet and a crater rolling past in front. The Drifter is the largest figure, right of center; the residents step down the left slope behind it and the robots work on the far arc. A low warm key from the upper left throws long shadows right and back, a pale-gold back light catches helmet and shoulder edges, and a soft neutral fill keeps the shadow side readable. The background stays warm white and the rock stays low-saturation greige. On narrow screens the cast drops lower and smaller so the title stays clear.
+
+
+### The Drifter leads a loose wedge (D-106, implemented 2026-11-16)
+
+The Drifter leads from the right-of-center foreground, walking toward the viewer and a little left. The three residents follow behind him on his left, down the planet's left slope; the robots work further back on the far arc to his right. Everyone is genuinely deeper than the Drifter, so size falls off with distance and the eye goes from him out to the party. Craters roll past in the gap between the Drifter and the residents.

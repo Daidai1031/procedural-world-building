@@ -3,7 +3,6 @@ import { HALF, scale, unit, type Vec3 } from './geometry'
 import type { PlanetWorld } from '../world/planet'
 
 export type SurfaceWorld = Pick<PlanetWorld, 'densityAt'>
-export interface LandingSite { id: string; name: string; direction: Vec3; position: Vec3; available: boolean }
 export const eyeHeight = 0.16
 
 export function mapPoint(position: Vec3): [number, number] {
@@ -56,21 +55,6 @@ export function landingQuality(world: SurfaceWorld, direction: Vec3) {
   const eye = scale(direction, radius + eyeHeight)
   if (!(world.densityAt(eye[0], eye[1] + HALF, eye[2]) >= 0)) return Infinity
   return variation
-}
-
-export function findLandingSites(world: SurfaceWorld): LandingSite[] {
-  return Array.from({ length: 8 }, (_, index) => {
-    const x = 100 + (index % 4) * 200
-    const y = index < 4 ? 140 : 260
-    let direction = mapDirection(x, y), best = Infinity
-    for (const dx of [-22, 0, 22]) for (const dy of [-18, 0, 18]) {
-      const candidate = mapDirection(x + dx, y + dy)
-      const quality = landingQuality(world, candidate)
-      if (quality < best) { best = quality; direction = candidate }
-    }
-    return { id: 'landing-' + index, name: 'LZ ' + String(index + 1).padStart(2, '0'), direction,
-      position: scale(direction, groundRadius(world, direction) + 0.035), available: best <= 0.13 }
-  })
 }
 
 export function walkingStep(world: SurfaceWorld, direction: Vec3, tangent: Vec3, distance: number): Vec3 {

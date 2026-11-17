@@ -193,7 +193,7 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
     drifter.object.quaternion.setFromRotationMatrix(scratch.basis)
     drifter.object.position.copy(feet)
     drifter.object.scale.setScalar(scale)
-    if (poseRef) poseRef.current = { feet: feet.toArray() as Vec3, heading: front.toArray() as Vec3, shown: true }
+    if (poseRef) poseRef.current = { feet: feet.toArray() as Vec3, heading: front.toArray() as Vec3, shown: true, sitting: result.clip === 'sit' }
 
     const look = forward.current.clone().multiplyScalar(Math.cos(pitch.current)).addScaledVector(viewUp, Math.sin(pitch.current))
     // Follow from behind and above, never inside the ground.

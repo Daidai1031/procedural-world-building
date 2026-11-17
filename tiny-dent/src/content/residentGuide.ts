@@ -6,7 +6,7 @@
 import type { ResidentKind } from './residents'
 import type { SurfaceKind } from './surfaces'
 
-/** The five species whose bodies come from the clay guide. The other five keep their D-059 bodies. */
+/** The five active species, whose bodies come from the clay guide. Other keys are retained for legacy scenarios. */
 export type ClayKind = Extract<ResidentKind, 'facet' | 'sentinel' | 'cairn' | 'moss' | 'crystal'>
 export const clayKinds: readonly ClayKind[] = ['facet', 'sentinel', 'cairn', 'moss', 'crystal']
 

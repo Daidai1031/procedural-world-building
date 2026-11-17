@@ -3,12 +3,14 @@ import { registryFor } from '../state/planets'
 import { shortestPath } from '../graph/graphCore'
 import { tuning } from '../config/tuning'
 import { materialIds, type MaterialId } from '../content/materials'
-import { withdraw } from './inventory'
 import { planetPosition } from './system'
 import type { CargoLine, Route, Shipment } from './logisticsState'
 import { boardCreature, landCreature } from './creatures'
 import { worldTick } from './history'
-import { whyNotThere } from './water'
+import { isAquatic, whyNotThere } from './water'
+import { announceTrainArrival, passengerStep, spaceportSpot } from './trainArrival'
+import { scale, unit } from './geometry'
+import { stepDepartures } from './diaspora'
 
 type Store = ReturnType<typeof createRunStore>
 export type Outcome<T> = { ok: true; value: T } | { ok: false; reason: string }
@@ -34,7 +36,15 @@ function receive(store: Store, state: RunState, shipment: Shipment) {
   for (const { material, amount } of shipment.cargo) inventory[material] += amount
   const present = new Set(state.residents.map(resident => resident.creatureId))
   const world = registryFor(store).world(state.seed)
-  const arrivals = shipment.passengers.filter(creature => !present.has(creature.creatureId)).map(creature => landCreature(world, state, creature, worldTick(store)))
+  const port = shipment.passengers.length ? spaceportSpot(world, state.seed) : null
+  const arrivals = shipment.passengers.filter(creature => !present.has(creature.creatureId)).map((creature, index) => {
+    const landed = landCreature(world, state, creature, worldTick(store))
+    if (isAquatic(creature.species)) return landed
+    const feet = passengerStep(world, port!, index, shipment.passengers.length, 1)
+    return { ...landed, travelGroup: landed.origin === state.seed ? undefined : landed.travelGroup,
+      travelAfterTick: logisticsOf(store).getState().tick + tuning.diaspora.cooldownTicks,
+      position: scale(unit(feet), Math.hypot(...feet) + tuning.residents.surfaceLift) }
+  })
   // A Builder waiting on material starts looking again now that some has come.
   const builders = shipment.cargo.length ? state.builders.map(robot => robot.stopReason === 'no-material' ? { ...robot, phase: 'scanning' as const, stopReason: null, misses: 0, phaseTicks: 0 } : robot) : state.builders
   return arrivals.length ? { inventory, builders, residents: [...state.residents, ...arrivals] } : { inventory, builders }
@@ -85,12 +95,17 @@ export const openRoutes = (store: Store) => logisticsOf(store).getState().routes
 
 // LOG-03/04: cargo leaves the active planet's inventory and the fee leaves the shared account, together or not at all.
 export function ship(store: Store, to: string, cargo: readonly CargoLine[], passengerIds: readonly string[] = [], options: { free?: boolean } = {}): Outcome<Shipment> {
-  const from = store.getState().seed
+  return shipFrom(store, store.getState().seed, to, cargo, passengerIds, options)
+}
+
+export function shipFrom(store: Store, from: string, to: string, cargo: readonly CargoLine[], passengerIds: readonly string[] = [], options: { free?: boolean; tour?: boolean } = {}): Outcome<Shipment> {
+  const source = planetState(store, from)
+  if (!source) return fail('That departure planet has not been visited.')
   const lines = cargo.filter(line => line.amount > 0)
   if (cargo.some(line => !Number.isInteger(line.amount) || line.amount < 0 || !materialIds.includes(line.material))) return fail('Cargo must be whole units of a known material.')
   if (lines.length === 0 && passengerIds.length === 0) return fail('Nothing to ship.')
   if (new Set(passengerIds).size !== passengerIds.length) return fail('A creature can only take one seat.')
-  const seats = passengerIds.map(id => store.getState().residents.find(resident => resident.creatureId === id))
+  const seats = passengerIds.map(id => source.residents.find(resident => resident.creatureId === id))
   if (seats.some(seat => !seat)) return fail('That creature is not on this planet.')
   // D-073: hard needs are vetoes. A swimmer needs water; a land creature needs dry ground on an ocean.
   const destination = planetState(store, to)
@@ -102,18 +117,20 @@ export function ship(store: Store, to: string, cargo: readonly CargoLine[], pass
   const used = path.edges.map(id => routes.find(route => route.id === id)!)
   const units = lines.reduce((sum, line) => sum + line.amount, 0) + seats.length
   if (units > Math.min(...used.map(route => route.capacity))) return fail('That is more than the route can carry.')
-  const have = store.getState().inventory
+  const have = source.inventory
   const wanted = new Map<MaterialId, number>()
   for (const { material, amount } of lines) wanted.set(material, (wanted.get(material) ?? 0) + amount)
   for (const [material, amount] of wanted) if (have[material] < amount) return fail('Not enough stock.')
   const fee = options.free ? 0 : lines.reduce((sum, line) => sum + line.amount, 0) * rules.feePerUnit + seats.length * tuning.migration.seatFee
   if (fee > 0 && !charge(store, fee)) return fail('Not enough funds for the fee.')
-  for (const [material, amount] of wanted) withdraw(store, material, amount)
+  const inventory = { ...have }
+  for (const [material, amount] of wanted) inventory[material] -= amount
   const boarded = seats.map(seat => boardCreature(seat!, from, worldTick(store)))
-  if (boarded.length) store.setState(state => ({ residents: state.residents.filter(resident => !passengerIds.includes(resident.creatureId)) }))
+  patchPlanet(store, from, state => ({ inventory, residents: state.residents.filter(resident => !passengerIds.includes(resident.creatureId)) }))
   const state = logisticsOf(store).getState()
   const shipment: Shipment = { id: `shipment-${state.counter + 1}`, from, to, routeIds: path.edges, cargo: [...wanted].map(([material, amount]) => ({ material, amount })),
     passengers: boarded, fee, departTick: state.tick, arriveTick: state.tick + used.reduce((sum, route) => sum + route.travelTicks, 0), status: 'transit' }
+  if (options.tour) shipment.passengers = boarded.map(passenger => ({ ...passenger, travelGroup: shipment.id }))
   logisticsOf(store).setState({ counter: state.counter + 1, shipments: [...state.shipments, shipment] })
   return { ok: true, value: shipment }
 }
@@ -125,7 +142,10 @@ function settle(store: Store, id: string, status: 'delivered' | 'returned') {
   if (!shipment || shipment.status !== 'transit') return false
   const mark = (value: Shipment['status']) => logistics.setState(state => ({ shipments: state.shipments.map(s => s.id === id ? { ...s, status: value } : s) }))
   mark(status)
-  if (status === 'delivered' && patchPlanet(store, shipment.to, state => receive(store, state, shipment))) return true
+  if (status === 'delivered' && patchPlanet(store, shipment.to, state => receive(store, state, shipment))) {
+    announceTrainArrival(store, { ...shipment, status: 'delivered' })
+    return true
+  }
   // Returned on purpose, or the destination could not be found: the cargo goes home rather than being lost.
   patchPlanet(store, shipment.from, state => receive(store, state, shipment))
   mark('returned')
@@ -151,6 +171,7 @@ export function stepLogistics(store: Store) {
   const tick = logistics.getState().tick + 1
   logistics.setState({ tick })
   for (const shipment of logistics.getState().shipments) if (shipment.status === 'transit' && shipment.arriveTick <= tick) settle(store, shipment.id, 'delivered')
+  if (tick % tuning.diaspora.checkEvery === 0) stepDepartures(store)
 }
 
 // LOG-09: where a train is, as a point between planet positions. Pure, so it is tested without three.js.

@@ -226,6 +226,9 @@ function flattenChunkIsReached(resolution: number, chunksPerSide: number, chunkI
 }
 
 // TERR-01, TERR-04: edits live in one sample grid; meshes are derived from it.
+/** Sparse differences from the generated planet: [gap since the last index, value] pairs. Wear is 0..255. */
+export interface WorldEdits { density: number[]; wear: number[]; excavated: number; chips: number }
+
 export class PlanetWorld {
   readonly resolution = tuning.grid.resolution
   readonly chunksPerSide = this.resolution / tuning.chunk.size
@@ -285,6 +288,46 @@ export class PlanetWorld {
     this.chunks = buildChunks(this.densityAt, resolution, this.chunksPerSide, CHUNK_BORDER, this.wearAt)
       .map((chunk) => ({ ...chunk, version: 0, level: 0 }))
     for (const chunk of this.chunks) this.lodCache.set(`${chunk.key}-0`, chunk.mesh)
+  }
+
+  // Saving: only what differs from the generated planet is kept, so an untouched world costs nothing.
+  exportEdits(): WorldEdits {
+    const density: number[] = [], wear: number[] = []
+    let last = 0
+    for (let i = 0; i < this.density.length; i += 1) {
+      if (this.density[i] === this.base[i]) continue
+      density.push(i - last, this.density[i])
+      last = i
+    }
+    last = 0
+    for (let i = 0; i < this.wear.length; i += 1) {
+      const level = Math.round(this.wear[i] * 255)
+      if (level === 0) continue
+      wear.push(i - last, level)
+      last = i
+    }
+    return { density, wear, excavated: this.excavated, chips: this.chips }
+  }
+
+  // Applies saved edits to a freshly generated world and rebuilds every mesh from them.
+  importEdits(edits: WorldEdits) {
+    let at = 0
+    for (let i = 0; i < edits.density.length; i += 2) {
+      at += edits.density[i]
+      this.density[at] = edits.density[i + 1]
+    }
+    at = 0
+    for (let i = 0; i < edits.wear.length; i += 2) {
+      at += edits.wear[i]
+      this.wear[at] = edits.wear[i + 1] / 255
+    }
+    this.solidCount = 0
+    for (let i = 0; i < this.density.length; i += 1) if (this.density[i] < 0) this.solidCount += 1
+    this.excavated = edits.excavated
+    this.chips = edits.chips
+    this.edits += 1
+    this.markDirty(() => true)
+    this.remeshDirty(Infinity)
   }
 
   // SYS-02/04: changes whenever any chunk mesh is rebuilt, so a viewer can refresh only when the shape really changed.

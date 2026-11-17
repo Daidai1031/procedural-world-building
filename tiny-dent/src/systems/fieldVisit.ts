@@ -15,6 +15,8 @@ export interface VisitPose {
   feet: Vec3
   heading: Vec3
   shown: boolean
+  /** D-107: the Drifter is sitting, so another player's visit can show it. */
+  sitting?: boolean
 }
 
 export type AudienceManner = 'follow' | 'watch'

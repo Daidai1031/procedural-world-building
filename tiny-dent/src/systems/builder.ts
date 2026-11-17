@@ -5,7 +5,7 @@ import type { createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
 import { createPlanetField, hashSeed, surfaceOf, type PlanetWorld } from '../world/planet'
 import { randomStream } from '../world/resourceClusters'
-import { add, distance, dot, HALF, hoverGoal, hoverStep, scale, surfaceRadius, unit, type Vec3 } from './geometry'
+import { add, distance, dot, HALF, hoverGoal, hoverStep, scale, sphereDirection, surfaceRadius, unit, type Vec3 } from './geometry'
 import type { WorkArea } from './miner'
 import { groundPoint, pruneStructures } from './structures'
 import { nativeMaterial, nativeStock, settle, unitsFor, withdraw } from './inventory'
@@ -130,11 +130,11 @@ export function isProtected(store: RunStore, ground: Vec3, reach: number) {
   })
 }
 
-const reachOf = (kind: BuilderJob) => kind === 'flatten' ? rules.flattenRadius : rules.fillRadius
+export const reachOf = (kind: BuilderJob) => kind === 'flatten' ? rules.flattenRadius : rules.fillRadius
 // D-060: on fur, Flatten is combing. It leaves the ground as it is, so nothing nearby needs protecting from it.
 const combs = (world: PlanetWorld, kind: BuilderJob) => kind === 'flatten' && world.surface === 'fur'
 
-function localSurfaceLevel(world: PlanetWorld, ground: Vec3) {
+export function localSurfaceLevel(world: PlanetWorld, ground: Vec3) {
   const up = unit(ground)
   const tangent = Math.abs(up[1]) < 0.9 ? unit([-up[2], 0, up[0]]) : [1, 0, 0] as Vec3
   const bitangent = unit([
@@ -367,4 +367,41 @@ export function wakeBuilders(store: RunStore, near: Vec3) {
 export function stepBuilders(world: PlanetWorld, store: RunStore) {
   const builders = store.getState().builders.map((robot) => stepBuilder(world, store, robot))
   store.setState({ builders })
+}
+
+// Autopilot: survey the whole planet and name the `count` work areas with the largest deviation, largest first. A
+// visitor's request for a patch and a mound waiting for its platform come before any terrain. Areas keep `radius`
+// apart from each other and from the `busy` ones, so the partition follows the ground as it is now.
+export function planSectors(world: PlanetWorld, store: RunStore, count: number, radius: number, samples: number, busy: Vec3[]) {
+  const { residents, patches, mounds } = store.getState()
+  const found: { center: Vec3; urgent: boolean; off: number }[] = []
+  if (patches.length < tuning.patches.max) {
+    for (const { request, home } of residents) {
+      if (request && home && !hasPatch(patches, home, request)) found.push({ center: groundPoint(world, unit(home)), urgent: true, off: 0 })
+    }
+  }
+  for (const mound of mounds) {
+    if (platformDemand(store, { center: mound.centre, radius: 0 })) found.push({ center: mound.centre, urgent: true, off: 0 })
+  }
+  if (world.waterRadius <= 0) {
+    for (let k = 0; k < samples; k += 1) {
+      const ground = groundPoint(world, sphereDirection(k, samples))
+      const nearby = localSurfaceLevel(world, ground)
+      const height = Math.hypot(...ground)
+      const fill = nearby - height - rules.minHoleDepth
+      const cut = height - nearby - rules.minBumpHeight
+      if (fill <= 0 && cut <= 0) continue
+      const kind: BuilderJob = fill > cut ? 'fill' : 'flatten'
+      if (isProtected(store, ground, reachOf(kind))) continue
+      found.push({ center: ground, urgent: false, off: Math.max(fill, cut) })
+    }
+  }
+  found.sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.off - a.off)
+  const chosen: Vec3[] = []
+  for (const { center } of found) {
+    if (chosen.length >= count) break
+    if ([...chosen, ...busy].some(other => distance(other, center) < radius)) continue
+    chosen.push(center)
+  }
+  return chosen.map((center): WorkArea => ({ center, radius }))
 }

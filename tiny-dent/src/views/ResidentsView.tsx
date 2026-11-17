@@ -16,6 +16,8 @@ import type { ResidentKind } from '../content/residents'
 import { createResidentKit, createResidentModel, type ResidentModel, type ResidentPose } from '../render/models/residents'
 import { clayEnvironment } from '../render/models/clayResidents'
 import { isClayKind } from '../content/residentGuide'
+import { onTrainArrival, passengerStep, spaceportSpot, stepDownSeconds } from '../systems/trainArrival'
+import { playTrainWhistle } from '../audio/surfaceAudio'
 
 type Store = ReturnType<typeof createRunStore>
 type World = Pick<PlanetWorld, 'densityAt'>
@@ -142,13 +144,28 @@ const setPose = (tuck: number, shut: number, peek: number, shake: number, walk: 
 // RES-08, D-055: calm residents lurk with the crown showing and now and then surface to glance around; hiding sinks
 // further; disturbance nearby stops the peeks and sets the body trembling. Moving and searching stand on the surface.
 // D-059: every planet's residents are its own species, each with its body (render/models/residents.ts) and character.
-export function ResidentsView({ world, store, visitRef, placesRef }: {
+export function ResidentsView({ world, store, visitRef, placesRef, onSurface = false }: {
   world: World; store: Store
   visitRef?: MutableRefObject<VisitPose | null>
   placesRef?: MutableRefObject<Map<string, Vec3>>
+  onSurface?: boolean
 }) {
   const group = useRef<Group>(null)
   const seed = store(state => state.seed)
+  const stepping = useRef(new Map<string, { port: Vec3; index: number; count: number; batch: { ids: string[]; elapsed: number } }>())
+  useEffect(() => {
+    stepping.current.clear()
+    return onTrainArrival(store, shipment => {
+      playTrainWhistle()
+      if (!onSurface || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      const port = spaceportSpot(world, seed)
+      const batch = { ids: shipment.passengers.filter(p => !isAquatic(p.species)).map(p => p.creatureId), elapsed: 0 }
+      shipment.passengers.forEach((passenger, index) => {
+        if (isAquatic(passenger.species)) return
+        stepping.current.set(passenger.creatureId, { port, index, count: shipment.passengers.length, batch })
+      })
+    })
+  }, [store, world, seed, onSurface])
   // D-068: a planet can hold several species, so a body is chosen per resident, keyed by id and species together.
   const ids = store(state => state.residents.map(resident => `${resident.id}|${resident.species}`).join(' '))
   const gl = useThree(state => state.gl)
@@ -186,6 +203,11 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
       } while (pending.current.length && performance.now() - start < look.buildMs)
     }
     const models_ = models.current
+    for (const batch of new Set([...stepping.current.values()].map(step => step.batch))) {
+      if (batch.ids.every(id => models_[list.findIndex(resident => resident.creatureId === id)])) {
+        batch.elapsed = Math.min(stepDownSeconds, batch.elapsed + delta)
+      }
+    }
     const burrows = burrowSites(seed)
     const time = clock.elapsedTime
     const visit = visitRef?.current
@@ -239,9 +261,12 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
       const lurk = model.stalkPeek ? crown : Math.min(crown, -model.eyeTop - look.eyeCover)
       const hidden = -model.top * (1 - nature.look.crown * look.hideCrown / look.crown)
       const peek = model.stalkPeek ? lurk : Math.min(0, Math.max(lurk, look.eyeClear - model.eyeLine))
-      const spot = crowd.get(resident.id)
+      const arrival = stepping.current.get(resident.creatureId)
+      const spot = arrival ? undefined : crowd.get(resident.id)
       let goal: Vector3
-      if (spot && visit) {
+      if (arrival) {
+        goal = target.set(...passengerStep(world, arrival.port, arrival.index, arrival.count, arrival.batch.elapsed / stepDownSeconds))
+      } else if (spot && visit) {
         // The slot is a direction. Start from the Drifter's ground radius so the surface search lands on this planet.
         const rough = Math.hypot(visit.feet[0], visit.feet[1], visit.feet[2])
         goal = target.set(...spot.direction).setLength(rough)
@@ -263,7 +288,8 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
       const mouth = burrow ? walkMouth.set(...burrow.mouth) : null
       // Down its tunnel: below the mouth and not standing at it.
       const below = !!mouth && shownAt.length() < mouth.length() - look.walk.near && shownAt.distanceTo(mouth) > look.walk.near
-      if (mouth && spot && below) shownAt.lerp(mouth, ease)
+      if (arrival) shownAt.copy(goal)
+      else if (mouth && spot && below) shownAt.lerp(mouth, ease)
       else if (mouth && settled && !spot && !below && shownAt.distanceTo(mouth) > look.walk.near) walkOnGround(world, shownAt, mouth, delta, ease)
       else if (mouth && settled && !spot) shownAt.lerp(goal, ease)
       else walkOnGround(world, shownAt, goal, delta, ease)
@@ -275,7 +301,7 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
       if (spot?.manner === 'follow' && visit) wanted.set(...visit.heading)
       else if (spot?.manner === 'watch' && visit && travel.lengthSq() > 1e-5) wanted.set(...visit.heading)
       else if (spot?.manner === 'watch' && visit) wanted.set(...visit.feet).sub(shownAt)
-      else if (resident.state === 'moving' && travel.lengthSq() > 1e-8) wanted.copy(travel).normalize()
+      else if ((arrival || resident.state === 'moving') && travel.lengthSq() > 1e-8) wanted.copy(travel).normalize()
       else if (burrow) wanted.set(...burrow.mouth).sub(target.set(...burrow.pocket)).normalize()
       facing.copy(wanted).addScaledVector(up, -wanted.dot(up))
       if (facing.lengthSq() < 1e-6) facing.set(1, 0, 0).addScaledVector(up, -up.x)
@@ -284,12 +310,12 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
       basis.makeBasis(side, up, facing)
       node.quaternion.setFromRotationMatrix(basis)
       // Look around while surfaced or searching, in the species' manner.
-      const looking = spot?.manner === 'follow' ? 0 : resident.state === 'searching' ? 1 : out
+      const looking = arrival || spot?.manner === 'follow' ? 0 : resident.state === 'searching' ? 1 : out
       const seen = glance.current[index] ?? 0
       const yaw = looking * nature.look.glance * glanceAt(nature.look.glanceStyle, resident.id, index, time, nature.look.glanceRate)
       glance.current[index] = seen + (yaw - seen) * Math.min(1, delta * 10)
       node.quaternion.multiply(turn.setFromAxisAngle(localUp, glance.current[index]))
-      const bob = resident.state === 'searching' ? Math.abs(Math.sin(time * 3 + index)) * 0.02 : 0
+      const bob = !arrival && resident.state === 'searching' ? Math.abs(Math.sin(time * 3 + index)) * 0.02 : 0
       node.position.copy(shownAt).addScaledVector(up, bob)
       if (fear > 0 && !spot) {
         const wave = time * Math.PI * 2 * look.tremble.rate + index
@@ -299,11 +325,13 @@ export function ResidentsView({ world, store, visitRef, placesRef }: {
       }
       node.scale.setScalar(scale)
       placesRef?.current.set(resident.id, [shownAt.x, shownAt.y, shownAt.z])
-      if (spot) setPose(0, 0, travel.length() > 0.0015 ? 0 : 1, 0, travel.length() > 0.0015 ? 1 : 0)
+      if (arrival) setPose(0, 0, 0, 0, 1)
+      else if (spot) setPose(0, 0, travel.length() > 0.0015 ? 0 : 1, 0, travel.length() > 0.0015 ? 1 : 0)
       else if (resident.state === 'moving') setPose(0, 0, 0, 0, 1)
       else if (resident.state === 'searching') setPose(0, 0, 1, 0.25, 0)
       else setPose(1, resident.state === 'hiding' ? 1 : 0, out, fear, 0)
       model.update(pose, time, delta, nature.look.gait)
+      if (arrival && arrival.batch.elapsed >= stepDownSeconds) stepping.current.delete(resident.creatureId)
     })
   })
 

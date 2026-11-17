@@ -3,7 +3,7 @@ import type { RunState, createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
 import { createPlanetField, hashSeed, surfaceOf, type PlanetWorld } from '../world/planet'
 import { randomStream } from '../world/resourceClusters'
-import { distance, HALF, hoverGoal, hoverStep, scale, surfaceRadius, unit, type Vec3 } from './geometry'
+import { distance, HALF, hoverGoal, hoverStep, scale, sphereDirection, surfaceRadius, unit, type Vec3 } from './geometry'
 import type { WorkArea } from './miner'
 import { addStructure, groundPoint, isSowable, slopeAt, surfaceNormal, type StructureKind } from './structures'
 import { recordDisturbance } from './residents'
@@ -115,19 +115,39 @@ export function pausePlacer(spec: PlacerSpec, store: RunStore, id: string) {
       ? { ...robot, phase: 'paused', resumePhase: robot.phase } : robot)
 }
 
+// How good a piece of ground is for this robot, or null if nothing may stand there: the Gardener wants the flattest
+// ground, the Rigger the ground farthest from the planet's centre.
+function siteAt(spec: PlacerSpec, world: PlanetWorld, store: RunStore, anchor: Vec3) {
+  const normal = surfaceNormal(world, anchor)
+  const { structures, patches } = store.getState()
+  if (!isSowable(world, structures, spec.kind, anchor, normal, patches)) return null
+  return { anchor, normal, score: spec.kind === 'plant' ? -slopeAt(normal, anchor) : Math.hypot(...anchor) }
+}
+
+// Autopilot: the best site over the whole planet, tried on `samples` directions of a Fibonacci sphere. Ground inside
+// any of the `avoid` areas is skipped, so robots are spread out and a finished area is not chosen again.
+export function bestSite(spec: PlacerSpec, world: PlanetWorld, store: RunStore, samples: number, avoid: WorkArea[]) {
+  let best: { anchor: Vec3; normal: Vec3; score: number } | null = null
+  for (let k = 0; k < samples; k += 1) {
+    const anchor = groundPoint(world, sphereDirection(k, samples))
+    if (avoid.some(area => distance(anchor, area.center) <= area.radius)) continue
+    const site = siteAt(spec, world, store, anchor)
+    if (site && (!best || site.score > best.score)) best = site
+  }
+  return best
+}
+
 // Recheck Builder work first, then cover the work disc rather than scattering points through a volume.
 function survey(spec: PlacerSpec, world: PlanetWorld, store: RunStore, robot: PlacerState, area: WorkArea): { anchor: Vec3; normal: Vec3; score: number } | null {
   const { rules, kind } = spec
-  const { seed, structures, preparedSites } = store.getState()
+  const { seed, preparedSites } = store.getState()
   const random = randomStream(hashSeed(seed + ':' + robot.id + ':survey:' + robot.surveys))
   let best: { anchor: Vec3; normal: Vec3; score: number } | null = null
   const inspect = (point: Vec3) => {
     const anchor = groundPoint(world, unit(point))
     if (distance(anchor, area.center) > area.radius) return
-    const normal = surfaceNormal(world, anchor)
-    if (!isSowable(world, structures, kind, anchor, normal, store.getState().patches)) return
-    const score = kind === 'plant' ? -slopeAt(normal, anchor) : Math.hypot(...anchor)
-    if (!best || score > best.score) best = { anchor, normal, score }
+    const site = siteAt(spec, world, store, anchor)
+    if (site && (!best || site.score > best.score)) best = site
   }
   const up = new Vector3(...unit(area.center))
   const east = new Vector3().crossVectors(up, Math.abs(up.y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)).normalize()

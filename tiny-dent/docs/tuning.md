@@ -54,6 +54,22 @@ Source: `config/tuning.ts` `logistics`. First guesses, not playtested. Credits a
 | `feePerUnit` | 0.1 | Refunded on cancel or close. |
 | `lot` | 20 | Size of the shipment button. |
 
+## Automatic resident travel (D-091)
+
+Source: `config/tuning.ts` `diaspora`. Initial values, not playtested.
+
+| Value | Now | Meaning |
+| --- | --- | --- |
+| `maxCap` | 8 | Each planet's visitor and away limits are whole 0–8, initially 0. |
+| `checkEvery` | 120 ticks | At 30 Hz, check every 4 seconds; at most one departure per planet. |
+| `travelLine`, `fluffLine`, `crystalLine` | 0.45, 0.35, 0.55 | Locals below the line may look for somewhere better. |
+| `betterBy` | 0.05 | Destination habitat score must exceed current comfort by this much. |
+| `cooldownTicks` | 600 | Wait 20 seconds after arrival before another automatic trip; a tour waits this long before returning if there is nobody to meet. |
+| `quietBelow`, `sunnyAbove` | 0.2, 0.15 | Fluff's maximum disturbance and minimum sun-facing dot product; valid dry ground is also required. |
+| `probeSites` | 96 | Bounded seeded surface probes per destination/species per check, plus up to eight known candidates; reused within the check. |
+
+Crystal Crowns require both less disturbance and less sun than at home. Sun is the surface direction dotted with the normalized studio sun (clamped at 0), a hemisphere estimate, not ray-traced shadow or climate. Home returns ignore both caps. Cancelled, returned and delivered manifests free reservations; present visitors and locals still away continue occupying their corresponding limits. No separate reservation counter is saved.
+
 ## Water planet (D-073)
 
 Source: `config/tuning.ts` `water`. First guesses; nothing played.

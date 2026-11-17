@@ -101,6 +101,56 @@ test('the walk keeps a boot planted and its steps match the ground covered', () 
   drifter.dispose()
 })
 
+test('the shovel clears the torso while watching the sky and transitioning to and from sitting', () => {
+  const drifter = createDrifter()
+  const torso = drifter.object.getObjectByName('torso') as Mesh
+  const vertices = torso.geometry.getAttribute('position')
+  const rings = new Map<number, { y: number; x: number; z: number }>()
+  for (let i = 0; i < vertices.count; i++) {
+    const y = vertices.getY(i)
+    const ring = rings.get(y) ?? { y, x: 0, z: 0 }
+    ring.x = Math.max(ring.x, Math.abs(vertices.getX(i)))
+    ring.z = Math.max(ring.z, Math.abs(vertices.getZ(i)))
+    rings.set(y, ring)
+  }
+  const profile = [...rings.values()].sort((a, b) => a.y - b.y)
+  const point = new Vector3()
+  const check = (context: string) => {
+    drifter.object.updateMatrixWorld(true)
+    for (const name of ['shovel_handle', 'shovel_socket', 'shovel_blade']) {
+      const mesh = drifter.object.getObjectByName(name) as Mesh
+      const positions = mesh.geometry.getAttribute('position')
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i)
+        torso.worldToLocal(mesh.localToWorld(point))
+        const upper = profile.findIndex(ring => ring.y > point.y)
+        if (upper <= 0) continue
+        const a = profile[upper - 1], b = profile[upper]
+        const t = (point.y - a.y) / (b.y - a.y)
+        const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t
+        assert.ok((point.x / x) ** 2 + (point.z / z) ** 2 > 1.02, `${context}: ${name} intersects torso`)
+      }
+    }
+  }
+  try {
+    for (let frame = 0; frame < 96; frame++) {
+      drifter.apply(drifterPose('sit', drifterClipInfo.sit.duration * frame / 96))
+      check(`sit frame ${frame}`)
+    }
+    for (const clip of ['idle', 'look', 'walk'] as const) {
+      drifter.play(clip, 0)
+      drifter.update(1 / 60, { speed: 3.7 })
+      for (const next of ['sit', clip] as const) {
+        drifter.play(next)
+        for (let frame = 0; frame < 60; frame++) {
+          drifter.update(1 / 60, { speed: 3.7 })
+          check(`${clip} / ${next} frame ${frame}`)
+        }
+      }
+    }
+  } finally { drifter.dispose() }
+})
+
 test('the mixer cross-fades, walks with distance and blinks on its own', () => {
   const drifter = createDrifter()
   drifter.play('walk')

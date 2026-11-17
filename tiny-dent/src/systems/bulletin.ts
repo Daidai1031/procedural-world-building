@@ -13,7 +13,7 @@ export interface BulletinResident {
 }
 
 export interface BulletinView {
-  tick: number
+  travelNote?: string
   seed: string
   planetName: string
   nameOf: (seed: string) => string
@@ -25,13 +25,13 @@ export interface BulletinView {
 }
 
 export interface BulletinMemory {
+  travelNote?: string
   seed: string
   digs: number
   holes: number
   plants: number
   capitalMark: number
   fundsLow: boolean
-  hour: string
   unhappy: string[]
   lives: Record<string, CreatureLife>
   seenCreatures: string[]
@@ -39,13 +39,6 @@ export interface BulletinMemory {
 }
 
 const rules = tuning.bulletin
-
-export function bulletinHour(tick: number) {
-  const minutes = tuning.clock.startMinute + Math.floor(tick / tuning.clock.ticksPerMinute)
-  const day = Math.floor(minutes / (24 * 60)) + 1
-  const hour = Math.floor((minutes % (24 * 60)) / 60)
-  return `Day ${day} · ${String(hour).padStart(2, '0')}:00`
-}
 
 function fundsLine(capital: number) {
   const limit = tuning.economy.bankruptcyLimit
@@ -88,12 +81,12 @@ function baseline(view: BulletinView, previous: BulletinMemory | null): Bulletin
   for (const planet of view.planets) seenPlanets.add(planet.seed)
   return {
     seed: view.seed,
+    travelNote: view.travelNote,
     digs: view.pits.reduce((sum, pit) => sum + pit.digs, 0),
     holes: view.pits.length,
     plants: view.plants,
     capitalMark: previous?.capitalMark ?? capitalMark(view.capital),
     fundsLow: previous?.fundsLow ?? false,
-    hour: bulletinHour(view.tick),
     unhappy: [...unhappy],
     lives,
     seenCreatures: [...seenCreatures],
@@ -116,6 +109,7 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
   }
 
   const lines: string[] = []
+  if (view.travelNote && view.travelNote !== memory.travelNote) lines.push(view.travelNote)
   for (const planet of view.planets) {
     if (!memory.seenPlanets.includes(planet.seed)) lines.push(`A new world answered: ${planet.name}.`)
   }
@@ -165,17 +159,14 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
     fundsLow = true
   } else fundsLow = false
 
-  const hour = bulletinHour(view.tick)
-  if (lines.length === 0 && hour !== memory.hour) lines.push(`The hour is ${hour}.`)
-
   return {
     lines,
     memory: {
       seed: view.seed,
+      travelNote: view.travelNote,
       digs, holes, plants: view.plants,
       capitalMark: Math.max(memory.capitalMark, mark),
       fundsLow,
-      hour,
       unhappy: [...unhappy],
       lives,
       seenCreatures: [...seenCreatures],

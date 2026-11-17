@@ -7,5 +7,38 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Tiny Dent worlds. The player's name is the document id, so anyone may read a world and
+    // anyone who types the same name may replace it. Nothing can be deleted, and sizes are capped.
+    match /games/{name} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['name', 'rev', 'parts', 'updatedAt', 'appearance', 'summary'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 20;
+      match /parts/{part} {
+        allow read: if true;
+        allow create, update: if request.resource.data.keys().hasOnly(['rev', 'data'])
+          && request.resource.data.data is string && request.resource.data.data.size() <= 800000;
+      }
+    }
+
+    // D-107: whether a player is in their world, and where. One small record per player, written only while they play.
+    // It sits beside the world save, so reading it never needs the save and writing it cannot change the save.
+    match /presence/{name} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['name', 'at', 'place', 'planet', 'sitting'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.place in ['orbit', 'planet']
+        && request.resource.data.planet is string && request.resource.data.planet.size() <= 40
+        && request.resource.data.sitting is bool;
+    }
+
+    // D-107, SOC-04: the names of the worlds a player follows. Like a world, it is keyed by the player's typed name.
+    match /friends/{name} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['name', 'names'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 24
+        && request.resource.data.names is string && request.resource.data.names.size() <= 1000;
+    }
   }
 }

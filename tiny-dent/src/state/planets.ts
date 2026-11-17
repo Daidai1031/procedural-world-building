@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { tuning } from '../config/tuning'
-import { PlanetWorld, hashSeed } from '../world/planet'
+import { PlanetWorld, hashSeed, type WorldEdits } from '../world/planet'
 import type { RunState, createRunStore } from './runState'
 import { emptyLogistics, type LogisticsState } from '../systems/logisticsState'
 
@@ -71,6 +71,27 @@ export class PlanetRegistry {
     }
     store.setState(state, true)
     return store
+  }
+  // Saving and loading a whole run: every planet this registry knows, with its edits and its frozen run state.
+  exportPlanets(): { seed: string; state: RunState; edits: WorldEdits | null }[] {
+    const seeds = new Set([...this.snapshots.keys(), ...this.worlds.keys()])
+    const active = this.activeStore?.getState()
+    if (active) seeds.add(active.seed)
+    return [...seeds].map(seed => {
+      const state = this.snapshot(seed)
+      const world = this.worlds.get(seed)
+      return state ? { seed, state, edits: world && world.edits > 0 ? world.exportEdits() : null } : null
+    }).filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+  }
+  get reserved() { return [...this.known] }
+  // Only for a registry that is still empty. The caller swaps the active planet's state into the store afterwards.
+  importPlanets(planets: { seed: string; state: RunState; edits: WorldEdits | null }[], known: string[]) {
+    for (const seed of known) this.reserve(seed)
+    for (const { seed, state, edits } of planets) {
+      this.add(seed)
+      if (edits) this.world(seed).importEdits(edits)
+      this.snapshots.set(seed, state)
+    }
   }
   save(state: RunState) { if (this.add(state.seed)) this.snapshots.set(state.seed, state) }
   discover(seed: string) { this.add(seed) }

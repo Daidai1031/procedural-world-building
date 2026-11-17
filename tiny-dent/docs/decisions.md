@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Purpose** | The memory of the project. Every time the design or spec changes, the *reason* goes here, so we can tell later whether a change was a good idea. |
-| **Last updated** | 2026-11-15 |
+| **Last updated** | 2026-11-16 |
 
 ## How to use this file
 
@@ -1010,6 +1010,36 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Not in the game yet:** nothing uses the clay body until step 3 swaps the five species' models. Lighting will still differ in play: the game has its own lights, no shadow map, and tone-mapping exposure 1 against the HTML's 1.05.
 - **Affects:** `render/models/clayResidents.ts` (new), `render/models/residents.ts` (`createResidentKit(environment)`, `kit.clay`), `views/ResidentsView.tsx`, `ui/OpeningTitle.tsx`, `config/palette.ts` (`resident.clay`), `tests/clayResidents.test.ts` (new), `package.json` (test list).
 
+## D-091 — Unhappy residents travel by themselves, and a passenger train arrives with a whistle
+
+- **Date:** 2026-11-15
+- **Status:** accepted; partly implemented 2026-11-16. DIA-01–05 and the passenger arrival presentation (AUD-06, DIA-08–10) are built, with a shared locomotive/carriage model. The panel now sets caps instead of choosing passengers. Letters, cuttings and quarters remain planned, so existing material requests and Builder patches are retained. Visual/audio playtest pending.
+- **Context:** Shipping is still a company form: the player chooses cargo and passengers, a homesick visitor asks for a patch of its whole home material, and the Leveler paints that patch. The five clay residents (D-089) do not want the same thing. A Facet Pebble wants a hole under a Canopy Tree and two to four neighbours. A Nut Sentinel wants one unbroken beat and a clump of Coil Grass, and no other Sentinel on it. A Cap Cairn wants a crowd, plastic chips and Cap Blooms. A Fluff wants a thin blanket and Edelweiss or a Felt Bush, and barely travels. A Crystal Crown wants shade, a Prism Bloom and no robot nearby. Jelly is gone and each material has its own plants (D-087). The author asked for a chain that follows those characters and a little of how people actually move: come as visitors, then home material follows, then home plants, then a quarter may appear. The transfers start themselves. Each planet sets how many foreigners it admits and how many of its own residents it sends away. Who leaves is whoever is unhappy now. Cap Cairns like making new friends, so they travel as a tour of three. A passenger train should also be something the Drifter can hear and, on the ground, watch.
+- **Decision:**
+  - **Two caps, per planet.** `openness` is how many foreign residents this planet admits at once, including people already holding a seat on an inbound train. `outward` is how many of its own residents are away at once, including people on an outbound train. Both are whole numbers from 0 to 8, saved with the planet, and start at 0, so an existing route sends nobody until the player opens it. They are caps on who is away, not a rate. Booking reserves one seat on each end. Arrival, going home and cancel release the seats. Lowering a cap never expels anyone. A local resident going home spends neither cap. The panel shows the live counts, in the form "Visitors 2/3, away 1/2". A Cap Cairn street needs openness of at least 5, a Facet courtyard or a Fluff nest needs 2, and a Sentinel beat needs 1.
+  - **Who leaves.** On a logistics check, any visited planet with a free outward seat may book at most one departure, whether or not it is the planet being played. The passenger is a local resident whose satisfaction is under the travel line. The least satisfied eligible resident goes first. A tie breaks by `creatureId`. Satisfaction is the species' comfort from the clay-guide weights, once those weights are in `content/species.ts` (D-089 step 5); until then the existing comfort score stands in. The first guess for the line is 0.45. The destination must look better than home, or the resident stays and the bulletin says there is nowhere better. An unhappy foreign resident does not use `outward`. They go home on the free return and free the openness seat.
+  - **How each of the five travels.** The line is shared. Character changes the company they keep and the ground they will accept. A Facet Pebble goes one at a time, the loneliest, toward companions, a tree and few robots; the others stay and hide. A Nut Sentinel goes one at a time, the angriest, and will not book a destination that already has a Sentinel; a cut beat or a trespasser is what drops it under the line. Cap Cairns go as a tour of three, the three least satisfied, and only when three are under the line. Both ends need three free seats. They wait rather than split, and a single Cairn does not travel. They prefer a destination that already has other species and room, because the trip is for new friends. If they arrive and there is no one to meet, the three go home together and do not write for plastic. A Fluff is lazier, so its line is stricter (first guess 0.35), and it only rolls toward somewhere quiet, sunny and dry. A Crystal Crown crosses the line easily (first guess 0.55) and only toward somewhere quieter and shadier than home. If nowhere qualifies, it stays and melts, and the outward seat stays empty. Tall Slab, Hermit Shell, Periscope and Shard do not use this until they have a guide of their own. Glassfin stays in the water.
+  - **Material, then plants.** Parcels and cuttings have no caps. They follow a visitor who was already admitted. After that visitor's patience, it writes home. If the origin has the stock, the route is open and the fee can be paid, the parcel leaves by itself. No stock: the letter waits. When enough of that material is on the ground, the origin sends one cutting from a mature plant of the signature kind. The plant stays, and cannot send again until a long interval has passed. The cutting roots only on ground of its own material and grows by itself. The Gardener on the destination keeps planting that planet's own three species. If the destination is already the visitor's material, the material letter is skipped. First guesses for the amounts: Facet Pebble 8 soil, then one Canopy Tree; Nut Sentinel 12 scrap as a strip, then one Coil Grass; Cap Cairn 24 plastic, then Cap Blooms once five or more have stayed; Fluff 6 fibre, then Edelweiss or a Felt Bush; Crystal Crown 8 ice, then one Prism Bloom, and only while the spot stays quiet. A quarter is derived, never stored, when the stayed residents, a stretch of home material, a living signature plant and the social shape all hold: a Facet courtyard (2–4, one tree), a Sentinel beat (exactly one, one strip, one clump), a Cairn street (5 or more, uneven ground, blooms and chips, the tallest stack the chief), a Fluff nest (1 or 2, sunny, away from water and shearing), a Crystal winter room (a few, shade, ice, prisms, no robot parked). Later arrivals of that species prefer the quarter and still spend openness. One quarter can spoil the next: a Cairn street is loud beside a winter room, and shearing a Fluff's blanket also makes fibre to export. Roads stay a consequence of walking between the spaceport and the quarter.
+  - **What runs off-screen.** Boarding may patch the resident list of a planet that is not open. Writing home, spreading material, a cutting taking root, comfort and quarters advance only while that planet is the one being played. A frozen origin loses only the stock that was shipped.
+  - **The passenger train.** This is the part the author asked to make precise. A shipment with at least one passenger is a passenger train. A cargo-only shipment is not. When a passenger train arrives at the planet that is loaded, it sounds one station whistle, a single blast, through the same mute as digging. A delivery patched onto a planet the player is not on makes no sound. While the Quiet Drifter is on the surface of that planet, in third person or first, the arrival is also visible: at the spaceport the passengers step down from the carriage onto the ground, and a tour of three steps down together. The camera stays with the Drifter. The whistle carries across the planet; the step-down is seen when the port is in view. In orbit there is the whistle and no step-down. The animation is presentation. Leaving the surface, looking away or switching planets during it still deposits each passenger exactly once (LOG-05). Only after the step-down, or at once when there is no animation, do they become residents searching for a home. P7's journey cutscene is this arrival, not a camera that leaves the Drifter to ride the train.
+  - **What the player still does by hand.** Spaceports, routes, digging the stock and keeping the home plants alive. The existing control that ships a lot of material for the player's own construction stays until a later decision. It does not whistle and it does not play a step-down.
+- **Why:** The player sets the border and keeps the stock. The residents decide whether the trip is worth it, from how they feel and who they are. A Cap Cairn tour of three is the same fact as their wanting a crowd and new friends. The whistle and the step-down make a passenger arrival an event on the ground, instead of only a marker on the system map.
+- **Gives up, once built:** choosing passengers by hand, and a homesick visitor asking at once for a patch of its whole home surface. Those are the passenger half of D-067, the request half of D-068 and the demand-driven patch of D-069 for these five species. Routes, exactly-once delivery, passports and patches as the look of imported ground remain.
+- **Affects:** design §7.8 and §15, procedural-system §6a, spec DIA-01–10 and AUD-06, roadmap P7 and E8, content draft keys `diaspora.*`. Passenger arrival code added 2026-11-16; automatic travel and train models added 2026-11-16; letters, cuttings and quarters have no code yet.
+
+## D-092 — On the surface, a corner globe for the next landing
+
+- **Date:** 2026-11-16
+- **Status:** accepted; not built. The globe, its hover and its drag stand. Choosing one of the marked landing sites is superseded by D-108: a click on the place itself moves the Drifter. Recording either entry changes no runtime.
+- **Context:** Once the Drifter is on the ground, the whole planet leaves the view. The surface toolbar sits in the top centre (the world map, return to orbit), and the planet board hides, so the top-right corner is empty. To stand somewhere else the player opens the flat atlas or goes back to orbit. The author wants the whole planet in that corner while the Drifter is on the ground: hover makes it larger, and rotating it is how you look for another place to land.
+- **Decision:**
+  - **Where it is.** While the Drifter is on the surface, third person or first, the top-right of the screen holds a live miniature of this planet. Orbit and the system view do not show it; the planet is already the scene there. It is the same terrain the player is standing on, not a second world and not the flat atlas. The Drifter's position is marked. The landing sites already sampled for orbit (D-029) are marked. A built spaceport is marked, so a whistle (D-091) can be turned toward.
+  - **Hover, then rotate.** At rest the globe is small. Hovering it grows it, still leaving the ground view usable. Pointer-down and drag on the grown globe rotate it. The drag does not turn the surface camera and does not walk the Drifter. The pointer leaving shrinks it back. The grown globe is the one you rotate to look for a landing; the small one is the glance.
+  - **Taking a site.** Choosing a marked landing site on the grown globe runs the same check as the world map. Usable ground lands the Drifter there, facing as a new landing does. Ground that has gone missing or too steep stays marked, refuses, and says to choose another, the same refusal the map already uses. Sites keep refreshing from the edited terrain, as they do in orbit.
+  - **What it does not replace.** The world map stays the survey: resources, development, plants, robots. The corner globe is for where you are and where you could land. Return to orbit stays.
+- **Why:** From the ground the player can see the shape of the whole world and move the Drifter to another surveyed site without leaving the surface or reading a flat projection. The landing rules stay the ones already tested.
+- **Affects:** design §7.5 and §10.1, spec GLO-01–04, roadmap P9. No code yet.
+
 ## D-093 — The five clay residents' bodies and variants
 
 - **Date:** 2026-11-16
@@ -1095,6 +1125,18 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Not done:** the guide's comfort-weight line ("numbers for species.ts") is not shown to the player; the manual does not yet mark which of its lines the game actually senses (the TODO list is in [clay-residents-todo.md](clay-residents-todo.md)).
 - **Affects:** `ui/ResidentGuidePanel.tsx` (new), `systems/residentGuideVisit.ts` (new), `App.tsx` (first landing), `ui/PlanetBoard.tsx` (reopen button), `style.css`, `tests/residentGuideVisit.test.ts` (new), `package.json` (test list), `docs/clay-residents-todo.md` (new).
 
+
+## D-098 - Contractor setup follows the supplied Mission Control reference
+
+- **Date:** 2026-11-16
+- **Status:** implemented; build and 262 automated tests pass. Browser screenshot comparison is still pending; this does not claim a verified pixel match.
+- **Reference:** the author's supplied 2172 x 724 setup screenshot. It supersedes the previous boxed black form treatment, not the character's appearance, gestures or eight-step customization flow.
+- **Decision:** use the image's desktop proportions: header inset 3.5vw and height 10.5vh; character preview centered at 31vw; form starting at 51vw and ending at 85.4vw. Step number and eight short marks sit above a radio icon and cream MISSION CONTROL badge. A dotted connector runs from the character to the radio. A gold vertical rule frames the greeting and question. The name label, empty input and gold Reply button share one row. Exit and Skip stay at the upper and lower right.
+- **Retained:** the draggable yellow rotation ring, left/right controls, keyboard rotation, real-time ground shadows, live color changes, name validation, Back and Enter world. Later steps reuse the same message and response structure. Smaller screens reflow rather than crop the desktop composition.
+- **Refinement:** the yellow rotation handle follows the arc while dragging and turns the model through 360 degrees across the full track. Reply has a squared, beveled mechanical-keycap face and a short physical press. The Your name label never wraps.
+- **Review:** `docs/contractor-preview.html` loads the actual component, fonts and stylesheet directly through Vite at `/game/docs/contractor-preview.html`, without the opening sequence or world simulation. It is a development preview and is not added to the production entry points.
+- **Affects:** `ui/ContractorSetup.tsx`, the contractor setup section of `style.css`, `docs/contractor-preview.html` and this documentation.
+
 ## D-099 — A resident's card says why it is as satisfied as it is, and what it has been through
 
 - **Date:** 2026-11-16
@@ -1119,3 +1161,123 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Why:** the author asked for one time for the whole system rather than a time per planet.
 - **Not done:** entries written before this change (none are saved between runs) keep their old meaning; a native's `born` entry still holds tick 0.
 - **Affects:** `systems/creatures.ts` (`landCreature`), `systems/logistics.ts`, `systems/migration.ts`, `systems/satisfaction.ts` (`HistoryLine`), `systems/fieldVisit.ts`, `ui/FieldCardPanel.tsx`, `style.css`, `tests/migration.test.ts`, `tests/satisfaction.test.ts`. Corrects D-099's note that the passport times could not be read.
+
+
+## D-101 - Six left-facing performers on a right-scrolling opening stage
+
+- **Date:** 2026-11-16
+- **Status:** implemented. Automated roster, direction, motion, loop, reduced-motion and material-isolation tests pass; browser playback still needs a visual check.
+- **Reference:** the author's attached GIF has 64 frames at 40 ms each, a 2.56-second loop. Its performers stay near fixed screen positions while the foreground and more distant scenery pass to the right at different speeds.
+- **Decision:** the opening cast is exactly the basic hex Nut Sentinel, Facet Pebble and three-red-cap Cairn, followed by Miner, Gardener and Builder. Each uses its existing game model. Residents have base variant 0, color 0 and size 1. The nut rolls, the pebble takes quick steps and the caps hop. The Miner spins its ring and sheds chips, the Gardener works its arms and scatters seeds, and the Builder rolls its drum. Their anchors stay fixed and all face left, angled slightly toward the camera for readable eyes and tools.
+- **Scenery:** paper-colored ground, distant plant silhouettes, midground stones and foreground ground marks repeat seamlessly to the right at 0.15, 0.38 and 0.8 world units per second. Five copies of each tile cover the wide viewport through the wrap. The title remains at the top and Start sits below the performers. The clay models retain their own stop-motion timing.
+- **Start:** the six performers and scenery fade into dusk, then the Drifter appears for the handoff to customization. The Drifter is absent from the opening parade. Reduced-motion mode holds the performers, tools and scenery still and skips the moving handoff.
+- **Review:** `/game/docs/opening-preview.html` runs the real opening and Start-to-setup transition without building a planet. Tests are in `tests/openingParade.test.ts`. A sampled motion sheet from the supplied GIF is in `artifacts/opening/gif-motion-reference.png`.
+- **Supersedes:** D-094's five-resident-and-five-plant opening arrangement. The resident bodies, their game behavior and the customization flow retain their existing rules.
+- **Affects:** `render/models/openingParade.ts`, `ui/OpeningTitle.tsx`, `style.css`, `tests/openingParade.test.ts`, `package.json`, `docs/opening-preview.html`.
+
+
+## D-102 - A larger central Drifter and a rolling rocky planet
+
+- **Date:** 2026-11-16
+- **Status:** implemented; build and opening/Drifter tests pass. Browser playback still needs a visual check.
+- **Context:** The author asked to add the protagonist back at the center, make it larger than the companions, rebalance the six supporting figures, show their faces more clearly, and replace D-101's scrolling ground with a rolling rocky planet.
+- **Decision:** the Drifter is 3.2 model units tall, centered at x=0 and forward at z=0.8. The three basic residents stand at x=-5.7, -4 and -2.3, behind at z=-0.65; the three robots stand at x=2.3, 4 and 5.7, behind at z=-0.8. The nut, pebble and caps stand 1.4, 1.3 and 1.65 units tall; Miner, Gardener and Builder stand 1.3, 1.4 and 1.35 units tall. The protagonist is the clear foreground subject while all seven keep their movement styles.
+- **Faces:** residents face 45 degrees left of the camera, with the nut's internal rolling turn compensated. Robot lamps face left and toward the viewer; a stronger front-left fill light helps read faces and tools. The Drifter faces slightly left of the camera and walks in place.
+- **Context:** one faceted, vertex-colored rocky sphere of radius 12 rolls under the fixed cast. Its top surface moves right at 0.8 world units per second. Two instanced batches add 240 low boulders and 80 crater rims; no tree silhouettes or tiled road marks remain. Foot anchors and contact shadows follow the spherical surface. Reduced-motion mode freezes the planet and performers.
+- **Start:** the companions and rocky planet fade; the same central Drifter settles into idle and moves/scales into the customization preview. This replaces D-101's introduction of a second, initially hidden Drifter during the handoff.
+- **Supersedes:** D-101's six-performer roster, sizes, near-profile headings and three scrolling scenery layers. The three basic residents, three robot roles, working mechanisms, title and Start placement are retained.
+- **Affects:** `render/models/openingParade.ts`, `ui/OpeningTitle.tsx`, `tests/openingParade.test.ts` and the opening preview/documentation.
+
+## D-103 - Named worlds saved to the cloud, visited by others, and a prompt on leaving
+
+- **Date:** 2026-11-16
+- **Status:** implemented; save/load round trip is unit-tested and the build passes. Not yet exercised against the live database: `worldbuilding-guidebook/firestore.rules` must be deployed first (`firebase deploy --only firestore:rules`).
+- **Context:** the game had no persistence at all, so a contractor's world was lost on reload and nobody could see anybody else's.
+- **Decision:** the name typed in the first setup step is the key. A new name starts a save when the player enters the world. A name that already has a world asks *Continue my world* or *Start over* (the old world stays until the new one is saved over it). Saving writes every planet's terrain edits (differences only), run state, trains and clock, gzipped and cut into parts, to Firestore `games/{key}` and `games/{key}/parts/pN`, over REST with the guidebook's `VITE_FIREBASE_*` values (`vite.config.ts` `envDir`). Saving happens on the Save button and when leaving: Home asks *Save and leave / Leave without saving / Stay* if anything changed, and closing the tab uses the browser's own warning. *Visit other worlds* on the title lists saved worlds; opening one loads it as a visitor, and a visited world is never written back. A guest who skips the name is never saved.
+- **Tradeoff:** the name is the only key, so anyone who types a name can replace that world. Accepted for a course showcase; rules cap sizes and forbid deletes.
+- **Not saved:** the healing timers of elastic ground, the natives' manual's "already shown" memory and camera state.
+- **Affects:** `systems/saveGame.ts`, `systems/cloudSave.ts`, `state/session.ts`, `ui/WorldDialogs.tsx`, `world/planet.ts` (`exportEdits`/`importEdits`), `state/planets.ts`, `main.tsx`, `App.tsx`, `ui/ContractorSetup.tsx`, `ui/OpeningTitle.tsx`, `tests/saveGame.test.ts`.
+
+
+## D-104 - Ground the opening cast and clear the planet surface
+
+- **Date:** 2026-11-16
+- **Status:** implemented. Opening tests verify planted support over multiple gait phases and planet rotations; browser playback still needs a visual check.
+- **Context:** The author saw characters floating or walking incorrectly and asked that every figure stand on the planet, with the scattered decorative objects removed.
+- **Decision:** each frame, align each actor to the actual rotating terrain normal and fit the current weight-bearing boot, foot, rolling nut body or robot tool to the rendered mesh. Height is no longer a fixed offset from an ideal sphere or the first pose. One walking foot may lift while the other remains planted. The nut's hexagonal rolling outline is its moving contact; its feet support the standing reduced-motion pose. The Cap Cairn uses alternating short steps and a light stack wobble instead of a large stationary hop.
+- **Surface:** remove the independent boulder meshes, crater rims, mining chips and scattered seeds. Keep one faceted rocky surface, its material color variation, and contact shadows directly beneath the cast. The ground keeps rolling right.
+- **Handoff:** the central Drifter remains grounded while the planet is visible. Its move and scale into the customization preview begin only after the planet and companions have faded.
+- **Supersedes:** D-101's particle effects and hopping Cairn; D-102's scattered boulders/crater rims and fixed ideal-sphere foot anchors. The seven-character roster, larger central protagonist, proportions and readable front-left headings remain.
+- **Affects:** `render/models/openingParade.ts`, `ui/OpeningTitle.tsx`, `tests/openingParade.test.ts` and this design record.
+
+## D-105 - A dusk-lit planet edge in the lower right of the title
+
+- **Date:** 2026-11-16
+- **Status:** implemented. Opening tests and the build pass; compared before/after in the browser at 1672×941, 1280×800, 900×900 and 430×860.
+- **Context:** The author supplied a new title reference: title copy on the left, a partial planet entering from the lower right, the Drifter as the largest figure on the right, companions spread over the arc, and a low warm side light.
+- **Camera:** 30° FOV, placed front-left of the Drifter (yaw −0.3 rad, pitch 0.26 rad) and aimed at its middle. Distance follows the Drifter's screen height, `min(0.44, 0.36 × aspect)` of the viewport; a view offset puts its middle at 56–62 % across and 74–56 % down, from phone to wide (`titleComposition`). The Start hand-off blends this pose and offset into the setup stage as before.
+- **Placement (x, z on the planet, top at 0, 0):** Drifter (−0.6, 0); Nut (−6.1, −0.9), Pebble (−4.5, −0.7), Caps (−2.8, −1.3) step down the left slope, behind the Drifter; Miner (2.7, −3.4), Gardener (4.7, −4.0), Builder (6.1, −2.8) on the far arc. Each stands along the sphere normal at its spot.
+- **Surface:** one icosphere of detail 48 (~0.26-unit facets). Five craters sit in a band at z ≥ 0.65 in front of the cast and roll past it; their walls have smooth normals, the rest stays flat-faceted. Rock colors are low-saturation greige (#9f9b9f–#d3cdd1). Grounding reads the same relief function the mesh is built from (`openingRelief`) instead of ray-casting, and lifts each body by its lowest near-ground sole vertex.
+- **Light:** shadow maps are on while the title is mounted (PCF, 2048², radius 4) and restored afterwards. Warm key #ffdcc0 at 2.6 from the upper left and slightly toward the viewer (−0.8, 0.46, 0.38), so shadows run right and back. Low pale-gold back light #ffcf88 at 3.4 from (−0.62, 0.22, −0.75) for helmet and shoulder edges; it stays low so it does not tint the ground. Neutral fill #eef0f2 at 0.4 from the right front; hemisphere #fbf3ee/#9e9790 at 0.6. Background #f6efe7. Every light eases to its old setup-preview value during dusk; key shadows fade out with the companions.
+- **Layout:** title, tagline and Start sit at the upper left; *Visit other worlds* moves to the top right. Start keeps its current pill button; the silver toggle with DEPART is the next step.
+- **Supersedes:** D-102's centered framing and line-up positions; D-104's removal of crater rims (craters return as part of the rock, kept out of the walking band so no foot rolls over one).
+- **Affects:** `render/models/openingParade.ts`, `ui/OpeningTitle.tsx`, `style.css`, `tests/openingParade.test.ts`.
+
+## D-106 - The Drifter leads a loose wedge on the title
+
+- **Date:** 2026-11-16
+- **Status:** implemented. Opening tests, the full suite and the build pass; checked in the browser at 1672×941, 1280×800, 900×900 and 430×860.
+- **Context:** In D-105 the residents stood on the left slope nearer the camera than the Drifter, so they competed with him. The author asked for the concept image's formation instead: the Drifter leading in the right-of-center foreground, residents behind him on his left, robots further back on his right.
+- **Formation:** the party heads toward the viewer and slightly left (path yaw −0.5; everyone faces that way, about 17° left of the camera). Stations are (distance behind the planet's top along the path, offset to the right): Drifter (−1.2, −0.9); Pebble (0, −5.05), Caps (0.95, −4.0), Nut (1.6, −7.6), set apart from the group down the left slope; Miner (5.4, 0), Gardener (5.5, 1.6), Builder (1.5, 3.4) on the far arc: the two left robots sit well back and the right one much nearer, so the line of robots curves toward the viewer at its right end. The Builder also turns 0.5 rad further left, toward the Drifter. The author approved this placement on 2026-11-16. They were solved by projecting through the title camera onto the concept image's positions. On the wide frame the Drifter is ~370 px tall, residents ~110–160 px, robots ~120–130 px.
+- **Rolling:** the rock now turns about a horizontal axis across the path, so it rolls away from where the party heads and each walker sweeps a fixed lane. Craters ride one lane between the Drifter and the residents (offset −2.5 ± 0.95); the first sits in the foreground ahead-left of the Drifter, the rest roll in from below the frame. Tests check no foot enters that lane and no crater reaches outside it.
+- **Camera:** 32° FOV, yaw −0.2, pitch 0.26, aimed at the Drifter's middle, which sits at 60 % across on wide screens (56 % on phones) and is 0.42 of the height (`min(0.42, 0.3 × aspect)`).
+- **Sizes:** the Cap Cairn stands 1.485 units tall (90 % of D-102's 1.65) and the Drifter 3.52 (110 % of 3.2, `openingHeroHeight`). The camera distance is still framed for 3.2, so he reads 10 % larger on screen; the anchor follows his new middle.
+- **Kept:** D-105's title area, warm side light, shadows and the Start hand-off. The silver toggle is still the next step.
+- **Supersedes:** D-105's placement, camera angle and crater band.
+- **Affects:** `render/models/openingParade.ts`, `ui/OpeningTitle.tsx`, `tests/openingParade.test.ts`.
+
+## D-107 — See whether a friend is home, sit with them, and let the world wait
+
+- **Date:** 2026-11-16
+- **Status:** accepted; built 2026-11-16: friend list (`friends/{key}`, added by name, no reply needed, up to 20; opens that home straight from the visit dialog), presence heartbeat and the visitor's "here / where / sitting" badge, the visited world frozen (no robots, no clock), and `presence/{key}` rules. Sitting together and the album are not built. The new Firestore rules must be deployed before presence is written.
+- **Context:** *Visit other worlds* loads the last save. That save has planets, residents and a clock, and no line for where the owner is standing or whether they are in the world. The author wants the visit to show the owner, to sit with them and look at the stars, to keep friends and go straight to a friend's home, to keep photos taken at a chosen angle, and to have robots and the world clock wait until the owner is back.
+- **Decision:**
+  - **Online, and where.** A visit shows whether the owner is in their world, and where: in orbit, or on which planet, and on the ground whether they are sitting. A fresh heartbeat means they are here. The save's last-written time is not "online."
+  - **Together on the ground.** After landing on the same planet, the visitor and the owner can sit and look at the stars, and walk the visit together. Each person is drawn from their own presence. The local visitor guide is a separate figure.
+  - **Friends.** A friend list. Adding a friend opens their home directly, without picking that world out of the public list.
+  - **Album.** Photos of a world. The angle is adjusted, then the photo is taken.
+  - **The world waits.** While the owner is not in the world, robots do not work, and the world clock does not advance. The clock starts again when the owner comes back. A visitor walking the saved world does not start the owner's robots or clock.
+  - **Where it is kept.** Presence, the friend list and photos sit beside the world. They are not fields inside the gzipped save (`games/{key}` and `games/{key}/parts`). Only the owner writes that save. Each person writes only their own presence.
+- **Why:** The save is a heavy snapshot, written when someone saves. Online, location, friends and photos change on another rhythm. Keeping them beside the save means a guest can be seen without being able to rewrite someone's planet.
+- **Not settled:** real accounts stay with roadmap P2; the typed name is still the only key. How a friend request is accepted, and which store holds the photo bytes, are still open. Sitting and "which planet" can be a small presence record read every few seconds. Watching someone walk wants a live listener; that choice waits until this is built.
+- **Affects:** design §3.1, spec SOC-01–07, roadmap P10. Extends D-103. Slice 1 code: `systems/presence.ts`, `ui/OwnerPresence.tsx`, `tests/presence.test.ts`, `firestore.rules`; a visit gates `BackgroundRunner` and `MinerRunner` in `App.tsx`. Presence is polled every 6 s and sent every 15 s; a record older than 45 s means away; leaving writes the epoch because the rules do not allow deletes.
+
+## D-108 — Click a place on the map and stand there
+
+- **Date:** 2026-11-16
+- **Status:** accepted; built 2026-11-16 (map click, orbit markers and "Land here" removed). The corner globe (D-092) is still not built, so only the map takes this click today.
+- **Context:** Orbit draws a handful of glowing landing markers, and a click on one puts the Drifter there (D-029). The world map marks the same few sites. Choosing one selects it; a second control, "Land here", then confirms. The author wants that second step, and those marked sites, gone.
+- **Decision:**
+  - **No marked landing points.** Orbit does not offer landing markers to click. The world map does not mark the sampled sites, and it does not grow a teleport control or a "Land here" button from a click on one of them. The site list and the Landing sites layer go with them.
+  - **Hover, then hold.** Hovering a place on the world map or the orbit planet asks "Landing here?". Holding the button 0.8 s crosses to that point; a click alone does nothing. Amended 2026-11-16 by the author.
+  - **Ground that can be stood on.** Missing ground or ground that is too steep refuses, and the Drifter stays where they were. That is the check the map already uses.
+  - **What stays.** The map remains the survey of terrain, resources, plants and robots, and it still marks where the Drifter is. The opening arrival from setup is its own scene and is not this click. A spaceport is still a place in the world; it is not a pin that must be selected and confirmed. The corner globe (D-092), when it is built, uses this same click instead of marked sites.
+- **Why:** The player chooses the spot by pointing at it. A short list of sites, then a second button, asks them to land where the game already picked.
+- **Affects:** design §7.5 and §10.1, spec GO-01–04, GLO-02 and GLO-04, roadmap P9 and P11. Supersedes the marked-site half of D-029 and of D-092. Code: `WorldMap.tsx` (click → `onLand(direction)`), `App.tsx` `land`, `exploration.ts` (`findLandingSites` and `LandingMarkers.tsx` deleted). The refusal reuses `landingQuality ≤ 0.13`, shown as a notice in the map. The spaceport is no longer a landing pin.
+
+## D-109 — A broadcast is a dashed line with a pixel train
+
+- **Date:** 2026-11-16
+- **Status:** accepted; built 2026-11-16 in `views/SignalView.tsx`. Chosen by the author from a live picker of five, then three, variants. Not yet seen in a browser by the agent.
+- **Context:** The broadcast animation (flash, wavefront, spinning tick ring, echo) read as ugly, heavy and amber.
+- **Decision:**
+  - A broadcast is a **fine dashed 1px line** growing up the antenna's normal (about 4.4 units, 75% of `signal.pulseSeconds`), with a **five-pixel train** at its head, **three-pixel nodes** that light at each whole unit the train passes, and **four pixels opening** around the lamp at the start.
+  - One pale tint (`#dcefff`), additive blending, 1px lines and 3px square points only. Brightness is vertex colour; there are no textures, glows or rings.
+  - Reduced motion keeps the same drawing over one second.
+- **Rejected:** Hairline rings (too plain, no digital feel); HUD ring and wire dome (interface-like, dense); scattered Pixels (too loose); Dash rails (side rails and cross ticks, too busy at distance); Pixel lanes (tidy but stiff); the old amber rings.
+- **Why:** Light and digital matches the voxel look; the dashes give a direction and the pixels give the data feeling without covering the planet.
+- **Affects:** `views/SignalView.tsx`. No tuning change; `signal.pulseSeconds` still sets the length.
+
+## D-110 — Autopilot chooses work over the whole planet
+
+Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined mineral, a Gardener to the flattest sowable ground and a Rigger to the sowable ground farthest from the planet's centre, each over the whole planet; the robot's work area is then a small disc around that spot. Builders survey the planet each round, queue the five areas with the largest deviation (fill depth or bump height over the local median, patch requests and unanchored mounds first) in that order, and survey again when the queue is empty. A Builder never retires; with nothing to do it waits and surveys again. Tests AUTO-03, AUTO-05, AUTO-11.

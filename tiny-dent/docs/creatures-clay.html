@@ -342,6 +342,25 @@ function pebble(r, sx, sy, sz, seed) {
 }
 const seg = (n = 1) => Math.max(5, Math.round(DETAIL[style].seg * n));
 
+// Sixteen narrow ribs on a cap wall. They only stand proud, and they taper before the lid and the lower lip.
+function capShell(r, h) {
+  const flutes = 16;
+  const geo = new THREE.CylinderGeometry(r, r * 1.02, h, flutes * 6, 5).translate(0, h / 2, 0);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const rad = Math.hypot(x, z);
+    if (rad < r * 0.72) continue;
+    const along = y / h;
+    const skirt = ease((along - 0.08) / 0.12) * (1 - ease((along - 0.8) / 0.14));
+    const lobe = Math.cos(Math.atan2(z, x) * flutes);
+    const ridge = lobe > 0 ? Math.pow(lobe, 2.4) : 0;
+    const next = rad + r * 0.07 * skirt * ridge;
+    p.setXYZ(i, x * next / rad, y, z * next / rad);
+  }
+  return geo;
+}
+
 class Spring { constructor(k = 120, d = 9) { this.x = 0; this.v = 0; this.k = k; this.d = d; } kick(v) { this.v += v; } step(dt) { this.v += (-this.k * this.x - this.d * this.v) * dt; this.x += this.v * dt; return this.x; } }
 
 /* ------------------------------------------------------------------ the shared body grammar */
@@ -455,7 +474,7 @@ const BUILD = {
     dims.forEach(([r, h], i) => {
       const colr = order[i % order.length];
       const g = new THREE.Group(); g.position.set((i % 2 ? 0.03 : -0.02) + (rnd() - 0.5) * 0.03, y, i * 0.01); body.add(g);
-      mesh(finish(new THREE.CylinderGeometry(r, r * 1.02, h, seg(1.6), 1)).translate(0, h / 2, 0), paint(colr, 'glossy'), g);
+      mesh(finish(capShell(r, h)), paint(colr, 'glossy'), g);
       mesh(finish(new THREE.TorusGeometry(r * 0.98, 0.018, 4, seg(1.6))).rotateX(Math.PI / 2).translate(0, h * 0.15, 0), paint(colr, 'glossy'), g);
       if (i < dims.length - 1) mesh(finish(new THREE.CylinderGeometry(r * 0.82, r * 0.82, 0.01, seg(1.6))).translate(0, h + 0.004, 0), paint('#fff8e8', 'glossy'), g);
       caps.push({ g, rest: g.position.clone(), y0: y, h, r });

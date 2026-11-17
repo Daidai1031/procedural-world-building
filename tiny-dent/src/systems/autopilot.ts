@@ -2,13 +2,13 @@ import type { createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
 import { registryFor } from '../state/planets'
 import type { PlanetWorld } from '../world/planet'
-import { scale, surfaceRadius, type Vec3 } from './geometry'
+import { distance, type Vec3 } from './geometry'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import { pauseRobot, setWorkArea, spawnRobot, startRobot, type WorkArea } from './miner'
-import { pauseGardener, setGardenerArea, spawnGardener, startGardener } from './gardener'
-import { pauseRigger, setRiggerArea, spawnRigger, startRigger } from './rigger'
+import { bestGardenerSite, pauseGardener, setGardenerArea, spawnGardener, startGardener } from './gardener'
+import { bestRiggerSite, pauseRigger, setRiggerArea, spawnRigger, startRigger } from './rigger'
 import { placerFull } from './placer'
-import { measureLevel, pauseBuilder, setBuilderArea, spawnBuilder, startBuilder } from './builder'
+import { measureLevel, pauseBuilder, planSectors, setBuilderArea, spawnBuilder, startBuilder } from './builder'
 import { antennaCount, broadcast, visiblePlanetCount } from './signal'
 
 type RunStore = ReturnType<typeof createRunStore>
@@ -19,18 +19,13 @@ export const crewKinds: CrewKind[] = ['miner', 'gardener', 'rigger', 'builder']
 
 // What the controller remembers about one robot between ticks.
 export interface CrewProgress {
-  // The sector the robot was last sent to.
-  cursor: number
-  // Sectors in a row that gave no work; a whole lap of them sends the robot to rest.
-  misses: number
-  // Fruitless laps in a row; each one doubles the next rest.
+  // Times in a row that nothing was found to do; each one doubles the next rest.
   laps: number
   // Output counter at the last tick, to notice that the robot did something.
   progress: number
   restUntil: number
-  // Builders: the progress counter on arrival in the current sector, and whether the queue ran out for this one.
+  // Builders: the progress counter on arrival in the current area.
   sectorStart: number
-  retired: boolean
 }
 
 export interface AutopilotState {
@@ -41,23 +36,11 @@ export interface AutopilotState {
   holding: boolean
   // Stable Builder reference height measured when Autopilot starts.
   level: number | null
-  // Builder sectors handed out so far; they are claimed in order and never revisited.
-  claimed: number
+  // Builder areas of this round, largest deviation first; they are taken in order, then the planet is surveyed again.
+  queue: WorkArea[]
+  nextPlanTick: number
   lastBroadcastTick: number | null
   crew: Record<string, CrewProgress>
-}
-
-// D-043: the "whole planet" is a ring of overlapping sectors; sector k of n is the k-th point of a Fibonacci sphere.
-export function sectorDirection(k: number, count: number): Vec3 {
-  const y = 1 - 2 * (k + 0.5) / count
-  const ring = Math.sqrt(1 - y * y)
-  const angle = k * 2.399963229728653
-  return [Math.cos(angle) * ring, y, Math.sin(angle) * ring]
-}
-
-export function sectorArea(world: Pick<PlanetWorld, 'densityAt'>, kind: CrewKind, k: number): WorkArea {
-  const direction = sectorDirection(k, rules[kind].sectors)
-  return { center: scale(direction, surfaceRadius(world.densityAt, direction)), radius: rules[kind].radius }
 }
 
 const clampCount = (n: number) => Math.max(0, Math.min(rules.maxPerKind, Math.round(n)))
@@ -86,16 +69,40 @@ const crews = {
   },
 } as const
 
-type Robot = { id: string; phase: string; stopReason: string | null; collectedMinerals?: number; placed?: number; done?: number }
+type Robot = { id: string; phase: string; stopReason: string | null; position: Vec3; area: WorkArea | null; collectedMinerals?: number; placed?: number; done?: number }
 const working = (phase: string) => !['idle', 'paused', 'stopped'].includes(phase)
 // What each kind has produced so far: minerals mined, structures placed, terrain jobs done.
 const progressOf = (kind: CrewKind, robot: Robot) => (kind === 'miner' ? robot.collectedMinerals : kind === 'builder' ? robot.done : robot.placed) as number
 
-const fresh = (cursor: number, progress: number): CrewProgress => ({ cursor, laps: 0, misses: 0, progress, restUntil: 0, sectorStart: progress, retired: false })
+const fresh = (progress: number): CrewProgress => ({ laps: 0, progress, restUntil: 0, sectorStart: progress })
 
-function send(store: RunStore, world: PlanetWorld, kind: CrewKind, id: string, cursor: number) {
-  crews[kind].setArea(store, id, sectorArea(world, kind, cursor))
-  // Give overlapping Builder sectors the same stable reference sample.
+// Where a Miner, Gardener or Rigger should work next, chosen over the whole planet: the nearest mineral, the flattest
+// sowable ground, the sowable ground farthest from the centre. Areas of the other robots of its kind are left alone,
+// and so is its own when it is looking for a second job (a stopped robot has finished that one).
+function pick(store: RunStore, world: PlanetWorld, kind: Exclude<CrewKind, 'builder'>, robot: Robot, skipOwn: boolean): WorkArea | null {
+  const state = store.getState()
+  const radius = rules[kind].radius
+  const avoid = (crews[kind].list(state) as unknown as Robot[])
+    .filter(other => skipOwn || other.id !== robot.id).flatMap(other => other.area ? [other.area] : [])
+  if (kind === 'miner') {
+    // The planet is small next to a work area, so a Miner only keeps clear of the spot another Miner works.
+    const apart = avoid.map(area => ({ center: area.center, radius: rules.minerApart }))
+    const done = new Set(state.collectedIds)
+    let best: { center: Vec3; away: number } | null = null
+    for (const { category, id, position } of state.resourceClusters) {
+      if (category !== 'mineral' || done.has(id) || apart.some(area => distance(position, area.center) <= area.radius)) continue
+      const away = distance(position, robot.position)
+      if (!best || away < best.away) best = { center: position, away }
+    }
+    return best && { center: best.center, radius }
+  }
+  const site = (kind === 'gardener' ? bestGardenerSite : bestRiggerSite)(world, store, rules.globalSamples, avoid)
+  return site && { center: site.anchor, radius }
+}
+
+function send(store: RunStore, kind: CrewKind, id: string, area: WorkArea) {
+  crews[kind].setArea(store, id, area)
+  // Give every Builder area the same stable reference sample.
   if (kind === 'builder') {
     const { level } = store.getState().autopilot
     store.setState((state) => ({ builders: state.builders.map((robot) => robot.id === id ? { ...robot, level } : robot) }))
@@ -103,7 +110,7 @@ function send(store: RunStore, world: PlanetWorld, kind: CrewKind, id: string, c
   crews[kind].start(store, id)
 }
 
-// D-043: give every robot its sector and start it. Existing robots keep their state; extras are built at their seeded spots.
+// D-043: give every robot its work and start it. Existing robots keep their state; extras are built at their seeded spots.
 export function startAutopilot(store: RunStore, world: PlanetWorld, requested: Record<CrewKind, number>) {
   const counts = { miner: clampCount(requested.miner), gardener: clampCount(requested.gardener), rigger: clampCount(requested.rigger), builder: clampCount(requested.builder) }
   if (crewKinds.every(kind => counts[kind] === 0)) return false
@@ -115,20 +122,20 @@ export function startAutopilot(store: RunStore, world: PlanetWorld, requested: R
     riggers: fit(state.riggers, counts.rigger, (index) => spawnRigger(seed, index)),
     builders: fit(state.builders, counts.builder, (index) => spawnBuilder(seed, index)),
     loadout: { ...state.loadout, activeTool: 'auto' },
-    autopilot: { ...state.autopilot, enabled: true, counts, holding: false, lastBroadcastTick: null, crew: {},
-      claimed: 0,
+    autopilot: { ...state.autopilot, enabled: true, counts, holding: false, lastBroadcastTick: null, crew: {}, queue: [], nextPlanTick: 0,
       level: measureLevel(world, seed, { id: 'autopilot', area: { center: [0, 0, 0], radius: 2 * VOXEL_WORLD_SIZE } }) },
   }))
   const crew: Record<string, CrewProgress> = {}
+  const queue: WorkArea[] = counts.builder > 0 ? planSectors(world, store, rules.planSectors, rules.builder.radius, rules.planSamples, []) : []
   for (const kind of crewKinds) {
-    crews[kind].list(store.getState()).forEach((robot, index, all) => {
-      // Spread each kind around the ring so robots of one kind start in different sectors.
-      const cursor = kind === 'builder' ? index : Math.floor(index * rules[kind].sectors / all.length)
-      crew[robot.id] = fresh(cursor, progressOf(kind, robot as unknown as Robot))
-      send(store, world, kind, robot.id, cursor)
-    })
+    for (const source of crews[kind].list(store.getState())) {
+      const robot = source as unknown as Robot
+      crew[robot.id] = fresh(progressOf(kind, robot))
+      const area = kind === 'builder' ? queue.shift() ?? robot.area : pick(store, world, kind, robot, false) ?? robot.area
+      if (area) send(store, kind, robot.id, area)
+    }
   }
-  store.setState((state) => ({ autopilot: { ...state.autopilot, crew, claimed: counts.builder } }))
+  store.setState((state) => ({ autopilot: { ...state.autopilot, crew, queue, nextPlanTick: state.simTick + rules.replanEvery } }))
   return true
 }
 
@@ -170,17 +177,17 @@ export function stepAutopilot(world: PlanetWorld, store: RunStore) {
   const holding = first.autopilot.holding ? capital < rules.resumeAbove : capital <= rules.holdBelow
   const crewProgress: Record<string, CrewProgress> = { ...first.autopilot.crew }
   let changed = holding !== first.autopilot.holding
-  let claimed = first.autopilot.claimed
+  let queue = first.autopilot.queue ?? []
+  let nextPlanTick = first.autopilot.nextPlanTick ?? 0
 
   for (const kind of crewKinds) {
-    const sectors = rules[kind].sectors
-    crews[kind].list(first).forEach((source, index, all) => {
+    crews[kind].list(first).forEach((source) => {
       const robot = source as unknown as Robot
-      const known = crewProgress[robot.id] ?? fresh(kind === 'builder' ? index : Math.floor(index * sectors / all.length), progressOf(kind, robot))
+      const known = crewProgress[robot.id] ?? fresh(progressOf(kind, robot))
       const mine = { ...known }
       const progress = progressOf(kind, robot)
-      if (progress > mine.progress) { mine.progress = progress; mine.misses = 0; mine.laps = 0 }
-      if (mine.misses !== known.misses || mine.laps !== known.laps || mine.progress !== known.progress || !crewProgress[robot.id]) { crewProgress[robot.id] = mine; changed = true }
+      if (progress > mine.progress) { mine.progress = progress; mine.laps = 0 }
+      if (mine.laps !== known.laps || mine.progress !== known.progress || !crewProgress[robot.id]) { crewProgress[robot.id] = mine; changed = true }
 
       if (crews[kind].holdable && holding) {
         if (working(robot.phase)) crews[kind].pause(store, robot.id)
@@ -191,20 +198,20 @@ export function stepAutopilot(world: PlanetWorld, store: RunStore) {
         return
       }
       if (kind === 'builder') {
-        // A Builder leaves its sector when the job budget is spent or the ground there is done, then claims the next one.
-        if (mine.retired) return
+        // A Builder leaves its area when the job budget is spent or the ground there is done, then takes the next
+        // area of the round. When the round is used up the planet is surveyed again. It never retires.
         const spent = working(robot.phase) && progress - mine.sectorStart >= rules.builderJobsPerSector
         if (robot.phase !== 'stopped' && !spent) return
-        if (claimed >= sectors) {
-          mine.retired = true
-          store.setState((state) => ({ builders: state.builders.map((builder) => builder.id === robot.id
-            ? { ...builder, phase: 'stopped', stopReason: 'level', job: null } : builder) }))
-        } else {
-          mine.cursor = claimed
-          claimed += 1
-          mine.sectorStart = progress
-          send(store, world, kind, robot.id, mine.cursor)
+        if (queue.length === 0 && tick >= nextPlanTick) {
+          const busy = (first.builders as unknown as Robot[]).filter(other => other.id !== robot.id && working(other.phase) && other.area).map(other => other.area!.center)
+          queue = planSectors(world, store, rules.planSectors, rules.builder.radius, rules.planSamples, busy)
+          nextPlanTick = tick + (queue.length > 0 ? rules.replanEvery : rules.restTicks)
+          changed = true
         }
+        const area = queue.shift()
+        if (!area) return
+        mine.sectorStart = progress
+        send(store, kind, robot.id, area)
         crewProgress[robot.id] = mine
         changed = true
         return
@@ -215,14 +222,11 @@ export function stepAutopilot(world: PlanetWorld, store: RunStore) {
       if (kind === 'rigger' && placerFull(first, 'antenna')) return
       // A Miner on a planet with no mineral left has nothing to look for.
       if (kind === 'miner' && !first.resourceClusters.some(({ category, id }) => category === 'mineral' && !first.collectedIds.includes(id))) return
-      mine.misses += 1
-      if (mine.misses >= sectors) {
-        mine.misses = 0
+      const area = pick(store, world, kind, robot, kind !== 'miner' || robot.stopReason === 'blocked')
+      if (area) send(store, kind, robot.id, area)
+      else {
         mine.restUntil = tick + rules.restTicks * Math.min(2 ** mine.laps, rules.maxRestFactor)
         mine.laps += 1
-      } else {
-        mine.cursor = (mine.cursor + 1) % sectors
-        send(store, world, kind, robot.id, mine.cursor)
       }
       crewProgress[robot.id] = mine
       changed = true
@@ -234,7 +238,7 @@ export function stepAutopilot(world: PlanetWorld, store: RunStore) {
     && (autopilot.lastBroadcastTick === null || simTick - autopilot.lastBroadcastTick >= rules.broadcastEvery)
   const sent = due && broadcast(store)
   if (changed || sent) {
-    store.setState((state) => ({ autopilot: { ...state.autopilot, holding, crew: crewProgress, claimed,
+    store.setState((state) => ({ autopilot: { ...state.autopilot, holding, crew: crewProgress, queue, nextPlanTick,
       lastBroadcastTick: sent ? simTick : state.autopilot.lastBroadcastTick } }))
   }
 }

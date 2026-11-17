@@ -11,7 +11,6 @@ import { ResidentGuidePanel } from './ResidentGuidePanel'
 import { isClayKind } from '../content/residentGuide'
 import type { createRunStore } from '../state/runState'
 import { takeBulletin, type BulletinMemory, type BulletinView } from '../systems/bulletin'
-import { formatClock } from '../systems/history'
 import { planetSpecies } from '../systems/residents'
 import { planetConfig, surfaceOf } from '../world/planet'
 
@@ -21,7 +20,7 @@ function viewOf(store: Store, registry: PlanetRegistry): BulletinView {
   const state = store.getState()
   const nameOf = (seed: string) => planetName(seed, registry.homeSeed)
   return {
-    tick: registry.clock.getState().tick,
+    travelNote: registry.logistics.getState().travelNotes[state.seed],
     seed: state.seed,
     planetName: nameOf(state.seed),
     nameOf,
@@ -44,7 +43,7 @@ function noteKind(text: string) {
 }
 
 export function PlanetBoard({ store, registry, active, nav }: { store: Store; registry: PlanetRegistry; active: boolean; nav?: ReactNode }) {
-  const [shown, setShown] = useState<{ id: number; time: string; text: string }[]>([])
+  const [shown, setShown] = useState<{ id: number; text: string }[]>([])
   const [handbook, setHandbook] = useState(false)
   const memory = useRef<BulletinMemory | null>(null)
   const queue = useRef<string[]>([])
@@ -59,9 +58,8 @@ export function PlanetBoard({ store, registry, active, nav }: { store: Store; re
       queue.current = [...queue.current, ...taken.lines].slice(-30)
       const text = queue.current.shift()
       if (!text) return
-      const time = formatClock(registry.clock.getState().tick)
       const id = nextId.current++
-      setShown(current => [...current, { id, time, text }].slice(-tuning.bulletin.maxShown))
+      setShown(current => [...current, { id, text }].slice(-tuning.bulletin.maxShown))
     }
     sample()
     const timer = window.setInterval(sample, tuning.bulletin.everyMs)
@@ -82,7 +80,6 @@ export function PlanetBoard({ store, registry, active, nav }: { store: Store; re
     <div className="planet-log" ref={logRef} role="log" aria-live="polite">
       {shown.length === 0 && <p className="planet-note planet-note-wait">Listening…</p>}
       {shown.map((line, index) => <article className="planet-note" key={line.id} data-kind={noteKind(line.text)} data-latest={index === shown.length - 1}>
-        <time>{line.time}</time>
         <p>{line.text}</p>
       </article>)}
     </div>
@@ -109,7 +106,6 @@ function PlanetHandbook({ store, registry, onClose }: { store: Store; registry: 
   const holes = store(state => state.pits.length)
   const residents = store(state => state.residents)
   const inventory = store(state => state.inventory)
-  const tick = registry.clock(state => state.tick)
   const surface = surfaceOf(seed)
   const kind = planetConfig(seed).surface
   const species = planetSpecies(seed)
@@ -137,7 +133,7 @@ function PlanetHandbook({ store, registry, onClose }: { store: Store; registry: 
       <p className="planet-handbook-line">{surface.name}. {surface.company.line}{surface.company.fine ? ` ${surface.company.fine}` : ''}</p>
       <section>
         <h3>Right now</h3>
-        <p>{formatClock(tick)}. Funds ₡{capital.toFixed(0)}. {plants} {plants === 1 ? 'plant' : 'plants'}. {holes} {holes === 1 ? 'hole' : 'holes'} remembered. {residents.length} {residents.length === 1 ? 'resident' : 'residents'}.</p>
+        <p>Funds ₡{capital.toFixed(0)}. {plants} {plants === 1 ? 'plant' : 'plants'}. {holes} {holes === 1 ? 'hole' : 'holes'} remembered. {residents.length} {residents.length === 1 ? 'resident' : 'residents'}.</p>
         <p>In stock: {Object.entries(inventory).filter(([, count]) => count > 0).map(([id, count]) => `${count} ${materials[id as keyof typeof materials].name.toLowerCase()}`).join(', ') || 'nothing stored yet'}.</p>
       </section>
       <section>
@@ -152,12 +148,14 @@ function PlanetHandbook({ store, registry, onClose }: { store: Store; registry: 
         <h3>Who lives here</h3>
         {isClayKind(species) && <button type="button" className="planet-handbook-guide" onClick={() => setGuide(true)}>Open the resident manual</button>}
         {guide && isClayKind(species) && <ResidentGuidePanel kind={species} seed={seed} store={store} onClose={() => setGuide(false)} />}
-        <p>{profile.name}. {profile.nature} {speciesHabitat[species].likes}</p>
+        {planetConfig(seed).water > 0 && !tuning.residents.activeKinds.includes('glassfin')
+          ? <p>No native residents live in this ocean.</p>
+          : <p>{profile.name}. {profile.nature} {speciesHabitat[species].likes}</p>}
         {visitors.length > 0 && <p>{visitors.length === 1 ? 'One visitor is here' : `${visitors.length} visitors are here`}: {visitors.map(resident => `${residentSpecies[resident.species].name} from ${planetName(resident.origin, registry.homeSeed)}`).join(', ')}.</p>}
       </section>
       <section>
         <h3>The board</h3>
-        <p>The column beside the world speaks one line at a time and keeps the earlier ones. It names the hour, new holes, plants, a world that just answered, a visitor, someone who settled, someone who grew unhappy, funds as they pass a mark, and when funds run low.</p>
+        <p>The column beside the world speaks one line at a time and keeps the earlier ones. It names new holes, plants, a world that just answered, a visitor, someone who settled, someone who grew unhappy, funds as they pass a mark, and when funds run low.</p>
       </section>
     </div>
   </dialog>, document.body)

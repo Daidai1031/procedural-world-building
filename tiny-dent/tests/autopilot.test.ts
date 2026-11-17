@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { tuning } from '../src/config/tuning'
 import { createRunStore } from '../src/state/runState'
-import { cancelAutopilot, sectorArea, sectorDirection, startAutopilot } from '../src/systems/autopilot'
-import { addStructure, groundPoint } from '../src/systems/structures'
+import { cancelAutopilot, startAutopilot } from '../src/systems/autopilot'
+import { planSectors } from '../src/systems/builder'
+import { addStructure, groundPoint, slopeAt, surfaceNormal } from '../src/systems/structures'
 import { commsMessages } from '../src/systems/comms'
 import { stepSimulation } from '../src/systems/simulation'
-import { unit } from '../src/systems/geometry'
+import { sphereDirection, unit } from '../src/systems/geometry'
 import { PlanetWorld } from '../src/world/planet'
 
 type Store = ReturnType<typeof createRunStore>
@@ -23,7 +24,7 @@ function run(world: PlanetWorld, store: Store, ticks: number, until: () => boole
   for (let i = 0; i < ticks && !until(); i += 1) stepSimulation(world, store)
 }
 
-test('AUTO-01: starting deploys the chosen crew, switches to Auto and starts every robot in its own sector', () => {
+test('AUTO-01: starting deploys the chosen crew, switches to Auto and starts every robot on its own work', () => {
   const { store } = setup()
   const state = store.getState()
   assert.equal(state.autopilot.enabled, true)
@@ -32,7 +33,7 @@ test('AUTO-01: starting deploys the chosen crew, switches to Auto and starts eve
   assert.deepEqual(state.robots.map(r => r.id), ['miner-0', 'miner-1'])
   for (const robot of [...state.robots, ...state.gardeners, ...state.builders]) assert.equal(robot.phase, 'scanning')
   const centers = state.robots.map(r => r.area!.center.join())
-  assert.equal(new Set(centers).size, 2, 'two Miners are sent to different sectors')
+  assert.equal(new Set(centers).size, 2, 'two Miners are sent to different places')
   assert.equal(state.robots[0].area!.radius, tuning.autopilot.miner.radius)
 })
 
@@ -46,21 +47,15 @@ test('AUTO-02: an empty crew cannot start, and counts are clamped to the maximum
   assert.equal(store.getState().gardeners.length, 0)
 })
 
-test('AUTO-03: sectors cover the whole planet', () => {
-  const world = new PlanetWorld('1380')
-  for (const kind of ['miner', 'gardener', 'builder'] as const) {
-    const { sectors, radius } = tuning.autopilot[kind]
-    const areas = Array.from({ length: sectors }, (_, k) => sectorArea(world, kind, k))
-    // Sample directions over the sphere; each must be within a sector's radius of some sector center.
-    let uncovered = 0
-    const samples = 400
-    for (let i = 0; i < samples; i += 1) {
-      const point = sectorDirection(i, samples)
-      const ground = unit(point).map(c => c * Math.hypot(...areas[0].center)) as [number, number, number]
-      if (!areas.some(a => Math.hypot(ground[0] - a.center[0], ground[1] - a.center[1], ground[2] - a.center[2]) <= radius * 1.05)) uncovered += 1
-    }
-    assert.ok(uncovered / samples < 0.02, `${kind}: ${uncovered}/${samples} directions uncovered`)
-  }
+test('AUTO-03: the Gardener goes to the flattest ground of the whole planet and the Rigger to its highest, not just the nearest', () => {
+  const { world, store } = setup('1380', { miner: 0, gardener: 1, rigger: 1, builder: 0 })
+  const { gardeners, riggers } = store.getState()
+  const samples = Array.from({ length: 400 }, (_, i) => groundPoint(world, sphereDirection(i, 400)))
+  const slopes = samples.map(p => slopeAt(surfaceNormal(world, p), p)).sort((x, y) => x - y)
+  const radii = samples.map(p => Math.hypot(...p)).sort((x, y) => x - y)
+  const g = gardeners[0].area!.center
+  assert.ok(slopeAt(surfaceNormal(world, g), g) <= slopes[Math.floor(slopes.length * 0.25)], 'among the flattest quarter of the planet')
+  assert.ok(Math.hypot(...riggers[0].area!.center) >= radii[Math.floor(radii.length * 0.75)], 'among the highest quarter of the planet')
 })
 
 test('AUTO-04: the crew works unattended — minerals are mined and sold, ground is shaped', () => {
@@ -73,21 +68,19 @@ test('AUTO-04: the crew works unattended — minerals are mined and sold, ground
   assert.ok(store.getState().builders[0].done > 0 || store.getState().structures.length > 0, 'Builder or Gardener produced something')
 })
 
-test('AUTO-05: a stopped robot moves on to the next sector, and rests after a fruitless lap', () => {
+test('AUTO-05: a stopped Miner goes to the nearest mineral left anywhere, and stays put when none is left', () => {
   const { world, store } = setup('1380', { miner: 1, gardener: 0, rigger: 0, builder: 0 })
   // Take every mineral off the planet: the Miner has nothing to find anywhere.
   store.setState(s => ({ collectedIds: s.resourceClusters.map(c => c.id) }))
-  store.setState(s => ({ robots: s.robots.map(r => ({ ...r, phase: 'stopped', stopReason: 'no-targets' })) }))
+  store.setState(s => ({ robots: s.robots.map(r => ({ ...r, phase: 'stopped', stopReason: 'blocked' })) }))
   const before = store.getState().robots[0].area!.center.join()
   run(world, store, 3)
-  // No mineral left on the planet, so it stays put instead of lapping forever.
   assert.equal(store.getState().robots[0].phase, 'stopped')
   assert.equal(store.getState().robots[0].area!.center.join(), before)
   // With a mineral back on the planet it relocates.
   store.setState({ collectedIds: [] })
   run(world, store, 2)
   assert.notEqual(store.getState().robots[0].area!.center.join(), before)
-  assert.equal(store.getState().autopilot.crew['miner-0'].cursor !== undefined, true)
 })
 
 test('AUTO-06: Gardeners and Builders wait while funds are low and resume when they recover; Miners keep working', () => {
@@ -164,24 +157,21 @@ test('AUTO-10: Auto-mode robots keep their old spawn positions', () => {
   assert.notDeepEqual(store.getState().robots[0].position, store.getState().gardeners[0].position)
 })
 
-test('AUTO-11: Builders share one pass over the planet, take different sectors, and retire when none are left', () => {
+test('AUTO-11: Builders take the areas of largest deviation first, five to a round, then survey the planet again and never retire', () => {
   const { world, store } = setup('1380', { miner: 0, gardener: 0, rigger: 0, builder: 2 })
   // No Miner means no income, so give the Builders enough funds to finish without the low-funds hold.
   store.setState(s => ({ metrics: { ...s.metrics, capital: 1000 } }))
-  const { sectors } = tuning.autopilot.builder
-  assert.equal(store.getState().autopilot.claimed, 2)
-  assert.equal(new Set(store.getState().builders.map(b => b.area!.center.join())).size, 2)
-  assert.ok(store.getState().builders.every(b => b.level === store.getState().autopilot.level), 'one level for the whole planet')
-  run(world, store, 60000, () => store.getState().autopilot.claimed === sectors
-    && store.getState().builders.every(b => b.phase === 'stopped'))
-  const done = store.getState()
-  assert.ok(done.builders.every(b => b.phase === 'stopped'), 'the pass finished')
-  assert.equal(done.autopilot.claimed, sectors)
-  const jobs = done.builders.reduce((sum, b) => sum + b.done, 0)
-  assert.ok(jobs <= tuning.autopilot.builderJobsPerSector * sectors, `${jobs} jobs within the budget`)
-  run(world, store, 3000)
-  assert.equal(store.getState().builders.reduce((sum, b) => sum + b.done, 0), jobs, 'retired Builders stay put')
-  assert.equal(commsMessages(store.getState()).some(m => m.id === 'autopilot-resting'), true)
+  const { radius } = tuning.autopilot.builder
+  const round = planSectors(world, createRunStore('1380'), tuning.autopilot.planSectors, radius, tuning.autopilot.planSamples, [])
+  assert.ok(round.length > 2, 'the planet has uneven ground to work on')
+  const state = store.getState()
+  assert.deepEqual(state.builders.map(b => b.area!.center), [round[0].center, round[1].center], 'the two Builders take the two worst areas')
+  assert.deepEqual(state.autopilot.queue.map(a => a.center), round.slice(2).map(a => a.center), 'the rest of the round waits in order')
+  assert.ok(state.builders.every(b => b.level === state.autopilot.level), 'one reference level for the whole planet')
+  const planned = state.autopilot.nextPlanTick
+  run(world, store, 60000, () => store.getState().builders.reduce((sum, b) => sum + b.done, 0) >= 20)
+  assert.ok(store.getState().autopilot.nextPlanTick > planned, 'the planet was surveyed again after the round')
+  assert.ok(store.getState().builders.reduce((sum, b) => sum + b.done, 0) >= 20, 'they kept finding work')
 })
 
 test('D-057: Gardeners and Riggers sweep the planet on their own, one planting and the other raising antennas', () => {

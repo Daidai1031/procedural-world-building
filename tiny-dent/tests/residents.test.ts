@@ -5,7 +5,8 @@ import { createRunStore } from '../src/state/runState'
 import { HALF, distance, unit, type Vec3 } from '../src/systems/geometry'
 import { burrowOpen, disturbanceAt, homePreferenceScore, isValidHome, planetSpecies, plantCoverAt, recordDisturbance, residentHomeSites, spawnResidents, stepResidents, temperament, temperamentOf } from '../src/systems/residents'
 import { residentSpecies, type ResidentKind } from '../src/content/residents'
-import { burrowSites, surfaceOf } from '../src/world/planet'
+import { clayKinds } from '../src/content/residentGuide'
+import { burrowSites, planetConfig, surfaceOf } from '../src/world/planet'
 import { stepSimulation } from '../src/systems/simulation'
 import { useTerrainTool } from '../src/tools/terrainTool'
 import { PlanetWorld } from '../src/world/planet'
@@ -181,20 +182,41 @@ test('RES-T5: added terrain over a hidden resident carries it up to the new surf
   assert.ok(Math.hypot(...resident.position) > Math.hypot(...before.position))
 })
 
-test('D-059: each planet has one native species and planets found by one signal never share it', () => {
+test('only the five fine-tuned residents spawn, with distinct siblings until the pool is exhausted', () => {
   assert.equal(planetSpecies('1380'), 'facet')
+  assert.deepEqual([...rules.activeKinds].sort(), [...clayKinds].sort())
   const all = new Set<string>()
   for (const home of ['1380', 'a', 'b', 'c', 'd', 'e']) {
     for (const parent of [home, `${home}/signal-2`]) {
       const children = [1, 2, 3, 4, 5].map(i => planetSpecies(`${parent}/signal-${i}`))
-      assert.equal(new Set(children).size, children.length, `siblings of ${parent} repeat a species`)
+      assert.equal(new Set(children.slice(0, 4)).size, 4, `siblings of ${parent} repeat before the pool is exhausted`)
       assert.ok(!children.includes(planetSpecies(parent)), `a planet shares its finder's species (${parent})`)
-      assert.ok(!children.includes('facet'), 'the Facet Pebble stays on the home planet')
+      assert.ok(children.every(kind => clayKinds.includes(kind as typeof clayKinds[number])))
       children.forEach(species => all.add(species))
     }
   }
-  assert.deepEqual([...all].sort(), Object.keys(residentSpecies).filter(kind => kind !== 'facet' && kind !== 'glassfin').sort(), 'every land species beyond the home native turns up; dry worlds have no Glassfin')
+  assert.deepEqual([...all].sort(), [...clayKinds].sort())
+  for (let parent = 0; parent < 100; parent += 1) for (let i = 1; i <= 5; i += 1) {
+    const seed = `active-${parent}/signal-${i}`
+    assert.ok(rules.activeKinds.includes(planetSpecies(seed)), seed)
+  }
+  for (const seed of ['1380', ...[1, 2, 3, 4, 5].map(i => `1380/signal-${i}`)]) {
+    assert.ok(spawnResidents(seed).every(resident => rules.activeKinds.includes(resident.species)), seed)
+  }
   assert.equal(planetSpecies('d/signal-3'), planetSpecies('d/signal-3'))
+})
+
+test('retired Glassfin cannot spawn even when ocean generation is re-enabled', () => {
+  const chance = tuning.water.chance
+  Object.assign(tuning.water, { chance: 1 })
+  try {
+    const ocean = Array.from({ length: 100 }, (_, i) => `active-ocean-${i}/signal-1`).find(seed => planetConfig(seed).water > 0)
+    assert.ok(ocean, 'the scenario must include an ocean')
+    assert.ok(rules.activeKinds.includes(planetSpecies(ocean)))
+    assert.deepEqual(spawnResidents(ocean), [])
+  } finally {
+    Object.assign(tuning.water, { chance })
+  }
 })
 
 test('D-059: temperaments bend the shared rules in each species\' direction', () => {
@@ -230,7 +252,7 @@ test('D-059: the same noise hides a skittish species but not a stoic one', () =>
     return store.getState().residents.find(each => each.id === resident.id)!.state
   }
   assert.equal(stateAfterNoise(find('crystal')), 'hiding')
-  assert.equal(stateAfterNoise(find('slab')), 'peeking')
+  assert.equal(stateAfterNoise(find('sentinel')), 'peeking')
 })
 
 test('RES-T6: residents never claim homes inside the spacing limit', () => {

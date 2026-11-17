@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { HALF, type Vec3 } from '../src/systems/geometry'
-import { findLandingSites, groundRadius, landingQuality, mapDirection, mapPoint, surfaceBasis, walkingStep, eyeHeight } from '../src/systems/exploration'
+import { groundRadius, landingQuality, mapDirection, mapPoint, surfaceBasis, walkingStep, eyeHeight } from '../src/systems/exploration'
 import { PlanetWorld } from '../src/world/planet'
 
 const sphere = { densityAt: (x: number, y: number, z: number) => Math.hypot(x, y - HALF, z) - 1.8 }
@@ -16,17 +16,18 @@ test('world map projection round trips across hemispheres and the longitude seam
   }
 })
 
-test('landing sites have solid ground and an eye position in empty space', () => {
-  const sites = findLandingSites(sphere)
-  assert.equal(sites.length, 8)
-  assert.ok(sites.every(s => s.available))
-  for (const site of sites) {
-    const radius = groundRadius(sphere, site.direction)
+test('a clicked place can be stood on only where the ground is solid and the eye is in empty space', () => {
+  for (const [x, y] of [[100, 140], [400, 200], [700, 260]]) {
+    const direction = mapDirection(x, y)
+    assert.ok(landingQuality(sphere, direction) <= 0.13)
+    const radius = groundRadius(sphere, direction)
     assert.ok(Math.abs(radius - 1.8) < 0.001)
-    const [x, y, z] = site.direction.map(v => v * (radius + eyeHeight))
-    assert.ok(sphere.densityAt(x, y + HALF, z) > 0)
+    const [px, py, pz] = direction.map(v => v * (radius + eyeHeight))
+    assert.ok(sphere.densityAt(px, py + HALF, pz) > 0)
   }
   assert.equal(landingQuality({ densityAt: () => 1 }, [0, 0, 1]), Infinity)
+  const steep = { densityAt: (x: number, y: number, z: number) => Math.hypot(x, y - HALF, z) - (x > 0.005 ? 1.1 : 1.8) }
+  assert.ok(landingQuality(steep, mapDirection(400, 200)) > 0.13, 'a cliff edge refuses')
 })
 
 test('walking follows the sphere and blocks a sudden cliff', () => {
@@ -47,14 +48,12 @@ test('surface orientation remains orthogonal at the poles', () => {
   }
 })
 
-test('real terrain provides landing sites and maps excavation after edits', () => {
+test('real terrain can be excavated and the map sees it', () => {
   const world = new PlanetWorld('exploration')
-  const sites = findLandingSites(world)
-  assert.ok(sites.some(s => s.available))
-  const site = sites.find(s => s.available)!
-  const before = groundRadius(world, site.direction)
-  const [x, y, z] = site.direction.map(v => v * before)
+  const direction = mapDirection(400, 200)
+  const before = groundRadius(world, direction)
+  const [x, y, z] = direction.map(v => v * before)
   world.edit('dig', { x, y: y + HALF, z }, 0.5)
-  const after = groundRadius(world, site.direction)
+  const after = groundRadius(world, direction)
   assert.ok(after < before - 0.1)
 })

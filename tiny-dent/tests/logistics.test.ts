@@ -7,6 +7,8 @@ import { registryFor } from '../src/state/planets'
 import { deposit } from '../src/systems/inventory'
 import { buildRoute, buildSpaceport, cancelShipment, closeRoute, logisticsOf, materialTotal, planetState, routeQuote, ship, shipmentPoint, stepLogistics } from '../src/systems/logistics'
 import { travelTo } from '../src/systems/signal'
+import { onTrainArrival, passengerStep, spaceportSpot } from '../src/systems/trainArrival'
+import type { Shipment } from '../src/systems/logisticsState'
 
 const A = 'home', B = 'home/signal-1', C = 'home/signal-2'
 type Store = ReturnType<typeof createRunStore>
@@ -29,6 +31,75 @@ function network(extra = false) {
 }
 const run = (store: Store, ticks: number) => { for (let i = 0; i < ticks; i += 1) stepLogistics(store) }
 const soil = (store: Store, seed: string) => planetState(store, seed)!.inventory.soil
+
+test('DIA-08/09: a group lands once at the port and survives interrupted presentation', () => {
+  const store = network()
+  const passengers = store.getState().residents.slice(0, 3)
+  assert.equal(passengers.length, 3)
+  const events: Shipment[] = []
+  const stop = onTrainArrival(store, event => {
+    assert.equal(store.getState().residents.filter(r => passengers.some(p => p.creatureId === r.creatureId)).length, 3)
+    events.push(event)
+  })
+  const sent = ship(store, B, [], passengers.map(p => p.creatureId))
+  assert.ok(sent.ok)
+  travelTo(store, B)
+  run(store, sent.value.arriveTick)
+  assert.equal(events.length, 1)
+  assert.equal(events[0].passengers.length, 3)
+  const world = registryFor(store).world(B)
+  const port = spaceportSpot(world, B)
+  passengers.forEach((passenger, index) => {
+    const landed = store.getState().residents.find(r => r.creatureId === passenger.creatureId)!
+    const end = passengerStep(world, port, index, 3, 1)
+    const radius = Math.hypot(...landed.position)
+    assert.ok(Math.hypot(...landed.position.map((v, i) => v / radius - end[i] / Math.hypot(...end))) < 1e-9)
+    assert.equal(landed.passport.filter(p => p.kind === 'arrived').length, 1)
+  })
+  stop()
+  travelTo(store, A)
+  travelTo(store, B)
+  run(store, 10)
+  assert.equal(events.length, 1)
+  for (const passenger of passengers) assert.equal(store.getState().residents.filter(r => r.creatureId === passenger.creatureId).length, 1)
+  assert.equal(cancelShipment(store, sent.value.id), false)
+})
+
+test('AUD-06/DIA-10: cargo, cancellation and off-world delivery announce no passenger arrival', () => {
+  const store = network()
+  let count = 0
+  const stop = onTrainArrival(store, () => { count += 1 })
+  deposit(store, 'soil', 2)
+  const cargo = ship(store, B, [{ material: 'soil', amount: 2 }])
+  assert.ok(cargo.ok)
+  travelTo(store, B)
+  run(store, cargo.value.arriveTick)
+  travelTo(store, A)
+  const id = store.getState().residents[0].creatureId
+  const cancelled = ship(store, B, [], [id])
+  assert.ok(cancelled.ok)
+  cancelShipment(store, cancelled.value.id)
+  const away = ship(store, B, [], [id])
+  assert.ok(away.ok)
+  run(store, away.value.arriveTick)
+  travelTo(store, B)
+  assert.equal(count, 0)
+  assert.equal(store.getState().residents.filter(r => r.creatureId === id).length, 1)
+  stop()
+})
+
+test('DIA-08: three passengers take distinct lanes and the step ends on the ground', () => {
+  const world = { densityAt: (x: number, y: number, z: number) => Math.hypot(x, y - 3, z) - 2 }
+  const port: [number, number, number] = [0, 2, 0]
+  const ends = [0, 1, 2].map(i => passengerStep(world, port, i, 3, 1))
+  assert.equal(new Set(ends.map(p => p.join(','))).size, 3)
+  for (let i = 0; i < 3; i++) {
+    const start = passengerStep(world, port, i, 3, 0)
+    assert.ok(Math.abs(Math.hypot(...start) - 2.12) < 0.002)
+    assert.ok(Math.abs(Math.hypot(...ends[i]) - 2) < 0.002)
+    assert.deepEqual(passengerStep(world, port, i, 3, 5), ends[i])
+  }
+})
 
 test('graph: shortest path is deterministic, multi-hop, and null when disconnected', () => {
   const edges = [{ id: 'e1', a: 'x', b: 'y', weight: 2 }, { id: 'e2', a: 'y', b: 'z', weight: 2 }, { id: 'e3', a: 'x', b: 'z', weight: 4 }]

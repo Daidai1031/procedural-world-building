@@ -18,12 +18,12 @@ export type { Home, Resident, ResidentState } from '../state/runState'
 
 // D-047/D-059: the home planet keeps the Facet Pebble. A signal planet gets the species whose authored native planet is
 // closest to it in size, relief and minerals (each on a 1–3 scale), plus a little seeded randomness. Planets found by
-// the same signal never share a species with one another or with the planet that found them.
+// the same signal use distinct active species until the pool is exhausted.
 // D-060: a material favours its own natives, so Crystal Crown's home world is ice.
 const speciesCache = new Map<string, ResidentKind>()
 export function planetSpecies(seed: string): ResidentKind {
   // D-073: an ocean's own species, and nobody else's home.
-  if (planetConfig(seed).water > 0) return 'glassfin'
+  if (planetConfig(seed).water > 0 && rules.activeKinds.includes('glassfin')) return 'glassfin'
   const cached = speciesCache.get(seed)
   if (cached) return cached
   const match = /^(.*)\/signal-(\d+)$/.exec(seed)
@@ -36,7 +36,7 @@ export function planetSpecies(seed: string): ResidentKind {
   const level = (value: number, [min, max]: readonly number[]) => 1 + 2 * Math.min(1, Math.max(0, (value - min) / (max - min)))
   const solid: Partial<Record<string, number>> = rules.solidRelief
   const profile = [level(config.radius, radius), solid[config.shape] ?? level(config.relief, relief), level(config.minerals, minerals)]
-  const natives = planetNatives.filter(native => native.resident !== 'facet')
+  const natives = planetNatives.filter(native => rules.activeKinds.includes(native.resident) && native.resident !== planetSpecies(parent))
   const open = natives.filter(native => !taken.has(native.resident))
   const affinity = surfaceOf(seed).natives
   const score = (native: typeof natives[number]) => hashSeed(`${seed}:species:${native.resident}`) / 4294967296 * rules.speciesJitter
@@ -245,6 +245,8 @@ function makeResident(seed: string, index: number, home: Home, burrow: Burrow | 
 // RES-01, D-052/D-054: one resident starts inside each open burrow; the rest are scattered on the surface.
 // D-059: a species' `population` scales how many start on the surface.
 export function spawnResidents(seed: string): Resident[] {
+  // The current five bodies are land dwellers; retained ocean mechanics have no active swimmer.
+  if (planetConfig(seed).water > 0 && !rules.activeKinds.includes('glassfin')) return []
   const field = createPlanetField(seed)
   const spacing = VOXEL_WORLD_SIZE / (tuning.grid.resolution - 1)
   // Match PlanetWorld's nearest-sample density reads without constructing and meshing a second world.
@@ -468,10 +470,10 @@ function stepResident(world: World, state: RunState, resident: Resident, residen
     if (!r.homeValid) return beginSearch(world, state, r, residents)
   }
   // Leave ongoing work instead of waiting in place. A taken burrow stays taken.
+  // D-095: a species that stands its ground does not leave; blocked for that long, it goes on strike where it is.
   if (r.disturbedTicks >= nature.fleeTicks && tick - r.lastMoveTick >= rules.cooldownTicks) {
     if (!nature.stand) return beginSearch(world, state, r, residents)
     r.state = 'hiding'
-  // D-095: a species that stands its ground does not leave; blocked for that long, it goes on strike where it is.
   }
   // A visitor that is content where it is stays put; one that is not may go looking (D-068).
   const content = r.origin !== state.seed && r.comfort >= tuning.migration.keepAbove

@@ -60,6 +60,25 @@ export interface ClayRig {
 
 type Build = (act: Group, v: ClayLook, paint: Paint, kit: ResidentKit) => Omit<ClayRig, 'act' | 'own'> & { own?: Material[] }
 
+/** Sixteen narrow ribs on a cap wall. They only stand proud, and they taper before the lid and the lower lip. */
+function capShell(r: number, h: number) {
+  const flutes = 16
+  const geo = new CylinderGeometry(r, r * 1.02, h, flutes * 6, 5).translate(0, h / 2, 0)
+  const p = geo.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const rad = Math.hypot(x, z)
+    if (rad < r * 0.72) continue
+    const along = y / h
+    const skirt = ease((along - 0.08) / 0.12) * (1 - ease((along - 0.8) / 0.14))
+    const lobe = Math.cos(Math.atan2(z, x) * flutes)
+    const ridge = lobe > 0 ? lobe ** 2.4 : 0
+    const next = rad + r * 0.07 * skirt * ridge
+    p.setXYZ(i, x * next / rad, y, z * next / rad)
+  }
+  return geo
+}
+
 const BUILD: Record<ClayKind, Build> = {
   facet(act, v, paint) {
     const col = tone('facet', v) as string
@@ -135,7 +154,7 @@ const BUILD: Record<ClayKind, Build> = {
     dims.forEach(([r, h], i) => {
       const colr = order[i % order.length]
       const g = new Group(); g.position.set((i % 2 ? 0.03 : -0.02) + (rnd() - 0.5) * 0.03, y, i * 0.01); body.add(g)
-      mesh(finish(new CylinderGeometry(r, r * 1.02, h, seg(1.6), 1)).translate(0, h / 2, 0), paint(colr, 'glossy'), g)
+      mesh(finish(capShell(r, h)), paint(colr, 'glossy'), g)
       mesh(finish(new TorusGeometry(r * 0.98, 0.018, 4, seg(1.6))).rotateX(Math.PI / 2).translate(0, h * 0.15, 0), paint(colr, 'glossy'), g)
       if (i < dims.length - 1) mesh(finish(new CylinderGeometry(r * 0.82, r * 0.82, 0.01, seg(1.6))).translate(0, h + 0.004, 0), paint(clay.capLid, 'glossy'), g)
       caps.push({ g, rest: g.position.clone(), y0: y, h, r })
@@ -302,7 +321,7 @@ export function createClayModel(kind: ClayKind, seed: number, kit: ResidentKit, 
   const phase = rnd() * TAU
   // The game's eased channels, and the HTML's own state (h, its scare timer and the blink clock).
   const s: ResidentPose = { tuck: 0, shut: 0, peek: 0, shake: 0, walk: 0 }
-  const st = { h: 0, target: 0, timer: 0, blink: 3 + rnd() * 3 }
+  const st = { h: 0, target: 0, timer: 0, blink: 3 + rnd() * 3, blinkT: -1, blinkLen: 0.26, again: false, gaze: 0, gazeTo: 0, gazeWait: 1 + rnd() * 2 }
   let action: { id: string; t: number; def: ClayAction } | null = null
   let stride = 0, roll = 0, hop = 0, lastShake = 0, lastShut = 0
   // Walking speed in model units: the view walks a creature at `walk.speed` world units a second.
@@ -343,10 +362,33 @@ export function createClayModel(kind: ClayKind, seed: number, kit: ResidentKit, 
     // Idle: breathe, glance about, blink. Peeking (coming back out) makes the glance quicker.
     const breathe = Math.sin(t * 2 + phase) * 0.012 * (1 - h)
     rig.body.scale.set(mist, mist * (1 + breathe), mist)
-    const glance = Math.sin(t * (peek ? 3.2 : 0.7) + phase) * 0.35
+    // Peeking keeps the old quick sweep. Otherwise the eyes dart to a new spot, settle, rest, and dart again.
+    // A held pose (reduced motion passes time 0) keeps the eyes open and still.
+    const alive = real > 0
+    if (alive) st.gazeWait -= delta
+    if (alive && st.gazeWait <= 0) { st.gazeTo = (rnd() * 2 - 1) * 0.5; st.gazeWait = 0.8 + rnd() * 2.6 }
+    if (alive) st.gaze += (st.gazeTo - st.gaze) * Math.min(1, delta * 14)
+    const glance = peek || !alive ? Math.sin(t * (peek ? 3.2 : 0.7) + phase) * 0.35 : st.gaze
     rig.eyes.forEach(e => { e.pupil.position.x = glance * e.r * 0.45 })
-    st.blink -= delta; if (st.blink < 0) st.blink = 2.5 + rnd() * 3
-    const blink = st.blink < 0.12 ? 0.1 : 1
+    // A blink shuts quickly, rests a beat, and opens a little slower; now and then it comes twice. It runs on real
+    // time, not the stop-motion twelves, so the lid moves smoothly.
+    if (!alive) st.blinkT = -1
+    else if (st.blinkT < 0) {
+      st.blink -= delta
+      if (st.blink < 0) { st.blinkT = 0; st.blinkLen = 0.2 + rnd() * 0.1; st.again = rnd() < 0.22 }
+    } else {
+      st.blinkT += delta
+      if (st.blinkT >= st.blinkLen) {
+        if (st.again) { st.again = false; st.blinkT = -0.1; st.blinkLen = 0.2 + rnd() * 0.06 }
+        else { st.blinkT = -1; st.blink = 2.5 + rnd() * 3 }
+      }
+    }
+    let shut = 0
+    if (st.blinkT >= 0) {
+      const u = Math.min(1, st.blinkT / st.blinkLen)
+      shut = u < 0.35 ? 1 - Math.pow(1 - u / 0.35, 2) : Math.pow(1 - (u - 0.35) / 0.65, 1.6)
+    }
+    const blink = 1 - 0.94 * shut
     rig.eyes.forEach(e => { e.lid.scale.y = Math.max(0.06, Math.min(blink, 1 - h * 1.4)) })
     if (rig.sprout) rig.sprout.rotation.z = Math.sin(t * 1.9 + phase) * 0.09
     if (rig.wobble) rig.wobble.forEach((cp, i) => { if (h < 0.02) cp.g.rotation.z = Math.sin(t * 2.4 + i * 1.7) * 0.05 })

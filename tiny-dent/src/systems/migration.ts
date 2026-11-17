@@ -94,9 +94,10 @@ export function stepMigration(store: Store) {
       if (life === 'settling' || life === 'established' || life === 'homesick') next = withPassport(next, life, state.seed, worldTick(store))
     }
     const foreign = !isAquatic(resident.species) && surfaceUnder(state, resident.home ?? [0, 0, 0]) !== homeSurface(resident.species)
-    next.request = unhappy(next.life) && foreign ? wantedMaterial(resident.species) : null
+    const emptyTour = resident.travelGroup && resident.species === 'cairn' && !state.residents.some(r => r.species !== 'cairn')
+    next.request = unhappy(next.life) && foreign && !emptyTour ? wantedMaterial(resident.species) : null
     if (next.request && !resident.request && next.home) asking.push(next.home)
-    if (next.life === 'returning') boarding.push(next.creatureId)
+    if (next.life === 'returning' && !next.travelGroup) boarding.push(next.creatureId)
     return next
   })
   store.setState({ residents })

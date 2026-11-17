@@ -11,11 +11,14 @@ import type { PlanetWorld } from '../world/planet'
 import type { ResourceCluster } from '../world/resourceClusters'
 import type { TerrainMode } from '../state/runState'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
+import { landingQuality } from '../systems/exploration'
+import { unit, type Vec3 } from '../systems/geometry'
+import type { LandTarget } from '../ui/LandHint'
 import { flattenNormal, type FlattenOrientation } from '../world/flattenPlane'
 
 const discNormal = new Vector3(0, 0, 1)
 
-export function PlanetView({ world, baseRadius, clusters, collectedIds, radius, detectorRadius, activeTool, selectedMode, flattenOrientation, onTarget }: {
+export function PlanetView({ world, baseRadius, clusters, collectedIds, radius, detectorRadius, activeTool, selectedMode, flattenOrientation, onTarget, onLandHover }: {
   world: PlanetWorld
   baseRadius: number
   clusters: ResourceCluster[]
@@ -26,6 +29,7 @@ export function PlanetView({ world, baseRadius, clusters, collectedIds, radius, 
   selectedMode: TerrainMode
   flattenOrientation: FlattenOrientation
   onTarget: (point: { x: number; y: number; z: number }, alt: boolean, ctrl: boolean) => void
+  onLandHover: (target: LandTarget | null) => void
 }) {
   const spherePreview = useRef<Mesh>(null)
   const detectorPreview = useRef<Mesh>(null)
@@ -46,7 +50,18 @@ export function PlanetView({ world, baseRadius, clusters, collectedIds, radius, 
   const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
   useFrame(({ clock }) => { setTerrainMotion(still ? 0 : clock.elapsedTime) })
 
+  // D-108: orbit hover asks "Landing here?". Probing the ground is a march, so it runs a few times a second.
+  const lastProbe = useRef(0)
+  const probeLanding = (event: ThreeEvent<PointerEvent>) => {
+    if (activeTool === 'explore') return
+    const now = performance.now()
+    if (now - lastProbe.current < 100) return
+    lastProbe.current = now
+    const direction = unit([event.point.x, event.point.y, event.point.z] as Vec3)
+    onLandHover({ x: event.nativeEvent.clientX, y: event.nativeEvent.clientY, direction, ok: landingQuality(world, direction) <= 0.13 })
+  }
   const showPreview = (event: ThreeEvent<PointerEvent>) => {
+    probeLanding(event)
     const mode = modeForClick(selectedMode, event.altKey, event.ctrlKey)
     if (spherePreview.current) {
       spherePreview.current.visible = activeTool === 'terrain' && mode !== null && mode !== 'flatten'
@@ -67,6 +82,7 @@ export function PlanetView({ world, baseRadius, clusters, collectedIds, radius, 
     }
   }
   const hidePreview = () => {
+    onLandHover(null)
     if (spherePreview.current) spherePreview.current.visible = false
     if (planePreview.current) planePreview.current.visible = false
     if (detectorPreview.current) detectorPreview.current.visible = false
@@ -87,7 +103,7 @@ export function PlanetView({ world, baseRadius, clusters, collectedIds, radius, 
     <>
       <group position={[0, -VOXEL_WORLD_SIZE / 2, 0]}>
         {world.chunks.filter(({ mesh }) => mesh.positions.length > 0).map(({ key, version, mesh }) => (
-          <mesh key={`${key}-${version}`} material={material} onClick={handleClick}
+          <mesh key={`${key}-${version}`} material={material} onClick={handleClick} userData={{ arrivalGround: true }}
             onPointerMove={showPreview}
             onPointerOut={hidePreview}>
             <bufferGeometry>

@@ -1,6 +1,7 @@
 // Native species, their characters and their authored native planets.
 // D-089: five species (facet, sentinel, cairn, moss, crystal) take their names and their field guide from
 // content/residentGuide.ts; the keys stay as they were so saved runs and the other systems are untouched.
+// Only tuning.residents.activeKinds spawn in the app. Retired rows remain for the legacy ecology scenarios.
 // This is descriptive content. The numbers behind each character live in config/tuning.ts (residents.temperament),
 // and systems/residents.ts (planetSpecies) uses the native planets below to choose each signal planet's species.
 
