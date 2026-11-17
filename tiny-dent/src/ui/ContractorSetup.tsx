@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { type Appearance, type Badge, type Expression } from '../content/contractor'
 import type { ArrivalPreview } from '../views/ArrivalScene'
 import { useContractor } from '../state/contractor'
@@ -34,6 +34,34 @@ function OptionIcon({ kind }: { kind: Expression | Badge }) {
       : kind === 'rose' ? <><path d="M24 30v12m0-5q-10-9-11-2 3 5 11 5m0-9q10-8 12-3-3 6-12 6" /><path d="M24 28c-13 0-15-10-9-13-3-8 7-11 10-5 9-5 15 3 10 8 5 7-3 13-11 10Z" /><path d="M19 20c0-7 10-7 10-1 0 5-8 6-8 1" /></>
       : <><rect x="6" y="7" width="36" height="34" rx="15" />{kind === 'happy' ? <path d="M13 24q4-8 8 0m6 0q4-8 8 0" /> : kind === 'sleepy' ? <path d="M13 25h8m6 0h8" /> : <><ellipse cx="17" cy="24" rx="2" ry="3" fill="currentColor" /><ellipse cx="31" cy="24" rx={kind === 'curious' ? 3 : 2} ry={kind === 'curious' ? 4 : 3} fill="currentColor" /></>}</>}
   </svg>
+}
+
+// The title and then the hint appear one letter at a time. The full text is always laid out (the untyped rest is only hidden),
+// so nothing shifts while typing and screen readers get the whole sentence at once.
+function TypedMessage({ title, hint, headingRef, active }: { title: string; hint: string; headingRef: RefObject<HTMLHeadingElement | null>; active: boolean }) {
+  const total = title.length + hint.length
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (!active) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setCount(total); return }
+    const timer = window.setInterval(() => setCount(value => {
+      if (value >= total) { window.clearInterval(timer); return value }
+      return value + 1
+    }), 32)
+    return () => window.clearInterval(timer)
+  }, [active, total])
+  // The caret follows the typing, keeps blinking at the end for a moment, then goes away.
+  const [caretGone, setCaretGone] = useState(false)
+  useEffect(() => {
+    if (count < total) return
+    const timer = window.setTimeout(() => setCaretGone(true), 1600)
+    return () => window.clearTimeout(timer)
+  }, [count, total])
+  const part = (text: string, offset: number, caret: boolean) => {
+    const shown = Math.max(0, Math.min(text.length, count - offset))
+    return <>{text.slice(0, shown)}{caret && active && !caretGone && <span className="contractor-caret" data-typing={count < total} aria-hidden="true" />}<span className="contractor-untyped">{text.slice(shown)}</span></>
+  }
+  return <div className="contractor-message"><h1 ref={headingRef} tabIndex={-1} id="contractor-title">{part(title, 0, count <= title.length)}</h1><p className="contractor-step-hint">{part(hint, title.length, count > title.length)}</p></div>
 }
 
 // `entering` is the dusk before the page takes over: it is laid out and measured, but only the stars show.
@@ -168,15 +196,8 @@ export function ContractorSetup({ entering = false, departing = false, onPreview
         onComplete()
       }}>
         <div className="contractor-progress" aria-label={`Step ${step + 1} of ${steps.length}`}><span>{String(step + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span><div>{steps.map((item, index) => <svg key={item.key} viewBox="7 0 14 26" aria-hidden="true" data-complete={index < step} data-current={index === step}><rect x="9" y="1" width="10" height="2.6" rx="1.3" /><rect x="12.9" y="3" width="2.2" height="11" /><path d="M8 14h12v3.4c0 3.6-2.6 6.6-6 7.3-3.4-.7-6-3.7-6-7.3z" /></svg>)}</div></div>
-        <div className="contractor-transmission">
-          <svg viewBox="0 0 48 44" aria-hidden="true">
-            <path d="M10 7C1 15 1 29 10 37M17 12C11 18 11 26 17 32M38 7C47 15 47 29 38 37M31 12C37 18 37 26 31 32" />
-            <circle cx="24" cy="22" r="4" />
-          </svg>
-          <span>MISSION CONTROL</span>
-        </div>
         <div className="contractor-step" key={current.key}>
-          <div className="contractor-message"><h1 ref={heading} tabIndex={-1} id="contractor-title">{current.title}</h1><p className="contractor-step-hint">{current.hint}</p></div>
+          <TypedMessage title={current.title} hint={current.hint} headingRef={heading} active={!entering} />
           <div className="contractor-response" data-kind={current.key}>
           {current.key === 'name' && <div className="contractor-name"><label htmlFor="contractor-name">Your name</label><div className="contractor-name-field"><input ref={nameInput} id="contractor-name" value={name} maxLength={24} autoComplete="nickname" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? 'contractor-error' : undefined} onChange={event => { setName(event.target.value); if (error && event.target.value.trim()) setError('') }} /><button className="contractor-reply" type="submit" disabled={checking}>Reply<span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" /></svg></span></button></div>{error && <p id="contractor-error" role="alert">{error}</p>}</div>}
           {colorKey && <fieldset className="contractor-color"><legend>{colorLabels[colorKey]}</legend><div className="contractor-color-options">{colors.map(([colorName, color]) => <button type="button" className="contractor-swatch" key={color} style={{ backgroundColor: color }} aria-label={`${colorLabels[colorKey]}: ${colorName}`} title={colorName} aria-pressed={appearance[colorKey] === color} onClick={() => { change(colorKey, color); setCustomOpen(false) }}>{appearance[colorKey] === color && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7" /></svg>}</button>)}<button type="button" className="contractor-more" aria-label="Customize color" aria-expanded={customOpen} aria-controls="contractor-custom-color" data-selected={!colors.some(([, color]) => color === appearance[colorKey])} onClick={() => setCustomOpen(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg></button></div>{customOpen && <label id="contractor-custom-color" className="contractor-custom-color"><span>Customize</span><input type="color" aria-label={`Custom ${colorLabels[colorKey].toLowerCase()} color`} value={appearance[colorKey]} onChange={event => change(colorKey, event.target.value)} /><span>{appearance[colorKey].toUpperCase()}</span></label>}</fieldset>}
