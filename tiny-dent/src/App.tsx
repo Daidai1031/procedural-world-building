@@ -88,6 +88,7 @@ import { SurfaceRunner } from './views/SurfaceRunner'
 import { OrbitCamera } from './views/OrbitCamera'
 import { RemeshScheduler } from './views/RemeshScheduler'
 import { DebugHandles, DebugOverlay, FrameMeter } from './debug/DebugOverlay'
+import { PerfPanel, PerfProbe, perfEnabled } from './debug/PerfPanel'
 import { VOXEL_WORLD_SIZE } from './world/voxels/voxelMath.js'
 
 type ManualTool = 'terrain' | 'detector'
@@ -429,7 +430,9 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         {debug && <DebugHandles />}
         </group>
         </>}
+        {debug && perfEnabled() && <PerfProbe />}
       </Canvas>
+      {debug && perfEnabled() && <PerfPanel />}
       <div className="left-sidebar">
         {visiting ? null : <>
         <div className="sidebar-controls"><ModeSwitch mode={mode} onChange={selectMode} /></div>

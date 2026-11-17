@@ -126,6 +126,17 @@ kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
 dl { display: grid; grid-template-columns: 60px 1fr; gap: 8px; margin-bottom: 0; }
 .debug dt { color: var(--ink-soft); }
 .debug dd { margin: 0; overflow-wrap: anywhere; }
+.perf-panel { position: fixed; left: 24px; bottom: 22px; z-index: 50; width: 300px; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; font-family: var(--font-mono); font-size: 12px; }
+.perf-panel dl { grid-template-columns: 80px 1fr; gap: 4px 8px; margin: 8px 0; }
+.perf-panel dt { color: var(--ink-soft); }
+.perf-panel dd { margin: 0; }
+.perf-row { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.perf-row span { width: 80px; color: var(--ink-soft); }
+.perf-panel button { font: inherit; padding: 2px 7px; border: 1px solid var(--line); border-radius: 8px; background: transparent; cursor: pointer; }
+.perf-panel button.on { background: var(--ink); color: var(--card); }
+.perf-copy { margin-top: 10px; margin-right: 6px; }
+.perf-hitches { margin-top: 10px; color: var(--ink-soft); }
+.perf-hitches span { display: block; margin-bottom: 2px; }
 .fallback { padding: 140px 32px; }
 
 
