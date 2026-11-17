@@ -107,7 +107,7 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
           model.play(performance.clip, 0.9)
         }
       }
-      if (visible && (!preview.dragging || phase !== 'customize')) { act.current.elapsed += dt; model.update(dt) }
+      if (visible && phase !== 'overview' && phase !== 'guide' && (!preview.dragging || phase !== 'customize')) { act.current.elapsed += dt; model.update(dt) }
     }
     if (phase === 'done' || phase === 'guide') {
       if (camera instanceof PerspectiveCamera && changed && phase === 'guide') {
@@ -204,6 +204,6 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
       <directionalLight position={[-6.2, 2.2, -7.5]} intensity={1.5} color="#e6e8ec" />
       <directionalLight position={[6.5, 3, 7]} intensity={0.9} color="#f3f4f8" />
     </group>
-    <group ref={rig} visible={visible}><primitive object={model.object} /></group>
+    <group ref={rig} visible={visible && phase !== 'overview' && phase !== 'guide'}><primitive object={model.object} /></group>
   </>
 }
