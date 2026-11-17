@@ -6,7 +6,9 @@ import { createTerrainMaterial, setResourceGlowActive } from '../../tiny-dent/sr
 import { createAtmosphere } from '../../tiny-dent/src/render/atmosphere'
 import { createBuilder, createGardener, createMiner } from '../../tiny-dent/src/render/models/robots'
 import { createResidentKit, createResidentModel } from '../../tiny-dent/src/render/models/residents'
-import { antennaColors, antennaGeometries, branchGeometries, crystalClusterGeometry, lichenGeometries } from '../../tiny-dent/src/render/models/surfaceModels'
+import { antennaColors, antennaGeometries, crystalClusterGeometry } from '../../tiny-dent/src/render/models/surfaceModels'
+import { vegetationGeometries } from '../../tiny-dent/src/render/models/vegetation'
+import { vegetation } from '../../tiny-dent/src/content/vegetation'
 import { planetSpecies } from '../../tiny-dent/src/systems/residents'
 import { palette } from '../../tiny-dent/src/config/palette'
 
@@ -253,8 +255,9 @@ function start() {
     gardener(bot, time) {
       return { site: pickSite(bot.dir, time, randomDirs(80)), duration: 3.2, run: site => Array.from({ length: 4 }, (_, i) => [0.3 + i * 0.6, () => {
         const dir = offset(site, 0.03 + random() * 0.12, random() * 6)
-        prop(lichenGeometries(`${planet.seed}-${planet.used.length}-${i}`, 0.22, 30), dir, PROP_SCALE, random() * 6)
-        if (i % 2) prop(branchGeometries(`${planet.seed}-${planet.used.length}-${i}`, 0.24, 1), offset(dir, 0.04, random() * 6), PROP_SCALE, random() * 6)
+        // D-087: the gardener sows the rock planet's three plants.
+        const kind = ['flower', 'shrub', 'tree'][i % 3]
+        prop(vegetationGeometries(kind, `${planet.seed}-${planet.used.length}-${i}`, 1), dir, PROP_SCALE * vegetation[kind].size, random() * 6)
       }]) }
     },
   }

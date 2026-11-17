@@ -4,10 +4,9 @@ import { modelMaterial } from '../../tiny-dent/src/render/models/voxel'
 import {
   antennaColors,
   antennaGeometries,
-  branchGeometries,
   crystalClusterGeometry,
-  lichenGeometries,
 } from '../../tiny-dent/src/render/models/surfaceModels'
+import { vegetationGeometries } from '../../tiny-dent/src/render/models/vegetation'
 import { palette } from '../../tiny-dent/src/config/palette'
 
 // Each crew portrait is a miniature work site built from the same models and surface assets as the game.
@@ -77,26 +76,30 @@ function createMinerSite(stage) {
   }
 }
 
+// The D-087 plants are drawn for a planet of radius 1, so a crew card needs them enlarged.
+const PLANT_SIZE = 2.6
+
 function createGardenSite(stage) {
   slab(stage, { x: 0, y: -0.49, width: 1.65, height: 0.34 })
   slab(stage, { x: 0.4, y: -0.29, width: 0.72, height: 0.08, depth: 0.64, color: palette.terrain.low })
 
-  addColoredGeometries(stage, lichenGeometries('crew-garden-lichen', 0.5, 24).map(part => {
+  // D-087: the garden grows the rock planet's own three plants.
+  addColoredGeometries(stage, vegetationGeometries('flower', 'crew-garden-ground', 1).map(part => {
     part.geometry.translate(0.38, -0.24, 0.05)
     return part
   }))
 
   const plants = [-0.02, 0.34, 0.62].map((x, index) => {
     const plant = new THREE.Group()
-    addColoredGeometries(plant, branchGeometries(`crew-garden-${index}`, 0.34 + index * 0.05, 1))
+    addColoredGeometries(plant, vegetationGeometries(['tree', 'shrub', 'flower'][index], `crew-garden-${index}`, 1))
     plant.position.set(x, -0.24, index === 1 ? -0.08 : 0.12)
-    plant.scale.setScalar(index === 0 ? 0.8 : 1)
+    plant.scale.setScalar(index === 0 ? 0.8 * PLANT_SIZE : PLANT_SIZE)
     stage.add(plant)
     return plant
   })
   return time => {
     const growth = 0.92 + Math.sin(time * 0.8) * 0.04
-    plants.forEach((plant, index) => { plant.scale.y = growth + index * 0.025 })
+    plants.forEach((plant, index) => { plant.scale.y = (growth + index * 0.025) * PLANT_SIZE * (index === 0 ? 0.8 : 1) })
   }
 }
 
