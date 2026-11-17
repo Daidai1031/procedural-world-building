@@ -1,0 +1,491 @@
+import { ArrivalTrace } from './arrival-trace'
+import { ContractorSetup } from './ui/ContractorSetup'
+import { ArrivalGuide } from './ui/ArrivalGuide'
+import { ArrivalScene, type ArrivalPhase, type ArrivalPreview } from './views/ArrivalScene'
+import { OpeningGreeting, OpeningTitle } from './ui/OpeningTitle'
+import { GameOver } from './ui/GameOver'
+import { Starfield } from './ui/Starfield'
+import { SkySync } from './views/SkySync'
+import { SignalView } from './views/SignalView'
+import { DistantPlanetsView } from './views/DistantPlanetsView'
+import { travelTo, visiblePlanetCount } from './systems/signal'
+import { planetName, registryFor } from './state/planets'
+import { planetConfig, surfaceOf } from './world/planet'
+import { brushScale } from './content/surfaces'
+import { useSession, saveRun, hasUnsavedChanges } from './state/session'
+import { useContractor } from './state/contractor'
+import { cloudConfigured } from './systems/cloudSave'
+import { VisitorGuide } from './ui/VisitorGuide'
+import { OwnerPresence, usePublishPresence } from './ui/OwnerPresence'
+import { LeaveDialog, VisitDialog, useUnsavedWarning } from './ui/WorldDialogs'
+import { SystemLabels } from './ui/SystemLabels'
+import { SystemCaption, SystemReturn, SystemVeil, SystemWorldList } from './ui/SystemCaption'
+import { HoldToTravel } from './ui/HoldToTravel'
+import { SystemWorlds } from './views/SystemWorlds'
+import { SystemArcs } from './views/SystemArcs'
+import { RailRoutes } from './views/RailRoutes'
+import { LogisticsPanel } from './ui/LogisticsPanel'
+import { ActiveReadouts } from './views/ActiveReadouts'
+import { SystemCamera, useSystemLayout } from './views/SystemCamera'
+import { useSystemPlanets } from './state/useSystemPlanets'
+import { clearFocus, escapeSystem, openSystem, resetSystem, toggleSystem, useSystemView } from './state/systemView'
+import { showWorkArea } from './render/terrainMaterial'
+import { WorldMap } from './ui/WorldMap'
+import { PixelIcon } from './ui/PixelIcon'
+import { SettingsMenu } from './ui/SoundToggle'
+import { QualityGovernor } from './ui/QualityGovernor'
+import { qualityDpr, useQuality } from './state/quality'
+import { SurfaceCamera } from './views/SurfaceCamera'
+import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
+import { FieldCardPanel } from './ui/FieldCardPanel'
+import { ResidentGuidePanel } from './ui/ResidentGuidePanel'
+import { guideOnLanding } from './systems/residentGuideVisit'
+import type { ClayKind } from './content/residentGuide'
+import { PlanetBoard } from './ui/PlanetBoard'
+import { WorldClock } from './ui/WorldClock'
+import { crewNames } from './content/crew'
+import { landingQuality } from './systems/exploration'
+import { LandHint, type LandTarget } from './ui/LandHint'
+import { type Vec3 } from './systems/geometry'
+import { updateSiteIndicators } from './systems/economy'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Canvas } from '@react-three/fiber'
+import type { Group } from 'three'
+import type { createRunStore } from './state/runState'
+import { tuning } from './config/tuning'
+import { palette } from './config/palette'
+import { modeForClick } from './config/controls'
+import { cycleTerrainMode, useTerrainTool } from './tools/terrainTool'
+import { detectedClusters, scanWithDetector } from './tools/detector'
+import { collectExposedResources } from './tools/collector'
+import { placeRobot } from './systems/miner'
+import { placeGardener } from './systems/gardener'
+import { placeRigger } from './systems/rigger'
+import { placeBuilder } from './systems/builder'
+import { pruneStructures } from './systems/structures'
+import type { ResourceCategory, ResourceCluster } from './world/resourceClusters'
+import { CollectChip, type CollectFlight } from './ui/CollectChip'
+import { ModeSwitch, type PlayMode } from './ui/ModeSwitch'
+import { AutoPanel } from './ui/AutoPanel'
+import { cancelAutopilot, startAutopilot } from './systems/autopilot'
+import { ManualPanel } from './ui/ManualPanel'
+import { ScreenProjector, type ProjectSphere, type ProjectToScreen } from './views/ScreenProjector'
+import { PlanetView } from './views/PlanetView'
+import { DetectorView } from './views/DetectorView'
+import { MinerRunner } from './views/MinerRunner'
+import { BackgroundRunner } from './views/BackgroundRunner'
+import { MinerView } from './views/MinerView'
+import { PlacerView } from './views/PlacerView'
+import { BuilderView } from './views/BuilderView'
+import { StructuresView } from './views/StructuresView'
+import { PatchesView } from './views/PatchesView'
+import { WaterView } from './views/WaterView'
+import { RoadsView } from './views/RoadsView'
+import { ResidentRunner, ResidentsView } from './views/ResidentsView'
+import { SpaceportView } from './views/SpaceportView'
+import { disturbanceAt, residentSummary } from './systems/residents'
+import { AtmosphereView } from './views/AtmosphereView'
+import { SurfaceRunner } from './views/SurfaceRunner'
+import { OrbitCamera } from './views/OrbitCamera'
+import { RemeshScheduler } from './views/RemeshScheduler'
+import { DebugHandles, DebugOverlay, FrameMeter } from './debug/DebugOverlay'
+import { PerfPanel, PerfProbe, perfEnabled } from './debug/PerfPanel'
+import { VOXEL_WORLD_SIZE } from './world/voxels/voxelMath.js'
+
+type ManualTool = 'terrain' | 'detector'
+
+const messages = {
+  terrain: 'Left click to shape the surface',
+  detector: 'Left click the surface to inspect a local volume',
+  auto: 'Left click the surface to place the selected robot',
+}
+
+export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnType<typeof createRunStore>; debug: boolean; intro?: boolean }) {
+  const hasIntro = useRef(intro).current
+  const [introPhase, setIntroPhase] = useState<'wave' | 'reveal' | ArrivalPhase>(intro ? 'welcome' : 'done')
+  const [arrivalPreview, setArrivalPreview] = useState<ArrivalPreview>(() => ({ appearance: useContractor.getState().appearance, angle: -18, dragging: false }))
+  const quality = useQuality(state => state.level)
+  const [outfitOpen, setOutfitOpen] = useState(false)
+  const introOpen = introPhase !== 'done' || outfitOpen
+  const cinematic = introOpen && introPhase !== 'guide'
+  const arrivalPhase = introPhase === 'landing' || introPhase === 'welcome' || introPhase === 'overview' || introPhase === 'guide' ? introPhase : null
+  const worldLights = useRef<Group>(null)
+  const welcomeArrival = useCallback(() => setIntroPhase('welcome'), [])
+  const overviewArrival = useCallback(() => setIntroPhase('overview'), [])
+  const guideArrival = useCallback(() => setIntroPhase('guide'), [])
+  const revealIntro = useCallback(() => setIntroPhase(phase => phase === 'done' ? phase : 'reveal'), [])
+  const [leaving, setLeaving] = useState<'home' | 'visit' | null>(null)
+  const [visitOpen, setVisitOpen] = useState(false)
+  const visiting = useSession(state => state.visiting)
+  const ownName = useContractor(state => state.named ? state.name : '')
+  const [saveNote, setSaveNote] = useState('')
+  const beginArrival = useCallback(() => {
+    setIntroPhase(phase => phase === 'customize' ? 'landing' : phase)
+    // Entering a name starts the save: the world is claimed now, and later saves happen when the player asks or leaves.
+    if (cloudConfigured && useSession.getState().savedTick === null) saveRun().catch(() => setSaveNote('Could not reach the world server. Your world will be saved when you leave.'))
+  }, [])
+  const completeIntro = useCallback(() => setIntroPhase('done'), [])
+  useEffect(() => {
+    if (hasIntro && introPhase === 'done') document.querySelector<HTMLElement>('.sidebar-controls button')?.focus({ preventScroll: true })
+  }, [hasIntro, introPhase])
+  useUnsavedWarning(cloudConfigured && !visiting)
+  const closeOutfit = useCallback(() => setOutfitOpen(false), [])
+  const cancelOutfit = useCallback(() => {
+    setArrivalPreview(preview => ({ ...preview, appearance: useContractor.getState().appearance }))
+    setOutfitOpen(false)
+  }, [])
+  const leaveWorld = useCallback(() => { window.location.assign('/') }, [])
+  const customizeIntro = useCallback(() => setIntroPhase('customize'), [])
+  const seed = useRunStore((state) => state.seed)
+  const registry = useMemo(() => registryFor(useRunStore), [useRunStore])
+  const bankrupt = useRunStore((state) => state.economy.bankrupt)
+  const terrainMode = useRunStore((state) => state.loadout.terrainMode)
+  const flattenOrientation = useRunStore((state) => state.loadout.flattenOrientation)
+  const activeTool = useRunStore((state) => state.loadout.activeTool)
+  const clusters = useRunStore((state) => state.resourceClusters)
+  const collectedIds = useRunStore((state) => state.collectedIds)
+  const detector = useRunStore((state) => state.detector)
+  const autoRobot = useRunStore((state) => state.loadout.autoRobot)
+  const autopilotOn = useRunStore((state) => state.autopilot.enabled)
+  // Ids are joined into one string so the selector stays stable while robots only change phase.
+  const minerIds = useRunStore((state) => state.robots.map(({ id }) => id).join())
+  const gardenerIds = useRunStore((state) => state.gardeners.map(({ id }) => id).join())
+  const riggerIds = useRunStore((state) => state.riggers.map(({ id }) => id).join())
+  const builderIds = useRunStore((state) => state.builders.map(({ id }) => id).join())
+  const world = useMemo(() => registry.world(seed), [registry, seed])
+  useEffect(() => { if (debug) Object.assign(window, { __world: world, __registry: registry, __travel: (to: string) => travelTo(useRunStore, to) }) }, [debug, world, registry, useRunStore])
+  const [surfaceSite, setSurfaceSite] = useState<{ direction: Vec3 } | null>(null)
+  const [fieldCard, setFieldCard] = useState<FieldCard | null>(null)
+  const visitPose = useRef<VisitPose | null>(null)
+  usePublishPresence(ownName, cloudConfigured && !visiting && !!ownName && !introOpen, () => surfaceSite
+    ? { place: 'planet', planet: planetName(seed, registry.homeSeed), sitting: !!visitPose.current?.sitting } : { place: 'orbit', planet: '', sitting: false }, surfaceSite ? 'planet:' + seed : 'orbit')
+  const residentPlaces = useRef(new Map<string, Vec3>())
+  const [landingVisit, setLandingVisit] = useState(0)
+  // D-097: the natives' manual, opened by the first landing on each planet.
+  const [guide, setGuide] = useState<ClayKind | null>(null)
+  const [mapOpen, setMapOpen] = useState(false)
+  const [landTarget, setLandTarget] = useState<LandTarget | null>(null)
+  const phase = useSystemView(state => state.phase)
+  const pulledBack = phase !== 'orbit'
+  const viewMode = surfaceSite ? 'surface' : pulledBack && phase !== 'arriving' ? 'system' : 'orbit'
+  const systemWorlds = useSystemPlanets(useRunStore)
+  const layout = useSystemLayout(systemWorlds, seed)
+  const sphereRef = useRef<ProjectSphere | null>(null)
+  const knownPlanets = registry.list(state => state.planets.length)
+  const signalPlanets = useRunStore(state => visiblePlanetCount(state.signal.broadcastCount))
+  const canPull = !introOpen && !surfaceSite && !bankrupt && (knownPlanets > 1 || signalPlanets > 0 || !!visiting)
+  // Anything that takes over the screen ends the pull-back at once, with no animation.
+  useEffect(() => { if (introOpen || surfaceSite || bankrupt) resetSystem() }, [introOpen, surfaceSite, bankrupt])
+  // A visitor arrives high above the system, looking at the planets rather than at any one of them.
+  useEffect(() => { if (visiting && !intro) openSystem() }, [visiting, intro])
+  const walkerPosition = useRef<Vec3 | null>(null)
+  const movement = useRef(new Set<string>())
+  useEffect(() => { if (surfaceSite) showWorkArea(null) }, [surfaceSite])
+  const returnToOrbit = useCallback(() => { setSurfaceSite(null); setFieldCard(null); movement.current.clear() }, [])
+  // D-108: any clicked place on the map, if its ground can be stood on.
+  const land = useCallback((direction: Vec3) => {
+    if (landingQuality(world, direction) > 0.13) return false
+    movement.current.clear()
+    setFieldCard(null)
+    setLandingVisit(visit => visit + 1)
+    setSurfaceSite({ direction }); setLandTarget(null)
+    setMapOpen(false)
+    const first = guideOnLanding(registry, world.seed)
+    if (first) setGuide(first)
+    return true
+  }, [world, registry])
+  const inspectSurface = useCallback((ray: { origin: Vec3; direction: Vec3 }) => {
+    const state = useRunStore.getState()
+    const card = inspectVisit(ray.origin, ray.direction, {
+      seed: state.seed,
+      nameOf: (seed: string) => planetName(seed, registry.homeSeed),
+      residents: state.residents,
+      shown: residentPlaces.current,
+      structures: state.structures,
+      tick: state.simTick,
+      pose: visitPose.current,
+      pits: state.pits,
+      habitat: state.habitat,
+      patches: state.patches,
+      densityAt: world.densityAt.bind(world),
+    })
+    setFieldCard(card)
+  }, [useRunStore, registry, world])
+  const [radius, setRadius] = useState<number>(tuning.brush.radius.default)
+  const [meshRevision, setMeshRevision] = useState(0)
+  const [message, setMessage] = useState(messages.terrain)
+  const [flights, setFlights] = useState<CollectFlight[]>([])
+  const projectRef = useRef<ProjectToScreen | null>(null)
+  const slotRefs = useRef<Partial<Record<ResourceCategory, HTMLElement | null>>>({})
+  const lastManualTool = useRef<ManualTool>('terrain')
+  const [fps, setFps] = useState<number | null>(null)
+  // Autopilot is a state of the crew rather than a mode: it runs the crew exactly as Auto does, but nobody places anything.
+  const mode: 'auto' | 'manual' = autopilotOn || activeTool === 'auto' ? 'auto' : 'manual'
+  const manualTool: ManualTool = activeTool === 'detector' ? 'detector' : 'terrain'
+  const scanResults = useMemo(() => detector.center
+    ? detectedClusters(clusters, detector.center, detector.radius).filter(({ id }) => !collectedIds.includes(id)) : [],
+  [clusters, detector.center, detector.radius, collectedIds])
+  const arrive = useCallback((flight: CollectFlight) => {
+    setFlights((current) => current.filter(({ key }) => key !== flight.key))
+  }, [])
+
+  const flyCollected = useCallback((collected: ResourceCluster[]) => {
+    setFlights((current) => [...current, ...collected.map((cluster) => ({
+      key: cluster.id, category: cluster.category,
+      from: projectRef.current?.(cluster.position) ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+    }))])
+  }, [])
+
+  const selectTool = useCallback((tool: ManualTool | 'auto') => {
+    if (tool !== 'auto') lastManualTool.current = tool
+    useRunStore.setState((state) => ({ loadout: { ...state.loadout, activeTool: tool } }))
+    setMessage(messages[tool])
+  }, [useRunStore])
+
+  const selectMode = useCallback((next: PlayMode) => {
+    // When switching modes, cancel autopilot if it's running
+    if (useRunStore.getState().autopilot.enabled) {
+      cancelAutopilot(useRunStore)
+    }
+    selectTool(next === 'auto' ? 'auto' : lastManualTool.current)
+  }, [selectTool, useRunStore])
+
+  const handOver = useCallback(() => {
+    if (!startAutopilot(useRunStore, world, useRunStore.getState().autopilot.counts)) return
+    showWorkArea(null)
+    setMessage('Autopilot engaged. The crew works the whole planet.')
+  }, [useRunStore, world])
+
+  const takeOver = useCallback(() => {
+    cancelAutopilot(useRunStore)
+    setMessage(messages.auto)
+  }, [useRunStore])
+
+  const adjustRadius = useCallback((direction: number) => {
+    setRadius((current) => Math.max(tuning.brush.radius.min,
+      Math.min(tuning.brush.radius.max, Math.round((current - direction * tuning.brush.radius.step) * 100) / 100)))
+  }, [])
+
+  useEffect(() => {
+    const keyDown = (event: KeyboardEvent) => {
+      if (introOpen || surfaceSite || mapOpen) return
+      const key = event.key.toLowerCase()
+      const editing = !!useSession.getState().visiting
+      if ((key === 'o' || key === 'escape') && !event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey
+        && !(event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))) {
+        if (key === 'escape') escapeSystem()
+        else if (canPull || useSystemView.getState().phase !== 'orbit') toggleSystem()
+        return
+      }
+      // While pulled back only the mode keys still work: the crew keeps running, tools do nothing.
+      if (useSystemView.getState().phase !== 'orbit' && !['a', 'm'].includes(key)) return
+      if (editing || !['f', 'd', 't', 'a', 'm'].includes(key) || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.target instanceof HTMLElement && event.target.closest('button, input, textarea, select, [contenteditable]')) return
+      const current = useRunStore.getState().loadout.activeTool
+      if (key === 'a' || key === 'm') {
+        event.preventDefault()
+        selectMode(key === 'a' ? 'auto' : 'manual')
+        return
+      }
+      if (current === 'auto' || useRunStore.getState().autopilot.enabled) return
+      event.preventDefault()
+      if (key === 'd' || key === 't') selectTool(key === 'd' ? 'detector' : 'terrain')
+      else if (current === 'terrain') cycleTerrainMode(useRunStore)
+    }
+    window.addEventListener('keydown', keyDown)
+    return () => window.removeEventListener('keydown', keyDown)
+  }, [useRunStore, selectTool, selectMode, surfaceSite, mapOpen, introOpen, canPull])
+
+  const target = useCallback((point: { x: number; y: number; z: number }, alt: boolean, ctrl: boolean) => {
+    if (surfaceSite || mapOpen || visiting || useRunStore.getState().autopilot.enabled) return
+    const tool = useRunStore.getState().loadout.activeTool
+    if (tool === 'auto') {
+      const center: [number, number, number] = [point.x, point.y - VOXEL_WORLD_SIZE / 2, point.z]
+      const state = useRunStore.getState()
+      if (state.loadout.autoRobot === 'builder') {
+        const robot = state.builders[0]
+        placeBuilder(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.builder.area.default)
+        setMessage('Leveler placed. Press Start.')
+      } else if (state.loadout.autoRobot === 'gardener') {
+        const robot = state.gardeners[0]
+        placeGardener(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.gardener.area.default)
+        setMessage('Gardener placed. Press Start.')
+      } else if (state.loadout.autoRobot === 'rigger') {
+        const robot = state.riggers[0]
+        placeRigger(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.rigger.area.default)
+        setMessage('Rigger placed. Press Start.')
+      } else {
+        const robot = state.robots[0]
+        placeRobot(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.miner.area.default)
+        setMessage('Miner placed. Press Start.')
+      }
+      return
+    }
+    if (tool === 'detector') {
+      const center: [number, number, number] = [point.x, point.y - VOXEL_WORLD_SIZE / 2, point.z]
+      scanWithDetector(useRunStore, center)
+      const found = detectedClusters(useRunStore.getState().resourceClusters, center, detector.radius)
+      setMessage(`Local scan: ${found.length} signal${found.length === 1 ? '' : 's'}`)
+      return
+    }
+    const terrain = modeForClick(useRunStore.getState().loadout.terrainMode, alt, ctrl)
+    if (!terrain) return
+    const orientation = useRunStore.getState().loadout.flattenOrientation
+    const result = useTerrainTool(world, useRunStore, terrain, point, radius, orientation)
+    if (result.changed) pruneStructures(world, useRunStore)
+    const collected = result.changed ? collectExposedResources(world, useRunStore) : []
+    if (result.changed) updateSiteIndicators(useRunStore)
+    if (collected.length > 0) flyCollected(collected)
+    setMessage(collected.length > 0
+      ? `Collected ${collected.map(({ category }) => category).join(', ')}`
+      : result.changed
+      ? `${terrain === 'dig' ? 'Dug' : terrain === 'add' ? 'Added' : `Flattened (${orientation})`} / ${result.removedSamples} removed, ${result.addedSamples} added samples`
+      : 'No terrain changed at this point')
+  }, [world, useRunStore, radius, detector.radius, flyCollected, surfaceSite, mapOpen, introOpen, visiting])
+
+  const hint = visiting && !surfaceSite ? [['Right drag', 'turn'], ['Wheel', 'zoom'], ['Click', 'focus'], ['O', 'system view']] : surfaceSite
+    ? [['WASD / arrows', 'walk'], ['Shift', 'hurry'], ['Space', 'jump'], ['Drag', 'look'], ['Click', 'inspect'], ['1 / 2 / 3', 'wave / kneel / sit'], ['Esc', 'orbit']]
+    : pulledBack ? [['Right drag', 'turn'], ['Wheel', 'zoom'], ['Click', 'focus'], ['Esc', 'back'], ['O', 'orbit view']]
+    : autopilotOn
+    ? [['Right drag', 'orbit'], ['A', 'auto'], ['M', 'manual']]
+    : mode === 'auto'
+    ? [['Click', `place ${crewNames[autoRobot]}`], ['Right drag', 'orbit'], ['M', 'manual']]
+    : [['Click', manualTool === 'detector' ? 'scan' : terrainMode === 'dig' ? 'dig' : terrainMode === 'add' ? 'add' : 'flatten'],
+      ['Right drag', 'orbit'], ['D / T', 'detector / terrain'], ['F', 'cycle mode'], ['Wheel', 'brush'], ['A', 'auto']]
+
+  return (
+    <>
+    <Starfield view={viewMode} />
+    <main inert={introOpen || bankrupt} aria-hidden={introOpen || bankrupt || undefined} data-intro={introPhase === 'overview' ? 'overview' : cinematic ? 'wave' : undefined} data-view={viewMode} data-visiting={visiting ? '' : undefined}>
+      {introPhase === 'overview' && <div className="arrival-viewport" />}
+      <div className="app-topbar">
+        <header className="brand">
+          <h1>Tiny Dent</h1>
+        </header>
+        <nav className="project-nav" aria-label="Project navigation">
+          {cloudConfigured && !introOpen && <button className="save-world" onClick={() => { if (!introOpen && hasUnsavedChanges()) setLeaving('visit'); else setVisitOpen(true) }}>Visit worlds</button>}
+          {!visiting && !introOpen && !surfaceSite && <button type="button" onClick={() => setOutfitOpen(true)}>Outfit</button>}
+          <SettingsMenu />
+          <a href="/" onClick={event => {
+            if (cloudConfigured && hasUnsavedChanges()) { event.preventDefault(); setLeaving('home') }
+          }}>{visiting ? 'Leave' : 'Home'}</a></nav>
+        {saveNote && <p className="save-note" role="status" onAnimationEnd={() => setSaveNote('')}>{saveNote}</p>}
+      </div>
+      <Canvas className="world-canvas" camera={{ position: [0, 0, 8], fov: 42 }} dpr={qualityDpr[quality]}
+        onPointerMissed={event => { if (event.button === 0) clearFocus() }}
+        fallback={<p className="fallback">This game needs a browser with WebGL2 enabled.</p>}>
+        {introPhase === 'wave' || introPhase === 'reveal' ? <OpeningGreeting dusk={introPhase === 'reveal'} /> : <>
+        {(hasIntro || outfitOpen) && <ArrivalScene world={world} phase={outfitOpen ? 'customize' : introPhase} preview={arrivalPreview} visible={!surfaceSite} worldLights={worldLights}
+          onLand={welcomeArrival} onOverview={guideArrival} />}
+        <group visible={introPhase !== 'customize' && !outfitOpen}>
+        {/* VIS-01, D-027: warm white studio with one soft key light. */}
+        <SkySync />
+        <group ref={worldLights}>
+        <ambientLight intensity={0.55} />
+        <hemisphereLight args={[palette.light.sky, palette.light.ground, 1.8]} />
+        <directionalLight position={tuning.visual.sun} intensity={2} />
+        <directionalLight position={[-3, -5, 2]} intensity={1.3} color={palette.light.sky} />
+        <directionalLight position={[2, 1, -5]} intensity={0.6} />
+        </group>
+        {surfaceSite ? <SurfaceCamera key={landingVisit} world={world} start={surfaceSite.direction}
+          positionRef={walkerPosition} movement={movement} onExit={returnToOrbit}
+          onInspect={inspectSurface} poseRef={visitPose} /> : !cinematic && <OrbitCamera onWheel={adjustRadius} />}
+        {!surfaceSite && !cinematic && <SystemCamera layout={layout} planets={systemWorlds} store={useRunStore} />}
+        {!surfaceSite && <SystemWorlds planets={systemWorlds} layout={layout} registry={registry} />}
+        {!surfaceSite && <ActiveReadouts store={useRunStore} seed={seed} />}
+        {!surfaceSite && <SystemArcs planets={systemWorlds} layout={layout} store={useRunStore} />}
+        {!surfaceSite && <RailRoutes layout={layout} store={useRunStore} />}
+        <PlanetView world={world} baseRadius={planetConfig(seed).radius * VOXEL_WORLD_SIZE} clusters={clusters} collectedIds={collectedIds} radius={radius * brushScale(surfaceOf(seed))} detectorRadius={detector.radius}
+          activeTool={introOpen || surfaceSite || pulledBack || autopilotOn || visiting ? 'explore' : activeTool === 'detector' ? 'detector' : activeTool === 'auto' ? 'miner' : 'terrain'} selectedMode={terrainMode}
+          flattenOrientation={flattenOrientation} onTarget={target} onLandHover={setLandTarget} />
+        <AtmosphereView seed={seed} world={world} />
+        <SurfaceRunner world={world} store={useRunStore} active={!introOpen && !bankrupt} />
+        <DetectorView world={world} clusters={clusters} collectedIds={collectedIds} center={detector.center} radius={detector.radius}
+          active={!surfaceSite && activeTool === 'detector'} meshRevision={meshRevision} />
+        {/* Only the first robot of each kind has a work area to show; the rest belong to Autopilot. */}
+        {minerIds.split(',').filter(Boolean).map((id, index) => <MinerView key={id} robotId={id} world={world} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'miner'} />)}
+        {gardenerIds.split(',').filter(Boolean).map((id, index) => <PlacerView key={id} role="gardener" robotId={id} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'gardener'} />)}
+        {riggerIds.split(',').filter(Boolean).map((id, index) => <PlacerView key={id} role="rigger" robotId={id} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'rigger'} />)}
+        {builderIds.split(',').filter(Boolean).map((id, index) => <BuilderView key={id} robotId={id} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'builder'} />)}
+        <StructuresView store={useRunStore} world={world} />
+        <PatchesView store={useRunStore} />
+        <RoadsView world={world} store={useRunStore} />
+        <WaterView radius={world.waterRadius} />
+        <SpaceportView world={world} store={useRunStore} onSurface={!!surfaceSite} />
+        <ResidentsView world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
+        <ResidentRunner world={world} store={useRunStore} active={mode === 'manual' && !bankrupt && !introOpen} />
+        <SignalView store={useRunStore} />
+        {!surfaceSite && !pulledBack && <DistantPlanetsView store={useRunStore} seed={seed}
+          onHover={planet => setMessage(planet ? `Distant planet ${planet.name} · click to see it in the system view` : messages[mode === 'auto' ? 'auto' : manualTool])}
+          onSelect={planet => openSystem(planet.seed)} />}
+        <MinerRunner world={world} store={useRunStore} active={mode === 'auto' && !bankrupt && !introOpen && !visiting} onCollect={flyCollected} />
+        {/* D-107: a visitor does not start the owner's robots or world clock. */}
+        <BackgroundRunner store={useRunStore} active={!introOpen && !bankrupt && !visiting} />
+        <ScreenProjector projectRef={projectRef} sphereRef={sphereRef} />
+        <ArrivalTrace /><RemeshScheduler world={world} freezeLod={introPhase === 'overview'} onRemesh={() => setMeshRevision((revision) => revision + 1)} />
+        <QualityGovernor paused={introOpen || !!surfaceSite} />
+        {debug && <FrameMeter onSample={setFps} />}
+        {debug && <DebugHandles />}
+        </group>
+        </>}
+        {debug && perfEnabled() && <PerfProbe />}
+      </Canvas>
+      {debug && perfEnabled() && <PerfPanel />}
+      <div className="left-sidebar">
+        {visiting ? null : <>
+        <div className="sidebar-controls"><ModeSwitch mode={mode} onChange={selectMode} /></div>
+        <section className="panel" tabIndex={0} aria-label={mode === 'auto' ? 'Auto mode controls' : 'Manual mode controls'}>
+        {mode === 'auto'
+          ? <AutoPanel useRunStore={useRunStore} onMessage={setMessage} onStartAutopilot={handOver} onCancelAutopilot={takeOver} />
+          : <ManualPanel useRunStore={useRunStore} tool={manualTool} terrainMode={terrainMode} flattenOrientation={flattenOrientation}
+            brush={radius} onBrush={setRadius} onTool={selectTool} detectorCount={detector.center ? scanResults.length : null} />}
+        <p className="action-message" aria-live="polite">{message}</p>
+        </section>
+        </>}
+      </div>
+      {visiting && !introOpen && <OwnerPresence owner={visiting} />}
+      {visiting && !introOpen && !surfaceSite && <VisitorGuide owner={visiting} />}
+      <div className="right-sidebar">
+        <PlanetBoard store={useRunStore} registry={registry} active={!introOpen && !bankrupt} nav={<>
+          <button onClick={() => { movement.current.clear(); setMapOpen(true) }}><span className="rail-ico"><PixelIcon glyph="map" /></span>World map & landing<i aria-hidden="true">›</i></button>
+          {canPull && <button onClick={() => openSystem()}><span className="rail-ico"><PixelIcon glyph="system" /></span>System overview<i aria-hidden="true">›</i></button>}
+          {surfaceSite && <button onClick={returnToOrbit}><span className="rail-ico"><PixelIcon glyph="orbit" /></span>Return to orbit<i aria-hidden="true">›</i></button>}
+        </>} />
+      </div>
+      {flights.map((flight) => <CollectChip key={flight.key} flight={flight}
+        target={slotRefs.current[flight.category] ?? null} onDone={() => arrive(flight)} />)}
+      {debug && <DebugOverlay fps={fps} seed={seed} chunkCount={world.chunks.length}
+        dirtyChunks={world.dirtyChunkCount} remeshMs={world.lastRemeshMs} lodCounts={world.lodCounts}
+        residents={(({ peeking, hiding, moving, searching }) => `${peeking} peek · ${hiding} hide · ${moving} move · ${searching} search`)(residentSummary(useRunStore.getState().residents))}
+        habitat={(({ residents, habitat }) => `${residents.filter(r => r.home && r.homeValid).length}/${residents.length} homes ok · ${habitat.candidates.length} dug · peak ${Math.max(0, ...residents.map(r => r.home ? disturbanceAt(habitat, r.home) : 0)).toFixed(2)}`)(useRunStore.getState())} />}
+      {!mapOpen && !surfaceSite && <LandHint target={landTarget} onLand={land} />}
+      {mapOpen && <WorldMap world={world} useRunStore={useRunStore} positionRef={walkerPosition}
+        onLand={land} onClose={() => setMapOpen(false)} />}
+      {pulledBack && <SystemLabels planets={systemWorlds} layout={layout} sphereRef={sphereRef} />}
+      {pulledBack && <HoldToTravel planets={systemWorlds} layout={layout} sphereRef={sphereRef} />}
+      <SystemWorldList planets={systemWorlds} />
+      <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />
+      <SystemCaption planets={systemWorlds} />
+      <SystemReturn />
+      {!introOpen && <WorldClock registry={registry} />}
+      {surfaceSite && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} />}
+      {guide && <ResidentGuidePanel kind={guide} seed={seed} store={useRunStore} onClose={() => setGuide(null)} />}
+      <footer>{hint.map(([keys, action]) => <span key={keys}><kbd>{keys}</kbd>{action}</span>)}
+        {surfaceSite && <div className="walk-pad" aria-label="Walking controls">{[['w', 'Forward ↑'], ['a', 'Left ←'], ['s', 'Back ↓'], ['d', 'Right →']].map(([key, label]) =>
+          <button key={key} aria-label={label} onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); movement.current.add(key) }}
+            onPointerUp={() => movement.current.delete(key)} onPointerCancel={() => movement.current.delete(key)}
+            onLostPointerCapture={() => movement.current.delete(key)} onBlur={() => movement.current.delete(key)}>{label}</button>)}</div>}
+      </footer>
+    </main>
+    {(introPhase === 'wave' || introPhase === 'reveal') && <OpeningTitle onReveal={revealIntro} onComplete={customizeIntro} onVisit={cloudConfigured ? () => setVisitOpen(true) : undefined} />}
+    {(introPhase === 'reveal' || introPhase === 'customize' || introPhase === 'landing') && <ContractorSetup entering={introPhase === 'reveal'} departing={introPhase === 'landing'} onPreview={setArrivalPreview} onComplete={beginArrival} onBack={() => setIntroPhase('wave')} />}
+    {outfitOpen && <ContractorSetup editing onPreview={setArrivalPreview} onComplete={closeOutfit} onBack={cancelOutfit} />}
+    {arrivalPhase && <ArrivalGuide phase={arrivalPhase} name={useContractor.getState().name || 'Contractor'} onOverview={overviewArrival} onComplete={completeIntro} />}
+    {leaving && <LeaveDialog onLeave={leaving === 'home' ? leaveWorld : () => { setLeaving(null); setVisitOpen(true) }} onStay={() => setLeaving(null)} />}
+    {visitOpen && <VisitDialog ownName={ownName} onClose={() => setVisitOpen(false)} />}
+    {bankrupt && <GameOver />}
+    <SystemVeil />
+    </>
+  )
+}
+
