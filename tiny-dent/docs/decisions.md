@@ -1281,3 +1281,17 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 ## D-110 — Autopilot chooses work over the whole planet
 
 Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined mineral, a Gardener to the flattest sowable ground and a Rigger to the sowable ground farthest from the planet's centre, each over the whole planet; the robot's work area is then a small disc around that spot. Builders survey the planet each round, queue the five areas with the largest deviation (fill depth or bump height over the local median, patch requests and unanchored mounds first) in that order, and survey again when the queue is empty. A Builder never retires; with nothing to do it waits and surveys again. Tests AUTO-03, AUTO-05, AUTO-11.
+
+
+## D-111 — The natives' manual becomes six archive plates
+
+- **Date:** 2026-11-16
+- **Status:** accepted; built 2026-11-16, checked in the game, and on a throwaway test page (not kept) for all five species. Replaces the single scrolling page of D-097. The words and the first-landing flow of D-097 are unchanged.
+- **Context:** The manual was one long panel with a small three-variant stage. The author wanted it paged, with a picture on every page, and in the game's own look. Three families were tried as live previews (an old geology plate, a company registration form, the game's own handbook panel); the author chose the plate. The other two and the clay-notebook trials are not kept.
+- **Decision:**
+  - **Six pages, one plate each:** Portrait, Character, Story, Satisfaction, Emotions, Variants. Each has a stage of the game's real clay residents (not drawings) on graph paper. On the pages that open with a single figure or the three variants the figures stand a little above the frame, so they break out of it. Text is still read from `content/residentGuide.ts` and nothing is reworded; the variant counts and the colour chips (tap one to try it on all three) are kept.
+  - **Look:** hairline frames, plate numbers and a scale bar, a thin scan line that wipes each page in, page numbers centred under the page with Prev and Next at the edges. Type is the game's two faces, Bricolage Grotesque and Outfit; colours are the game's paper and graphite with one muted accent per species.
+  - **Stages hold the whole motion.** `scripts/measureManualReach.ts` plays every action of every species (and the startle) at the game's largest size and writes how far each reaches to `ui/manual/reach.ts`. A stage takes its height from what its figures need and is framed on that, so a hop, a patrol or a collapsing stack never leaves its canvas; a page is as tall as its own content. `tests/manualReach.test.ts` fails if an action is missing from the table; rerun the script after changing a body or an action.
+  - **One WebGL renderer for all stages** (`ui/manual/slotRenderer.ts`): each frame it draws every stage into its own 2D canvas, so a page with five stages still adds a single WebGL context. Under reduced motion the stages move only briefly after opening and after a click.
+- **Checked:** no figure touched its canvas edge for any species on any page over about fifteen seconds of play; the page-number bar sits on the page's centre line.
+- **Not done:** the Satisfaction page's two figures play the first and last emotion, which only suggests up and down.
