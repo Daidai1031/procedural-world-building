@@ -1,153 +1,123 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Texture, Vector3 } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments, Points, PointsMaterial,
+  Quaternion, Vector3 } from 'three'
 import type { createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
-import { palette } from '../config/palette'
 
-const RINGS_PER_ANTENNA = 3
-const RING_STAGGER = 0.22
-const RING_TRAVEL = 3.2
+// D-109: a broadcast is a fine dashed line with a short train of pixels running up it. Only 1px lines and square
+// pixels in one pale tint; brightness is carried by vertex colour under additive blending.
+const TINT = '#dcefff'
+const LIFT = 0.45 // from the antenna's base to its lamp
+const REACH = 4.4
+const TRAIN = 5
 const z = new Vector3(0, 0, 1)
-const normal = new Vector3()
-const spin = new Quaternion()
-const TEX = 512
+const from = new Vector3()
+const to = new Vector3()
 
-function paint(draw: (c: CanvasRenderingContext2D, r: number) => void): Texture {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = TEX
-  const c = canvas.getContext('2d')!
-  c.translate(TEX / 2, TEX / 2)
-  c.strokeStyle = c.fillStyle = '#fff'
-  draw(c, TEX / 2)
-  return new CanvasTexture(canvas)
-}
-
-function setMap(material: MeshBasicMaterial, map: Texture | null) {
-  if ((material.map === null) !== (map === null)) material.needsUpdate = true
-  material.map = map
-}
-
-function circle(c: CanvasRenderingContext2D, radius: number, width: number, alpha: number) {
-  c.globalAlpha = alpha
-  c.lineWidth = width
-  c.beginPath()
-  c.arc(0, 0, radius, 0, Math.PI * 2)
-  c.stroke()
-}
-
-// A wavefront: crisp bright leading edge, a soft wake behind it and fine echo lines inside.
-const drawWave = (c: CanvasRenderingContext2D, r: number) => {
-  const wake = c.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 0.94)
-  wake.addColorStop(0, 'rgba(255,255,255,0)')
-  wake.addColorStop(1, 'rgba(255,255,255,0.22)')
-  c.fillStyle = wake
-  c.beginPath(); c.arc(0, 0, r * 0.94, 0, Math.PI * 2); c.fill()
-  circle(c, r * 0.97, 9, 0.18)
-  circle(c, r * 0.95, 3, 1)
-  circle(c, r * 0.84, 1.5, 0.55)
-  circle(c, r * 0.72, 1.2, 0.3)
-  circle(c, r * 0.6, 1, 0.16)
-}
-
-// A data ring: a hairline circle carrying fine ticks and a few bright arc segments, spun while it travels.
-const drawTicks = (c: CanvasRenderingContext2D, r: number) => {
-  circle(c, r * 0.8, 1.5, 0.5)
-  for (let i = 0; i < 90; i++) {
-    const a = (i / 90) * Math.PI * 2
-    const long = i % 5 === 0
-    c.globalAlpha = long ? 0.9 : 0.45
-    c.lineWidth = long ? 2.5 : 1.5
-    c.beginPath()
-    c.moveTo(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86)
-    c.lineTo(Math.cos(a) * r * (long ? 0.97 : 0.92), Math.sin(a) * r * (long ? 0.97 : 0.92))
-    c.stroke()
+// One vertex buffer for every line and one for every pixel on screen.
+class Batch {
+  private pos: Float32Array
+  private col: Float32Array
+  private n = 0
+  readonly geometry = new BufferGeometry()
+  constructor(private cap: number) {
+    this.pos = new Float32Array(cap * 3); this.col = new Float32Array(cap * 3)
+    this.geometry.setAttribute('position', new BufferAttribute(this.pos, 3).setUsage(35048))
+    this.geometry.setAttribute('color', new BufferAttribute(this.col, 3).setUsage(35048))
   }
-  c.globalAlpha = 1
-  c.lineWidth = 6
-  c.lineCap = 'round'
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + 0.3
-    c.beginPath(); c.arc(0, 0, r * 0.72, a, a + 0.5); c.stroke()
+  add(p: Vector3, brightness: number) {
+    if (this.n >= this.cap) return
+    const i = this.n++ * 3
+    this.pos[i] = p.x; this.pos[i + 1] = p.y; this.pos[i + 2] = p.z
+    this.col[i] = this.col[i + 1] = this.col[i + 2] = brightness
+  }
+  flush() {
+    this.geometry.attributes.position.needsUpdate = true
+    this.geometry.attributes.color.needsUpdate = true
+    this.geometry.setDrawRange(0, this.n)
+    this.n = 0
   }
 }
 
-const drawFlash = (c: CanvasRenderingContext2D, r: number) => {
-  const glow = c.createRadialGradient(0, 0, 0, 0, 0, r)
-  glow.addColorStop(0, 'rgba(255,255,255,1)')
-  glow.addColorStop(0.18, 'rgba(255,255,255,0.55)')
-  glow.addColorStop(1, 'rgba(255,255,255,0)')
-  c.fillStyle = glow
-  c.fillRect(-r, -r, r * 2, r * 2)
+interface Antenna { position: Vector3; normal: Vector3; across: Vector3 }
+interface Pulse { start: number; antennas: Antenna[] }
+interface Sheet { lines: Batch; pixels: Batch }
+
+const clamp01 = (t: number) => Math.max(0, Math.min(1, t))
+const outCubic = (t: number) => 1 - (1 - t) ** 3
+
+const at = (out: Vector3, a: Antenna, along: number, side = 0) =>
+  out.copy(a.position).addScaledVector(a.normal, LIFT + along).addScaledVector(a.across, side)
+const pixel = (s: Sheet, a: Antenna, along: number, side: number, brightness: number) => { s.pixels.add(at(from, a, along, side), brightness) }
+const dash = (s: Sheet, a: Antenna, start: number, end: number, brightness: number) => {
+  s.lines.add(at(from, a, start), brightness); s.lines.add(at(to, a, end), brightness)
 }
 
-interface Pulse { start: number; antennas: { position: Vector3; turn: Quaternion }[] }
+// Each broadcast: four pixels open around the lamp, a dashed guide grows up the normal, a five-pixel train runs
+// at its head and a node of three pixels lights wherever the train has passed.
+function draw(s: Sheet, a: Antenna, age: number) {
+  const t = clamp01(age / 0.75)
+  if (t >= 1) return
+  const head = outCubic(t) * REACH
+  const fade = t < 0.75 ? 1 : 1 - (t - 0.75) / 0.25
+  const period = 0.14, tail = 2.2, low = Math.max(0, head - tail)
+  for (let d = Math.floor(low / period) * period; d < head; d += period) {
+    const start = Math.max(d, low), end = Math.min(d + 0.09, head)
+    if (end > start) dash(s, a, start, end, 0.45 * fade * clamp01(1 - (head - (start + end) / 2) / tail))
+  }
+  for (let i = 0; i < TRAIN; i++) pixel(s, a, Math.max(0, head - i * 0.07), 0, 0.95 * (1 - i * 0.17) * fade)
+  for (let node = 1; node <= 4; node++) {
+    if (head < node) break
+    const glow = 1 - clamp01((head - node) / REACH * 3)
+    pixel(s, a, node, 0, 0.8 * fade * glow)
+    pixel(s, a, node, 0.045, 0.5 * fade * glow)
+    pixel(s, a, node, -0.045, 0.5 * fade * glow)
+  }
+  const open = clamp01(age / 0.35)
+  if (open < 1) for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const spread = 0.04 + open * 0.3
+    s.pixels.add(at(from, a, 0, 0).addScaledVector(a.across, x * spread).addScaledVector(new Vector3().crossVectors(a.normal, a.across), y * spread), 0.85 * (1 - open))
+  }
+}
 
-// Each broadcast flashes every antenna, then sends a wavefront, a spinning tick ring and a trailing echo along its normal.
 export function SignalView({ store }: { store: ReturnType<typeof createRunStore> }) {
   const group = useRef<Group>(null)
   const pulses = useRef<Pulse[]>([])
   const seen = useRef(store.getState().signal.broadcastCount)
   const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
-  const parts = useMemo(() => ({
-    ring: new PlaneGeometry(2, 2),
-    wave: paint(drawWave),
-    ticks: paint(drawTicks),
-    flash: paint(drawFlash),
-  }), [])
-  useEffect(() => () => {
-    parts.ring.dispose(); parts.wave.dispose(); parts.ticks.dispose(); parts.flash.dispose()
-  }, [parts])
+  const sheet = useMemo(() => {
+    const lines = new Batch(1200), pixels = new Batch(400)
+    const lineObject = new LineSegments(lines.geometry, new LineBasicMaterial({ color: TINT, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending }))
+    const pixelObject = new Points(pixels.geometry, new PointsMaterial({ color: TINT, vertexColors: true, size: 3, sizeAttenuation: false, transparent: true, depthWrite: false, blending: AdditiveBlending }))
+    lineObject.frustumCulled = pixelObject.frustumCulled = false
+    lineObject.raycast = pixelObject.raycast = () => null
+    return { lines, pixels, lineObject, pixelObject }
+  }, [])
+
+  useEffect(() => {
+    const root = group.current!
+    root.add(sheet.lineObject, sheet.pixelObject)
+    return () => {
+      root.remove(sheet.lineObject, sheet.pixelObject)
+      sheet.lines.geometry.dispose(); sheet.pixels.geometry.dispose()
+      ;(sheet.lineObject.material as LineBasicMaterial).dispose(); (sheet.pixelObject.material as PointsMaterial).dispose()
+    }
+  }, [sheet])
 
   useFrame(({ clock }) => {
-    const root = group.current
-    if (!root) return
-    const now = clock.elapsedTime
-    const state = store.getState()
+    const now = clock.elapsedTime, state = store.getState()
     if (state.signal.broadcastCount !== seen.current) {
       seen.current = state.signal.broadcastCount
       pulses.current.push({ start: now, antennas: state.structures.filter(s => s.kind === 'antenna').map(s => {
-        normal.set(...s.normal).normalize()
-        return { position: new Vector3(...s.position), turn: new Quaternion().setFromUnitVectors(z, normal) }
+        const normal = new Vector3(...s.normal).normalize()
+        return { position: new Vector3(...s.position), normal, across: new Vector3(1, 0, 0).applyQuaternion(new Quaternion().setFromUnitVectors(z, normal)) }
       }) })
     }
     const duration = still ? 1 : tuning.signal.pulseSeconds
-    pulses.current = pulses.current.filter(p => now - p.start < duration * (1 + RING_STAGGER * RINGS_PER_ANTENNA))
-    const needed = pulses.current.reduce((n, p) => n + p.antennas.length * (RINGS_PER_ANTENNA + 1), 0)
-    while (root.children.length < needed) {
-      root.add(new Mesh(parts.ring, new MeshBasicMaterial({ color: palette.antenna.lamp, transparent: true,
-        depthWrite: false, side: DoubleSide, blending: AdditiveBlending })))
-    }
-    let used = 0
-    for (const pulse of pulses.current) {
-      const age = (now - pulse.start) / duration
-      for (const antenna of pulse.antennas) {
-        normal.set(0, 0, 1).applyQuaternion(antenna.turn)
-        const flash = root.children[used++] as Mesh
-        const f = Math.min(1, age * 4)
-        flash.geometry = parts.ring
-        flash.position.copy(antenna.position).addScaledVector(normal, 0.45)
-        flash.quaternion.copy(antenna.turn)
-        flash.scale.setScalar(0.1 + f * 0.5)
-        const flashMaterial = flash.material as MeshBasicMaterial
-        setMap(flashMaterial, parts.flash)
-        flashMaterial.opacity = f < 1 ? 0.9 * (1 - f) : 0
-        for (let k = 0; k < RINGS_PER_ANTENNA; k++) {
-          const t = Math.max(0, Math.min(1, age - k * RING_STAGGER))
-          const ring = root.children[used++] as Mesh
-          ring.geometry = parts.ring
-          ring.position.copy(antenna.position).addScaledVector(normal, 0.45 + t * RING_TRAVEL)
-          const data = k === 1
-          spin.setFromAxisAngle(z, data ? t * 2.4 : 0)
-          ring.quaternion.copy(antenna.turn).multiply(spin)
-          ring.scale.setScalar(0.08 + t * (data ? 0.75 : 0.9 - k * 0.12))
-          const material = ring.material as MeshBasicMaterial
-          setMap(material, data ? parts.ticks : parts.wave)
-          material.opacity = t > 0 && t < 1 ? (k === 0 ? 0.95 : 0.7) * (1 - t) ** 1.4 : 0
-        }
-      }
-    }
-    root.children.forEach((child, index) => { child.visible = index < used })
+    pulses.current = pulses.current.filter(p => now - p.start < duration)
+    for (const pulse of pulses.current) for (const antenna of pulse.antennas) draw(sheet, antenna, (now - pulse.start) / duration)
+    sheet.lines.flush(); sheet.pixels.flush()
   })
 
   return <group ref={group} raycast={() => null} />
