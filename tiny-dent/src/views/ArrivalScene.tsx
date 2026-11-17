@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Group, Light, Matrix4, Mesh, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Raycaster, Vector3 } from 'three'
+import { DirectionalLight, Group, Light, Matrix4, Mesh, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Raycaster, Vector3 } from 'three'
 import type { Appearance } from '../content/contractor'
 import { tuning } from '../config/tuning'
 import { createDrifter, type DrifterClip } from '../render/models/drifter'
@@ -18,7 +18,8 @@ const gestures: { clip: DrifterClip; duration: number }[] = [
   { clip: 'wave', duration: 3.8 }, { clip: 'look', duration: 6.5 },
   { clip: 'sit', duration: 9 }, { clip: 'kneel', duration: 5 },
 ]
-const localLightLevels = [0.65, 1.6, 2.5, 2]
+// Title lamps, a step cooler, where the hand-off finishes. Nothing is added.
+const localLightLevels = [0, 0.95, 2.3, 1.5, 0.9]
 const worldLightLevels = [0.55, 1.8, 2, 1.3, 0.6]
 const worldUp = new Vector3(0, 1, 0)
 
@@ -65,14 +66,16 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
   }, [])
   useEffect(() => () => model.dispose(), [model])
   useEffect(() => {
-    const saved = { tone: gl.toneMapping, shadows: gl.shadowMap.enabled, shadowType: gl.shadowMap.type, near: camera.near }
+    const saved = { tone: gl.toneMapping, exposure: gl.toneMappingExposure, shadows: gl.shadowMap.enabled, shadowType: gl.shadowMap.type, near: camera.near }
     gl.shadowMap.enabled = true
     gl.shadowMap.type = PCFShadowMap
     gl.toneMapping = NeutralToneMapping
+    gl.toneMappingExposure = 1
     camera.near = 0.015
     camera.updateProjectionMatrix()
     return () => {
       gl.toneMapping = saved.tone
+      gl.toneMappingExposure = saved.exposure
       gl.shadowMap.enabled = saved.shadows
       gl.shadowMap.type = saved.shadowType
       gl.setClearColor(0x000000, 0)
@@ -156,6 +159,8 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
       lights.current.scale.setScalar(scale)
       lights.current.children.forEach((light, index) => {
         if (light instanceof Light) light.intensity = localLightLevels[index] * (1 - landing)
+        // A directional light aims at its target; keep the target on the Drifter so the title lighting direction holds.
+        if (light instanceof DirectionalLight) { light.target.position.copy(lights.current!.position); light.target.updateMatrixWorld() }
       })
     }
     worldLights.current?.children.forEach((light, index) => {
@@ -191,12 +196,13 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
   })
   return <>
     <group ref={lights}>
-      <ambientLight intensity={0.65} />
-      <hemisphereLight args={['#fff8e9', '#6a7d91', 1.6]} />
-      <directionalLight position={[3, 5, 5]} intensity={2.5} castShadow
+      <ambientLight intensity={0} />
+      <hemisphereLight args={['#f4f6f8', '#c7c9cd', 0.95]} />
+      <directionalLight position={[-6.2, 3.6, 2.9]} intensity={2.3} color="#f4f6f8" castShadow
         shadow-mapSize={[1024, 1024]} shadow-camera-left={-4} shadow-camera-right={4}
         shadow-camera-top={6} shadow-camera-bottom={-2} shadow-camera-near={0.01} shadow-camera-far={30} />
-      <directionalLight position={[-3, 2, -4]} intensity={2} color="#a9c9ee" />
+      <directionalLight position={[-6.2, 2.2, -7.5]} intensity={1.5} color="#e6e8ec" />
+      <directionalLight position={[6.5, 3, 7]} intensity={0.9} color="#f3f4f8" />
     </group>
     <group ref={rig} visible={visible}><primitive object={model.object} /></group>
   </>

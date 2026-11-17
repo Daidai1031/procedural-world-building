@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { AmbientLight, Color, DirectionalLight, HemisphereLight, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Vector3, type ShadowMapType, type ToneMapping } from 'three'
+import { Color, DirectionalLight, HemisphereLight, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Vector3, type ShadowMapType, type ToneMapping } from 'three'
 import { createOpeningParade, openingDrift, openingHeroHeight, openingIntro, openingPlanetRadius, openingStations } from '../render/models/openingParade'
 import { useOpeningIntro } from '../state/openingIntro'
 import { clayEnvironment } from '../render/models/clayResidents'
@@ -15,10 +15,11 @@ const clamp01 = (value: number) => Math.max(0, Math.min(1, value))
 const smooth = (value: number) => { const t = clamp01(value); return t * t * (3 - 2 * t) }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const dayColor = new Color('#f6efe7'), nightColor = new Color('#111a21')
-const skyDay = new Color('#fffaf5'), skyNight = new Color('#fff8e9')
-const groundDay = new Color('#cfc8c2'), groundNight = new Color('#6a7d91')
-const keyDay = new Color('#fff2e4'), keyNight = new Color('#ffffff')
-const fillDay = new Color('#f3f4f8'), fillNight = new Color('#a9c9ee')
+const skyDay = new Color('#fffaf5'), skyCool = new Color('#f4f6f8')
+const groundDay = new Color('#cfc8c2'), groundCool = new Color('#c7c9cd')
+const keyDay = new Color('#fff2e4'), keyCool = new Color('#f4f6f8')
+const rimDay = new Color('#ffe8c6'), rimCool = new Color('#e6e8ec')
+const fillDay = new Color('#f3f4f8')
 
 // Title camera: in front of the Drifter, slightly to the left and a little above, so the residents on the left slope,
 // the robots on the far arc and the crater in the foreground all show around him.
@@ -37,13 +38,13 @@ const titleDirection = new Vector3(Math.sin(TITLE_YAW) * Math.cos(TITLE_PITCH), 
 const introDirection = new Vector3(0, Math.sin(0.08), Math.cos(0.08))
 const previewPosition = new Vector3(0, 2.15, 9), previewLook = new Vector3(0, 2, 0)
 // Low warm sun from the upper left (slightly toward the viewer): long shadows run right and back.
-const keyTitle = new Vector3(-0.8, 0.46, 0.38).normalize().multiplyScalar(30), keyPreview = new Vector3(3, 5, 5)
+const keyTitle = new Vector3(-0.8, 0.46, 0.38).normalize().multiplyScalar(30)
 // A pale-gold back light from behind-left draws the edge of the helmet and shoulders.
 // It stays low so it grazes silhouettes instead of washing the upward-facing rock gold.
 const rimTitle = new Vector3(-0.62, 0.22, -0.75).normalize().multiplyScalar(30)
 // A soft neutral fill from the right keeps the shadow side readable.
-const fillTitle = new Vector3(0.65, 0.3, 0.7).normalize().multiplyScalar(30), fillPreview = new Vector3(-3, 2, -4)
-// Title intensities; each light eases to its setup-preview value during the dusk hand-off.
+const fillTitle = new Vector3(0.65, 0.3, 0.7).normalize().multiplyScalar(30)
+// Title intensities stay put. During the hand-off only the colour cools a little; no light is added or moved.
 // The suit is near-white, so the total stays low enough that its shadow side sits below the tone-map shoulder.
 const TITLE_LIGHT = { hemi: 0.95, key: 2.3, rim: 1.5, fill: 0.9 }
 
@@ -65,8 +66,6 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
   const hemi = useRef<HemisphereLight>(null)
   const key = useRef<DirectionalLight>(null)
   const rim = useRef<DirectionalLight>(null)
-  const fill = useRef<DirectionalLight>(null)
-  const ambient = useRef<AmbientLight>(null)
   const time = useRef(0)
   const clearColor = useMemo(() => new Color(), [])
   const scratch = useMemo(() => ({ position: new Vector3(), look: new Vector3() }), [])
@@ -174,28 +173,21 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     }
     hero.model.object.scale.setScalar(mix(hero.scale, 1, handoff))
     // Clear to transparent so the in-game sky (Starfield) shows behind the planet; the night colour fades in during dusk.
+    // The same lamps stay where they are. Only their colour eases a step away from gold.
     gl.setClearColor(clearColor.lerpColors(dayColor, nightColor, e), e)
-    if (hemi.current) { hemi.current.color.lerpColors(skyDay, skyNight, e); hemi.current.groundColor.lerpColors(groundDay, groundNight, e); hemi.current.intensity = mix(TITLE_LIGHT.hemi, 1.6, e) }
-    if (key.current) {
-      key.current.color.lerpColors(keyDay, keyNight, e)
-      key.current.intensity = mix(TITLE_LIGHT.key, 2.5, e)
-      key.current.position.lerpVectors(keyTitle, keyPreview, e)
-      // Companions keep casting while they fade, so their shadows fade with them.
-      key.current.shadow.intensity = 1 - smooth(raw / 0.65)
-    }
-    if (rim.current) rim.current.intensity = mix(TITLE_LIGHT.rim, 0, e)
-    if (fill.current) { fill.current.color.lerpColors(fillDay, fillNight, e); fill.current.intensity = mix(TITLE_LIGHT.fill, 2, e); fill.current.position.lerpVectors(fillTitle, fillPreview, e) }
-    if (ambient.current) ambient.current.intensity = mix(0, 0.65, e)
+    if (hemi.current) { hemi.current.color.lerpColors(skyDay, skyCool, e); hemi.current.groundColor.lerpColors(groundDay, groundCool, e) }
+    if (key.current) key.current.color.lerpColors(keyDay, keyCool, e)
+    if (rim.current) rim.current.color.lerpColors(rimDay, rimCool, e)
   })
   return <group>
-    <ambientLight ref={ambient} intensity={0} />
+    <ambientLight intensity={0} />
     <hemisphereLight ref={hemi} intensity={TITLE_LIGHT.hemi} args={[skyDay, groundDay]} />
     <directionalLight ref={key} position={keyTitle} intensity={TITLE_LIGHT.key} color={keyDay} castShadow
       shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03} shadow-radius={4}
       shadow-camera-left={-13} shadow-camera-right={13} shadow-camera-top={13} shadow-camera-bottom={-13}
       shadow-camera-near={10} shadow-camera-far={50} />
-    <directionalLight ref={rim} position={rimTitle} intensity={TITLE_LIGHT.rim} color="#ffe8c6" />
-    <directionalLight ref={fill} position={fillTitle} intensity={TITLE_LIGHT.fill} color={fillDay} />
+    <directionalLight ref={rim} position={rimTitle} intensity={TITLE_LIGHT.rim} color={rimDay} />
+    <directionalLight position={fillTitle} intensity={TITLE_LIGHT.fill} color={fillDay} />
     <primitive object={parade.object} />
   </group>
 }
