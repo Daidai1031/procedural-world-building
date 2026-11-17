@@ -784,8 +784,8 @@ main[data-guide='tools'] .left-sidebar, main[data-guide='planet'] .right-sidebar
 .opening-visit::after { content: '\2192'; transition: translate 160ms var(--ease); }
 .opening-visit:hover { color: var(--ink); }
 .opening-visit:hover::after { translate: 3px 0; }
-.opening-credit { position: fixed; right: clamp(20px, 4vw, 56px); bottom: clamp(18px, 4dvh, 36px); margin: 0; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: #fff; text-shadow: 0 1px 8px rgba(70, 58, 44, 0.5); pointer-events: none; }
-.opening-credit a { color: inherit; font-weight: 700; text-decoration: none; pointer-events: auto; }
+.opening-credit { position: fixed; right: clamp(36px, 6vw, 96px); bottom: clamp(18px, 4dvh, 36px); margin: 0; font-size: 13.5px; font-weight: 300; letter-spacing: 0.08em; color: #fff; text-shadow: 0 1px 8px rgba(70, 58, 44, 0.5); pointer-events: none; }
+.opening-credit a { color: inherit; font-weight: 800; text-decoration: none; pointer-events: auto; }
 .opening-credit a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .opening-credit a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .opening-visit:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
