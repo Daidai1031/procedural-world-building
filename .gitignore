@@ -13,3 +13,6 @@ debug.log
 
 # local QA browser profiles and scratch
 .tmp/
+
+# Claude Code local settings and scheduler lock
+.claude/
