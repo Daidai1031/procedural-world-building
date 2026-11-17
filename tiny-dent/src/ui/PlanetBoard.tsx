@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { tuning } from '../config/tuning'
 import { materials } from '../content/materials'
@@ -36,7 +36,7 @@ function viewOf(store: Store, registry: PlanetRegistry): BulletinView {
   }
 }
 
-export function PlanetBoard({ store, registry, active }: { store: Store; registry: PlanetRegistry; active: boolean }) {
+export function PlanetBoard({ store, registry, active, nav }: { store: Store; registry: PlanetRegistry; active: boolean; nav?: ReactNode }) {
   const [shown, setShown] = useState<{ id: number; time: string; text: string }[]>([])
   const [handbook, setHandbook] = useState(false)
   const memory = useRef<BulletinMemory | null>(null)
@@ -67,7 +67,10 @@ export function PlanetBoard({ store, registry, active }: { store: Store; registr
   }, [shown])
 
   return <section className="planet-board" aria-label="Planet board">
-    <button type="button" className="planet-handbook-open" onClick={() => setHandbook(true)}><PixelIcon glyph="handbook" />Planet handbook</button>
+    <nav className="rail-nav" aria-label="Travel and handbook">
+      {nav}
+      <button type="button" onClick={() => setHandbook(true)}><span className="rail-ico"><PixelIcon glyph="handbook" /></span>Planet handbook<i aria-hidden="true">›</i></button>
+    </nav>
     <div className="planet-log" ref={logRef} role="log" aria-live="polite">
       {shown.length === 0 && <p className="planet-note planet-note-wait">Listening…</p>}
       {shown.map(line => <article className="planet-note" key={line.id}>

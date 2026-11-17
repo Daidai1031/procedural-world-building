@@ -381,14 +381,11 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         </section>
       </div>}
       <div className="right-sidebar">
-        <div className="sidebar-controls">
-          <div className="exploration-toolbar">
-            <button onClick={() => { movement.current.clear(); setMapOpen(true) }}><PixelIcon glyph="map" />World map & landing</button>
-            {canPull && <button onClick={() => openSystem()}><PixelIcon glyph="system" />System overview</button>}
-            {surfaceSite && <button onClick={returnToOrbit}><PixelIcon glyph="orbit" />Return to orbit</button>}
-          </div>
-        </div>
-        <PlanetBoard store={useRunStore} registry={registry} active={!introOpen && !bankrupt} />
+        <PlanetBoard store={useRunStore} registry={registry} active={!introOpen && !bankrupt} nav={<>
+          <button onClick={() => { movement.current.clear(); setMapOpen(true) }}><span className="rail-ico"><PixelIcon glyph="map" /></span>World map & landing<i aria-hidden="true">›</i></button>
+          {canPull && <button onClick={() => openSystem()}><span className="rail-ico"><PixelIcon glyph="system" /></span>System overview<i aria-hidden="true">›</i></button>}
+          {surfaceSite && <button onClick={returnToOrbit}><span className="rail-ico"><PixelIcon glyph="orbit" /></span>Return to orbit<i aria-hidden="true">›</i></button>}
+        </>} />
       </div>
       {flights.map((flight) => <CollectChip key={flight.key} flight={flight}
         target={slotRefs.current[flight.category] ?? null} onDone={() => arrive(flight)} />)}

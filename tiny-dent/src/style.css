@@ -264,13 +264,9 @@ main { --rail-left: 324px; --rail-right: 270px; --layout-gap: 24px; display: gri
 .mode-switch strong { font-size: 14px; }
 .mode-switch small { font-size: 9px; }
 .project-nav { position: static; gap: 14px; white-space: nowrap; font-size: 12px; }
-.exploration-toolbar { position: static; display: flex; gap: 8px; white-space: nowrap; }
-.map-close, .landing-picker button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; }
+.map-close { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; }
 .map-close:hover { border-color: var(--graphite); }
 /* Same card, border and shadow as the mode switch opposite, so the two rails start on matching controls. */
-.exploration-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 6px 14px 6px 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 700; letter-spacing: 0.01em; box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); transition: border-color 160ms var(--ease), background 160ms var(--ease), color 160ms var(--ease), scale 120ms var(--ease); }
-.exploration-toolbar button:hover { border-color: var(--graphite); }
-.exploration-toolbar button:active { scale: 0.97; }
 .pixel-icon { flex: none; image-rendering: pixelated; }
 .world-canvas { position: relative !important; grid-column: 2; grid-row: 2; inset: auto; width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; align-self: stretch; }
 .left-sidebar { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding-top: 20px; gap: 20px; overflow: hidden; }
@@ -300,9 +296,6 @@ main { --rail-left: 324px; --rail-right: 270px; --layout-gap: 24px; display: gri
 .sidebar-controls .mode-switch { width: 100%; height: 46px; }
 .sidebar-controls .mode-switch strong { font-size: 15px; }
 /* Stacked full width so each label stays on one line beside its icon. */
-.sidebar-controls .exploration-toolbar { width: 100%; flex-direction: column; gap: 6px; }
-.sidebar-controls .exploration-toolbar button { justify-content: flex-start; min-width: 0; min-height: 42px; line-height: 1.2; }
-main[data-view='surface'] .sidebar-controls .exploration-toolbar { flex-direction: row; }
 .site-reports { position: relative; inset: auto; width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 20px; padding: 0 0 12px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-gutter: stable; }
 .site-reports .site-panel, .site-reports .planet-status { position: static; inset: auto; width: 100%; margin: 0; padding: 0; max-height: none; overflow: visible; flex: none; }
 .site-reports .planet-status { border-top: 1px solid var(--line); padding-top: 16px; }
@@ -415,7 +408,6 @@ main[data-view='surface'] .sidebar-controls { padding: 0; }
   .mode-switch { width: 200px; height: 44px; }
   .mode-switch strong { font-size: 13px; }
   .btn-autopilot { font-size: 12px; padding: 5px 10px; min-height: 30px; }
-  .exploration-toolbar button { font-size: 11px; padding: 6px 8px; gap: 6px; }
   .crew-station { grid-template-columns: 1fr; padding: 8px; gap: 4px; }
   .crew-station > .crew-model { grid-column: 1; grid-row: 1; justify-self: center; }
   .crew-controls > .panel-title { grid-column: 1; grid-row: 2; width: 100%; }
@@ -664,10 +656,16 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 }
 
 /* The planet board keeps every line it has already spoken, and adds one at a time. */
-.planet-board { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
-.planet-handbook-open { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 42px; padding: 6px 14px 6px 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); }
-.planet-handbook-open:hover { border-color: var(--graphite); }
-.planet-handbook-open:active { scale: 0.97; }
+.planet-board { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+/* One grouped menu card for travel and the handbook. */
+.rail-nav { flex: none; margin-right: 8px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); }
+.rail-nav button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px 0 10px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-align: left; font-size: 13.5px; font-weight: 700; transition: background 160ms var(--ease), scale 120ms var(--ease); }
+.rail-nav button + button { border-top: 1px solid var(--line); }
+.rail-nav button:hover { background: #f1efe7; }
+.rail-nav button:active { scale: 0.98; }
+.rail-nav i { margin-left: auto; color: var(--ink-soft); font-style: normal; font-size: 15px; font-weight: 500; }
+.rail-ico { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
+.rail-ico .pixel-icon { width: 20px; height: 20px; }
 .planet-log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-right: 8px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c4c0b5 transparent; }
 .planet-log::-webkit-scrollbar { width: 8px; }
 .planet-log::-webkit-scrollbar-thumb { background: #c4c0b5; border: 2px solid var(--paper); border-radius: 999px; }
