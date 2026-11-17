@@ -36,6 +36,13 @@ function viewOf(store: Store, registry: PlanetRegistry): BulletinView {
   }
 }
 
+/** The dot on the timeline: money and trouble stand out, everything else stays plain. */
+function noteKind(text: string) {
+  if (/^Funds|run ends/.test(text)) return 'money'
+  if (/unhappy/.test(text)) return 'alert'
+  return 'info'
+}
+
 export function PlanetBoard({ store, registry, active, nav }: { store: Store; registry: PlanetRegistry; active: boolean; nav?: ReactNode }) {
   const [shown, setShown] = useState<{ id: number; time: string; text: string }[]>([])
   const [handbook, setHandbook] = useState(false)
@@ -71,9 +78,10 @@ export function PlanetBoard({ store, registry, active, nav }: { store: Store; re
       {nav}
       <button type="button" onClick={() => setHandbook(true)}><span className="rail-ico"><PixelIcon glyph="handbook" /></span>Planet handbook<i aria-hidden="true">›</i></button>
     </nav>
+    <p className="planet-board-title">Planet board</p>
     <div className="planet-log" ref={logRef} role="log" aria-live="polite">
       {shown.length === 0 && <p className="planet-note planet-note-wait">Listening…</p>}
-      {shown.map(line => <article className="planet-note" key={line.id}>
+      {shown.map((line, index) => <article className="planet-note" key={line.id} data-kind={noteKind(line.text)} data-latest={index === shown.length - 1}>
         <time>{line.time}</time>
         <p>{line.text}</p>
       </article>)}

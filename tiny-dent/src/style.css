@@ -666,13 +666,23 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 .rail-nav i { margin-left: auto; color: var(--ink-soft); font-style: normal; font-size: 15px; font-weight: 500; }
 .rail-ico { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
 .rail-ico .pixel-icon { width: 20px; height: 20px; }
-.planet-log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-right: 8px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c4c0b5 transparent; }
+.planet-board-title { flex: none; margin: 6px 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+/* The board reads as a timeline: dots on a rail, no boxes. */
+.planet-log { position: relative; flex: 1; min-height: 0; padding: 4px 8px 0 10px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c4c0b5 transparent; }
 .planet-log::-webkit-scrollbar { width: 8px; }
 .planet-log::-webkit-scrollbar-thumb { background: #c4c0b5; border: 2px solid var(--paper); border-radius: 999px; }
-.planet-note { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); animation: planet-note-in 280ms var(--ease) both; }
+.planet-note { position: relative; margin: 0; padding: 7px 0 7px 30px; animation: planet-note-in 280ms var(--ease) both; }
+.planet-note::before { content: ''; position: absolute; left: 6px; top: 12px; z-index: 1; width: 10px; height: 10px; border: 2px solid var(--graphite); border-radius: 50%; background: var(--card); }
+.planet-note::after { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.planet-note:first-child::after { top: 17px; }
+.planet-note:last-child::after { bottom: calc(100% - 17px); }
+.planet-note[data-kind='money']::before { border-color: var(--mustard); background: var(--mustard); }
+.planet-note[data-kind='alert']::before { border-color: var(--rust); background: var(--rust); }
 .planet-note time { display: block; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-.planet-note p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; }
-.planet-note-wait { color: var(--ink-soft); background: transparent; border-color: transparent; animation: none; }
+.planet-note p { margin: 1px 0 0; font-size: 13.5px; line-height: 1.4; }
+.planet-note[data-latest='true'] p { font-weight: 700; }
+.planet-note-wait { padding-left: 0; color: var(--ink-soft); animation: none; }
+.planet-note-wait::before, .planet-note-wait::after { display: none; }
 @keyframes planet-note-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .planet-handbook { width: min(640px, calc(100vw - 32px)); max-height: 78dvh; margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 24px 60px -28px rgba(53, 54, 50, 0.55); }
 .planet-handbook::backdrop { background: rgba(53, 54, 50, 0.35); }
