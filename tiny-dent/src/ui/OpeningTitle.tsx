@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Color, DirectionalLight, HemisphereLight, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Vector3, type ShadowMapType, type ToneMapping } from 'three'
 import { createOpeningParade, openingDrift, openingHeroHeight, openingIntro, openingPlanetRadius, openingStations } from '../render/models/openingParade'
@@ -6,6 +6,8 @@ import { useOpeningIntro } from '../state/openingIntro'
 import { clayEnvironment } from '../render/models/clayResidents'
 import { useContractor } from '../state/contractor'
 
+/** How long the Start button must be held before the game opens. */
+const HOLD_MS = 1200
 const FADE_MS = 400
 const DUSK_MS = 2600
 const DUSK_S = 2.35
@@ -233,12 +235,45 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
     setLeaving(true)
     onReveal()
   }
+  // Press and hold fills the button; letting go early drains it again, and a full fill goes in.
+  const [holding, setHolding] = useState(false)
+  const holdTimer = useRef(0)
+  const hold = () => {
+    if (started.current || holdTimer.current) return
+    setHolding(true)
+    holdTimer.current = window.setTimeout(begin, HOLD_MS)
+  }
+  const release = () => {
+    if (started.current) return
+    window.clearTimeout(holdTimer.current)
+    holdTimer.current = 0
+    setHolding(false)
+  }
+  useEffect(() => () => window.clearTimeout(holdTimer.current), [])
   return <section className="opening-title" data-leaving={leaving} data-ui={shown ? 'shown' : 'pending'} aria-label="Game introduction">
     <div className="opening-title-copy">
       <h1>Tiny Dent</h1>
       <em>We’re here to put a dent in the universe.</em>
     </div>
-    <button className="opening-start" onClick={begin} disabled={!shown}>Press to start</button>
+    <button className="opening-start" data-holding={holding} style={{ '--hold-ms': `${HOLD_MS}ms` } as CSSProperties}
+      disabled={!shown} aria-label="Ready to go. Press and hold."
+      onPointerDown={event => { if (event.button === 0) hold() }}
+      onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onContextMenu={event => event.preventDefault()}
+      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (!event.repeat) hold() } }}
+      onKeyUp={event => { if (event.key === 'Enter' || event.key === ' ') release() }}
+      onBlur={release}
+      onClick={event => { if (event.detail === 0) begin() }}>
+      Ready to go
+      <svg className="opening-shovel" viewBox="0 0 28 28" aria-hidden="true" fill="currentColor">
+        <g className="opening-shovel-tool">
+          <rect x="9" y="1" width="10" height="2.6" rx="1.3" />
+          <rect x="12.9" y="3" width="2.2" height="11" />
+          <path d="M8 14h12v3.4c0 3.6-2.6 6.6-6 7.3-3.4-.7-6-3.7-6-7.3z" />
+        </g>
+        <circle className="opening-shovel-clod" cx="20" cy="22" r="1.5" />
+        <circle className="opening-shovel-clod" cx="23.5" cy="20" r="1.1" />
+      </svg>
+    </button>
     {onVisit && !leaving && <button className="opening-visit" onClick={onVisit} disabled={!shown}>Visit other worlds</button>}
   </section>
 }

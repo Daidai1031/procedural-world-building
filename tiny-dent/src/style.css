@@ -334,10 +334,32 @@ main[data-intro='wave'] .traffic-panel { display: none; }
 .opening-title-copy p { margin: 0 0 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .18em; color: var(--ink-soft); }
 .opening-title-copy h1 { max-width: none; white-space: nowrap; font-size: clamp(36px, 6.2vw, 108px); line-height: 1.05; }
 .opening-title-copy em { display: block; margin-top: clamp(10px, 2dvh, 22px); font-family: var(--font-display); font-size: clamp(14px, 1.6vw, 24px); color: var(--ink-soft); }
-.opening-start { margin-top: 0; min-height: 48px; padding: 0 32px; border: 0; border-radius: 999px; background: var(--graphite); color: var(--paper); font: inherit; font-size: 15px; font-weight: 700; letter-spacing: 0.02em; pointer-events: auto; cursor: pointer; }
-.opening-start:hover { background: var(--ink); }
-.opening-start:active { scale: 0.97; }
-.opening-start:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+/* Warm yellow, taken from the Drifter's cuffs: the one coloured thing on the title. */
+.opening-start { display: inline-flex; align-items: center; gap: 0.65em; min-height: clamp(52px, 7.4dvh, 62px); padding: 0 1.2em 0 1.7em; border: 0; border-radius: 999px; background: #f0b93a; color: #2f2a1c; font-family: var(--font-display); font-size: clamp(18px, 1.55vw, 22px); font-weight: 700; letter-spacing: 0; pointer-events: auto; cursor: pointer; box-shadow: 0 12px 24px -12px rgba(150, 100, 10, 0.7); transition: background 160ms var(--ease), translate 160ms var(--ease), box-shadow 160ms var(--ease), scale 120ms var(--ease); }
+.opening-start:hover { background: #f5c352; translate: 0 -2px; box-shadow: 0 16px 28px -12px rgba(150, 100, 10, 0.75); }
+.opening-start:active { translate: 0 0; scale: 0.97; box-shadow: 0 6px 14px -8px rgba(150, 100, 10, 0.7); }
+/* Hold to start: a darker amber fills the button from the left while it is pressed, and drains back if let go early. */
+.opening-start { position: relative; isolation: isolate; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.opening-start::after { content: ''; position: absolute; inset: 0; z-index: -1; background: #dd9a17; transform: scaleX(0); transform-origin: left center; transition: transform 260ms var(--ease); }
+.opening-start[data-holding='true']::after { transform: scaleX(1); transition: transform var(--hold-ms, 1200ms) linear; }
+/* A little shovel instead of a play mark: tilted at rest, and while the button is held it digs, tosses a clod, and digs again. */
+.opening-shovel { flex: none; width: 1.5em; height: 1.5em; margin-right: -0.1em; overflow: visible; }
+.opening-shovel-tool { transform-box: view-box; transform-origin: 50% 12%; transform: rotate(24deg); transition: transform 200ms var(--ease); }
+.opening-start:hover .opening-shovel-tool { transform: rotate(14deg); }
+.opening-shovel-clod { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.opening-start[data-holding='true'] .opening-shovel-tool { animation: opening-dig 640ms ease-in-out infinite; }
+.opening-start[data-holding='true'] .opening-shovel-clod { animation: opening-clod 640ms ease-out infinite; }
+.opening-start[data-holding='true'] .opening-shovel-clod:nth-of-type(2) { animation-delay: 60ms; }
+@keyframes opening-dig {
+  0% { transform: translate(0, 0) rotate(26deg); }
+  35% { transform: translate(-1.5px, 3px) rotate(4deg); }
+  55% { transform: translate(-1.5px, 3.5px) rotate(-6deg); }
+  80% { transform: translate(2px, -2.5px) rotate(40deg); }
+  100% { transform: translate(0, 0) rotate(26deg); }
+}
+@keyframes opening-clod { 0%, 55% { opacity: 0; transform: translate(0, 0) scale(0.6); } 68% { opacity: 1; } 100% { opacity: 0; transform: translate(5px, -9px) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .opening-shovel-tool, .opening-shovel-clod { animation: none !important; } }
+.opening-start:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 @keyframes opening-copy-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
 main[data-view='surface'] .world-canvas { touch-action: none; }
@@ -750,10 +772,11 @@ main[data-guide='tools'] .left-sidebar, main[data-guide='planet'] .right-sidebar
 @media (prefers-reduced-motion: reduce) { .planet-note { animation: none; } }
 
 /* Saving, leaving and visiting other worlds */
-.opening-start { margin-top: clamp(24px, 7dvh, 72px); animation: opening-copy-in 600ms var(--ease) 350ms both, opening-blink 1.6s ease-in-out 1000ms infinite; }
-.opening-start:hover, .opening-start:focus-visible { animation-play-state: paused; opacity: 1; }
+/* It springs in once and then keeps still. */
+.opening-start { margin-top: clamp(24px, 6dvh, 56px); }
+.opening-title[data-ui='shown'] .opening-start { animation: opening-start-in 650ms cubic-bezier(0.34, 1.4, 0.64, 1) 350ms both; }
 .opening-title[data-leaving='true'] .opening-start { animation: none; }
-@keyframes opening-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes opening-start-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .opening-start { animation: none; } }
 .opening-visit { position: fixed; right: clamp(20px, 4vw, 56px); top: clamp(16px, 5dvh, 48px); padding: 4px 0; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: 14px; font-weight: 600; pointer-events: auto; cursor: pointer; }
 .opening-visit:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
