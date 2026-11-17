@@ -5,7 +5,7 @@ import { buildPlanet, createPlanetField, PlanetWorld, planetConfig } from '../sr
 import type { PlanetChunks } from '../src/world/planet'
 import { buildChunks, CHUNK_BORDER } from '../src/world/voxels/chunks.js'
 import { fractalNoise } from '../src/world/proceduralMaps/noiseMath.js'
-import { samplePosition } from '../src/world/voxels/voxelMath.js'
+import { samplePosition, sampleSpacing } from '../src/world/voxels/voxelMath.js'
 import { readStartup } from '../src/config/startup'
 import { tuning } from '../src/config/tuning'
 import { modeForClick, nextTerrainMode } from '../src/config/controls'
@@ -15,7 +15,9 @@ import { detectedClusters, isResourceExposed, scanWithDetector } from '../src/to
 import { generateResourceClusters } from '../src/world/resourceClusters'
 import { VOXEL_WORLD_SIZE } from '../src/world/voxels/voxelMath.js'
 import { flattenNormal } from '../src/world/flattenPlane'
-import { findOpenEdges } from '../src/world/lodChunks.js'
+import { buildLodChunk, findOpenEdges, lodDetail } from '../src/world/lodChunks.js'
+import { cross, dot, subtract } from '../src/world/voxels/marchingCubes.js'
+import { qualityProfile } from '../src/state/quality'
 
 function meshHash(chunks: PlanetChunks) {
   const hash = createHash('sha256')
@@ -110,7 +112,8 @@ test('TERR-06 LOD reduces distant geometry, closes mixed-detail seams, and follo
   while (!world.setLodCamera(camera, 6) && frames++ < 100) {}
   assert.ok(frames < 100)
   assert.ok(world.lodCounts[0] > 0 && world.lodCounts[1] > 0 && world.lodCounts[2] > 0)
-  assert.ok(world.chunks.reduce((sum, chunk) => sum + chunk.mesh.positions.length / 9, 0) < fullTriangles / 2)
+  // Unsafe seams retain more detail rather than sacrificing the surface to a triangle target.
+  assert.ok(world.chunks.reduce((sum, chunk) => sum + chunk.mesh.positions.length / 9, 0) < fullTriangles * 0.6)
 
   // The fine side's boundary vertices must land on the neighboring coarse edge.
   const byKey = new Map(world.chunks.map((chunk) => [chunk.key, chunk]))
@@ -161,6 +164,44 @@ test('TERR-06 LOD reduces distant geometry, closes mixed-detail seams, and follo
   while (world.dirtyChunkCount) world.remeshDirty(6)
   assert.notEqual(meshHash(world.chunks), before)
   assert.ok(world.chunks.every(({ mesh }) => mesh.positions.every(Number.isFinite) && mesh.normals.every(Number.isFinite)))
+})
+
+test('LOD quality changes and digging never stretch a seam across a cave or reverse its triangles', () => {
+  const saved = { ...lodDetail }
+  const world = new PlanetWorld('1380')
+  const camera = { x: 0, y: 0, z: 8 }
+  const check = () => {
+    for (const chunk of world.chunks) {
+      const base = buildLodChunk(world.densityAt, chunk.key.split('-').map(Number), chunk.level, world.wearAt)
+      const p = chunk.mesh.positions
+      for (let i = 0; i < p.length; i += 3) {
+        const movement = Math.hypot(...[0, 1, 2].map(axis => p[i + axis] - base.positions[i + axis]))
+        assert.ok(movement <= sampleSpacing(world.resolution) * 4 + 1e-5, `stretched seam at ${chunk.key}: ${movement}`)
+      }
+      const face = (positions: Float32Array, i: number) => cross(
+        subtract(positions.slice(i + 3, i + 6), positions.slice(i, i + 3)),
+        subtract(positions.slice(i + 6, i + 9), positions.slice(i, i + 3)),
+      )
+      for (let i = 0; i < p.length; i += 9) {
+        assert.ok(dot(face(base.positions, i), face(p, i)) >= -1e-10, `reversed triangle at ${chunk.key}`)
+      }
+    }
+  }
+  try {
+    for (const profile of Object.values(qualityProfile)) {
+      lodDetail.fullDetail = profile.lodFullDetail
+      lodDetail.band = profile.lodBand
+      world.setLodCamera(camera, Infinity)
+      check()
+    }
+    assert.ok(world.edit('dig', { x: 0, y: 3, z: -2 }, tuning.brush.radius.default).changed)
+    world.remeshDirty(Infinity)
+    check()
+    // Return to a cached quality after the edit: seam validation must use the new meshes.
+    Object.assign(lodDetail, saved)
+    world.setLodCamera(camera, Infinity)
+    check()
+  } finally { Object.assign(lodDetail, saved) }
 })
 
 test('TECH-07 same seed and terrain inputs produce the same edited meshes', () => {

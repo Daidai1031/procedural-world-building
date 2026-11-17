@@ -1,4 +1,4 @@
-import { buildMarchingMeshInCells, clampedGradient, withPadding } from './voxels/marchingCubes.js'
+import { buildMarchingMeshInCells, clampedGradient, cross, dot, subtract, withPadding } from './voxels/marchingCubes.js'
 import { VOXEL_WORLD_SIZE, samplePosition, sampleSpacing } from './voxels/voxelMath.js'
 import { tuning } from '../config/tuning.ts'
 
@@ -184,16 +184,88 @@ export function snapToCoarseEdges(mesh, sides) {
   return { positions, normals, edits: mesh.edits }
 }
 
+function hasFlippedTriangles(before, after) {
+  const face = (positions, i) => cross(
+    subtract(positions.slice(i + 3, i + 6), positions.slice(i, i + 3)),
+    subtract(positions.slice(i + 6, i + 9), positions.slice(i, i + 3)),
+  )
+  for (let i = 0; i < before.positions.length; i += 9) {
+    if (dot(face(before.positions, i), face(after.positions, i)) < -1e-10) return true
+  }
+  return false
+}
+
 // Every chunk of the volume, each column at its own level. levels is the level of
 // each column, in the order chunkZ * 4 + chunkX. With hasSnapping on, a chunk
 // whose neighbour is coarser is snapped to it along the side they share.
 export function buildLodChunks({ field, levels, hasSnapping, cache, wearAt }) {
+  // A coarse grid can miss a tunnel or join two separate contours. Nearest-edge
+  // snapping cannot repair that topology: refine the coarse column instead.
+  levels = [...levels]
   const chunks = []
   const meshOf = (chunkX, chunkY, chunkZ) => {
     const level = levels[chunkZ * LOD_CHUNKS_PER_SIDE + chunkX]
     const key = `${chunkX}-${chunkY}-${chunkZ}-${level}`
     if (!cache.has(key)) cache.set(key, buildLodChunk(field, [chunkX, chunkY, chunkZ], level, wearAt))
     return { key, mesh: cache.get(key) }
+  }
+
+  const boundaryEdges = (x, z, axis, plane) => {
+    const edges = []
+    for (let y = 0; y < LOD_CHUNKS_PER_SIDE; y += 1) {
+      const { key, mesh } = meshOf(x, y, z)
+      if (!cache.has(`edges-${key}`)) cache.set(`edges-${key}`, findOpenEdges(mesh))
+      edges.push(...cache.get(`edges-${key}`).filter(edge =>
+        [edge.start, edge.end].every(point => Math.abs(point[axis] - plane) < 1e-4)))
+    }
+    return edges
+  }
+
+  if (hasSnapping) {
+    let refined
+    do {
+      refined = false
+      for (let z = 0; z < LOD_CHUNKS_PER_SIDE; z += 1) {
+        for (let x = 0; x < LOD_CHUNKS_PER_SIDE; x += 1) {
+          const column = z * LOD_CHUNKS_PER_SIDE + x
+          for (const { axis, direction, neighbour } of SIDES) {
+            const nx = x + neighbour[0], nz = z + neighbour[1]
+            if (nx < 0 || nx >= LOD_CHUNKS_PER_SIDE || nz < 0 || nz >= LOD_CHUNKS_PER_SIDE) continue
+            const other = nz * LOD_CHUNKS_PER_SIDE + nx
+            if (levels[other] <= levels[column]) continue
+            const meshes = []
+            for (let y = 0; y < LOD_CHUNKS_PER_SIDE; y += 1) {
+              meshes.push(meshOf(x, y, z).mesh, meshOf(nx, y, nz).mesh)
+            }
+            const seamKey = `seam-${column}-${other}-${levels[column]}-${levels[other]}`
+            const previous = cache.get(seamKey)
+            if (previous?.meshes.every((mesh, i) => mesh === meshes[i])) {
+              if (!previous.safe) { levels[other] = levels[column]; refined = true }
+              continue
+            }
+            const plane = -VOXEL_WORLD_SIZE / 2 + ((axis === 0 ? x : z) + (direction > 0 ? 1 : 0)) * CHUNK_WIDTH
+            const fine = boundaryEdges(x, z, axis, plane)
+            const coarse = boundaryEdges(nx, nz, axis, plane)
+            const limit = sampleSpacing(LOD_RESOLUTION) * levelStep(levels[other])
+            const unsafe = (source, target) => source.some(edge => [edge.start, edge.end].some(point => {
+              const nearest = nearestOnEdges(point, target)
+              return !nearest || nearest.distanceSquared > limit ** 2
+            }))
+            let flipped = false
+            for (let y = 0; y < LOD_CHUNKS_PER_SIDE && !flipped; y += 1) {
+              const { mesh } = meshOf(x, y, z)
+              flipped = hasFlippedTriangles(mesh, snapToCoarseEdges(mesh, [{ axis, plane, edges: coarse }]))
+            }
+            const safe = !unsafe(fine, coarse) && !unsafe(coarse, fine) && !flipped
+            cache.set(seamKey, { meshes, safe })
+            if (!safe) {
+              levels[other] = levels[column]
+              refined = true
+            }
+          }
+        }
+      }
+    } while (refined)
   }
 
   for (let chunkZ = 0; chunkZ < LOD_CHUNKS_PER_SIDE; chunkZ += 1) {
@@ -214,12 +286,7 @@ export function buildLodChunks({ field, levels, hasSnapping, cache, wearAt }) {
             // this chunk, so chunks stacked in this column all follow the same line.
             const index = axis === 0 ? chunkX : chunkZ
             const plane = -VOXEL_WORLD_SIZE / 2 + (direction > 0 ? index + 1 : index) * CHUNK_WIDTH
-            const edges = []
-            for (let neighbourY = 0; neighbourY < LOD_CHUNKS_PER_SIDE; neighbourY += 1) {
-              const { key, mesh } = meshOf(neighbourX, neighbourY, neighbourZ)
-              if (!cache.has(`edges-${key}`)) cache.set(`edges-${key}`, findOpenEdges(mesh))
-              edges.push(...cache.get(`edges-${key}`).filter((edge) => [edge.start, edge.end].every((point) => Math.abs(point[axis] - plane) < 1e-4)))
-            }
+            const edges = boundaryEdges(neighbourX, neighbourZ, axis, plane)
             sides.push({ axis, plane, edges })
           }
         }
