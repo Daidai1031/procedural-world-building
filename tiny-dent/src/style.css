@@ -360,6 +360,11 @@ main[data-intro='wave'] .traffic-panel { display: none; }
 .opening-start::after { content: ''; position: absolute; inset: 0; z-index: -1; background: #dd9a17; transform: scaleX(0); transform-origin: left center; transition: transform 260ms var(--ease); }
 .opening-start[data-holding='true']::after { transform: scaleX(1); transition: transform var(--hold-ms, 1200ms) linear; }
 /* A little shovel instead of a play mark: tilted at rest, and while the button is held it digs, tosses a clod, and digs again. */
+/* Both labels share one grid cell so the button keeps its width when the text swaps. */
+.opening-start-label { display: grid; justify-items: center; }
+.opening-start-label > span { grid-area: 1 / 1; }
+.opening-start-label > span:last-child, .opening-start[data-holding='true'] .opening-start-label > span:first-child { visibility: hidden; }
+.opening-start[data-holding='true'] .opening-start-label > span:last-child { visibility: visible; }
 .opening-shovel { flex: none; width: 1.5em; height: 1.5em; margin-right: -0.1em; overflow: visible; }
 .opening-shovel-tool { transform-box: view-box; transform-origin: 50% 12%; transform: rotate(24deg); transition: transform 200ms var(--ease); }
 .opening-start:hover .opening-shovel-tool { transform: rotate(14deg); }
@@ -382,11 +387,6 @@ main[data-intro='wave'] .traffic-panel { display: none; }
 main[data-view='surface'] .world-canvas { touch-action: none; }
 .field-card { position: relative; grid-column: 2; grid-row: 2; align-self: end; justify-self: start; z-index: 4; width: min(300px, calc(100% - 32px)); min-height: 0; max-height: calc(100% - 76px); overflow-y: auto; margin: 16px; padding: 16px 16px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 14px 34px -20px rgba(53, 54, 50, 0.5); }
 .field-card .kicker { margin-bottom: 6px; }
-/* Both labels share one grid cell so the button keeps its width when the text swaps. */
-.opening-start-label { display: grid; justify-items: center; }
-.opening-start-label > span { grid-area: 1 / 1; }
-.opening-start-label > span:last-child, .opening-start[data-holding='true'] .opening-start-label > span:first-child { visibility: hidden; }
-.opening-start[data-holding='true'] .opening-start-label > span:last-child { visibility: visible; }
 .field-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .field-card h2 { font-size: 22px; }
 .field-card > p:not(.kicker) { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
