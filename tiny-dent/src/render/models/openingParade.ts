@@ -37,8 +37,8 @@ const station = (back: number, side: number) => [behind.x * back + aside.x * sid
  */
 export const openingStations = {
   drifter: station(-1.2, -0.9),
-  facet: station(0, -5.05), cairn: station(0.95, -4.0), sentinel: station(1.6, -7.6),
-  miner: station(5.4, 0), gardener: station(5.5, 1.6), builder: station(1.5, 3.4),
+  facet: station(1.77, -6.15), cairn: station(1.11, -4.02), sentinel: station(2.09, -7.86),
+  miner: station(5.66, -0.59), gardener: station(3.66, 1.7), builder: station(1.29, 3.4),
 }
 
 /**
@@ -265,7 +265,8 @@ export function createOpeningParade(environment: Texture | null = null, appearan
     // The Drifter keeps only the sun's cast shadow; a second blob under his feet doubled it.
     shadow.visible = actor !== heroNode
     context.add(shadow)
-    return { actor, resident, soles, restSoles, activeSoles: soles, shadow, shadowScale: shadow.scale.clone(), x: actor.position.x, z: actor.position.z }
+    return { actor, resident, soles, restSoles, activeSoles: soles, shadow, shadowScale: shadow.scale.clone(), x: actor.position.x, z: actor.position.z,
+      held: null as { lift: number; scales: number[] } | null }
   })
   const groundCast = (still: boolean) => {
     object.updateMatrixWorld(true)
@@ -294,27 +295,58 @@ export function createOpeningParade(environment: Texture | null = null, appearan
       actor.updateMatrixWorld(true)
       // Lift the body until its lowest sole vertex rests on the rock under that vertex.
       // Only vertices near the bottom of the smooth sphere estimate are checked against the real relief.
-      let lift = -Infinity
       contact.activeSoles = still ? contact.restSoles : contact.soles
-      for (const sole of contact.activeSoles) {
-        let lowest = Infinity
-        for (const mesh of sole) {
-          const positions = mesh.geometry.getAttribute('position')
-          for (let i = 0; i < positions.count; i++) {
-            vertex.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld)
-            lowest = Math.min(lowest, vertex.y - groundY(vertex.x, vertex.z))
+      const fit = () => {
+        let lift = -Infinity
+        const lifts: number[] = [], lows: number[] = []
+        for (const sole of contact.activeSoles) {
+          let lowest = Infinity, floor = Infinity, soleLift = -Infinity
+          for (const mesh of sole) {
+            const positions = mesh.geometry.getAttribute('position')
+            for (let i = 0; i < positions.count; i++) {
+              vertex.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld)
+              lowest = Math.min(lowest, vertex.y - groundY(vertex.x, vertex.z))
+              floor = Math.min(floor, vertex.y)
+            }
           }
-        }
-        for (const mesh of sole) {
-          const positions = mesh.geometry.getAttribute('position')
-          for (let i = 0; i < positions.count; i++) {
-            vertex.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld)
-            if (vertex.y - groundY(vertex.x, vertex.z) > lowest + 0.15) continue
-            lift = Math.max(lift, surfaceY(vertex.x, vertex.z) - vertex.y)
+          for (const mesh of sole) {
+            const positions = mesh.geometry.getAttribute('position')
+            for (let i = 0; i < positions.count; i++) {
+              vertex.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld)
+              if (vertex.y - groundY(vertex.x, vertex.z) > lowest + 0.15) continue
+              soleLift = Math.max(soleLift, surfaceY(vertex.x, vertex.z) - vertex.y)
+            }
           }
+          lifts.push(soleLift); lows.push(floor)
+          lift = Math.max(lift, soleLift)
         }
+        return { lift, lifts, lows }
       }
-      actor.position.y += lift + 0.002
+      // A two-legged resident is fitted foot by foot: the body rests on the higher foot and the other leg is stretched
+      // down to the rock, so neither hovers on a slope. The swing is set aside for that, then the body is settled once more.
+      const legs = resident && resident.kind !== 'sentinel' ? resident.model.rig.legs : null
+      // A hop or spin lifts the feet, so while one plays the fit from just before it is kept instead of chasing the feet.
+      const held = legs && resident!.model.action() !== null ? contact.held : null
+      if (!legs) actor.position.y += fit().lift + 0.002
+      else if (held) {
+        actor.position.y += held.lift + 0.002
+        legs.forEach((leg, i) => { leg.scale.y = held.scales[i] })
+      } else {
+        const swing = legs.map(leg => leg.rotation.x)
+        legs.forEach(leg => { leg.rotation.x = 0; leg.scale.y = 1 })
+        actor.updateMatrixWorld(true)
+        const flat = fit()
+        actor.position.y += flat.lift + 0.002
+        actor.updateMatrixWorld(true)
+        const scales = legs.map((leg, i) => {
+          const drop = leg.getWorldPosition(vertex).y - (flat.lows[i] + flat.lift + 0.002)
+          return drop > 0.01 ? Math.min(1.8, Math.max(1, 1 + (flat.lift - flat.lifts[i]) / drop)) : 1
+        })
+        legs.forEach((leg, i) => { leg.scale.y = scales[i]; leg.rotation.x = swing[i] })
+        actor.updateMatrixWorld(true)
+        actor.position.y += fit().lift + 0.002
+        contact.held = { lift: actor.position.y - groundPoint.y - 0.002, scales }
+      }
       if (actor === heroNode) {
         // The grounded pose is what the hand-off to setup starts from; the float and lean ride on top of it.
         heroGrounded.copy(actor.position); heroGroundedQ.copy(actor.quaternion)
@@ -338,6 +370,13 @@ export function createOpeningParade(environment: Texture | null = null, appearan
     }
   })
   let opacity = 1
+  // Each one's own signature (the guide's): Pebble's happy hops, the bottle caps' spin and jump. Not in step with each other.
+  let cueSeed = 7
+  const cueRandom = () => { cueSeed = (cueSeed * 1103515245 + 12345) & 0x7fffffff; return cueSeed / 0x7fffffff }
+  const signatureCues: { kind: 'facet' | 'cairn'; action: string; first: number; min: number; span: number; at: number | null }[] = [
+    { kind: 'facet', action: 'happy', first: 1.5, min: 5, span: 5, at: null },
+    { kind: 'cairn', action: 'excited', first: 5.5, min: 7, span: 6, at: null },
+  ]
   return {
     object, context, residents, robots, actors, planet, hero, terrain, contacts, surfaceY,
     /** Seconds into the opening sequence; leave it unset (or Infinity) for the finished scene. */
@@ -346,12 +385,23 @@ export function createOpeningParade(environment: Texture | null = null, appearan
       const t = still ? 0 : seconds
       // The legs start swinging a moment before touchdown so the landing carries on into the walk instead of snapping to it.
       const airborne = openingDrift(introTime + 0.3).airborne
+      // Once the title is up, Pebble and Caps now and then do their signature moves (never in reduced motion or the held scene).
+      if (!still && walkingHero && Number.isFinite(introTime) && introTime >= openingIntro.ui) {
+        for (const cue of signatureCues) {
+          const { model } = residents.find(r => r.kind === cue.kind)!
+          if (cue.at === null) cue.at = seconds + cue.first
+          else if (seconds >= cue.at && !model.action()) { model.play(cue.action); cue.at = seconds + cue.min + cueRandom() * cue.span }
+        }
+      }
       residents.forEach(({ kind, model, node }) => {
         model.update(still || kind === 'cairn' ? standing : walking, t, still ? 10 : delta, kind === 'facet' ? 1.25 : 1)
         if (kind === 'cairn') {
           model.rig.legs.forEach((leg, index) => { leg.rotation.x = still ? 0 : Math.sin(t * 7.2 + index * Math.PI) * 0.4 })
-          model.rig.act.position.y = still ? 0 : Math.abs(Math.sin(t * 7.2)) * 0.03
-          model.rig.act.scale.set(1, 1, 1)
+          // While its signature spin and hop plays, the action owns the body.
+          if (!model.action()) {
+            model.rig.act.position.y = still ? 0 : Math.abs(Math.sin(t * 7.2)) * 0.03
+            model.rig.act.scale.set(1, 1, 1)
+          }
         }
         node.rotation.y = residentYaw(kind, still)
       })
