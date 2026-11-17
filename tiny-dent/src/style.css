@@ -588,10 +588,10 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 .contractor-drag-description { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .contractor-form { position: relative; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
 .contractor-progress { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 24px; gap: 16px; margin-bottom: 4.14dvh; color: inherit; font-size: clamp(14px, 0.92vw, 20px); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.contractor-progress > div { display: flex; gap: clamp(6px, 0.46vw, 10px); }
-.contractor-progress i { width: clamp(12px, 0.88vw, 19px); height: 2px; background: #6e736f; }
-.contractor-progress i[data-complete='true'] { background: #bca656; }
-.contractor-progress i[data-current='true'] { background: #f4ce48; }
+.contractor-progress > div { display: flex; gap: clamp(10px, 0.8vw, 17px); }
+.contractor-progress svg { width: clamp(8px, 0.6vw, 13px); height: clamp(16px, 1.2vw, 26px); fill: none; stroke: #6e736f; stroke-width: 1.4; stroke-linejoin: round; transform: rotate(24deg); }
+.contractor-progress svg[data-complete='true'] { stroke: #bca656; fill: #bca656; }
+.contractor-progress svg[data-current='true'] { stroke: #f4ce48; fill: #f4ce48; }
 .contractor-transmission { display: flex; align-items: center; gap: clamp(10px, 0.65vw, 14px); height: 40px; }
 .contractor-transmission > svg { flex: none; width: clamp(32px, 2.03vw, 44px); height: 40px; fill: none; stroke: var(--contractor-gold); stroke-width: 3; stroke-linecap: round; }
 .contractor-transmission circle { fill: var(--contractor-gold); stroke: none; }

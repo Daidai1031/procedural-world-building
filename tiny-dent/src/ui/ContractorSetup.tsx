@@ -147,7 +147,7 @@ export function ContractorSetup({ entering = false, departing = false, onPreview
           <button type="button" aria-label="Rotate character left" onClick={() => turnBy(-30)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4" /></svg>
           </button>
-          <span>360Â°</span>
+          <span>360¡ã</span>
           <button type="button" aria-label="Rotate character right" onClick={() => turnBy(30)}>
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
           </button>
@@ -167,7 +167,7 @@ export function ContractorSetup({ entering = false, departing = false, onPreview
         useContractor.getState().save(name, appearance)
         onComplete()
       }}>
-        <div className="contractor-progress" aria-label={`Step ${step + 1} of ${steps.length}`}><span>{String(step + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span><div>{steps.map((item, index) => <i key={item.key} data-complete={index < step} data-current={index === step} />)}</div></div>
+        <div className="contractor-progress" aria-label={`Step ${step + 1} of ${steps.length}`}><span>{String(step + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span><div>{steps.map((item, index) => <svg key={item.key} viewBox="7 0 14 26" aria-hidden="true" data-complete={index < step} data-current={index === step}><rect x="9" y="1" width="10" height="2.6" rx="1.3" /><rect x="12.9" y="3" width="2.2" height="11" /><path d="M8 14h12v3.4c0 3.6-2.6 6.6-6 7.3-3.4-.7-6-3.7-6-7.3z" /></svg>)}</div></div>
         <div className="contractor-transmission">
           <svg viewBox="0 0 48 44" aria-hidden="true">
             <path d="M10 7C1 15 1 29 10 37M17 12C11 18 11 26 17 32M38 7C47 15 47 29 38 37M31 12C37 18 37 26 31 32" />
