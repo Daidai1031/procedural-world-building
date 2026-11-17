@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { DirectionalLight, Group, Light, Matrix4, Mesh, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Raycaster, Vector3 } from 'three'
 import type { Appearance } from '../content/contractor'
@@ -30,7 +30,7 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
   worldLights: RefObject<Group | null>
   onLand: () => void; onOverview: () => void
 }) {
-  const { camera, gl, size, scene } = useThree()
+  const { camera, gl, size, scene, setSize } = useThree()
   const act = useRef({ clip: 'idle' as DrifterClip, elapsed: 0, remaining: 4.5, next: 0 })
   const angle = useRef(preview.angle * Math.PI / 180)
   const model = useMemo(() => {
@@ -59,6 +59,29 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
   const lights = useRef<Group>(null)
   const reduced = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const timeline = useRef({ phase, elapsed: 0, reported: false, dx: 0, dy: 0, fov: 35 })
+  const overviewViewport = useRef({ fov: 42, dx: 0, dy: 0 })
+  useLayoutEffect(() => {
+    if (phase !== 'overview') return
+    const viewport = document.querySelector('.arrival-viewport')?.getBoundingClientRect()
+    overviewViewport.current = viewport && viewport.height > 0 ? {
+      fov: 2 * Math.atan(size.height / viewport.height * Math.tan(42 * Math.PI / 360)) * 180 / Math.PI,
+      dx: size.width / 2 - viewport.left - viewport.width / 2,
+      dy: size.height / 2 - viewport.top - viewport.height / 2,
+    } : { fov: 42, dx: 0, dy: 0 }
+  }, [phase, size.width, size.height])
+  useLayoutEffect(() => {
+    if (phase !== 'guide') return
+    // The DOM has already switched to the inset canvas. ResizeObserver reports that change later;
+    // resize the renderer before restoring the orbit projection so no frame uses the old aspect ratio.
+    const viewport = gl.domElement.closest('.world-canvas')?.getBoundingClientRect()
+    if (!viewport || viewport.width <= 0 || viewport.height <= 0) return
+    setSize(viewport.width, viewport.height, viewport.top, viewport.left)
+    if (camera instanceof PerspectiveCamera) {
+      camera.clearViewOffset()
+      camera.fov = 42
+      camera.updateProjectionMatrix()
+    }
+  }, [phase, camera, gl, setSize])
   // Where the camera was before the outfit editor borrowed it, so closing the editor puts the planet back in frame.
   const home = useRef({ position: new Vector3(), quaternion: new Quaternion(), up: new Vector3() })
   const keepHome = () => { home.current.position.copy(camera.position); home.current.quaternion.copy(camera.quaternion); home.current.up.copy(camera.up) }
@@ -143,21 +166,23 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
     const overview = phase === 'overview' ? reduced.current ? 1 : smooth(time.elapsed / 2.4) : 0
     const scale = tuning.drifter.height / model.height
     // LOD triangles can sit above or below the density surface. Fit the boot soles to the mesh actually on screen.
-    contact.meshes.length = 0
-    scene.traverse(child => { if (child instanceof Mesh && child.userData.arrivalGround) contact.meshes.push(child) })
-    const groundKey = contact.meshes.map(mesh => mesh.geometry.uuid).join()
-    if (groundKey !== contact.key && contact.meshes.length > 0) {
-      contact.key = groundKey
-      scene.updateMatrixWorld(true)
-      let support = -Infinity
-      for (const x of [-0.55, -0.25, 0.25, 0.55]) for (const z of [-0.15, 0.3]) {
-        contact.sole.set(x * scale, 0, z * scale).applyQuaternion(site.rotation).add(site.ground)
-        contact.origin.copy(contact.sole).addScaledVector(site.normal, 0.5)
-        contact.ray.set(contact.origin, site.normal.clone().negate())
-        const hit = contact.ray.intersectObjects(contact.meshes, false)[0]
-        if (hit) support = Math.max(support, hit.point.sub(contact.sole).dot(site.normal))
+    if (visible && phase !== 'overview') {
+      contact.meshes.length = 0
+      scene.traverse(child => { if (child instanceof Mesh && child.userData.arrivalGround) contact.meshes.push(child) })
+      const groundKey = contact.meshes.map(mesh => mesh.geometry.uuid).join()
+      if (groundKey !== contact.key && contact.meshes.length > 0) {
+        contact.key = groundKey
+        scene.updateMatrixWorld(true)
+        let support = -Infinity
+        for (const x of [-0.55, -0.25, 0.25, 0.55]) for (const z of [-0.15, 0.3]) {
+          contact.sole.set(x * scale, 0, z * scale).applyQuaternion(site.rotation).add(site.ground)
+          contact.origin.copy(contact.sole).addScaledVector(site.normal, 0.5)
+          contact.ray.set(contact.origin, site.normal.clone().negate())
+          const hit = contact.ray.intersectObjects(contact.meshes, false)[0]
+          if (hit) support = Math.max(support, hit.point.sub(contact.sole).dot(site.normal))
+        }
+        if (Number.isFinite(support)) site.ground.addScaledVector(site.normal, support + 0.001)
       }
-      if (Number.isFinite(support)) site.ground.addScaledVector(site.normal, support + 0.001)
     }
     const lift = 1.65 * (1 - landing)
     if (phase === 'customize') {
@@ -197,14 +222,12 @@ export function ArrivalScene({ world, phase, preview, visible, worldLights, onLa
     camera.up.copy(scratch.up.copy(site.normal).lerp(worldUp, overview).normalize())
     camera.lookAt(scratch.look.multiplyScalar(1 - overview))
     if (camera instanceof PerspectiveCamera) {
-      const viewport = document.querySelector('.arrival-viewport')?.getBoundingClientRect()
-      const endFov = viewport ? 2 * Math.atan(size.height / viewport.height * Math.tan(42 * Math.PI / 360)) * 180 / Math.PI : 42
-      camera.fov = time.fov + (42 - time.fov) * landing + (endFov - 42) * overview
+      const viewport = overviewViewport.current
+      camera.fov = time.fov + (42 - time.fov) * landing + (viewport.fov - 42) * overview
       camera.setViewOffset(size.width, size.height,
-        time.dx * (1 - landing) + (viewport ? size.width / 2 - viewport.left - viewport.width / 2 : 0) * overview,
-        time.dy * (1 - landing) + (viewport ? size.height / 2 - viewport.top - viewport.height / 2 : 0) * overview,
+        time.dx * (1 - landing) + viewport.dx * overview,
+        time.dy * (1 - landing) + viewport.dy * overview,
         size.width, size.height)
-      camera.updateProjectionMatrix()
     }
     gl.setClearColor('#111a21', 1 - smooth(landing / 0.65))
     camera.updateMatrixWorld()

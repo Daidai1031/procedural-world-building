@@ -426,7 +426,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         {/* D-107: a visitor does not start the owner's robots or world clock. */}
         <BackgroundRunner store={useRunStore} active={!introOpen && !bankrupt && !visiting} />
         <ScreenProjector projectRef={projectRef} sphereRef={sphereRef} />
-        <RemeshScheduler world={world} onRemesh={() => setMeshRevision((revision) => revision + 1)} />
+        <RemeshScheduler world={world} freezeLod={introPhase === 'overview'} onRemesh={() => setMeshRevision((revision) => revision + 1)} />
         <QualityGovernor paused={introOpen || !!surfaceSite} />
         {debug && <FrameMeter onSample={setFps} />}
         {debug && <DebugHandles />}
