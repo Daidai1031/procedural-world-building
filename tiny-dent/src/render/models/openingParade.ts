@@ -12,6 +12,8 @@ const walking: ResidentPose = { tuck: 0, shut: 0, peek: 0, shake: 0, walk: 1 }
 const standing: ResidentPose = { ...walking, walk: 0 }
 export const openingPlanetRadius = 12
 export const openingHeroHeight = 3.52
+/** How far toward straight up each performer stands, from 0 (square to the rock) to 1 (vertical on screen). */
+export const openingUpright = 0.65
 const planetSpeed = 0.8
 const R = openingPlanetRadius
 const groundY = (x: number, z: number) => Math.sqrt(R ** 2 - x * x - z * z) - R
@@ -233,6 +235,7 @@ export function createOpeningParade(environment: Texture | null = null, appearan
   for (const actor of actors) actor.traverse(child => { if (child instanceof Mesh) { child.castShadow = true; child.receiveShadow = true } })
   const forward = new Vector3(0, 0, 1)
   const heading = new Quaternion(), aligned = new Quaternion()
+  const stand = new Vector3()
   const vertex = new Vector3(), groundPoint = new Vector3(), groundNormal = new Vector3()
   // Height of the rolling rock under world (x, z), read from the same relief the mesh was built from.
   // Facets are ~0.5 units, so the flat triangles stay within a few thousandths of this surface.
@@ -284,7 +287,9 @@ export function createOpeningParade(environment: Texture | null = null, appearan
       // Stand along the planet's normal at this spot; the grain is too fine to tilt a body.
       groundNormal.set(contact.x, groundY(contact.x, contact.z) + R, contact.z).normalize()
       actor.position.copy(groundPoint)
-      aligned.setFromUnitVectors(up, groundNormal)
+      // The planet is small, so a full tilt would lean the far ones about 35 degrees; they only lean a part of the way.
+      stand.copy(groundNormal).lerp(up, openingUpright).normalize()
+      aligned.setFromUnitVectors(up, stand)
       actor.quaternion.copy(aligned).multiply(heading.setFromAxisAngle(up, yaw))
       actor.updateMatrixWorld(true)
       // Lift the body until its lowest sole vertex rests on the rock under that vertex.
