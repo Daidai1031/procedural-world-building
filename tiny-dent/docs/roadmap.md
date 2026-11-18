@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Purpose** | The order of work, and what "done" means for each step. |
-| **Last updated** | 2026-11-16 |
+| **Last updated** | 2026-11-18 |
 | **Current focus** | Multi-planet ecosystem E1–E6 (D-065), in order; S1–S6 and Autopilot (D-043) still need a person's playtest |
 
 ## Next up — polish, onboarding and presentation (planned)
@@ -50,6 +50,16 @@ The journey cutscene is not a camera that rides the train. A passenger train sou
 - [x] Surface step-down at the spaceport, including three passengers together. Automatic passenger booking and Cap Cairn tours are now built in E8.
 
 Implemented 2026-11-16: a simple surface platform uses the existing road service's spaceport direction; the atlas and orbital landing markers include Spaceport, subject to the normal terrain check. Passenger records are committed before presentation. Leaving the surface interrupts the animation without undoing delivery; returning does not replay it. Reduced-motion mode skips the step-down. `tests/logistics.test.ts` checks group delivery, interruption, distinct lanes, cargo, cancellations and off-world silence. Build passes. The full suite currently has one resident-model height failure in `tests/visual.test.ts` (Crystal Crown); browser playback and listening still need verification because browser automation was unavailable.
+
+### P12 — Simple route opening, arrival places and train design (D-112)
+
+Recorded 2026-11-18. Accepted route prerequisites are mutual discovery and enough shared funds. Runtime has not changed; E2 and P7 record the existing implementation.
+
+- [ ] Define how two planets discover each other and store both directions explicitly. A one-way signal response is insufficient.
+- [ ] Let the player open a bidirectional route after mutual discovery and pay its construction fee once. Remove personal-visit and purchased-spaceport prerequisites, including the ₡40 spaceport charge. Decide the route price.
+- [ ] Design the station / stopping / step-down place: its visible form, location on different terrain, support on edited ground, and where passengers wait, board and step down. Provide the arrival function with the route; no separate station purchase.
+- [ ] Design the interplanetary train: silhouette, scale, passenger and cargo arrangement, readability in the system overview, and surface arrival/departure. Review the current train and platform as placeholders for this design task.
+- [ ] Work out automatic travel scheduling to replace visitor/away controls, and simpler belonging rules tied to species personalities. Service intervals, seats, exploration times and the suggested three-wish model remain proposals; no numbers are approved yet.
 
 ### P11 — Click the map and stand there (D-108)
 

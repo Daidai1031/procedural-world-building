@@ -542,6 +542,8 @@ Source: `content/materials.ts`, `systems/inventory.ts`. Phase 1 (E1).
 
 State at registry level (`LogisticsState`), not in any planet's run state. Phase 2 (E2). Planned.
 
+**Accepted change, not implemented (2026-11-18, D-112):** route opening requires mutual discovery between the two planets and enough shared credits for a one-time construction fee. Remove personal-visit and purchased-spaceport prerequisites, including the ₡40 spaceport purchase. LOG-01 and LOG-10 below retain the shipped behavior until implementation; their prerequisite clauses are superseded in the design. A one-way signal response does not establish mutual discovery. Station/arrival-place form and the interplanetary train design are pending in roadmap P12; automatic scheduling and simpler species-based belonging remain open proposals.
+
 | ID | Requirement | Priority | Status |
 | --- | --- | --- | --- |
 | LOG-01 | A route joins two distinct, known planets and needs a Spaceport at each end. Discovery arcs are not routes. | MVP | done |

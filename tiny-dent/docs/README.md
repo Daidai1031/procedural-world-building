@@ -57,6 +57,8 @@ Design explains the intent; procedural-system connects effects; spec defines che
 
 ## Next implementation
 
+Transport design update (2026-11-18): [D-112](decisions.md#d-112--connect-mutually-discovered-planets-with-shared-funds) records mutual discovery plus shared funds as the route-opening conditions, removing the purchased-spaceport and personal-visit gates. Runtime is unchanged. [Roadmap P12](roadmap.md#p12--simple-route-opening-arrival-places-and-train-design-d-112) tracks implementation, station/step-down-place form and interplanetary train design. Automatic scheduling and simpler species-based belonging still need decisions.
+
 S1–S6 are built (D-039–042, D-060–062). Next: playtest them together, including a low-end laptop on fur and ice, and record observations in [tuning.md](tuning.md), then finish compact operations (OPS-01).
 
 ## Location

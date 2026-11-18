@@ -1295,3 +1295,16 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   - **One WebGL renderer for all stages** (`ui/manual/slotRenderer.ts`): each frame it draws every stage into its own 2D canvas, so a page with five stages still adds a single WebGL context. Under reduced motion the stages move only briefly after opening and after a click.
 - **Checked:** no figure touched its canvas edge for any species on any page over about fifteen seconds of play; the page-number bar sits on the page's centre line.
 - **Not done:** the Satisfaction page's two figures play the first and last emotion, which only suggests up and down.
+
+## D-112 — Connect mutually discovered planets with shared funds
+
+- **Date:** 2026-11-18
+- **Status:** accepted; not implemented. This entry records the next transport rules; runtime still requires visited endpoints and purchased spaceports.
+- **Decision:** the player can establish a bidirectional interplanetary route when both planets have discovered each other and the shared account can pay the route's construction fee. A discovering B alone is insufficient: B must also have discovered A. Charge the construction fee once when the route opens.
+- **Keep the conditions simple:** neither a personal visit to either endpoint nor a separately built spaceport is required. Remove the spaceport purchase and its ₡40 fee. Materials, population and resident travel quotas are not route-building prerequisites. The route's exact construction price remains open.
+- **Discovery gap:** current signal responses describe one-way discovery. Define and implement the reciprocal discovery state and how the second planet discovers the first; do not treat a single response or a parent/child seed relation as proof of both directions.
+- **Arrival place:** opening a route provides the stopping/arrival function at its endpoints. The form of that place is still to be designed: a station, a small stop, a platform or another visible arrangement. Decide its location, terrain support and passenger boarding/step-down together. Removing the purchase does not decide the station's appearance.
+- **Train design:** design the interplanetary train itself, including its silhouette and scale, passenger/cargo arrangement, how it reads in the system overview, and its surface approach, stop, boarding and departure. Existing train and platform models are the current implementation, not the approved final design.
+- **Related discussion, still open:** replace manually set visitor/away caps with automatic travel scheduling; simplify belonging around species personalities. The suggested 45-second service interval, three seats, exploration lengths and three-wish formula are proposals only. Decide and test those rules separately before implementing them.
+- **Supersedes:** D-067 / LOG-01 and LOG-10's visited-endpoint and purchased-spaceport prerequisites in the accepted design. Existing completion records describe the old implementation. D-091's arrival behavior remains the starting point for presentation design.
+- **Affects:** spec §4.23, roadmap P12, `systems/signal.ts`, `systems/logistics.ts`, `systems/diaspora.ts`, `state/planets.ts`, train/spaceport models and views, and `ui/LogisticsPanel.tsx` when implemented.
