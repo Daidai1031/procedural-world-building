@@ -13,6 +13,6 @@ export default {
     outDir: fileURLToPath(new URL('../home/scene', import.meta.url)),
     emptyOutDir: true,
     rolldownOptions: { output: { minify: true } },
-    lib: { entry: fileURLToPath(new URL('./main.js', import.meta.url)), formats: ['es'], fileName: () => 'home.js' },
+    lib: { entry: { home: fileURLToPath(new URL('./main.js', import.meta.url)), 'world-systems': fileURLToPath(new URL('./world-systems.js', import.meta.url)) }, formats: ['es'], fileName: (_format, name) => `${name}.js` },
   },
 }

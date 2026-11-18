@@ -98,9 +98,8 @@ function seededStream(seed: number) {
   }
 }
 
-function createBaseField(seed: string) {
+function createBaseField(seed: string, config = planetConfig(seed)) {
   const noise = { seed: hashSeed(seed), frequency: 3 / VOXEL_WORLD_SIZE, octaves: 4, persistence: 0.5 }
-  const config = planetConfig(seed)
   const radius = VOXEL_WORLD_SIZE * config.radius
   return (x: number, y: number, z: number) => {
     // TERR-01, TERR-02: negative inside; guidebook volume is y=0..size.
@@ -116,10 +115,11 @@ export interface Burrow { id: string; pocket: V3; mouth: V3 }
 // RES-01, D-042: the seed places a few groups of burrows. Each is a pocket below the surface reached by a slanted
 // tunnel, so it is enclosed on most sides, unlike an open pit. Positions are centered coordinates (planet center at 0).
 const burrowCache = new Map<string, Burrow[]>()
-export function burrowSites(seed: string): Burrow[] {
-  const cached = burrowCache.get(seed)
+export function burrowSites(seed: string, config = planetConfig(seed)): Burrow[] {
+  const cacheKey = `${seed}:${JSON.stringify(config)}`
+  const cached = burrowCache.get(cacheKey)
   if (cached) return cached
-  const field = createBaseField(seed)
+  const field = createBaseField(seed, config)
   const { burrows } = tuning.residents
   const random = seededStream(hashSeed(`${seed}:burrows`))
   const norm = (v: V3): V3 => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
@@ -136,7 +136,7 @@ export function burrowSites(seed: string): Burrow[] {
     const h = random() * 2 - 1, a = random() * Math.PI * 2, r = Math.sqrt(1 - h * h)
     return [Math.cos(a) * r, h, Math.sin(a) * r]
   }
-  const groups = Math.max(1, Math.round(burrows.groups * planetConfig(seed).residents))
+  const groups = Math.max(1, Math.round(burrows.groups * config.residents))
   const out: Burrow[] = []
   for (let g = 0; g < groups; g++) {
     const center = randomDirection()
@@ -162,7 +162,7 @@ export function burrowSites(seed: string): Burrow[] {
       out.push({ id: `burrow-${g}-${k}`, pocket, mouth })
     }
   }
-  burrowCache.set(seed, out)
+  burrowCache.set(cacheKey, out)
   return out
 }
 
@@ -173,9 +173,9 @@ function segmentDistance(p: V3, a: V3, b: V3) {
 }
 
 // The planet's initial density: noisy sphere minus the seeded burrows (max with the negated carve distance).
-export function createPlanetField(seed: string) {
-  const base = createBaseField(seed)
-  const burrows = burrowSites(seed)
+export function createPlanetField(seed: string, config = planetConfig(seed)) {
+  const base = createBaseField(seed, config)
+  const burrows = burrowSites(seed, config)
   const { pocketRadius, tunnelRadius } = tuning.residents.burrows
   const reach = Math.max(...burrows.map(b => Math.hypot(b.mouth[0] - b.pocket[0], b.mouth[1] - b.pocket[1], b.mouth[2] - b.pocket[2]))) + pocketRadius
   return (x: number, y: number, z: number) => {
@@ -263,12 +263,12 @@ export class PlanetWorld {
   private pendingLodLevels: number[] | null = null
   lastRemeshMs = 0
 
-  constructor(readonly seed: string) {
-    const field = createPlanetField(seed)
+  constructor(readonly seed: string, config = planetConfig(seed)) {
+    const field = createPlanetField(seed, config)
     const resolution = this.resolution
     const spacing = VOXEL_WORLD_SIZE / (resolution - 1)
-    this.surface = planetConfig(seed).surface
-    this.waterRadius = planetConfig(seed).water
+    this.surface = config.surface
+    this.waterRadius = config.water
     this.profile = surfaces[this.surface]
     this.elastic = this.profile.elasticity > 0
     this.heals = this.elastic || this.surface === 'fur'

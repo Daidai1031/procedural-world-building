@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From Seed to Habitat · DENT World Systems</title>
+  <meta name="description" content="Follow one procedural planet from mineral survey to habitat. A deterministic, interactive field study built with DENT’s terrain tools.">
+  <link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/world-systems/chapter.css">
+</head>
+<body>
+  <a class="skip" href="#experiment">Skip to experiment</a>
+  <header><a href="/#behind">← Behind the Game</a><a class="play-game" href="/game/">Play DENT ↗</a></header>
+  <main>
+    <div class="intro"><p class="eyebrow">World Systems / Field study 01</p><h1>From Seed to Habitat</h1><p>Follow the same mineral deposits, craters and planting sites as a crew changes one small world.</p><p class="model-scope">Game terrain &amp; tools · <strong>Illustrative model:</strong> survey itinerary, repair ranking, planting schedule and visit sampling. <a href="#methodology">Read the model boundaries ↓</a></p></div>
+    <section id="experiment" aria-label="Interactive planet experiment">
+      <div class="lab">
+        <details class="settings" open><summary>Starting conditions</summary>
+          <form id="settings">
+            <label for="seed">Seed</label><div class="seed-row"><input id="seed" name="seed" type="number" step="1" min="0" max="2147483647" value="1380" required><button type="button" id="new-seed">New Seed</button></div>
+            <label for="size">Size <output id="size-value">0.34 × world</output></label><input id="size" name="size" type="range" min="0.17" max="0.38" step="0.01" value="0.34">
+            <label for="shape">Shape <output id="shape-value">Sphere</output></label><input id="shape" name="shape" type="range" min="0" max="5" step="1" value="0" list="shapes"><datalist id="shapes"><option value="0" label="Sphere"><option value="1" label="Cube"><option value="2" label="Tetra"><option value="3" label="Donut"><option value="4" label="Apple"><option value="5" label="Nail"></datalist>
+            <label for="material">Material <output id="material-value">Rock</output></label><input id="material" name="material" type="range" min="0" max="4" step="1" value="0" list="materials"><datalist id="materials"><option value="0" label="Rock"><option value="1" label="Metal"><option value="2" label="Plastic"><option value="3" label="Fur"><option value="4" label="Ice"></datalist>
+            <label for="resources">Resources <output id="resources-value">1.0 ×</output></label><input id="resources" name="resources" type="range" min="0" max="2" step="0.1" value="1">
+            <p class="quiet">Release a slider or confirm with the keyboard to regenerate. Layer preferences stay with you.</p>
+            <button type="submit">Run same configuration</button>
+          </form>
+        </details>
+        <div class="observation">
+          <div class="scene-head"><span id="view-label">Seed · 1380</span><button id="reset-camera">Reset view</button></div>
+          <div id="planet" aria-busy="true"><p id="loading" role="status">Generating terrain and caching the experiment…</p></div>
+          <p class="scene-hint">Drag / arrow keys to orbit · scroll / pinch to zoom · tap a marker to inspect</p>
+        </div>
+        <aside class="readouts">
+          <details open id="layers"><summary>Observation layers</summary><button id="stage-defaults">Stage defaults</button><div id="toggles"></div></details>
+          <div class="legend"><h2>Reading the surface</h2><p>○ Roughness: ring + crosshatch<br>◇ Candidate: cyan / × rejected<br>● Footprints: dark dots, size = visits<br>▰ Satisfaction: orange 0 → blue 100%<br>▧ Gray hatch: no visit samples</p></div>
+        </aside>
+      </div>
+      <div class="timeline">
+        <div class="transport"><button id="previous" aria-label="Previous stage">←</button><button id="play">Play Timeline</button><button id="next" aria-label="Next stage">→</button><output id="clock">0 / 600</output><button id="compare" disabled>Compare to Seed</button></div>
+        <label class="sr-only" for="time">Timeline position</label><input id="time" type="range" min="0" max="600" step="1" value="0">
+        <div id="stages" class="stages" aria-label="Jump to stage"></div>
+      </div>
+      <div class="evidence"><div><p class="eyebrow" id="stage-number">01 / Seed</p><h2 id="stage-title">A world before work.</h2><p id="stage-copy"></p><p class="stats" id="stats"></p><p id="empty" role="status"></p></div><div class="inspection"><h2>Field notes <span id="selected-id"></span></h2><p id="selection">Tap a surface marker or choose a site below. The same site ID follows the experiment.</p><label for="site">Inspect a site</label><select id="site"><option value="">Choose a site…</option></select><div id="metrics"></div></div></div>
+    </section>
+    <article class="reading" id="methodology">
+      <p class="eyebrow">How to read this experiment</p><h2>One change leaves the next starting point.</h2>
+      <div class="reading-grid"><section><h3>01 / The ground is real</h3><p>The seeded density field, six shape presets, five surface materials, buried mineral generator, Marching Cubes meshes and dig / add / radial-flatten operations come from DENT. Size uses the game’s radius range, 0.17–0.38 of its voxel world. Resources scales its 14-deposit baseline; zero produces zero deposits.</p><p>Scan reveals only deposits within the displayed survey volume. A bounded sequence of up to five detected targets is mined nearest first. Each deposit ID stays attached to its crater.</p></section>
+      <section><h3>02 / Choosing where to repair</h3><p><strong>Illustrative model.</strong> The game’s Builder repairs local depressions before trimming obstructions. This chapter instead ranks reachable candidate discs by the RMS height residual from a fitted local tangent plane (25 probes, two rings). Highest residual wins; slope is measured separately. Fill spends only samples recovered by mining; flatten cuts the high ground. The same probe radius and site IDs are measured again afterward.</p><p>At Grade, pause at 280 before work, 330 after fill, or 370 after flatten. Other pits stay in the terrain. All elevations and residuals use world units (wu).</p></section>
+      <section><h3>03 / A place to take root</h3><p>The chapter reuses the Gardener’s slope, anchoring and sowing-distance rules. Prepared sites get priority; naturally flat ground can also qualify. A chapter-only roughness cutoff and 12-plant budget bound the study. Candidate records retain pre-grade and post-grade measurements, exclusion reasons and planting time. No suitable ground means no plants.</p></section>
+      <section><h3>04 / A visit is a sample</h3><p><strong>Illustrative model.</strong> Three Facet Pebbles follow seeded walks between nearby surface probes, constrained by the game’s traffic slope limit. Each recorded landing has a time, creature ID, site ID and score. Current positions are the latest landings; dots accumulate past landings; colored cells average scores recorded only on visits. Unvisited cells carry gray hatching.</p><p>The game’s Facet material affinities and score weights are reused: ground 50%, stable ground 10%, quiet 15%, company 15%, nearby plants 10%. This chapter estimates stability from local residual, disturbance from distance to pits and time since work, and plants within 1.2 wu. Company counts all three positions at the same time. These are local visit estimates, separate from the game’s home comfort and belonging.</p></section></div>
+      <p class="model-note">This is an isolated, deterministic chapter replay. It does not run a game session or change a save. Terrain snapshots and timestamped visits are cached once per configuration. End State is the last observation, not a prediction of an ecosystem at equilibrium.</p>
+      <div class="reading-links"><a href="/#systems">Open the System Atlas →</a><a href="/game/">Try your own planet →</a><a href="/#behind">More behind the game →</a></div>
+    </article>
+  </main>
+  <footer>DENT · A procedural world, shaped by its inhabitants. <a href="/guidebook/">Worldbuilding Guidebook ↗</a></footer>
+  <script type="module" src="/scene/world-systems.js"></script>
+</body></html>

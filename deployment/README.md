@@ -3,10 +3,14 @@
 | Path | Application | Source |
 | --- | --- | --- |
 | / | Project home | deployment/home |
+| /world-systems/ | From Seed to Habitat | deployment/home/world-systems |
 | /guidebook/ | Worldbuilding Guidebook | worldbuilding-guidebook |
 | /game/ | Tiny Dent | tiny-dent |
 
-The home page is HTML/CSS (`home/index.html`, `home/home-v6.css`) plus one script bundle.
+The home page is HTML/CSS (`home/index.html`, `home/home-v6.css`, `home/home-v7.css`).
+The independent World Systems article uses `home/world-systems/` and the `home-scene/world-systems.js` entry.
+Its deterministic replay model lives in `tiny-dent/src/chapters/habitatReplay.ts`; it never starts a game session.
+See `tiny-dent/docs/world-systems-implementation.md` for source tracing, model boundaries and repeatable review configurations.
 The script source is in `home-scene/`; the shared build bundles it into
 `home/scene/home.js` using the game's installed Three.js and Vite dependencies, and copies
 the game's fonts (Audiowide, Outfit, Bricolage Grotesque) into `home/scene/fonts/`.

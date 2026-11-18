@@ -22,14 +22,13 @@ export function randomStream(seed: number) {
 }
 
 // GEN-01/07: early spatial targets for Detector; full irregular deposits remain M3.
-export function generateResourceClusters(seed: string): ResourceCluster[] {
-  const field = createPlanetField(seed)
+export function generateResourceClusters(seed: string, config = planetConfig(seed)): ResourceCluster[] {
+  const field = createPlanetField(seed, config)
   const clusters: ResourceCluster[] = []
-  const config = planetConfig(seed)
   // D-048: this exact namespace and random-call order predate the mineral-only migration.
   // Keep both stable so existing seeds retain every mineral position.
   const random = randomStream(hashSeed(`${seed}:resource:mineral`))
-  const count = Math.max(1, Math.round(tuning.gen.cluster.mineral.count * config.minerals))
+  const count = config.minerals === 0 ? 0 : Math.max(1, Math.round(tuning.gen.cluster.mineral.count * config.minerals))
   let rerolls = 0
   for (let index = 0; index < count; index += 1) {
     const height = random() * 2 - 1
