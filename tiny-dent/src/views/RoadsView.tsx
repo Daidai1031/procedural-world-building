@@ -15,27 +15,35 @@ const LIFT = 0.05
 const lifted = (p: Vec3): Vec3 => scale(p, 1 + LIFT / Math.max(Math.hypot(...p), 0.1))
 
 // Small dents, one mesh per traffic layer. A print that lands on another deepens that dent instead of floating a second disc.
+// Each is the dent, a ridge of the soil it pushed up beside it, and a skirt that fades back into the ground.
 function footprints(world: PlanetWorld, graph: NavGraph, edges: readonly NavEdge[]) {
   const positions: number[] = [], colors: number[] = [], indices: number[] = []
-  const shade = new Color(palette.road.road), rim = new Color(palette.road.path), sunk = new Color('#2c2a26')
-  const tone = new Color(), lip = new Color()
+  const shade = new Color(palette.road.road), rim = new Color(palette.road.path), sunk = new Color('#2c2a26'), heaped = new Color('#f4efe6')
+  const tone = new Color(), lip = new Color(), soil = new Color(), slope = new Color()
   for (const print of planFootprints(world, graph, edges)) {
     const worn = Math.min(1, print.overlaps / 3)
     tone.copy(shade).lerp(sunk, worn)
     lip.copy(rim).lerp(sunk, worn)
-    const base = positions.length / 3
-    positions.push(...print.center)
-    colors.push(tone.r, tone.g, tone.b)
-    print.rim.forEach((vertex, i) => {
-      positions.push(...vertex)
-      const tint = Math.sin(i * Math.PI / 4) > 0 ? tone : lip
-      colors.push(tint.r, tint.g, tint.b)
-      indices.push(base, base + 1 + i, base + 1 + (i + 1) % 8)
-    })
+    soil.copy(lip).lerp(heaped, 0.35)
+    const first = colors.length / 4
+    // The floor of the dent is the darkest part; the slope up to the lip is lighter, and the soil beside it lightest.
+    positions.push(...print.floor)
+    colors.push(tone.r * 0.7, tone.g * 0.7, tone.b * 0.7, 1)
+    slope.copy(tone).lerp(lip, 0.5)
+    const rings: [Vec3[], Color, number][] = [[print.rim, slope, 1], [print.ridge, soil, 1], [print.skirt, soil, 0]]
+    for (const [ring, tint, alpha] of rings) for (const vertex of ring) { positions.push(...vertex); colors.push(tint.r, tint.g, tint.b, alpha) }
+    for (let i = 0; i < 8; i += 1) {
+      const j = (i + 1) % 8
+      indices.push(first, first + 1 + i, first + 1 + j)
+      for (let r = 0; r < 2; r += 1) {
+        const inner = first + 1 + r * 8, outer = inner + 8
+        indices.push(inner + i, outer + i, outer + j, inner + i, outer + j, inner + j)
+      }
+    }
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3))
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 4))
   geometry.setIndex(indices)
   return geometry
 }

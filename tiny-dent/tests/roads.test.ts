@@ -312,5 +312,37 @@ test('footprints are dents in the ground, and a print on top of another deepens 
       const gap = Math.hypot(...vertex) - at
       assert.ok(gap > 0 && gap < 0.008, `rim floats by ${gap.toFixed(4)}`)
     }
+    // What the dent gave up is heaped beside it: higher than the lip, and settling back to the ground at the skirt.
+    const lip = Math.max(...print.rim.map(v => Math.hypot(...v) - shellRadius(world.densityAt, unit(v))))
+    for (const vertex of print.ridge) {
+      const gap = Math.hypot(...vertex) - shellRadius(world.densityAt, unit(vertex))
+      assert.ok(gap > lip && gap < print.depth + 0.004, `ridge ${gap.toFixed(4)} should stand above the lip ${lip.toFixed(4)}`)
+    }
+    for (const vertex of print.skirt) {
+      const gap = Math.hypot(...vertex) - shellRadius(world.densityAt, unit(vertex))
+      assert.ok(gap > 0 && gap < 0.008, `skirt floats by ${gap.toFixed(4)}`)
+    }
+    assert.ok(Math.hypot(...print.floor) > ground, 'the floor is drawn on top of the ground')
+  }
+})
+
+test('a print sits on the mesh that is drawn, not on the field the mesh came from', () => {
+  // The field says the ground is at radius 2; the chunk mesh (coarser, as a far chunk is) is a flat plane at y = 2.03.
+  const shell = 2, plane = 2.03
+  const world = {
+    densityAt: (x: number, y: number, z: number) => Math.hypot(x, y - HALF, z) - shell,
+    chunks: [{ mesh: { positions: new Float32Array([-1, plane + HALF, -1, 1, plane + HALF, -1, 0, plane + HALF, 1.5]) } }],
+  }
+  const place = (dir: Vec3) => { const pos = scale(unit(dir), shell); return { dir: unit(pos), pos, valid: true } }
+  const nodes = [place([0, 1, 0]), place([0.2, 1, 0])]
+  const span = distance(nodes[0].pos, nodes[1].pos)
+  const graph: NavGraph = {
+    nodes, around: [[], []], byId: new Map(),
+    edges: [{ id: 'a', a: 0, b: 1, len: span, slope: 0, passable: true, mid: scale(unit(nodes[0].pos.map((v, i) => v + nodes[1].pos[i]) as Vec3), shell) }],
+  }
+  const prints = planFootprints(world, graph, graph.edges)
+  assert.ok(prints.length > 0)
+  for (const print of prints) for (const vertex of [...print.rim, ...print.ridge, ...print.skirt]) {
+    assert.ok(Math.abs(vertex[1] - plane) < 0.02, `vertex at height ${vertex[1].toFixed(4)} should sit on the mesh at ${plane}, not the field at ${shell}`)
   }
 })
