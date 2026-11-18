@@ -53,6 +53,9 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
   const asked = useRef<DrifterGesture | null>(null)
   const placed = useRef(false)
   const hurry = useRef(false)
+  // Jump state: boots radius, vertical speed, and height above the ground. Apex is about 0.32, enough to clear a dug pit's wall.
+  const air = useRef({ boots: 0, speed: 0, lift: 0 })
+  const jumpSpeed = 1.7, jumpGravity = 4.5
   const inspectRef = useRef(onInspect)
   useEffect(() => { inspectRef.current = onInspect }, [onInspect])
   useEffect(() => () => drifter.dispose(), [drifter])
@@ -151,7 +154,7 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
       if (x || z) {
         const tangent = forward.current.clone().multiplyScalar(z).addScaledVector(right, x).normalize()
         const radius = groundRadius(world, direction.current)
-        const next = walkingStep(world, direction.current, tangent.toArray() as Vec3, step * (hurry.current ? tuning.drifter.hurrySpeed : tuning.drifter.walkSpeed))
+        const next = walkingStep(world, direction.current, tangent.toArray() as Vec3, step * (hurry.current ? tuning.drifter.hurrySpeed : tuning.drifter.walkSpeed), air.current.lift)
         const turn = new Quaternion().setFromUnitVectors(up, new Vector3(...next))
         forward.current.applyQuaternion(turn)
         heading.current.applyQuaternion(turn)
@@ -173,7 +176,16 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
     if (viewRadius < 0.5) { onExit(); return }
     const viewUp = new Vector3(...direction.current).normalize()
     const gait = travelled
-    const feet = viewUp.clone().multiplyScalar(viewRadius)
+    // A real jump: the boots leave the ground, rise, and fall back, landing on whatever is under them now.
+    const a = air.current
+    if (asked.current === 'jump' && a.lift === 0 && a.speed === 0) { a.speed = jumpSpeed; a.boots = viewRadius }
+    if (a.speed !== 0 || a.lift > 0.001) {
+      a.boots += a.speed * step
+      a.speed -= jumpGravity * step
+      if (a.boots <= viewRadius) { a.boots = viewRadius; a.speed = 0; a.lift = 0 }
+      else a.lift = a.boots - viewRadius
+    } else { a.boots = viewRadius; a.lift = 0 }
+    const feet = viewUp.clone().multiplyScalar(viewRadius + a.lift)
     // Stand square to the ground under the boots, not to the planet's radius, and ease so a noisy slope does not twitch.
     scratch.up.set(...uprightDirection(viewUp.toArray() as Vec3, surfaceNormal(world, feet.toArray() as Vec3)))
     if (!hasPlant.current) { planted.current.copy(scratch.up); hasPlant.current = true }

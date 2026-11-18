@@ -57,13 +57,19 @@ export function landingQuality(world: SurfaceWorld, direction: Vec3) {
   return variation
 }
 
-export function walkingStep(world: SurfaceWorld, direction: Vec3, tangent: Vec3, distance: number): Vec3 {
+// `lift` is how far the boots are above the ground while jumping. On the ground a wall or a drop over 0.085 stops the
+// walk; in the air only a wall taller than the boots' height plus 0.085 does, and any drop is fine, so a jump clears a
+// pit or climbs out of one.
+export function walkingStep(world: SurfaceWorld, direction: Vec3, tangent: Vec3, distance: number, lift = 0): Vec3 {
   const radius = groundRadius(world, direction)
   if (radius < 0.5) return direction
   const next = new Vector3(...direction).addScaledVector(new Vector3(...tangent), distance / radius).normalize().toArray() as Vec3
   const nextRadius = groundRadius(world, next)
-  if (nextRadius < 0.5 || Math.abs(nextRadius - radius) > 0.085) return direction
-  const eye = scale(next, nextRadius + eyeHeight)
+  if (nextRadius < 0.5) return direction
+  const airborne = lift > 0.01
+  const feet = radius + lift
+  if (airborne ? nextRadius - feet > 0.085 : Math.abs(nextRadius - radius) > 0.085) return direction
+  const eye = scale(next, Math.max(nextRadius, airborne ? feet : 0) + eyeHeight)
   if (!(world.densityAt(eye[0], eye[1] + HALF, eye[2]) >= 0)) return direction
   return next
 }
