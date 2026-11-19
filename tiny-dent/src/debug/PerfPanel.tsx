@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { DirectionalLight, Light, Points, SpotLight, PointLight } from 'three'
 import { qualityDpr, useQuality } from '../state/quality'
 import { hitchMs, usePerf } from './perfStore'
+import { mean, runSuite, runViewTest, suiteReport, suiteRowsTsv, summariseByMaterial, useSuite } from './perfSuite'
 
 // Debug only (?debug=1&perf=1): measures where the frame time goes. Each switch removes one cost so the change in
 // FPS shows how much that cost was. Nothing here ships to players.
@@ -74,8 +75,9 @@ const scales = [null, 1.5, 1, 0.75, 0.5] as const
 
 export function PerfPanel() {
   const { sample, hitches, switches, open, setOpen, set, clearHitches } = usePerf()
+  const running = useSuite(state => state.running)
   // Closed, it is a chip that takes almost no room and sits in the middle of the bottom edge, away from the game's panels.
-  if (!open) return <button type="button" className="perf-chip" onClick={() => setOpen(true)} aria-label="Open the performance panel">PERF{sample ? ` ${sample.fps} fps` : ''}</button>
+  if (!open) return <button type="button" className="perf-chip" onClick={() => setOpen(true)} aria-label="Open the performance panel">PERF{sample ? ` ${sample.fps} fps` : ''}{running ? ' · testing' : ''}</button>
   const report = () => {
     if (!sample) return
     const text = [
@@ -112,8 +114,67 @@ export function PerfPanel() {
         <span>Hitches &gt; {hitchMs} ms</span>
         {hitches.length === 0 ? <em>none yet</em> : hitches.slice(0, 6).map(h => <div key={`${h.at}-${h.frameMs}`}>{h.frameMs.toFixed(0)} ms · render {h.renderMs.toFixed(0)} ms · {h.at}s</div>)}
       </div>
+      <MaterialTest />
+      <ViewTest />
       <button className="perf-copy" onClick={report}>Copy report</button>
       <button className="perf-copy" onClick={clearHitches}>Clear hitches</button>
     </aside>
+  )
+}
+
+const copy = (text: string) => { void navigator.clipboard.writeText(text) }
+
+function Progress() {
+  const status = useSuite(state => state.status)
+  return status ? <p className="perf-note" role="status">{status}</p> : null
+}
+
+// Travels to one planet of each material and compares them, with the full crew on Autopilot. See perfSuite.ts.
+function MaterialTest() {
+  const { running, rows, viewRows, set } = useSuite()
+  const switches = usePerf(state => state.switches)
+  const summary = summariseByMaterial(rows)
+  return (
+    <div className="perf-suite">
+      <span>Material test</span>
+      <p className="perf-note">Leaves this planet (use a throwaway seed such as ?seed=perf), visits five materials twice with 4 robots of every kind on Autopilot, about 5 minutes. Keep this window in front.</p>
+      <button className="perf-copy" disabled={running} onClick={() => void runSuite()}>Test all materials</button>
+      {running && <button className="perf-copy" onClick={() => set({ stop: true })}>Stop</button>}
+      <Progress />
+      {summary.length > 0 && <table className="perf-table">
+        <thead><tr><th>material</th><th>enter worst</th><th>hitches</th><th>idle fps</th><th>idle ms</th><th>robots fps</th><th>robots ms</th></tr></thead>
+        <tbody>{summary.map(m => <tr key={m.material}>
+          <td>{m.material}</td><td>{mean(m.entering, r => r.worstMs).toFixed(0)}</td><td>{mean(m.entering, r => r.hitches).toFixed(1)}</td>
+          <td>{mean(m.steady, r => r.fps).toFixed(0)}</td><td>{mean(m.steady, r => r.frameMs).toFixed(1)}</td>
+          <td>{mean(m.robots, r => r.fps).toFixed(0)}</td><td>{mean(m.robots, r => r.frameMs).toFixed(1)}</td>
+        </tr>)}</tbody>
+      </table>}
+      {rows.length > 0 && <>
+        <button className="perf-copy" onClick={() => copy(suiteReport(rows, viewRows))}>Copy test report</button>
+        <button className="perf-copy" onClick={() => copy(suiteRowsTsv(rows, switches.scale === null ? 'auto' : String(switches.scale), switches.shadows, switches.particles))}>Copy rows for Excel</button>
+      </>}
+    </div>
+  )
+}
+
+// Stays on this planet and goes through the views: orbit, system, standing on the ground, and every switch between them.
+function ViewTest() {
+  const { running, rows, viewRows, set } = useSuite()
+  const switches = usePerf(state => state.switches)
+  return (
+    <div className="perf-suite">
+      <span>View test</span>
+      <p className="perf-note">On this planet, with 4 robots of every kind on Autopilot: orbit, rotate, system view and back, land, walk with W A S D, return to orbit. About 1.5 minutes. Keep this window in front.</p>
+      <button className="perf-copy" disabled={running} onClick={() => void runViewTest()}>Test views</button>
+      {running && <button className="perf-copy" onClick={() => set({ stop: true })}>Stop</button>}
+      {viewRows.length > 0 && <table className="perf-table">
+        <thead><tr><th>step</th><th>fps</th><th>worst</th><th>hitches</th><th>render</th></tr></thead>
+        <tbody>{viewRows.map(r => <tr key={r.phase}><td>{r.phase}</td><td>{r.fps.toFixed(0)}</td><td>{r.worstMs}</td><td>{r.hitches}</td><td>{r.renderMs.toFixed(1)}</td></tr>)}</tbody>
+      </table>}
+      {viewRows.length > 0 && <>
+        <button className="perf-copy" onClick={() => copy(suiteReport(rows, viewRows))}>Copy test report</button>
+        <button className="perf-copy" onClick={() => copy(suiteRowsTsv(viewRows, switches.scale === null ? 'auto' : String(switches.scale), switches.shadows, switches.particles))}>Copy rows for Excel</button>
+      </>}
+    </div>
   )
 }

@@ -198,6 +198,19 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     if (first) setGuide(first)
     return true
   }, [world, registry])
+  // Debug only: the performance test lands on the first standable ground it finds, and leaves again, without the map.
+  useEffect(() => {
+    if (!debug) return
+    const landAnywhere = () => {
+      const count = 400
+      for (let i = 0; i < count; i += 1) {
+        const y = 1 - 2 * (i + 0.5) / count, ring = Math.sqrt(1 - y * y), turn = i * Math.PI * (3 - Math.sqrt(5))
+        if (land([Math.cos(turn) * ring, y, Math.sin(turn) * ring] as Vec3)) return true
+      }
+      return false
+    }
+    Object.assign(window, { __landAnywhere: landAnywhere, __returnToOrbit: returnToOrbit })
+  }, [debug, land, returnToOrbit])
   const visitUnhappyResident = useCallback((creatureId: string) => {
     const resident = useRunStore.getState().residents.find(resident => resident.creatureId === creatureId)
     if (!resident) return
