@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>车站与星际列车</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Outfit:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same paper world as the resident and vegetation guides: stage on the left, field guide on the right. */
+:root {
+  --paper: #F3F1EB; --card: #FBFAF6; --ink: #353632; --ink-soft: #62635c; --line: #d6d3ca; --accent: #c98a2b;
+  --font-title: 'Audiowide', 'Outfit', ui-sans-serif, sans-serif;
+  --font-display: 'Outfit', 'Noto Sans SC', ui-sans-serif, sans-serif;
+  --font-ui: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.6; }
+.app { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); min-height: 100%; }
+.stage { position: sticky; top: 0; height: 100vh; min-height: 520px; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+header { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 4px; }
+h1 { margin: 0; font-family: var(--font-title); font-weight: 400; font-size: 26px; letter-spacing: -0.01em; line-height: 1.1; }
+h1 small { font-family: var(--font-display); font-size: 15px; font-weight: 500; color: var(--ink-soft); margin-left: 10px; letter-spacing: 0; }
+header p { margin: 0; color: var(--ink-soft); font-size: 13.5px; max-width: 64ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 24px 0; }
+.tab { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: 500 13.5px var(--font-display); cursor: pointer; transition: background .2s var(--ease); }
+.tab i { width: 10px; height: 10px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.tab:hover { background: var(--card); }
+.tab[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tab:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.canvas-wrap { position: relative; flex: 1; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+canvas:active { cursor: grabbing; }
+.phases { position: absolute; left: 24px; right: 24px; top: 12px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
+.phase { font: 500 12px var(--font-display); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(251,250,246,.85); color: var(--ink-soft); transition: background .2s var(--ease), color .2s var(--ease); }
+.phase.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.phase.done { color: var(--ink); border-color: var(--ink-soft); }
+.controls { position: absolute; left: 24px; right: 24px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; pointer-events: none; }
+.controls > * { pointer-events: auto; }
+.btn { border: 1px solid var(--ink); background: var(--card); color: var(--ink); font: 600 13px var(--font-display); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.pick { display: inline-flex; gap: 0; border: 1px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--card); }
+.pick button { border: 0; background: transparent; color: var(--ink); font: 600 13px var(--font-display); padding: 7px 12px; cursor: pointer; }
+.pick button + button { border-left: 1px solid var(--line); }
+.pick button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.pick button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.opt { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.opt.on { border-top: 2px solid var(--accent); }
+.opt b { font-family: var(--font-display); font-size: 15px; }
+.opt .pro { color: #4f6b45; } .opt .con { color: #8c4a35; }
+.hint { font-size: 12px; color: var(--ink-soft); background: rgba(243,241,235,.85); padding: 2px 8px; border-radius: 6px; }
+.guide { padding: 26px 28px 48px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+h2 span { font-size: 14px; font-weight: 500; color: var(--ink-soft); margin-left: 8px; }
+h3 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 600; }
+.lede { margin: 0; color: var(--ink-soft); }
+.rule { margin: 0; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 10px 10px 0; font-size: 14px; }
+.rule ol, .rule ul { margin: 6px 0 0; padding-left: 20px; }
+.rule strong { font-family: var(--font-display); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 14px; }
+.card dt { color: var(--ink-soft); font-size: 12.5px; font-weight: 600; padding-top: 2px; white-space: nowrap; font-family: var(--font-display); }
+.card dd { margin: 0; }
+.mat { margin-left: auto; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); display: inline-flex; gap: 6px; align-items: center; }
+.mat i { width: 10px; height: 10px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.card h3 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.card h3 em { font-style: normal; font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+.tag { font-size: 12px; color: var(--ink-soft); font-style: italic; }
+.people { display: flex; flex-direction: column; gap: 8px; }
+.person { border-top: 1px dashed var(--line); padding-top: 8px; font-size: 14px; }
+.person b { font-family: var(--font-display); }
+.person .role { font-size: 12px; color: var(--ink-soft); margin-left: 6px; }
+table.t { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+table.t th, table.t td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.t th { font: 600 12px var(--font-display); color: var(--ink-soft); }
+.table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px; }
+.steps { margin: 0; padding-left: 20px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.steps b { font-family: var(--font-display); }
+.footer-note { font-size: 12.5px; color: var(--ink-soft); border-top: 1px solid var(--line); padding-top: 14px; }
+code { font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .stage { position: relative; height: 72vh; border-right: 0; border-bottom: 1px solid var(--line); }
+  header, .tabs { padding-left: 16px; padding-right: 16px; }
+  .controls, .phases { left: 16px; right: 16px; }
+  .guide { padding: 22px 16px 40px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+  <section class="stage" aria-label="车站预览">
+    <header>
+      <h1>Tiny Dent<small>车站与星际列车</small></h1>
+      <p>五种材质的星球各有一座车站，用本地材料造成。列车是公司的，从天上的轨道滑下来停靠。每一站演一趟完整的进出站：先下后上，每种居民按自己的性格候车和上车。</p>
+    </header>
+    <div class="tabs" id="modes" role="group" aria-label="看哪一站"></div>
+    <div class="canvas-wrap">
+      <canvas id="c" aria-label="车站、列车和居民的 3D 预览"></canvas>
+      <div class="phases" id="phases" aria-live="polite"></div>
+      <div class="controls">
+        <button type="button" class="btn" id="replay">再来一趟</button>
+        <button type="button" class="btn" id="cut" aria-pressed="false">剖开客车</button>
+        <span class="hint" id="hint">拖动旋转 · 滚轮缩放</span>
+      </div>
+    </div>
+  </section>
+  <main class="guide" id="guide"></main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ------------------------------------------------------------------ copied verbatim from the resident guide (creatures-clay.html) */
+const CREATURES = [
+  { id: 'pebble', zh: '石豆', en: 'Facet Pebble', mat: '岩石', swatch: '#bdbab3',
+    keywords: '好奇、合群、胆小', move: '小碎步', robot: '躲进最近的空洞', want: '树下的洞和邻居',
+    persona: '热心肠的小区八卦王。好奇心比胆子大一圈：什么新鲜事都想凑近看，可真有动静，又是第一个躲起来的。',
+    story: 'Ares-9 最早的居民。石豆一直以为自己就是普通石头，直到有一天发现石头不会眨眼。从那以后，它们特别在意“有没有人看见我”：爱串门，爱扎堆晒太阳，还会把捡到的亮晶晶的矿渣放在邻居洞口当见面礼。公司把这颗星球登记成“空无一物”，石豆们并不知道。',
+    up: ['附近有 2 到 4 个同伴，可以扎堆聊天', '自己的洞在冠树底下，有树荫，还能看风景', '附近出现新东西：刚长出的植物、刚停下的机器人（远远地看）', '洞口有邻居送来的矿渣'],
+    down: ['附近一个同伴都没有：孤独，开始一个洞一个洞地串门找伴', '机器人在附近工作：害怕，躲进最近的空洞，机器人走后很久才敢出来', '要走很远才找到新洞：累了，下次出门变慢，坐在洞口发呆', '自己的洞被挖掉：最大的打击，会在原地徘徊很久'],
+    weights: 'fit 0.5 · stable 0.1 · quiet 0.15 · company 0.15 · plants 0.1',
+    actions: [['happy', '开心', '原地小跳三下，眼睛笑成弯月'], ['hide', '害怕', '收腿闭眼，变回一块石头'], ['lonely', '孤独', '左右张望找同伴'], ['tired', '累', '一屁股坐下，眼皮打架']] },
+  { id: 'nut', zh: '螺母哨兵', en: 'Nut Sentinel', mat: '金属', swatch: '#b9bdc2',
+    keywords: '守规矩、记仇、独居', move: '竖起来沿棱边滚', robot: '不躲，站过去瞪着它', want: '一条完整的巡逻路线',
+    persona: '一丝不苟的“社区保安”。爱规矩、爱巡逻、有点官僚，嘴硬心软。它不怕机器人，反而会站出来跟机器人对视。',
+    story: '据说第一家来金属星球开矿的公司掉了一颗螺母。它在导电的地壳里听了几百年无线电，听着听着就长出了一只眼睛。所以哨兵认得公司的机器人，也最记仇。每只哨兵都有一条自己的巡逻路线，每天竖起来沿着棱边滚一圈，滚过的地方就算它的“辖区”。',
+    up: ['巡逻路线平整连贯：它热爱秩序，Builder 平整过的路反而让它开心', '辖区里有天线：它把广播当收音机听，天线越多越安心', '有弹簧草丛：巡逻间隙可以靠着歇一会儿的岗亭', '辖区里没有别的哨兵（领地意识强）'],
+    down: ['巡逻路线被挖断：滚不过去，原地生气，把自己越拧越紧', '机器人挡路：它不躲，会站到机器人面前瞪着；挡太久就罢工，把自己拧进地里', '附近有水或冰：会生锈，走起来嘎吱响，满意度慢慢往下掉', '别的哨兵闯进辖区'],
+    weights: 'fit 0.6 · stable 0.25 · quiet 0 · company 0.15（独居：奖励身边没有同类）',
+    actions: [['patrol', '巡逻', '竖起来，沿着棱边滚过去再滚回来'], ['tune', '调频', '头顶螺栓转圈，像在调收音机'], ['angry', '生气', '眯眼，原地抖着拧紧自己'], ['hide', '罢工', '像拧螺丝一样把自己拧进地里']] },
+  { id: 'stack', zh: '瓶盖堆', en: 'Cap Cairn', mat: '塑料', swatch: '#e29400',
+    keywords: '兴奋、爱收集、群居', move: '蹦跳', robot: '塌成一堆假装是垃圾', want: '更多瓶盖、更多同伴',
+    persona: '永远兴奋的派对动物。爱收集、爱炫耀、爱热闹，一开心就转圈蹦高。心思简单，情绪来得快去得也快。',
+    story: '塑料星球是公司的“回收中心”，瓶盖堆是从回收线上逃出来的。它们相信叠得越高越受尊敬，所以一辈子都在找新瓶盖往头上加，部落里最高的那一堆就是首领。瓶盖花是它们垒给喜欢的人的礼物。',
+    up: ['同伴越多越好：5 只以上就开派对，一起转圈', '捡到新的塑料碎片：Miner 挖出来的碎屑在它们眼里是宝贝，挖掘反而让它们高兴', '附近开满瓶盖花', '地面有起伏可以爬高：站得高显得自己更高'],
+    down: ['落单：会把最上面一层摘下来抱着发呆', '被震动震掉一层：哭完自己一层一层叠回去', 'Builder 把地面压平、把“垃圾”清走：收藏全没了', '瓶盖花被拆'],
+    weights: 'fit 0.5 · stable 0.05 · quiet 0.05 · company 0.3 · plants 0.1（只认瓶盖花）',
+    actions: [['excited', '兴奋', '原地转两圈，然后高高蹦起来'], ['sad', '伤心', '最上面一层掉下来，再自己爬回去'], ['hide', '害怕', '塌成一地瓶盖，假装是垃圾']] },
+  { id: 'fluff', zh: '绒绒', en: 'Fluff', mat: '绒毛', swatch: '#ecd3b3',
+    keywords: '慵懒、恋家、怕冷', move: '滚', robot: '缩成紧紧一小团，线头绷得老长', want: '安静和“被子”',
+    persona: '慵懒的撒娇鬼，一团会眨眼的毛线球。恋家、怕冷、爱睡觉，能滚绝不走。脾气很好，最怕的是“秃”和被人扯线头。',
+    story: '绒毛星球每年换一次毛，掉下来的毛被风搓成线，又一圈圈缠成了毛线球，滚着滚着就睁开了一双棕色的眼睛。身上总有几根线头呲出来，那是它还没缠完的部分。所以绒绒把整颗星球当成妈妈，地上的毛就是它们的被子。公司那句“每季度剪一次星球”，对它们来说就是每三个月被掀一次被子。',
+    up: ['安静：绒毛星球的噪音本来只有一半，它们最喜欢', '附近有雪绒花或毛毡球，像盖了被子', '能晒到太阳（星球朝向恒星的一面）', '和 1 到 2 个同伴挤在一起取暖（太多会热）'],
+    down: ['附近被剪秃：又冷又暴露，会一直发抖', '有噪音：把自己缠得又紧又小，线头全被扯直', '离家太远：懒得走，会一路滚回去', '附近有水：毛一湿就塌，最难受'],
+    weights: 'fit 0.5 · stable 0.1 · quiet 0.25 · company 0.05 · plants 0.1',
+    actions: [['roll', '打滚', '滚到旁边，再滚回来'], ['cold', '怕冷', '毛炸起来，直发抖'], ['sleepy', '犯困', '闭眼歪头，身子一起一伏'], ['hide', '害怕', '身体缩成紧紧的一小团，线头被拉得老长']] },
+  { id: 'crown', zh: '冰晶冠', en: 'Crystal Crown', mat: '冰晶', swatch: '#a9d7e8',
+    keywords: '敏感、诗意、最胆小', move: '贴地滑行', robot: '化成雾，换个地方再凝结', want: '阴凉和冰晶花',
+    persona: '敏感又诗意的艺术家。情绪全写在身上：开心会发光，难过会化成水，受惊会化成雾。最胆小，也最美。',
+    story: '冰晶冠是冰星球凝结出来的“记忆”。头顶每一根冰晶记着它经历过的一个寒冬，所以年纪越大，冠越华丽。它们的体温跟着情绪走，情绪一激动，身体就换一种物态。它们从不挖洞，因为化成一滩水或一团雾，谁也找不到它们。',
+    up: ['寒冷、安静、阴凉：冰塔林的影子底下最好', '附近有冰晶花丛：同类的结构，看着就安心', '夜晚，星光会让冠上的冰晶闪光', '附近没有停着的机器人'],
+    down: ['机器人停太久：热量把地面融化，它也会难过得化成一滩水', '挖掘的震动：受惊化成雾，过一阵在别处凝结', '附近的冰晶花被打碎', '阳光直射'],
+    weights: 'fit 0.55 · stable 0.1 · quiet 0.3 · company 0.05',
+    actions: [['shine', '开心', '冠上的冰晶转圈发光'], ['melt', '伤心', '融化成一滩水，再慢慢冻回来'], ['vapor', '受惊', '化成一团雾消失，再重新凝结'], ['angry', '生气', '冰晶变长变尖']] },
+];
+
+// Variants: each species comes in three typical builds, plus a color and a size picked per individual.
+/* ------------------------------------------------------------------ helpers */
+function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const l = (a, b, t) => a + (b - a) * t, c = (dx, dy, dz) => hash3(xi + dx, yi + dy, zi + dz);
+  return l(l(l(c(0,0,0), c(1,0,0), u), l(c(0,1,0), c(1,1,0), u), v), l(l(c(0,0,1), c(1,0,1), u), l(c(0,1,1), c(1,1,1), u), v), w) * 2 - 1;
+}
+const UP = new THREE.Vector3(0, 1, 0);
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ------------------------------------------------------------------ style system */
+// Each style decides how much geometry a shape gets and how a color is painted.
+const DETAIL = {
+  lowpoly: { ico: 1, seg: 7, rough: 0.09, smooth: false },
+  ink: { ico: 3, seg: 22, rough: 0.035, smooth: true },
+  clay: { ico: 4, seg: 32, rough: 0.05, smooth: true, lumps: true },
+  paper: { ico: 1, seg: 6, rough: 0.05, smooth: false },
+};
+
+let style = 'clay';
+const shared = { boil: { value: 0 }, res: { value: new THREE.Vector2(1, 1) } };
+const toonRamp = (() => { const t = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+
+const matCache = new Map();
+function paint(color, kind = 'body') {
+  const key = style + color + kind;
+  if (matCache.has(key)) return matCache.get(key);
+  let m;
+  const metal = kind === 'metal', ice = kind === 'ice', glossy = kind === 'glossy';
+  if (style === 'lowpoly') {
+    m = new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: metal ? 0.35 : ice ? 0.12 : glossy ? 0.3 : 0.85, metalness: metal ? 0.75 : 0,
+      transparent: ice, opacity: ice ? 0.82 : 1 });
+  } else if (style === 'ink') {
+    m = new THREE.MeshToonMaterial({ color, gradientMap: toonRamp, transparent: ice, opacity: ice ? 0.9 : 1 });
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+        float baseL = max(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)), 0.05);
+        float L = dot(outgoingLight, vec3(0.299, 0.587, 0.114)) / baseL;
+        float h1 = abs(fract((gl_FragCoord.x + gl_FragCoord.y) / 7.0) - 0.5);
+        float h2 = abs(fract((gl_FragCoord.x - gl_FragCoord.y) / 7.0) - 0.5);
+        if (L < 0.62 && h1 < 0.085) outgoingLight *= 0.42;
+        if (L < 0.4 && h2 < 0.085) outgoingLight *= 0.42;
+        #include <opaque_fragment>`);
+    };
+  } else if (style === 'clay') {
+    m = new THREE.MeshStandardMaterial({ color, roughness: metal ? 0.42 : ice ? 0.3 : 0.62, metalness: metal ? 0.18 : 0 });
+    // Thumbprints and small dents, as a bump on the normal: rings around seeded centers, plus slow lumps.
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vClay;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvClay = position;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vClay;
+        float ch(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec3 q = vClay * 3.2; vec3 cell = floor(q); vec3 lc = fract(q) - 0.5 - (vec3(ch(cell), ch(cell + 1.7), ch(cell + 3.1)) - 0.5) * 0.4;
+        float d = length(lc);
+        float hgt = sin(d * 120.0) * smoothstep(0.42, 0.12, d) * step(0.55, ch(cell + 9.0)) * 0.0011
+                  + (sin(vClay.x * 23.0 + sin(vClay.y * 17.0)) + sin(vClay.z * 19.0 + vClay.y * 11.0)) * 0.0016;
+        vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+        float dhx = dFdx(hgt), dhy = dFdy(hgt);
+        vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+        float det = dot(dpx, r1);
+        normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2));`);
+    };
+  } else {
+    m = new THREE.MeshLambertMaterial({ color, flatShading: true, transparent: ice, opacity: ice ? 0.88 : 1 });
+    m.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+        vec2 g = floor(gl_FragCoord.xy / 1.5);
+        outgoingLight *= 0.93 + 0.07 * fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);
+        #include <opaque_fragment>`);
+    };
+  }
+  matCache.set(key, m);
+  return m;
+}
+
+// Hand-drawn outline: an inverted hull pushed out in screen space, its width wobbling every few frames ("line boil").
+const outlineMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: { uBoil: shared.boil, uRes: shared.res, uPx: { value: 2.6 }, uColor: { value: new THREE.Color('#2a2722') } },
+  vertexShader: `uniform float uBoil; uniform vec2 uRes; uniform float uPx;
+    void main() {
+      vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vec3 vn = normalize(normalMatrix * normal);
+      float w = 0.55 + 0.9 * (0.5 + 0.5 * sin(dot(position, vec3(23.1, 17.3, 29.7)) * 3.0 + uBoil * 6.283));
+      clip.xy += normalize(vn.xy + 1e-5) * uPx * w * 2.0 / uRes * clip.w;
+      gl_Position = clip;
+    }`,
+  fragmentShader: 'uniform vec3 uColor; void main(){ gl_FragColor = vec4(uColor, 1.0); }',
+});
+const edgeMats = new Map();
+
+// Shape helpers. Every geometry ends up with smooth normals in smooth styles (needed by the outline hull).
+function finish(geo, { lumps = 0.006 } = {}) {
+  const D = DETAIL[style];
+  geo.deleteAttribute('uv');
+  if (D.smooth) { geo = mergeVertices(geo, 1e-4); }
+  if (D.lumps) {
+    geo.computeVertexNormals();
+    const p = geo.attributes.position, n = geo.attributes.normal, v = new THREE.Vector3(), nn = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); nn.fromBufferAttribute(n, i); v.addScaledVector(nn, vnoise(v.x * 6, v.y * 6, v.z * 6) * lumps); p.setXYZ(i, v.x, v.y, v.z); }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+function pebble(r, sx, sy, sz, seed) {
+  const D = DETAIL[style], rnd = mulberry(seed);
+  let geo = mergeVertices(new THREE.IcosahedronGeometry(r, D.ico).deleteAttribute('normal').deleteAttribute('uv'));
+  const p = geo.attributes.position, v = new THREE.Vector3(), o = rnd() * 10;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + vnoise(v.x * 3 + o, v.y * 3, v.z * 3) * D.rough * 2.2; v.multiplyScalar(k); v.y = v.y < -r * 0.55 ? -r * 0.55 + (v.y + r * 0.55) * 0.3 : v.y; p.setXYZ(i, v.x * sx, v.y * sy, v.z * sz); }
+  geo.computeVertexNormals();
+  return finish(geo, { lumps: 0.012 });
+}
+const seg = (n = 1) => Math.max(5, Math.round(DETAIL[style].seg * n));
+
+class Spring { constructor(k = 120, d = 9) { this.x = 0; this.v = 0; this.k = k; this.d = d; } kick(v) { this.v += v; } step(dt) { this.v += (-this.k * this.x - this.d * this.v) * dt; this.x += this.v * dt; return this.x; } }
+
+/* ------------------------------------------------------------------ the shared body grammar */
+// Every resident: two short legs, a body on top, and the same eyes (white ball, ink pupil). Only the shell and the
+// hiding gesture change with the material.
+function mesh(geo, material, parent) { const m = new THREE.Mesh(geo, material); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+
+function makeEye(parent, r, x, y, z, iris) {
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  const lid = new THREE.Group(); g.add(lid);
+  mesh(finish(new THREE.SphereGeometry(r, seg(1.2), seg(0.8))).scale(1, 1, 0.6), paint('#fff8e9', 'glossy'), lid);
+  const pupil = new THREE.Group(); pupil.position.z = r * 0.42; lid.add(pupil);
+  if (iris) mesh(finish(new THREE.SphereGeometry(r * 0.62, seg(1), seg(0.7))).scale(1, 1, 0.35), paint(iris, 'glossy'), pupil);
+  mesh(finish(new THREE.SphereGeometry(r * (iris ? 0.32 : 0.5), seg(1), seg(0.7))).scale(1, 1, 0.45).translate(0, 0, iris ? r * 0.12 : 0.02), paint('#272331', 'glossy'), pupil);
+  // A small catch-light, the same in every eye of the family.
+  mesh(finish(new THREE.SphereGeometry(r * 0.17, seg(0.7), seg(0.5))).translate(-r * 0.18, r * 0.2, iris ? r * 0.2 : r * 0.26), paint('#ffffff', 'glossy'), pupil);
+  return { g, lid, pupil, r };
+}
+function makeLegs(parent, color, spread = 0.17, len = 0.2) {
+  return [-1, 1].map(s => {
+    const pivot = new THREE.Group(); pivot.position.set(s * spread, len + 0.02, 0); parent.add(pivot);
+    mesh(finish(new THREE.CapsuleGeometry(0.065, len * 0.75, 3, seg(0.9))).translate(0, -len * 0.5, 0), paint(color), pivot);
+    mesh(finish(new THREE.SphereGeometry(0.085, seg(0.9), seg(0.6))).scale(1.1, 0.6, 1.35).translate(0, -len + 0.01, 0.03), paint(color), pivot);
+    return pivot;
+  });
+}
+
+// Colors each species can come in. Index 0 is the default look.
+const PALETTES = {
+  pebble: [['#a59aac', '灰紫'], ['#d9b079', '砂岩黄'], ['#d68f83', '红陶'], ['#7289a8', '板岩蓝'], ['#98705b', '赭石'], ['#85a486', '玉绿']],
+  nut: [['#9aa0a8', '钢灰'], ['#c9a54a', '黄铜'], ['#b87745', '紫铜'], ['#6f8794', '蓝钢']],
+  stack: [['#c4200e', '红'], ['#e29400', '橙'], ['#008a74', '绿'], ['#1a48bd', '蓝'], ['#d9468f', '粉'], ['#fff8e8', '白']],
+  fluff: [[['#ecd3b3', '#e6c2ad', '#d7b48f', '#f2dcc0'], '奶茶'], [['#f2c4c8', '#e9a9b2', '#f7d9da', '#dca0a8'], '樱粉'], [['#c9d6b8', '#b3c49f', '#dde6cf', '#a5b78f'], '抹茶'], [['#d9cde6', '#c6b5d9', '#e8e0f0', '#b8a5cf'], '香芋']],
+  crown: [[['#cfeaf5', '#79cde0'], '冰蓝'], [['#e9dff5', '#b59ad9'], '紫晶'], [['#d9f2e4', '#88d59f'], '薄荷'], [['#f6e3ec', '#df82c1'], '樱冻']],
+};
+const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// v = { variant, color, size, seed }. Every builder returns the parts the idle loop and the actions drive,
+// plus `by`, the body's rest height, so actions that sit or squash return to the right place.
+const BUILD = {
+  pebble(c, v) {
+    const col = PALETTES.pebble[v.color][0];
+    const body = new THREE.Group(); body.position.y = 0.06; c.root.add(body);
+    mesh(pebble(0.42, 1.12, 0.86, 1, 11 + v.seed % 7).translate(0, 0.36, 0), paint(col), body);
+    // A little moss cap, and the hairdo: one, two or three leaves on a short stem.
+    mesh(pebble(0.2, 1.2, 0.32, 1, 4).translate(-0.04, 0.68, -0.05), paint('#78985f'), body);
+    const sprout = new THREE.Group(); sprout.position.set(0.02, 0.72, 0); body.add(sprout);
+    const leafCol = ['#86b85f', '#63a455', '#9aa86a'];
+    const n = v.variant + 1, stem = [0.15, 0.12, 0.09][v.variant];
+    mesh(finish(new THREE.CylinderGeometry(0.012, 0.016, stem, seg(0.4)).translate(0, stem / 2, 0)), paint('#56624b'), sprout);
+    for (let i = 0; i < n; i++) {
+      const a = n === 1 ? 0.5 : n === 2 ? (i ? Math.PI : 0) + 0.3 : i / 3 * Math.PI * 2 + 0.5;
+      const lift = n === 1 ? 0.75 : n === 2 ? 0.55 : 0.35, L = n === 3 ? 0.11 : 0.135;
+      const leaf = new THREE.Group(); leaf.position.y = stem; leaf.rotation.set(0, a, lift, 'YXZ'); sprout.add(leaf);
+      // A leaf is a flattened bean with a raised tip.
+      mesh(finish(new THREE.SphereGeometry(1, seg(0.8), seg(0.5))).scale(L, 0.022, L * 0.55).translate(L * 0.95, 0, 0), paint(leafCol[i % 3]), leaf);
+    }
+    const eyes = [makeEye(body, 0.105, -0.15, 0.44, 0.38), makeEye(body, 0.105, 0.15, 0.44, 0.38)];
+    const legs = makeLegs(c.root, shade(col, 0.72));
+    return { body, by: 0.06, eyes, legs, sprout, hide(h) { body.position.y = 0.06 - 0.2 * h; legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h)); sprout.scale.setScalar(1 - 0.5 * h); } };
+  },
+  nut(c, v) {
+    const col = PALETTES.nut[v.color][0], dark = shade(col, 0.62), light = shade(col, 1.25);
+    const nail = v.variant === 2;
+    const by = nail ? 0.2 : 0.22;
+    const body = new THREE.Group(); body.position.y = by; c.root.add(body);
+    const spin = new THREE.Group(); spin.position.y = nail ? 0.38 : 0.42; body.add(spin);
+    let eye, bolt;
+    if (!nail) {
+      // Hex nut, or a square nut: same build, different number of sides.
+      const sides = v.variant === 1 ? 4 : 6, R = sides === 4 ? 0.4 : 0.42, off = sides === 4 ? Math.PI / 4 : Math.PI / 6;
+      const shape = new THREE.Shape(); for (let i = 0; i <= sides; i++) { const a = i / sides * Math.PI * 2 + off; (i ? shape.lineTo : shape.moveTo).call(shape, Math.cos(a) * R, Math.sin(a) * R); }
+      const hole = new THREE.Path(); hole.absarc(0, 0, 0.2, 0, Math.PI * 2, true); shape.holes.push(hole);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: sides === 4 ? 0.26 : 0.3, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 4, curveSegments: seg(1.4) }).translate(0, 0, sides === 4 ? -0.13 : -0.15);
+      mesh(finish(geo, { lumps: 0.008 }), paint(col, 'metal'), spin);
+      for (let i = 0; i < 3; i++) mesh(finish(new THREE.TorusGeometry(0.2, 0.012, 4, seg(1.5))).translate(0, 0, -0.1 + i * 0.1), paint(dark, 'metal'), spin);
+      eye = makeEye(spin, 0.17, 0, 0, 0.0, '#72d7ad');
+      bolt = new THREE.Group(); bolt.position.set(0, sides === 4 ? 0.3 : 0.4, 0); spin.add(bolt);
+      mesh(finish(new THREE.CylinderGeometry(0.028, 0.028, 0.16, seg(0.8))).translate(0, 0.08, 0), paint(dark, 'metal'), bolt);
+      mesh(finish(new THREE.CylinderGeometry(0.075, 0.075, 0.055, 6)).translate(0, 0.18, 0), paint(light, 'metal'), bolt);
+      c.sides = sides; c.edgeR = sides === 4 ? 0.37 : 0.44;
+    } else {
+      // The nail: a round shaft standing on two legs, a flat head on top (it spins when tuning), a dull tip below.
+      mesh(finish(new THREE.CylinderGeometry(0.15, 0.15, 0.66, seg(1.2))), paint(col, 'metal'), spin);
+      for (let i = 0; i < 4; i++) mesh(finish(new THREE.TorusGeometry(0.152, 0.011, 4, seg(1.2))).rotateX(Math.PI / 2).translate(0, -0.28 + i * 0.05, 0), paint(dark, 'metal'), spin);
+      mesh(finish(new THREE.ConeGeometry(0.15, 0.14, seg(1.2))).rotateX(Math.PI).translate(0, -0.4, 0), paint(dark, 'metal'), spin);
+      bolt = new THREE.Group(); bolt.position.set(0, 0.33, 0); spin.add(bolt);
+      mesh(finish(new THREE.CylinderGeometry(0.3, 0.32, 0.08, seg(1.6))).translate(0, 0.035, 0), paint(light, 'metal'), bolt);
+      mesh(finish(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 6)).translate(0, 0.086, 0), paint(dark, 'metal'), bolt);
+      eye = makeEye(spin, 0.14, 0, 0.1, 0.12, '#72d7ad');
+      c.nail = true;
+    }
+    const legs = makeLegs(c.root, dark, 0.16);
+    return { body, by, eyes: [eye], legs, spin, bolt, hide(h, t) { body.position.y = by - 0.75 * h; spin.rotation.y = h * Math.PI * 3; legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h)); } };
+  },
+  stack(c, v) {
+    const rnd = mulberry(v.seed * 7 + 3);
+    const body = new THREE.Group(); c.root.add(body);
+    // How many caps, and in what order of sizes. The chief has one oversized cap balanced near the top.
+    const dims = [
+      [[0.37, 0.18], [0.32, 0.17], [0.28, 0.2]],
+      [[0.36, 0.2], [0.3, 0.21]],
+      [[0.38, 0.15], [0.33, 0.14], [0.25, 0.13], [0.34, 0.14], [0.26, 0.18]],
+    ][v.variant];
+    // Color order: the default look keeps red-blue-orange, a reroll shuffles from the whole palette.
+    const pal = PALETTES.stack.map(p => p[0]);
+    const order = v.color === 0 && v.variant === 0 ? ['#c4200e', '#1a48bd', '#e29400'] : [pal[v.color], ...shuffle(pal.filter(x => x !== pal[v.color]), rnd)];
+    const caps = [];
+    let y = 0;
+    dims.forEach(([r, h], i) => {
+      const colr = order[i % order.length];
+      const g = new THREE.Group(); g.position.set((i % 2 ? 0.03 : -0.02) + (rnd() - 0.5) * 0.03, y, i * 0.01); body.add(g);
+      mesh(finish(new THREE.CylinderGeometry(r, r * 1.02, h, seg(1.6), 1)).translate(0, h / 2, 0), paint(colr, 'glossy'), g);
+      mesh(finish(new THREE.TorusGeometry(r * 0.98, 0.018, 4, seg(1.6))).rotateX(Math.PI / 2).translate(0, h * 0.15, 0), paint(colr, 'glossy'), g);
+      if (i < dims.length - 1) mesh(finish(new THREE.CylinderGeometry(r * 0.82, r * 0.82, 0.01, seg(1.6))).translate(0, h + 0.004, 0), paint('#fff8e8', 'glossy'), g);
+      caps.push({ g, rest: g.position.clone(), y0: y, h, r });
+      y += h + 0.012;
+    });
+    const top = caps[caps.length - 1], rt = top.r;
+    const eyes = [makeEye(top.g, 0.085, -rt * 0.39, top.h * 0.55, rt * 0.89), makeEye(top.g, 0.085, rt * 0.39, top.h * 0.55, rt * 0.89)];
+    const legs = makeLegs(c.root, shade(order[1], 0.9), 0.15, 0.17);
+    body.position.y = 0.19;
+    // Hidden: the tower slumps into a pile of caps on the ground.
+    const pile = caps.map((cp, i) => i === 0 ? new THREE.Vector3(0, -0.18, 0) : new THREE.Vector3(Math.cos(i * 2.3 + 0.4) * (0.3 + i * 0.04), -0.2 + (i > 2 ? 0.12 : 0), Math.sin(i * 2.3 + 0.4) * (0.24 + i * 0.03) + 0.1));
+    const tilt = caps.map((cp, i) => i ? (i % 2 ? 0.5 : -0.6) : 0);
+    return { body, by: 0.19, eyes, legs, wobble: caps, top, hide(h, t) {
+      legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h));
+      caps.forEach((cp, i) => { const e = ease(h * 1.2 - i * 0.08); cp.g.position.lerpVectors(cp.rest, pile[i], e); cp.g.rotation.z = tilt[i] * e + (1 - h) * Math.sin(t * 3 + i * 1.7) * 0.06; });
+    } };
+  },
+  fluff(c, v) {
+    // A ball of yarn. Variants change how tightly it is wound and how many loose ends stick out.
+    const P = [
+      { R0: 0.37, bands: 6, loops: 5, gap: 0.042, wob: 0, ends: 7, len: [0.13, 0.08] },   // standard
+      { R0: 0.31, bands: 8, loops: 5, gap: 0.034, wob: 0, ends: 2, len: [0.08, 0.03] },   // wound tight
+      { R0: 0.4, bands: 6, loops: 4, gap: 0.05, wob: 0.035, ends: 18, len: [0.17, 0.14] }, // frizzy
+    ][v.variant];
+    const yarn = PALETTES.fluff[v.color][0];
+    const body = new THREE.Group(); body.position.y = 0.02; c.root.add(body);
+    const R0 = P.R0, coreY = 0.05 + R0, rnd = mulberry(5 + v.seed);
+    const core = new THREE.Group(); core.position.y = coreY; body.add(core);
+    mesh(finish(new THREE.SphereGeometry(R0 - 0.015, seg(1.4), seg(1))), paint(yarn[2]), core);
+    const wraps = new Map();
+    for (let b = 0; b < P.bands; b++) {
+      const axis = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis);
+      const col = yarn[b % yarn.length], half = (P.loops - 1) / 2;
+      for (let j = -half; j <= half; j++) {
+        const d = j * P.gap + (rnd() - 0.5) * 0.01, R = R0 + 0.004 + b * 0.002, r = Math.sqrt(R * R - d * d), a0 = rnd() * 6.28, ph = rnd() * 6;
+        // Frizzy yarn wanders off its loop and lifts off the ball.
+        const pts = Array.from({ length: 33 }, (_, k) => { const a = a0 + k / 32 * Math.PI * 2, rr = r * (1 + P.wob * Math.sin(a * 5 + ph));
+          return new THREE.Vector3(Math.cos(a) * rr, Math.sin(a) * rr, d + P.wob * 0.6 * Math.sin(a * 3 + ph)).applyQuaternion(q); });
+        const geo = finish(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 48, 0.019, seg(0.35), true));
+        wraps.set(col, [...(wraps.get(col) || []), geo]);
+      }
+    }
+    for (const [col, list] of wraps) mesh(mergeGeometries(list.map(g => g.index ? g.toNonIndexed() : g)), paint(col), core);
+    // Loose ends point outward anywhere except the face and the underside.
+    const fixed = [[-0.55, 0.75, 0.2], [0.6, 0.7, -0.1], [0.05, 0.95, -0.3], [-0.85, 0.1, -0.3], [0.85, -0.05, 0.25], [0.3, 0.3, -0.9], [-0.3, -0.5, -0.8]];
+    const dirs = [];
+    if (P.ends <= 7) dirs.push(...fixed.slice(0, P.ends === 2 ? 0 : P.ends));
+    if (P.ends === 2) dirs.push([0.1, 0.98, -0.1], [0.8, 0.4, -0.3]);
+    while (dirs.length < P.ends) { const n = new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(); if ((n.z > 0.4 && n.y < 0.55) || n.y < -0.55) continue; dirs.push([n.x, n.y, n.z]); }
+    const ends = [];
+    dirs.forEach(([x, y, z], i) => {
+      const n = new THREE.Vector3(x, y, z).normalize();
+      const len = P.len[0] + rnd() * P.len[1], pts = [], curl = v.variant === 2 ? 0.045 : 0.025;
+      for (let j = 0; j <= 8; j++) { const k = j / 8; pts.push(new THREE.Vector3(Math.sin(k * 7 + i) * curl * k, k * len, Math.cos(k * 5 + i) * curl * 0.8 * k)); }
+      const g = new THREE.Group(); g.position.copy(n).multiplyScalar(R0 - 0.01); g.quaternion.setFromUnitVectors(UP, n); core.add(g);
+      const ec = yarn[(i + 1) % yarn.length];
+      mesh(finish(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.011, seg(0.3), false)), paint(ec), g);
+      mesh(finish(new THREE.SphereGeometry(0.014, seg(0.4), seg(0.3))).translate(pts[8].x, pts[8].y, pts[8].z), paint(ec), g);
+      ends.push({ g, n, ph: rnd() * 6 });
+    });
+    const f = R0 / 0.37;
+    for (const sx of [-1, 1]) mesh(finish(new THREE.SphereGeometry(0.05, seg(0.8), seg(0.5))).scale(1.2, 0.75, 0.35).translate(sx * 0.21 * f, -0.08 * f, 0.33 * f + (v.variant === 2 ? 0.02 : 0)), paint('#eaa2a6'), core);
+    const ez = R0 - 0.005 + (v.variant === 2 ? 0.02 : 0);
+    const eyes = [makeEye(core, 0.12, -0.13 * f, 0.06 * f, ez, '#8a5a3c'), makeEye(core, 0.12, 0.13 * f, 0.06 * f, ez, '#8a5a3c')];
+    const legs = makeLegs(c.root, shade(yarn[2], 0.9), 0.15 * Math.min(1, f + 0.05), 0.2);
+    return { body, by: 0.02, cy: coreY + 0.02, eyes, legs, core, ends, hide(h, t) {
+      const k = ease(h);
+      core.scale.setScalar(1 - 0.55 * k);
+      body.position.y = 0.02 - 0.2 * k * f;
+      ends.forEach(e => {
+        e.g.scale.set(1 - 0.4 * k, 1 + 4.5 * k, 1 - 0.4 * k);
+        e.g.position.copy(e.n).multiplyScalar(R0 - 0.01);
+        e.g.rotation.z = 0; e.g.quaternion.setFromUnitVectors(UP, e.n);
+        if (k > 0.05) e.g.rotateX(Math.sin(t * 40 + e.ph) * 0.03 * k);
+      });
+      eyes.forEach(e => e.g.scale.setScalar(1 + 0.35 * k));
+      legs.forEach(l => l.scale.y = Math.max(0.01, 1 - k));
+    } };
+  },
+  crown(c, v) {
+    const [shell, inner] = PALETTES.crown[v.color][0];
+    const body = new THREE.Group(); body.position.y = 0.09; c.root.add(body);
+    let crownY, eyeY, eyeZ;
+    if (v.variant === 0) {
+      mesh(pebble(0.36, 1.1, 0.95, 1, 31).translate(0, 0.34, 0), paint(shell, 'ice'), body);
+      mesh(pebble(0.2, 1, 1, 1, 33).translate(0, 0.3, -0.02), paint(inner, 'ice'), body);
+      crownY = 0.58; eyeY = 0.38; eyeZ = 0.33;
+    } else if (v.variant === 1) {
+      // An ice cube with softened corners: a segmented box pulled toward a rounded box.
+      const geo = new THREE.BoxGeometry(0.66, 0.6, 0.6, 8, 8, 8), p = geo.attributes.position, q = new THREE.Vector3(), inn = new THREE.Vector3(), rr = 0.09;
+      const hx = 0.33 - rr, hy = 0.3 - rr, hz = 0.3 - rr;
+      for (let i = 0; i < p.count; i++) { q.fromBufferAttribute(p, i); inn.set(THREE.MathUtils.clamp(q.x, -hx, hx), THREE.MathUtils.clamp(q.y, -hy, hy), THREE.MathUtils.clamp(q.z, -hz, hz)); q.sub(inn); if (q.lengthSq() > 0) q.setLength(rr); q.add(inn); p.setXYZ(i, q.x, q.y, q.z); }
+      mesh(finish(mergeVertices(geo.deleteAttribute('normal').deleteAttribute('uv')).translate(0, 0.36, 0), { lumps: 0.01 }), paint(shell, 'ice'), body);
+      mesh(finish(new THREE.BoxGeometry(0.28, 0.26, 0.26, 3, 3, 3).translate(0, 0.34, -0.02)), paint(inner, 'ice'), body);
+      crownY = 0.65; eyeY = 0.41; eyeZ = 0.3;
+    } else {
+      // A tall six-sided column, one face to the front.
+      mesh(finish(new THREE.CylinderGeometry(0.29, 0.32, 0.66, 6, 4).rotateY(Math.PI / 6).translate(0, 0.42, 0), { lumps: 0.01 }), paint(shell, 'ice'), body);
+      mesh(finish(new THREE.CylinderGeometry(0.13, 0.15, 0.4, 6).rotateY(Math.PI / 6).translate(0, 0.42, -0.02)), paint(inner, 'ice'), body);
+      crownY = 0.74; eyeY = 0.5; eyeZ = 0.27;
+    }
+    const crown = new THREE.Group(); crown.position.y = crownY; crown.scale.setScalar(v.variant ? 1.2 : 1); body.add(crown);
+    const tints = [inner, '#df82c1', '#f0ca55', '#88d59f', inner], crystals = [];
+    const nC = v.variant === 2 ? 3 : 5;
+    for (let i = 0; i < nC; i++) {
+      const len = (0.18 + (i % 2) * 0.08) * (v.variant === 2 ? 1.25 : 1), r = 0.045;
+      const g = new THREE.Group(); g.rotation.set(v.variant === 2 ? 0.3 : 0.42, i / nC * Math.PI * 2 + 0.3, 0, 'YXZ'); crown.add(g);
+      mesh(finish(new THREE.CylinderGeometry(r * 0.9, r, len * 0.72, 6).translate(0, len * 0.36, 0)), paint(tints[i], 'ice'), g);
+      mesh(finish(new THREE.ConeGeometry(r * 0.9, len * 0.28, 6).translate(0, len * 0.86, 0)), paint(tints[i], 'ice'), g);
+      crystals.push(g);
+    }
+    const eyes = [makeEye(body, 0.1, -0.14, eyeY, eyeZ), makeEye(body, 0.1, 0.14, eyeY, eyeZ)];
+    const legs = makeLegs(c.root, shade(inner, 0.85));
+    const puddle = mesh(finish(new THREE.CylinderGeometry(0.5, 0.56, 0.035, seg(2)), { lumps: 0.02 }).translate(0, 0.02, 0), paint(shade(shell, 0.95), 'ice'), c.root);
+    puddle.visible = false; puddle.castShadow = false;
+    const vaporMat = new THREE.MeshStandardMaterial({ color: shell, emissive: shell, emissiveIntensity: 0.25, roughness: 0.6, transparent: true, opacity: 0, depthWrite: false });
+    const rv = mulberry(9);
+    const vapor = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09 + rv() * 0.07, 14, 10), vaporMat); m.visible = false; c.root.add(m);
+      return { m, dir: new THREE.Vector3(rv() - 0.5, rv() * 0.8, rv() - 0.5).normalize(), sp: 0.4 + rv() * 0.5 }; });
+    return { body, by: 0.09, eyes, legs, crown, crystals, puddle, vapor, vaporMat, hide() {} };
+  },
+};
+
+
+/* ------------------------------------------------------------------ emotions */
+// Each action runs for `dur` seconds on top of the idle pose. `k` is 0..1 through it; `w` rises and falls at its ends.
+const win = (k, a = 0.15) => Math.min(ease(k / a), ease((1 - k) / a));
+const ACTIONS = {
+  pebble: {
+    happy: { dur: 1.8, run(c, k) { const b = Math.abs(Math.sin(k * Math.PI * 3)); c.act.position.y = b * 0.2; c.act.scale.set(1 + (1 - b) * 0.06 * win(k), 1 - (1 - b) * 0.1 * win(k), 1); c.eyes.forEach(e => e.lid.scale.y = 0.35); } },
+    lonely: { dur: 3.4, run(c, k, t) { const w = win(k, 0.2); c.act.rotation.y = Math.sin(k * Math.PI * 3) * 0.7 * w; c.body.rotation.x = 0.16 * w; c.eyes.forEach(e => { e.pupil.position.x = Math.sin(k * Math.PI * 3) * e.r * 0.5; e.lid.scale.y = 0.75; }); },
+      end(c) { c.body.rotation.x = 0; } },
+    tired: { dur: 3.4, run(c, k, t) { const w = win(k, 0.2); c.legs.forEach(l => l.scale.y = 1 - 0.55 * w); c.body.position.y = c.by - 0.1 * w; c.act.scale.y = 1 + Math.sin(t * 2.4) * 0.03 * w; c.eyes.forEach(e => e.lid.scale.y = 1 - 0.65 * w); } },
+  },
+  nut: {
+    patrol: { dur: 4.2, run(c, k) {
+      const w = win(k, 0.12);
+      c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - w));
+      const x = Math.sin(k * Math.PI * 2) * 0.55 * w;
+      if (c.nail) {
+        // A nail cannot roll: it pogo-hops along its beat on the tip, legs tucked up.
+        const hop = Math.abs(Math.sin(k * Math.PI * 7));
+        c.act.position.x = x; c.body.position.y = c.by + hop * 0.22 * w - 0.06 * w; c.spin.rotation.z = Math.cos(k * Math.PI * 2) * -0.18 * w;
+        return;
+      }
+      const a = -x / c.edgeR;
+      c.act.position.x = x; c.spin.rotation.z = a;
+      // A square nut thumps from face to face; a hex nut rolls almost smoothly.
+      const bump = Math.abs(Math.sin(a * c.sides / 2));
+      c.body.position.y = c.by + (c.sides === 4 ? -0.33 + 0.12 * bump : -0.19 - 0.06 * bump) * w; },
+      end(c) { c.spin.rotation.z = 0; } },
+    tune: { dur: 2.2, run(c, k) { c.bolt.rotation.y = ease(k) * Math.PI * 6; c.act.position.y = Math.abs(Math.sin(k * Math.PI * 4)) * 0.05; c.eyes[0].lid.scale.y = 0.55; }, end(c) { c.bolt.rotation.y = 0; } },
+    angry: { dur: 1.8, run(c, k, t, real) { const w = win(k, 0.1); c.spin.rotation.z = Math.sin(real * 45) * 0.1 * w; c.act.position.x = Math.sin(real * 60) * 0.015 * w; c.eyes[0].lid.scale.y = 1 - 0.55 * w; }, end(c) { c.spin.rotation.z = 0; } },
+  },
+  stack: {
+    excited: { dur: 2.0, run(c, k) {
+      if (k < 0.6) { const kk = k / 0.6; c.act.rotation.y = ease(kk) * Math.PI * 4; c.wobble.forEach((cp, i) => cp.g.rotation.z = Math.sin(kk * 30 + i * 2) * 0.12); }
+      else { const kk = (k - 0.6) / 0.4, b = Math.sin(kk * Math.PI); c.act.rotation.y = 0; c.act.position.y = b * 0.5; c.act.scale.set(1 + (b < 0.15 ? 0.12 : 0) , b < 0.15 ? 0.85 : 1.05, 1 + (b < 0.15 ? 0.12 : 0)); }
+      c.eyes.forEach(e => e.lid.scale.y = 0.4); } },
+    sad: { dur: 4, run(c, k) {
+      const top = c.top, fall = ease(k / 0.18), back = ease((k - 0.6) / 0.35);
+      const ground = new THREE.Vector3(0.48, -0.17, 0.16);
+      const p = top.rest.clone().lerp(ground, fall);
+      if (k > 0.6) { p.copy(ground).lerp(top.rest, back); p.y += Math.sin(back * Math.PI) * 0.25; }
+      top.g.position.copy(p); top.g.rotation.z = -1.3 * (k > 0.6 ? 1 - back : fall);
+      c.eyes.forEach(e => { e.lid.scale.y = 0.55; e.pupil.position.y = -e.r * 0.2; }); },
+      end(c) { c.top.g.position.copy(c.top.rest); c.top.g.rotation.z = 0; c.eyes.forEach(e => e.pupil.position.y = 0); } },
+  },
+  fluff: {
+    roll: { dur: 3.6, run(c, k) {
+      const w = win(k, 0.1), cy = c.cy;
+      c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - w));
+      const x = Math.sin(k * Math.PI * 2) * 0.5 * w, th = -x / 0.4;
+      c.act.rotation.z = th; c.act.position.set(x + cy * Math.sin(th), cy - cy * Math.cos(th) - 0.1 * w, 0); } },
+    cold: { dur: 2.6, run(c, k, t, real) { const w = win(k, 0.15); c.body.scale.set(1 + 0.12 * w, 1 + 0.12 * w, 1 + 0.12 * w); c.act.position.x = Math.sin(real * 55) * 0.014 * w; c.eyes.forEach(e => e.lid.scale.y = 1 - 0.35 * w); } },
+    sleepy: { dur: 4, run(c, k, t) { const w = win(k, 0.2); c.act.rotation.z = 0.22 * w; c.body.scale.set(1 + Math.sin(t * 1.8) * 0.04 * w, 1 - Math.sin(t * 1.8) * 0.03 * w, 1); c.eyes.forEach(e => e.lid.scale.y = Math.max(0.06, 1 - w)); } },
+  },
+  crown: {
+    shine: { dur: 2.4, run(c, k) { c.crown.rotation.y = ease(k) * Math.PI * 2; c.crystals.forEach((g, i) => g.scale.setScalar(1 + Math.abs(Math.sin(k * Math.PI * 4 + i)) * 0.3 * win(k))); c.act.position.y = Math.abs(Math.sin(k * Math.PI * 2)) * 0.08; c.eyes.forEach(e => e.lid.scale.y = 0.4); },
+      end(c) { c.crown.rotation.y = 0; c.crystals.forEach(g => g.scale.setScalar(1)); } },
+    melt: { dur: 5, run(c, k) {
+      const m = k < 0.35 ? ease(k / 0.35) : k < 0.65 ? 1 : 1 - ease((k - 0.65) / 0.35);
+      c.body.scale.set(1 + 0.55 * m, 1 - 0.85 * m, 1 + 0.55 * m); c.body.position.y = c.by - 0.1 * m;
+      c.eyes.forEach(e => { e.g.scale.set(1 / (1 + 0.55 * m), 1 / (1 - 0.85 * m) * (1 - 0.25 * m), 1); e.lid.scale.y = 0.6; e.pupil.position.y = -e.r * 0.25; });
+      c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - m)); c.crystals.forEach(g => g.scale.setScalar(Math.max(0.01, 1 - m)));
+      c.puddle.visible = m > 0.02; c.puddle.scale.set(0.3 + 0.8 * m, 1, 0.3 + 0.8 * m); },
+      end(c) { c.body.scale.set(1, 1, 1); c.body.position.y = c.by; c.eyes.forEach(e => { e.g.scale.set(1, 1, 1); e.pupil.position.y = 0; }); c.crystals.forEach(g => g.scale.setScalar(1)); c.puddle.visible = false; } },
+    vapor: { dur: 4.6, run(c, k) {
+      const gone = k < 0.25 ? ease(k / 0.25) : k < 0.6 ? 1 : 1 - ease((k - 0.6) / 0.35);
+      c.body.scale.setScalar(Math.max(0.01, 1 - gone)); c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - gone));
+      const spread = k < 0.6 ? ease(k / 0.5) : 1 - ease((k - 0.6) / 0.35);
+      c.vaporMat.opacity = Math.min(0.85, Math.sin(Math.min(1, k / 0.55) * Math.PI) * 0.85 + (k > 0.6 ? Math.sin((k - 0.6) / 0.4 * Math.PI) * 0.5 : 0));
+      c.vapor.forEach(v => { v.m.visible = c.vaporMat.opacity > 0.02; v.m.position.set(v.dir.x * spread * 0.6 * v.sp, 0.4 + v.dir.y * spread * 0.9 * v.sp + spread * 0.25, v.dir.z * spread * 0.6 * v.sp); v.m.scale.setScalar(0.6 + spread * 0.8); }); },
+      end(c) { c.body.scale.setScalar(1); c.vaporMat.opacity = 0; c.vapor.forEach(v => v.m.visible = false); } },
+    angry: { dur: 1.8, run(c, k, t, real) { const w = win(k, 0.12); c.crystals.forEach(g => g.scale.set(1 - 0.2 * w, 1 + 0.6 * w, 1 - 0.2 * w)); c.act.position.x = Math.sin(real * 50) * 0.012 * w; c.eyes.forEach(e => e.lid.scale.y = 1 - 0.5 * w); },
+      end(c) { c.crystals.forEach(g => g.scale.setScalar(1)); } },
+  },
+};
+// What each species does when the whole planet is startled: not everyone hides.
+const STARTLE = { pebble: 'hide', nut: 'angry', stack: 'hide', fluff: 'hide', crown: 'vapor' };
+
+/* ================================================================== stations and the train (new in this page) */
+// Units: one model unit = 0.2 game world units, the same as the residents (tuning.residents.look.modelScale).
+const WU = 0.2;
+const DECK = 0.5;                 // platform top = carriage floor: level boarding, no step
+const SEATS = [-1.0, 0, 1.0], SEAT_Y = 0.34, SEAT_Z = -0.45;
+const LOCO = 1.7, PASS = 3.2, CARGO = 1.8, GAP = 0.18, CW = 1.8;
+const OFF = { loco: 0, pass: -(LOCO / 2 + GAP + PASS / 2) };
+OFF.cargo = OFF.pass - (PASS / 2 + GAP + CARGO / 2);
+const PIER0 = -3.9, PIER1 = 3.9;
+const GROUND = { r: 10, z: 1.7 };   // the ground is a piece of a small planet: radius 2 world units
+const groundY = (x, z) => GROUND.r * Math.sqrt(Math.max(0, 1 - (x * x) / (GROUND.r ** 2) - (z * z) / ((GROUND.r * GROUND.z) ** 2))) - GROUND.r;
+const TM = { body: '#e4e1d8', frame: '#3b3a37', dark: '#2c2c2b', amber: '#c9892f', seat: '#efe9da', floor: '#cfcbc0' };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const rb = (w, h, d, r = 0.05) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, Math.min(w, h, d) / 2 - 0.002));
+const M = (geo, col, parent, kind = 'body', lumps = 0.004) => mesh(finish(geo, { lumps }), paint(col, kind), parent);
+const T_ = (geo, col, parent, kind = 'metal') => M(geo, col, parent, kind, 0.0012);   // company parts: smooth, barely touched
+const glassMat = () => new THREE.MeshStandardMaterial({ color: '#cfe6ee', roughness: 0.15, metalness: 0, transparent: true, opacity: 0.38, depthWrite: false });
+
+/* ------------------------------------------------------------------ the five stations: text */
+const MATS = {
+  rock: { zh: '岩石', swatch: '#bdbab3', station: '岩石站', name: '石洞候车室', company: 'Empty. Awaiting development.',
+    lede: '石豆的车站是挖出来、种出来的，不是盖出来的。',
+    form: '站台是一块块叠起来的石板，压在石墩上。候车室是从一整块大石头里掏出来的：朝站台掏了三个圆洞，大小正好是石豆的洞，石头顶上种一棵冠树遮阴。岩石硬度 1、可以种植，所以这一站用的就是“挖”和“种”这两种本地手艺。',
+    place: '平地，离任何居民洞口至少 0.9（扰动半径之外，列车的噪音不会惊动整个小区）；离最近的冠树不超过 1.2，石豆才愿意走过来。站台沿当地最平的方向摆。',
+    wait: '要走的那只（D-091：最孤独的那只）提前到，站在候车室门口。邻居们陪它来，钻进石洞里等。汽笛一响全都缩成石头，过一会儿才探头。',
+    board: '先下后上。石豆胆小，要等下车的瓶盖堆都走开、车门口空了，才小碎步过去。上车前在车门边放一块亮晶晶的矿渣，这是它的见面礼。它坐中间的座位，两边留给“可能的新朋友”。邻居看见新来的瓶盖堆会很开心，列车开走后又左右张望找它。',
+    train: '普通刹车，轮下扬起一阵石粉。鸣一声笛。',
+    cargo: '散装敞车，装的是土和碎石。',
+    arrive: '一个瓶盖堆旅行团（三只）：它们出门就是为了交新朋友，所以挑有别的物种的星球。' },
+  metal: { zh: '金属', swatch: '#c9ccd0', station: '金属站', name: '信号塔', company: 'Premium alloy world. Ideal for luxury estates.',
+    lede: '哨兵的车站讲规矩：一条线、一个圈、一座塔。',
+    form: '铆钉钢板铺的站台，架在工字钢上。站台边漆一条黄色虚线，就是哨兵的巡逻线；正对车门画一个“在此等候”的圆圈。站尾立一座天线塔。金属导电 ×2，所以列车还没进站，轨旁的灯就随车头一盏一盏亮起来。两头的车挡用弹簧草：这里噪音 ×2，最需要减震。',
+    place: '高处的平地，天线收得清楚。站台不能切断任何一只哨兵的巡逻路线：要么绕开，要么让站台本身成为路线的一段。',
+    wait: '哨兵很早就到，站在圆圈里一动不动。汽笛一响，它转头顶的螺栓“调频”，它把列车时刻当广播听。没有人来送行：它独居，也不需要。',
+    board: '列车停稳后，它先转过去瞪着车头，那是公司的机器，它记仇。等下车的人走完，它竖起来沿着黄线滚到车门口，再滚进去。它坐第一个座位：离车头最近，面朝前方，一个人占一排。',
+    train: '刹车时钢轮擦出火花，轨旁的灯随车头逐个点亮。鸣一声笛。',
+    cargo: '平板车，废金属条一层层码好。',
+    arrive: '一只石豆：家里太挤，它来找新邻居。金属星球没什么同伴，它下车后左右张望。' },
+  plastic: { zh: '塑料', swatch: '#e29400', station: '塑料站', name: '瓶盖拱门', company: 'Planet™. 100% recyclable*',
+    lede: '塑料站是拼出来的，最快建成，也最吵。',
+    form: '站台是 Builder 压出来的积木板，红橙绿蓝一段一段拼，表面有凸点。塑料原本不能种植，Builder 在这里快 2 倍，所以这一站是“拼”出来的。候车区头顶是瓶盖堆自己垒的瓶盖拱门，公司站牌上也被粘满了瓶盖。站台有弹性，列车停下时整块站台会弹一下。',
+    place: '地势起伏的低处，旁边要有高地：瓶盖堆喜欢站在高处看车。离瓶盖花不超过 1.2。',
+    wait: '瓶盖堆凑齐三只才出发（D-091：三只成团，一只不走）。三只在拱门下挤成一团，汽笛一响就原地转圈。',
+    board: '首领（最高的那一堆）抢着第一个上车，另外两只排成一列，一蹦一蹦跟进去。每一只坐下时再转一圈。三个座位正好坐满：一节客车就是一个旅行团。',
+    train: '停车时站台一弹，溅起几片塑料屑。鸣一声笛。',
+    cargo: '敞车，压好的塑料块堆成小山。',
+    arrive: '一只螺母哨兵：塑料星球上还没有哨兵，这正是它要的。它嫌派对太吵，下车先生气，然后去巡逻。' },
+  fur: { zh: '绒毛', swatch: '#ecd3b3', station: '绒毛站', name: '毛毡小窝', company: 'Wool futures: shear the planet every quarter.',
+    lede: '整个星系最安静的一站：这里不鸣笛。',
+    form: '站台是一格格缝起来的软垫，柱子缠着毛线。候车的地方是一顶毛毡伞下的一只毛线篮。车挡是两个大绒球，列车贴着绒球停下。站牌被套上了一层针织套。绒毛硬度 0.7、噪音 ×0.5，所以这一站用的是“缝”和“织”。',
+    place: '朝阳的一面（绒绒要晒太阳），远离水，远离 Gardener 的剪毛路线（剪秃的地方又冷又暴露）。离绒绒的家要近，它懒得走。',
+    wait: '这一站用一盏暖光灯笼代替汽笛：列车快到时，灯笼慢慢亮起来。绒绒在篮子里睡觉，车门开了好一会儿才醒。',
+    board: '下车的乘客轻手轻脚地走开。绒绒醒了也不走路，直接滚过去，滚进车门，坐最后一个座位：离车头最远，也最安静。它坐下就接着睡。它总是最后一个上车，列车会等它。',
+    train: '提前减速，滑行进站，贴着绒球停下，飘起几团绒毛。不鸣笛。',
+    cargo: '敞车，装着一卷卷纤维。',
+    arrive: '一只石豆：它在别的星球上被吵得睡不好，听说这里最安静。' },
+  ice: { zh: '冰晶', swatch: '#a9d7e8', station: '冰晶站', name: '冰塔林荫', company: 'Natural premium drinking water resource.',
+    lede: '冰晶冠不走车门。',
+    form: '站台是半透明的冰板，冰柱撑着，边上挂着冰凌。候车区是用冰塔林搭成的阴凉棚：冰晶冠要阴凉、安静，附近不能停着机器人。冰晶脆性为 1，站台经不起急刹，所以列车在这里最早减速，进站最慢。',
+    place: '背阴的一面（背对恒星），选裂纹少的厚冰。离冰晶花丛不远。机器人装卸的那一侧朝外，热量吹不到候车区。',
+    wait: '要走的那只在阴影里等。汽笛一响，胆小的同伴先化成雾躲起来，过一会儿又在原地凝结。',
+    board: '冰晶冠在站台上化成一团雾，从车窗缝飘进去，在车厢里重新凝结，那扇车窗随之结霜。回家的冰晶冠下车后走进阴影，冠上的冰晶转圈发光。送行的同伴等列车开走，难过得化成一滩水，再慢慢冻回来。',
+    train: '最慢的一次进站，刹车时冒一阵冷雾。鸣一声笛。',
+    cargo: '保温罐车：冰要保冷，不能露天装。',
+    arrive: '一只回家的冰晶冠：在外面待不惯，坐免费的返程车回来（D-068）。' },
+};
+const STAGE_ORDER = ['rock', 'metal', 'plastic', 'fur', 'ice'];
+
+/* ------------------------------------------------------------------ who rides, and how (scripts) */
+// Times are relative to the train's events: whistle, stop, open, close, depart.
+// Steps: at, wait, go, act, hide, face, sit, stand, alight, gift, sleep, mist.
+const SCRIPTS = {
+  rock: {
+    tarr: 4.6, close: 8.6,
+    people: [
+      ...[0, 1, 2].map(i => ({ id: 'stack', look: { variant: [2, 0, 1][i], color: [0, 0, 3][i], size: 1, seed: 4 + i }, seat: i, role: '下车',
+        plan: [{ at: 'open+' + (0.2 + i * 0.55) }, { alight: 1 }, { stand: 1 }, { go: [0, 0.4] }, { go: [0, 1.5] }, { go: [[1.9, 2.75, 2.35][i], [1.95, 2.45, 1.45][i]] }, { face: 'cam' }, { act: 'excited' }] })),
+      { id: 'pebble', look: { variant: 1, color: 0, size: 1.04, seed: 2 }, at: [-1.1, 2.1], role: '上车',
+        plan: [{ face: 'cam' }, { at: 'whistle' }, { hide: 2.2 }, { at: 'open+3.3' }, { go: [-0.55, 1.35] }, { gift: [-0.62, 1.08] }, { go: [0, 1.3] }, { go: [0, 0.4] }, { go: [0, -0.05] }, { sit: 1 }] },
+      { id: 'pebble', look: { variant: 0, color: 2, size: 0.92, seed: 5 }, at: [-1.8, 1.45], role: '送行',
+        plan: [{ face: [1, 0.3] }, { at: 'whistle+0.1' }, { hide: 2.8 }, { at: 'open+2.2' }, { act: 'happy' }, { at: 'open+4.4' }, { go: [-1.1, 1.6] }, { face: [0, 0.6] }, { at: 'depart+1.2' }, { act: 'lonely' }] },
+      { id: 'pebble', look: { variant: 2, color: 1, size: 0.86, seed: 8 }, at: [-1.85, 2.7], role: '送行',
+        plan: [{ face: [1, -0.2] }, { at: 'whistle+0.2' }, { hide: 3.6 }, { at: 'open+4.8' }, { go: [-1.45, 2.55] }, { face: 'cam' }, { at: 'depart+0.6' }, { act: 'happy' }] },
+    ] },
+  metal: {
+    tarr: 4.6, close: 8.4,
+    people: [
+      { id: 'pebble', look: { variant: 0, color: 3, size: 1, seed: 3 }, seat: 1, role: '下车',
+        plan: [{ at: 'open+0.3' }, { alight: 1 }, { stand: 1 }, { go: [0, 0.6] }, { hide: 1.0 }, { wait: 1.2 }, { go: [0, 1.5] }, { go: [-1.7, 2.25] }, { face: 'cam' }, { act: 'lonely' }, { at: 'depart+1.5' }, { act: 'tired' }] },
+      { id: 'nut', look: { variant: 0, color: 1, size: 1.06, seed: 1 }, at: [1.6, 1.95], role: '上车',
+        plan: [{ face: 'cam' }, { at: 'whistle+0.3' }, { act: 'tune' }, { at: 'stop+0.3' }, { face: [1, -1.6] }, { act: 'angry' }, { face: 'cam' }, { at: 'open+3.2' }, { go: [1.6, 1.15] }, { go: [0, 1.15] }, { go: [0, 0.35] }, { go: [1.0, -0.05] }, { sit: 2 }] },
+    ] },
+  plastic: {
+    tarr: 4.6, close: 9.2,
+    people: [
+      { id: 'nut', look: { variant: 1, color: 2, size: 1, seed: 6 }, seat: 2, role: '下车',
+        plan: [{ at: 'open+0.3' }, { alight: 1 }, { stand: 1 }, { go: [0, 0.4] }, { go: [0, 1.25] }, { go: [2.3, 1.25] }, { face: 'cam' }, { act: 'angry' }, { act: 'patrol' }] },
+      ...[0, 1, 2].map(i => ({ id: 'stack', look: { variant: [2, 0, 1][i], color: [0, 4, 2][i], size: [1, 0.95, 1.05][i], seed: 11 + i }, at: [[-2.2, 2.0], [-2.75, 2.35], [-1.7, 2.55]][i], role: ['上车 · 首领', '上车', '上车'][i],
+        plan: [{ face: 'cam' }, { at: 'whistle+' + (0.2 + i * 0.25) }, { act: 'excited' }, { at: 'open+' + (3.0 + i * 0.75) }, { go: [-0.25, 1.45] }, { go: [0, 0.4] }, { go: [SEATS[i], -0.05] }, { sit: i }, { act: 'excited' }] })),
+    ] },
+  fur: {
+    tarr: 5.4, close: 10.2, silent: true,
+    people: [
+      { id: 'pebble', look: { variant: 2, color: 4, size: 0.95, seed: 9 }, seat: 1, role: '下车',
+        plan: [{ at: 'open+0.4' }, { alight: 1 }, { stand: 1 }, { go: [0, 0.4] }, { go: [0, 1.5] }, { go: [1.7, 2.3] }, { face: 'cam' }, { act: 'happy' }] },
+      { id: 'fluff', look: { variant: 0, color: 0, size: 1, seed: 1 }, at: [-2.45, 2.15], basket: true, role: '上车',
+        plan: [{ face: [1, 0.5] }, { sleep: 'open+3.2' }, { wait: 0.5 }, { go: [-1.1, 1.65] }, { go: [0, 1.35] }, { go: [0, 0.4] }, { go: [-1.0, -0.05] }, { sit: 0 }, { sleep: 'never' }] },
+    ] },
+  ice: {
+    tarr: 6.4, close: 8.6,
+    people: [
+      { id: 'crown', look: { variant: 2, color: 0, size: 1.05, seed: 2 }, seat: 1, role: '下车 · 回家',
+        plan: [{ at: 'open+0.3' }, { alight: 1 }, { stand: 1 }, { go: [0, 0.4] }, { go: [0, 1.5] }, { go: [-1.9, 2.5] }, { face: 'cam' }, { act: 'shine' }] },
+      { id: 'crown', look: { variant: 0, color: 3, size: 1, seed: 3 }, at: [-2.55, 1.75], role: '上车',
+        plan: [{ face: 'cam' }, { at: 'open+3.0' }, { go: [-1.6, 1.45] }, { mist: 2 }] },
+      { id: 'crown', look: { variant: 1, color: 1, size: 0.9, seed: 4 }, at: [-2.85, 2.5], role: '送行',
+        plan: [{ face: 'cam' }, { at: 'whistle+0.15' }, { act: 'vapor' }, { at: 'depart+1.0' }, { act: 'melt' }] },
+    ] },
+};
+
+/* ------------------------------------------------------------------ the train */
+function bogie(parent, x) {
+  T_(rb(0.62, 0.14, 0.46, 0.04).translate(x, -0.21, 0), TM.frame, parent);
+  T_(new THREE.CylinderGeometry(0.085, 0.085, 0.36, 18).rotateX(Math.PI / 2).translate(x, -0.25, 0), TM.dark, parent);
+  for (const dx of [-0.17, 0.17]) for (const z of [-0.19, 0.19]) T_(new THREE.CylinderGeometry(0.065, 0.065, 0.08, 14).translate(x + dx, -0.41, z), TM.dark, parent);
+}
+function buildLoco() {
+  const g = new THREE.Group();
+  T_(rb(1.62, 0.18, 1.5).translate(0, -0.05, 0), TM.frame, g);
+  T_(rb(1.1, 1.62, CW, 0.22).translate(-0.3, 0.8, 0), TM.body, g);
+  T_(rb(0.86, 1.22, CW - 0.06, 0.4).translate(0.4, 0.6, 0), TM.body, g);
+  T_(rb(1.02, 0.2, CW - 0.24, 0.09).translate(-0.3, 1.68, 0), TM.frame, g);
+  T_(rb(1.68, 0.1, CW + 0.03, 0.04).translate(0, 0.3, 0), TM.amber, g);
+  // One big round lamp: the company's machines all look at you with a single eye.
+  T_(new THREE.TorusGeometry(0.3, 0.055, 12, 36).rotateY(Math.PI / 2).translate(0.83, 0.74, 0), TM.frame, g);
+  const lensMat = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffd98a', emissiveIntensity: 0.35, roughness: 0.2 });
+  const lens = new THREE.Mesh(new THREE.SphereGeometry(0.28, 28, 18).scale(0.35, 1, 1).translate(0.8, 0.74, 0), lensMat); g.add(lens);
+  const glass = glassMat(); glass.opacity = 0.7; glass.color.set('#9fb8c2');
+  const w1 = new THREE.Mesh(rb(0.04, 0.34, 1.3, 0.015).translate(0.255, 1.28, 0), glass); g.add(w1);
+  for (const z of [-0.91, 0.91]) { const w = new THREE.Mesh(rb(0.5, 0.34, 0.03, 0.012).translate(-0.4, 1.25, z), glass); g.add(w); }
+  T_(new THREE.CylinderGeometry(0.018, 0.018, 0.46, 8).translate(-0.62, 2.0, 0.5), TM.frame, g);
+  T_(new THREE.SphereGeometry(0.055, 12, 8).translate(-0.62, 2.25, 0.5), TM.amber, g);
+  bogie(g, -0.45); bogie(g, 0.45);
+  return { g, lensMat };
+}
+function buildPassenger() {
+  const g = new THREE.Group(), front = new THREE.Group(), roof = new THREE.Group(); g.add(front, roof);
+  const L = PASS, W = CW, H = 1.85, t = 0.08, zf = W / 2 - t / 2;
+  T_(rb(L, 0.16, W, 0.04).translate(0, -0.08, 0), TM.frame, g);
+  M(rb(L - 0.16, 0.02, W - 0.16, 0.008).translate(0, 0.005, 0), TM.floor, g);
+  T_(rb(L, H, t, 0.03).translate(0, H / 2, -W / 2 + t / 2), TM.body, g);
+  for (const x of [-1.05, 1.05]) M(rb(0.84, 0.66, 0.01, 0.004).translate(x, 1.13, -W / 2 + t + 0.006), '#cfe2ea', g, 'glossy', 0);
+  T_(rb(L + 0.01, 0.08, 0.02, 0.008).translate(0, 0.3, -W / 2 - 0.005), TM.amber, g);
+  for (const s of [-1, 1]) T_(rb(t, H, W, 0.03).translate(s * (L / 2 - t / 2), H / 2, 0), TM.body, g);
+  T_(rb(L + 0.1, 0.26, W + 0.1, 0.12).translate(0, H + 0.12, 0), TM.body, roof);
+  T_(rb(L - 0.6, 0.06, 0.5, 0.03).translate(0, H + 0.27, 0), TM.frame, roof);
+  const fw = (x0, x1, y0, y1) => T_(rb(x1 - x0, y1 - y0, t, 0.02).translate((x0 + x1) / 2, (y0 + y1) / 2, zf), TM.body, front);
+  fw(-1.6, -0.5, 0, 0.78); fw(0.5, 1.6, 0, 0.78); fw(-1.6, 1.6, 1.74, H);
+  fw(-1.6, -1.47, 0.78, 1.74); fw(-0.63, -0.5, 0.78, 1.74); fw(0.5, 0.63, 0.78, 1.74); fw(1.47, 1.6, 0.78, 1.74);
+  fw(-1.47, -0.63, 1.48, 1.74); fw(0.63, 1.47, 1.48, 1.74);
+  for (const s of [-1, 1]) T_(rb(1.1, 0.08, 0.02, 0.008).translate(s * 1.05, 0.3, W / 2 + 0.005), TM.amber, front);
+  for (const s of [-1, 1]) T_(rb(0.05, 1.74, 0.11, 0.015).translate(s * 0.5, 0.87, zf), TM.frame, front);
+  const glass = [-1.05, 1.05].map(x => { const m = glassMat(); const w = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.7).translate(x, 1.13, zf + 0.01), m); front.add(w); return m; });
+  const door = new THREE.Group(); door.position.z = W / 2 + 0.035; front.add(door);
+  T_(rb(0.98, 1.72, 0.05, 0.02).translate(0, 0.86, 0), TM.body, door);
+  T_(rb(0.98, 0.08, 0.055, 0.01).translate(0, 0.3, 0), TM.amber, door);
+  const dg = glassMat(); door.add(new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5).translate(0, 1.25, 0.03), dg));
+  // The company's standard seat. One size for every species; each sits on it its own way.
+  for (const x of SEATS) {
+    T_(rb(0.7, 0.22, 0.5, 0.03).translate(x, 0.11, SEAT_Z), TM.frame, g);
+    M(rb(0.84, 0.12, 0.6, 0.05).translate(x, 0.28, SEAT_Z), TM.seat, g);
+    M(rb(0.84, 0.66, 0.12, 0.05).translate(x, 0.64, -0.8), TM.seat, g);
+  }
+  T_(rb(L - 0.3, 0.04, 0.3, 0.02).translate(0, H - 0.25, -0.72), TM.frame, g);   // luggage rack
+  bogie(g, -1.15); bogie(g, 1.15);
+  return { g, front, roof, door, glass };
+}
+function buildCargo(id, st = TRAINS.a.cargo) {
+  const g = new THREE.Group(), L = CARGO, W = 1.7;
+  T_(rb(L, 0.16, W, 0.04).translate(0, -0.08, 0), st.frame, g);
+  bogie(g, -0.55); bogie(g, 0.55);
+  if (id === 'ice') {
+    T_(new THREE.CylinderGeometry(0.72, 0.72, L - 0.3, 36).rotateZ(Math.PI / 2).translate(0, 0.86, 0), '#f4f5f2', g);
+    for (const s of [-1, 1]) T_(new THREE.SphereGeometry(0.72, 30, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.22, 1, 1).rotateZ(-s * Math.PI / 2).translate(s * (L / 2 - 0.15), 0.86, 0), '#f4f5f2', g);
+    for (const x of [-0.5, 0, 0.5]) T_(new THREE.TorusGeometry(0.73, 0.03, 8, 40).rotateY(Math.PI / 2).translate(x, 0.86, 0), '#a9d7e8', g, 'ice');
+    for (const x of [-0.55, 0.55]) T_(rb(0.16, 0.26, 1.1, 0.03).translate(x, 0.12, 0), TM.frame, g);
+    return g;
+  }
+  const H = 0.82;
+  for (const s of [-1, 1]) T_(rb(L, H, 0.07, st.round).translate(0, H / 2, s * (W / 2 - 0.035)), st.wall, g);
+  for (const s of [-1, 1]) T_(rb(0.07, H, W, st.round).translate(s * (L / 2 - 0.035), H / 2, 0), st.wall, g);
+  // Cargo cars carry ribs where the passenger car has windows.
+  if (st.ribs) for (let i = 0; i < 6; i++) for (const s of [-1, 1]) T_(rb(0.05, H, 0.04, 0.01).translate(-0.75 + i * 0.3, H / 2, s * (W / 2 + 0.01)), st.rib, g);
+  if (st.hazard) hazard(g, L - 0.1, 0, 0.3, W / 2 + 0.02, 0.12); else T_(rb(L + 0.01, 0.08, W + 0.03, 0.01).translate(0, 0.3, 0), st.stripe, g);
+  const rnd = mulberry(77);
+  if (id === 'rock') for (let i = 0; i < 11; i++) M(pebble(0.22 + rnd() * 0.12, 1.2, 0.8, 1, i).translate(-0.6 + (i % 4) * 0.4 + rnd() * 0.1, 0.62 + (i > 7 ? 0.2 : 0), -0.45 + Math.floor(i / 4) * 0.42), ['#8f8a80', '#a8a49c', '#77746f'][i % 3], g);
+  if (id === 'metal') for (let i = 0; i < 7; i++) M(rb(1.5, 0.07, 0.34, 0.02).rotateY((rnd() - 0.5) * 0.25).translate(0, 0.25 + i * 0.09, -0.45 + (i % 3) * 0.45), ['#9aa0a8', '#b87745', '#c9ccd0'][i % 3], g, 'metal');
+  if (id === 'plastic') for (let i = 0; i < 9; i++) M(rb(0.44, 0.38, 0.44, 0.06).translate(-0.5 + (i % 3) * 0.5, 0.3 + Math.floor(i / 6) * 0.4, -0.45 + (Math.floor(i / 3) % 2) * 0.5 + (i >= 6 ? 0.25 : 0)), ['#c4200e', '#e29400', '#008a74', '#1a48bd'][i % 4], g, 'glossy');
+  if (id === 'fur') for (let i = 0; i < 6; i++) {
+    const col = ['#ecd3b3', '#e6c2ad', '#d7b48f'][i % 3];
+    M(new THREE.TorusGeometry(0.2, 0.1, 10, 22).rotateX(Math.PI / 2).translate(-0.5 + (i % 3) * 0.5, 0.25 + Math.floor(i / 3) * 0.2, -0.3 + Math.floor(i / 3) * 0.55), col, g);
+  }
+  return g;
+}
+
+
+/* ------------------------------------------------------------------ three train options (same size, seats and door) */
+function panel(w, h, holes, depth = 0.08) {
+  // A flat wall with cut-outs, centred on x, standing from y = 0 to h. holes: ['circle', x, y, r] or ['arch', x0, x1, y1].
+  const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0);
+  for (const hl of holes) {
+    const p = new THREE.Path();
+    if (hl[0] === 'circle') p.absarc(hl[1], hl[2], hl[3], 0, Math.PI * 2, true);
+    else { const [, x0, x1, y1] = hl, r = (x1 - x0) / 2; p.moveTo(x0, 0.001); p.lineTo(x0, y1 - r); p.absarc((x0 + x1) / 2, y1 - r, r, Math.PI, 0, true); p.lineTo(x1, 0.001); p.lineTo(x0, 0.001); }
+    s.holes.push(p);
+  }
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2, curveSegments: 36 }).translate(0, 0, -depth / 2);
+}
+const MINE = { body: '#4a4a46', dark: '#2c2c2b', amber: '#e0a43a', steel: '#868b92' };
+function hazard(parent, w, x, y, z, h = 0.12, rotY = 0) {
+  const n = Math.round(w / 0.16), geoA = [], geoB = [];
+  for (let i = 0; i < n; i++) (i % 2 ? geoA : geoB).push(new THREE.BoxGeometry(0.16, h, 0.02).translate(-w / 2 + 0.08 + i * 0.16, 0, 0));
+  for (const [list, col] of [[geoA, MINE.amber], [geoB, MINE.dark]]) { const m = M(mergeGeometries(list), col, parent, 'glossy', 0); m.position.set(x, y, z); m.rotation.y = rotY; }
+}
+function seatsIn(g, cushion, frame) {
+  for (const x of SEATS) {
+    T_(rb(0.7, 0.22, 0.5, 0.03).translate(x, 0.11, SEAT_Z), frame, g);
+    M(rb(0.84, 0.12, 0.6, 0.05).translate(x, 0.28, SEAT_Z), cushion, g);
+    M(rb(0.84, 0.66, 0.12, 0.05).translate(x, 0.64, -0.8), cushion, g);
+  }
+}
+const TRAINS = { a: { zh: 'A · 公司小电车', loco: buildLoco, pass: buildPassenger, cargo: { wall: TM.body, rib: TM.frame, stripe: TM.amber, frame: TM.frame, round: 0.02, ribs: true } } };
+
+/* ------------------------------------------------------------------ station helpers */
+function slabs(W, { x0, x1, z0, z1, nx, nz, color, kind = 'body', gap = 0.04, r = 0.05, jitter = 0.02, seed = 1, tint = 0.06 }) {
+  const rnd = mulberry(seed), dx = (x1 - x0) / nx, dz = (z1 - z0) / nz, list = [];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+    const h = 0.16 + (rnd() - 0.5) * jitter;
+    const col = shade(color, 1 - tint + rnd() * tint * 2);
+    list.push(M(rb(dx - gap, h, dz - gap, r).translate(x0 + dx * (i + 0.5), DECK - h / 2, z0 + dz * (j + 0.5)), col, W, kind, 0.006));
+  }
+  return list;
+}
+function sign(W, title, sub, { x = 1.9, z = -1.55, bg = '#fbfaf6', fg = '#353632', post = TM.frame, rot = 0 } = {}) {
+  const g = new THREE.Group(); g.position.set(x, DECK, z); g.rotation.y = rot; W.add(g);
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const k = cv.getContext('2d');
+  k.fillStyle = bg; k.fillRect(0, 0, 512, 256);
+  k.fillStyle = fg; k.font = '64px Audiowide, sans-serif'; k.textAlign = 'center'; k.fillText('SPACEPORT', 256, 112);
+  k.font = '500 25px Outfit, sans-serif'; k.fillText(title, 256, 168);
+  k.font = 'italic 21px Outfit, sans-serif'; k.globalAlpha = 0.75; k.fillText(sub, 256, 208);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+  board.position.y = 2.75; g.add(board);
+  T_(rb(1.58, 0.83, 0.05, 0.02).translate(0, 2.75, -0.03), post, g);
+  for (const s of [-1, 1]) T_(new THREE.CylinderGeometry(0.035, 0.04, 2.4, 10).translate(s * 0.6, 1.2, -0.06), post, g);
+  return g;
+}
+function columns(W, pts, make) { for (const [x, z] of pts) make(x, z, groundY(x, z) - 0.05, DECK - 0.16); }
+const PIER_POSTS = [];
+for (const x of [-3.5, -1.75, 0, 1.75, 3.5]) PIER_POSTS.push([x, 2.1], [x, -1.45]);
+const RAIL_POSTS = [-3.5, -1.75, 0, 1.75, 3.5].map(x => [x, 0]);
+function ramp(W, color, kind = 'body') {
+  const z0 = 3.2, z1 = 5.3, y0 = DECK - 0.05, y1 = groundY(0, z1) + 0.02, len = Math.hypot(z1 - z0, y0 - y1);
+  const g = new THREE.Group(); g.position.set(0, (y0 + y1) / 2, (z0 + z1) / 2); g.rotation.x = Math.atan2(y0 - y1, z1 - z0); W.add(g);
+  M(rb(1.1, 0.1, len, 0.04), color, g, kind, 0.006);
+}
+
+/* ------------------------------------------------------------------ the five stations: build */
+const STATION = {
+  rock(W, S) {
+    slabs(W, { x0: PIER0, x1: PIER1, z0: 0.98, z1: 3.2, nx: 8, nz: 3, color: '#bdbab3', seed: 3, jitter: 0.05, r: 0.07 });
+    slabs(W, { x0: PIER0, x1: PIER1, z0: -1.9, z1: -0.98, nx: 8, nz: 1, color: '#a8a49c', seed: 4, jitter: 0.05, r: 0.07 });
+    const stone = (x, z, y0, y1) => { const rnd = mulberry(x * 13 + z * 7 + 50); let y = y0; while (y < y1) { const h = Math.min(0.38, y1 - y + 0.06); M(pebble(0.22, 1.2, h / 0.42, 1, Math.floor(rnd() * 99)).translate(x, y + h / 2, z), ['#9c9993', '#8f8a80', '#a8a49c'][Math.floor(rnd() * 3)], W); y += h * 0.82; } };
+    columns(W, [...PIER_POSTS, ...RAIL_POSTS], stone);
+    M(rb(8.5, 0.2, 0.28, 0.05).translate(0, 0.08, 0), '#77746f', W);
+    ramp(W, '#a8a49c');
+    // The waiting room: one boulder with three burrow-sized holes facing the platform, a Canopy Tree on top.
+    const rockG = new THREE.Group(); rockG.position.set(-3.15, DECK - 0.1, 2.15); W.add(rockG); S.room = rockG;
+    M(pebble(1.05, 1.05, 0.95, 1.1, 21).translate(0, 0.62, 0), '#b2aea6', rockG, 'body');
+    for (const [a, y] of [[0.35, 0.45], [-0.55, 0.42], [-0.1, 0.95]]) {
+      const n = V(Math.cos(a), 0, Math.sin(a) * -1).normalize();
+      const hole = M(new THREE.SphereGeometry(0.26, 20, 14).scale(0.25, 0.85, 1), '#3b3a37', rockG); hole.position.set(n.x * 1.04, y, -n.z * 1.1); hole.rotation.y = -a; hole.castShadow = false;
+    }
+    const tree = new THREE.Group(); tree.position.set(-0.15, 1.45, -0.25); tree.scale.setScalar(2.2); rockG.add(tree);
+    M(new THREE.CylinderGeometry(0.03, 0.045, 0.42, 10).translate(0, 0.21, 0), '#56624b', tree);
+    [[0, 0.5, 0, 0.16], [-0.11, 0.42, 0.05, 0.11], [0.11, 0.44, -0.04, 0.12], [0.02, 0.6, 0.02, 0.1]].forEach(([x, y, z, r], i) => M(new THREE.IcosahedronGeometry(r, 2).translate(x, y, z), ['#63a455', '#86b85f', '#4f814e', '#3f9a58'][i], tree));
+    sign(W, 'Ares-9 · 石洞候车室', MATS.rock.company);
+    // Gifts left by earlier travellers at the foot of the company's sign.
+    for (let i = 0; i < 3; i++) M(new THREE.IcosahedronGeometry(0.08, 0).translate(-0.95 + i * 0.15, DECK + 0.05, 1.12 + (i % 2) * 0.1), '#e0b070', W, 'glossy', 0);
+    S.lamp = lampAt(W, 2.62, 2.55, '#e0b070');
+  },
+  metal(W, S) {
+    slabs(W, { x0: PIER0, x1: PIER1, z0: 0.98, z1: 3.2, nx: 6, nz: 2, color: '#c9ccd0', kind: 'metal', seed: 5, jitter: 0, r: 0.02, gap: 0.03, tint: 0.03 });
+    slabs(W, { x0: PIER0, x1: PIER1, z0: -1.9, z1: -0.98, nx: 6, nz: 1, color: '#b9bdc2', kind: 'metal', seed: 6, jitter: 0, r: 0.02, gap: 0.03 });
+    const rivets = [];
+    for (let i = 0; i <= 6; i++) for (let z = 1.06; z < 3.17; z += 0.21) rivets.push(new THREE.SphereGeometry(0.025, 8, 6).translate(PIER0 + i * 1.3 + (i === 6 ? -0.06 : i === 0 ? 0.06 : 0), DECK, z));
+    M(mergeGeometries(rivets), '#868b92', W, 'metal', 0);
+    const beam = (x, z, y0, y1) => { M(rb(0.1, y1 - y0, 0.36, 0.01).translate(x, (y0 + y1) / 2, z), '#868b92', W, 'metal', 0.002); for (const s of [-1, 1]) M(rb(0.3, 0.05, 0.36, 0.01).translate(x, s > 0 ? y1 - 0.03 : y0 + 0.03, z), '#62666d', W, 'metal', 0.002); };
+    columns(W, [...PIER_POSTS, ...RAIL_POSTS], beam);
+    M(rb(8.5, 0.2, 0.26, 0.02).translate(0, 0.08, 0), '#62666d', W, 'metal');
+    ramp(W, '#b9bdc2', 'metal');
+    // The beat: a yellow dashed line along the edge, and a ring that says "wait here".
+    for (let i = 0; i < 16; i++) M(rb(0.3, 0.012, 0.07, 0.005).translate(PIER0 + 0.25 + i * 0.49, DECK + 0.006, 1.15), '#e0b23a', W, 'glossy', 0);
+    M(new THREE.TorusGeometry(0.42, 0.03, 6, 40).rotateX(Math.PI / 2).translate(1.6, DECK + 0.01, 1.95), '#e0b23a', W, 'glossy', 0);
+    // Antenna tower at the tail.
+    const tw = new THREE.Group(); tw.position.set(-3.35, DECK, 2.7); W.add(tw);
+    for (const [x, z] of [[-0.2, -0.2], [0.2, -0.2], [0, 0.2]]) M(new THREE.CylinderGeometry(0.025, 0.03, 3.4, 8).translate(0, 1.7, 0).rotateX(-z * 0.06).rotateZ(x * 0.06).translate(x, 0, z), '#868b92', tw, 'metal', 0);
+    for (let i = 1; i < 6; i++) M(new THREE.TorusGeometry(0.2 - i * 0.012, 0.012, 4, 3).rotateX(Math.PI / 2).translate(0, i * 0.6, 0), '#62666d', tw, 'metal', 0);
+    for (const y of [2.6, 3.0]) M(rb(0.9 - (y - 2.6), 0.03, 0.03, 0.01).translate(0, y, 0), '#62666d', tw, 'metal', 0);
+    S.lamp = lampAt(tw, 0, 0, '#ff6a4a', 3.45);
+    // Coil Grass as the buffer stops: the noisiest planet needs the softest stop.
+    class Helix extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = t * 7 * Math.PI * 2; return o.set(t * 0.5, Math.cos(a) * 0.12, Math.sin(a) * 0.12); } }
+    S.coils = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 3.55, DECK + 0.32, 0); g.scale.x = s; W.add(g); M(new THREE.TubeGeometry(new Helix(), 160, 0.022, 6), '#b87745', g, 'metal', 0); return g; });
+    // Lamps along the rail that light up as the current runs ahead of the locomotive.
+    S.railLamps = Array.from({ length: 9 }, (_, i) => { const x = PIER0 + 0.3 + i * 0.9; const m = new THREE.MeshStandardMaterial({ color: '#8a6a2a', emissive: '#ffcf6a', emissiveIntensity: 0, roughness: 0.4 }); const o = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), m); o.position.set(x, DECK + 0.05, 1.03); W.add(o); return { x, m }; });
+    sign(W, 'Mettalis · 信号塔', MATS.metal.company);
+  },
+  plastic(W, S) {
+    const bands = ['#c4200e', '#e29400', '#008a74', '#1a48bd'];
+    const deck = new THREE.Group(); W.add(deck); S.bounce = deck;
+    for (let i = 0; i < 8; i++) {
+      const x = PIER0 + 0.4875 + i * 0.975, col = bands[i % 4];
+      M(rb(0.95, 0.16, 2.2, 0.04).translate(x, DECK - 0.08, 2.09), col, deck, 'glossy', 0.002);
+      M(rb(0.95, 0.16, 0.9, 0.04).translate(x, DECK - 0.08, -1.44), bands[(i + 2) % 4], deck, 'glossy', 0.002);
+      const studs = [];
+      for (let a = 0; a < 2; a++) for (let b = 0; b < 5; b++) studs.push(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 16).translate(x - 0.22 + a * 0.44, DECK + 0.03, 1.25 + b * 0.43));
+      M(mergeGeometries(studs), col, deck, 'glossy', 0);
+    }
+    const brick = (x, z, y0, y1) => { const n = Math.max(1, Math.round((y1 - y0) / 0.3)); for (let k = 0; k < n; k++) M(rb(0.32, (y1 - y0) / n - 0.02, 0.32, 0.05).translate(x, y0 + (k + 0.5) * (y1 - y0) / n, z), bands[(k + Math.round(x)) & 3], W, 'glossy', 0.002); };
+    columns(W, [...PIER_POSTS, ...RAIL_POSTS], brick);
+    M(rb(8.5, 0.2, 0.26, 0.05).translate(0, 0.08, 0), '#fff8e8', W, 'glossy');
+    ramp(W, '#008a74', 'glossy');
+    // The cap arch the Cairns stacked over their waiting spot.
+    const pal = ['#c4200e', '#e29400', '#008a74', '#1a48bd', '#d9468f', '#fff8e8'];
+    for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI, x = -2.3 + Math.cos(a) * 1.05, y = DECK + Math.sin(a) * 1.7; M(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 20).rotateZ(a - Math.PI / 2).translate(x, y, 2.95), pal[i % 6], W, 'glossy', 0.002); }
+    const S2 = sign(W, 'Planet™ · 瓶盖拱门', MATS.plastic.company);
+    for (let i = 0; i < 5; i++) M(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 16).rotateX(Math.PI / 2).translate(-0.6 + i * 0.3, 3.18 - (i % 2) * 0.05, 0.02), pal[i], S2, 'glossy', 0);
+    S.lamp = lampAt(W, 2.62, 2.55, '#e29400');
+    // Cap Blooms along the edge.
+    for (const [x, z] of [[-3.6, 3.0], [-0.95, 3.0], [1.1, 3.05]]) {
+      const p = new THREE.Group(); p.position.set(x, DECK, z); p.scale.setScalar(1.3); W.add(p);
+      M(new THREE.CylinderGeometry(0.014, 0.014, 0.32, 6).translate(0, 0.16, 0), '#63a455', p, 'glossy', 0);
+      ['#c4200e', '#e29400', '#008a74', '#1a48bd', '#c4200e', '#e29400'].forEach((col, i) => M(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 14).rotateX(0.45).translate(0, 0.01, 0.075).rotateY(i / 6 * Math.PI * 2).translate(0, 0.32, 0), col, p, 'glossy', 0));
+    }
+  },
+  fur(W, S) {
+    const cush = [];
+    const rnd = mulberry(12);
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) { const col = ['#ecd3b3', '#e6c2ad', '#f2dcc0'][(i + j) % 3]; M(new THREE.SphereGeometry(1, 22, 12).scale(0.45, 0.11, 0.38).translate(PIER0 + 0.433 + i * 0.867, DECK - 0.07, 1.36 + j * 0.74), col, W, 'body', 0.01); }
+    for (let i = 0; i < 9; i++) M(new THREE.SphereGeometry(1, 22, 12).scale(0.45, 0.11, 0.48).translate(PIER0 + 0.433 + i * 0.867, DECK - 0.07, -1.44), '#d7b48f', W, 'body', 0.01);
+    M(rb(7.8, 0.12, 2.2, 0.05).translate(0, DECK - 0.15, 2.09), '#b98f69', W);
+    M(rb(7.8, 0.12, 0.9, 0.05).translate(0, DECK - 0.15, -1.44), '#b98f69', W);
+    const yarnPost = (x, z, y0, y1, col = '#9a7355') => { M(new THREE.CylinderGeometry(0.1, 0.11, y1 - y0, 14).translate(x, (y0 + y1) / 2, z), '#b98f69', W); for (let y = y0 + 0.1; y < y1 - 0.05; y += 0.09) M(new THREE.TorusGeometry(0.11, 0.025, 6, 18).rotateX(Math.PI / 2).translate(x, y, z), col, W, 'body', 0.002); };
+    columns(W, [...PIER_POSTS, ...RAIL_POSTS], (x, z, a, b) => yarnPost(x, z, a, b));
+    M(rb(8.5, 0.2, 0.28, 0.08).translate(0, 0.08, 0), '#9a7355', W);
+    ramp(W, '#d7b48f');
+    // A felt umbrella over a yarn basket: the Fluff sleeps here until the doors have been open a while.
+    yarnPost(-2.95, 2.6, DECK, DECK + 1.75, '#e9a9b2');
+    M(new THREE.SphereGeometry(1.15, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2.6).scale(1, 0.45, 1).translate(-2.7, DECK + 1.55, 2.35), '#e6c2ad', W, 'body', 0.012);
+    M(new THREE.SphereGeometry(0.08, 12, 8).translate(-2.7, DECK + 2.08, 2.35), '#e9a9b2', W);
+    M(new THREE.TorusGeometry(0.5, 0.11, 12, 32).rotateX(Math.PI / 2).translate(-2.45, DECK + 0.12, 2.15), '#b98f69', W, 'body', 0.01);
+    M(new THREE.CylinderGeometry(0.5, 0.45, 0.1, 28).translate(-2.45, DECK + 0.05, 2.15), '#9a7355', W);
+    // Pompom buffer stops.
+    S.poms = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 3.88, DECK + 0.42, 0); W.add(g); for (let i = 0; i < 22; i++) { const n = V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(); M(new THREE.SphereGeometry(0.14, 12, 8).translate(n.x * 0.22, n.y * 0.22, n.z * 0.22), ['#fbf4e6', '#f2dcc0', '#f7d9da'][i % 3], g, 'body', 0.01); } return g; });
+    // No whistle here: a warm lantern brightens as the train comes.
+    yarnPost(1.95, 2.85, DECK, DECK + 1.3, '#c9d6b8');
+    const lantern = new THREE.MeshStandardMaterial({ color: '#ffe8c0', emissive: '#ffb75a', emissiveIntensity: 0, roughness: 0.6 });
+    const lm = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14).scale(1, 1.2, 1), lantern); lm.position.set(1.95, DECK + 1.48, 2.85); W.add(lm); S.lantern = lantern;
+    const sg = sign(W, 'Fleece · 毛毡小窝 · 请勿鸣笛', MATS.fur.company, { post: '#9a7355' });
+    for (const s of [-1, 1]) for (let y = 0.15; y < 1.15; y += 0.08) M(new THREE.TorusGeometry(0.05, 0.02, 6, 14).rotateX(Math.PI / 2).translate(s * 0.6, y, -0.06), ['#e9a9b2', '#c9d6b8', '#d9cde6'][Math.floor(y * 10) % 3], sg, 'body', 0.002);
+  },
+  ice(W, S) {
+    slabs(W, { x0: PIER0, x1: PIER1, z0: 0.98, z1: 3.2, nx: 7, nz: 2, color: '#cfeaf5', kind: 'ice', seed: 8, jitter: 0.03, r: 0.04, gap: 0.05 });
+    slabs(W, { x0: PIER0, x1: PIER1, z0: -1.9, z1: -0.98, nx: 7, nz: 1, color: '#bfe3f2', kind: 'ice', seed: 9, jitter: 0.03, r: 0.04, gap: 0.05 });
+    const pillar = (x, z, y0, y1) => M(new THREE.CylinderGeometry(0.15, 0.2, y1 - y0, 6).translate(x, (y0 + y1) / 2, z), '#a9d7e8', W, 'ice', 0.004);
+    columns(W, [...PIER_POSTS, ...RAIL_POSTS], pillar);
+    M(rb(8.5, 0.2, 0.26, 0.04).translate(0, 0.08, 0), '#6fb1cf', W, 'ice');
+    ramp(W, '#bfe3f2', 'ice');
+    for (let i = 0; i < 24; i++) { const x = PIER0 + 0.15 + i * 0.33, h = 0.12 + ((i * 7) % 5) * 0.05; M(new THREE.ConeGeometry(0.035, h, 6).rotateX(Math.PI).translate(x, DECK - 0.16 - h / 2, 3.18), '#e7f6ff', W, 'ice', 0); }
+    // Penitentes on the sunny side of the waiting spot, and an ice canopy: shade is the whole point.
+    const rnd = mulberry(4);
+    for (let i = 0; i < 9; i++) { const x = -3.85 + rnd() * 0.75, z = 1.6 + rnd() * 1.5, h = 1.1 + rnd() * 1.1; M(new THREE.ConeGeometry(0.16 + rnd() * 0.08, h, 6).translate(x, DECK + h / 2, z), ['#cfeaf5', '#e7f6ff', '#a9d7e8'][i % 3], W, 'ice', 0.006); }
+    for (const [x, z] of [[-3.75, 1.4], [-2.0, 1.4]]) pillar(x, z, DECK, DECK + 1.9);
+    M(rb(2.2, 0.08, 1.9, 0.04).translate(-2.85, DECK + 1.93, 2.15), '#e7f6ff', W, 'ice', 0.004);
+    for (let i = 0; i < 10; i++) M(new THREE.ConeGeometry(0.03, 0.2 + (i % 3) * 0.07, 6).rotateX(Math.PI).translate(-3.85 + i * 0.22, DECK + 1.79, 1.22), '#e7f6ff', W, 'ice', 0);
+    const sg = sign(W, 'Frostline · 冰塔林荫', MATS.ice.company, { bg: '#eef7fb' });
+    for (let i = 0; i < 7; i++) M(new THREE.ConeGeometry(0.025, 0.1 + (i % 3) * 0.05, 6).rotateX(Math.PI).translate(-0.7 + i * 0.23, 2.3, 0), '#e7f6ff', sg, 'ice', 0);
+    S.lamp = lampAt(W, 2.62, 2.55, '#a9d7e8');
+  },
+};
+function lampAt(parent, x, z, color, y = null) {
+  const m = new THREE.MeshStandardMaterial({ color: shade(color, 0.6), emissive: color, emissiveIntensity: 0, roughness: 0.4 });
+  const o = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 10), m);
+  if (y === null) { T_(new THREE.CylinderGeometry(0.03, 0.035, 1.1, 8).translate(x, DECK + 0.55, z), TM.frame, parent); o.position.set(x, DECK + 1.15, z); }
+  else o.position.set(x, y, z);
+  parent.add(o); return m;
+}
+
+/* ------------------------------------------------------------------ the rail in the sky */
+const PATH = new THREE.CurvePath();
+PATH.add(new THREE.QuadraticBezierCurve3(V(-34, 13, 0), V(-14, DECK, 0), V(PIER0, DECK, 0)));
+PATH.add(new THREE.LineCurve3(V(PIER0, DECK, 0), V(PIER1, DECK, 0)));
+PATH.add(new THREE.QuadraticBezierCurve3(V(PIER1, DECK, 0), V(14, DECK, 0), V(34, 13, 0)));
+const PATH_L = PATH.getLength();
+const S_STOP = PATH.curves[0].getLength() + (-OFF.pass - PIER0);
+const _p = new THREE.Vector3(), _t = new THREE.Vector3();
+function onPath(s) {
+  if (s < 0) { PATH.getPointAt(0, _p); PATH.getTangentAt(0, _t); _p.addScaledVector(_t, s); }
+  else if (s > PATH_L) { PATH.getPointAt(1, _p); PATH.getTangentAt(1, _t); _p.addScaledVector(_t, s - PATH_L); }
+  else { PATH.getPointAt(s / PATH_L, _p); PATH.getTangentAt(s / PATH_L, _t); }
+  return [_p, Math.atan2(_t.y, _t.x)];
+}
+
+/* ------------------------------------------------------------------ scene */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#F3F1EB');
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200); camera.position.set(0.3, 6.0, 14);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 1.2, 0.6); controls.enableDamping = true; controls.minDistance = 4; controls.maxDistance = 40; controls.enablePan = false;
+controls.maxPolarAngle = Math.PI * 0.52;
+{
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(5, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(vec3(0.114,0.125,0.149), vec3(0.953,0.945,0.922), smoothstep(-0.35, 0.45, h)), 1.); }' })));
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, 0.02).texture;
+  scene.environmentIntensity = 0.5;
+}
+scene.add(new THREE.HemisphereLight('#ffffff', '#b8b5ae', 1.5));
+const sun = new THREE.DirectionalLight('#ffffff', 2.3); sun.position.set(5, 9, 6);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 6, bottom: -5, near: 1, far: 30 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; scene.add(sun);
+
+let trainStyle = 'a';
+let W = null, S = {}, train = null, people = [], particles = [], sched = null, T = 0, mode = 'rock', cut = false;
+
+function makeResident(id, look) {
+  const def = CREATURES.find(d => d.id === id);
+  const holder = new THREE.Group();
+  const root = new THREE.Group(); root.scale.setScalar(look.size); holder.add(root);
+  const jump = new THREE.Group(); root.add(jump);
+  const act = new THREE.Group(); jump.add(act);
+  const c = { def, slot: look, root: act, act, holder, action: null };
+  Object.assign(c, BUILD[id](c, look));
+  c.state = { h: 0, target: 0, timer: 0, blink: 2 + Math.random() * 3, phase: Math.random() * 6, hop: new Spring(140, 9) };
+  c.jump = jump;
+  return c;
+}
+function play(c, id) {
+  if (id === 'hide') return;
+  endAction(c);
+  c.action = { id, t: 0, def: ACTIONS[c.def.id][id] };
+}
+function endAction(c) {
+  if (!c.action) return;
+  c.action.def.end?.(c);
+  c.act.position.set(0, 0, 0); c.act.rotation.set(0, 0, 0); c.act.scale.set(1, 1, 1);
+  c.action = null;
+}
+
+function build() {
+  if (W) { scene.remove(W); W.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  matCache.forEach(m => m.dispose()); matCache.clear();
+  W = new THREE.Group(); scene.add(W); S = {}; people = []; particles = []; T = 0;
+  GROUND.r = mode === 'patrol' ? 16 : 10;
+  if (mode === 'patrol') return buildPatrol();
+  const id = mode === 'scale' ? 'rock' : mode;
+  const groundCol = { rock: '#bdbab3', metal: '#d3d6d9', plastic: '#e29400', fur: '#ecd3b3', ice: '#a9d7e8' }[id];
+  const groundKind = { metal: 'metal', ice: 'ice', plastic: 'glossy' }[id] || 'body';
+  const gm = M(new THREE.SphereGeometry(GROUND.r, 160, 80).translate(0, -GROUND.r, 0).scale(1, 1, GROUND.z), groundCol, W, groundKind, 0.03);
+  gm.castShadow = false;
+  STATION[id](W, S);
+  // Train.
+  const TS = TRAINS[trainStyle];
+  const loco = TS.loco(), pass = TS.pass(), cargo = buildCargo(id, TS.cargo);
+  W.add(loco.g, pass.g, cargo);
+  train = { loco, pass, cargo, cars: [[loco.g, OFF.loco], [pass.g, OFF.pass], [cargo, OFF.cargo]] };
+  // Sky rail: a dashed amber line, the same colour as the routes in the system view.
+  const pts = PATH.getSpacedPoints(240).map(p => p.clone().setY(p.y - 0.32));
+  const lg = new THREE.BufferGeometry().setFromPoints(pts);
+  S.sky = new THREE.Line(lg, new THREE.LineDashedMaterial({ color: '#c9892f', dashSize: 0.35, gapSize: 0.22, transparent: true, opacity: 0 }));
+  S.sky.computeLineDistances(); W.add(S.sky);
+  S.rings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.025, 6, 48), new THREE.MeshBasicMaterial({ color: '#c9892f', transparent: true, opacity: 0, depthWrite: false })); m.position.set(-5.6, 4.4, 0); W.add(m); return m; });
+  if (mode === 'scale') { if (S.room) W.remove(S.room); return buildScale(); }
+  const sc = SCRIPTS[id];
+  const whistle = 0.3, a0 = 0.6, stop = a0 + sc.tarr, open = stop + 0.7, close = open + sc.close, depart = close + 0.8;
+  sched = { id, whistle, a0, stop, open, close, depart, end: depart + 4.6, silent: !!sc.silent };
+  for (const p of sc.people) {
+    const c = makeResident(p.id, p.look);
+    const r = { c, plan: p.plan, k: 0, st: 0, pos: V(0, DECK, 0), yaw: 0, yawTo: 0, lift: 0, tuck: 0, theta: 0, phase: 0, onTrain: false, boarded: false, spec: p };
+    if (p.seat !== undefined) { pass.g.add(c.holder); c.holder.position.set(SEATS[p.seat], SEAT_Y, SEAT_Z); r.onTrain = true; r.seat = p.seat; }
+    else { W.add(c.holder); r.pos.set(p.at[0], DECK + (p.basket ? 0.1 : 0), p.at[1]); }
+    people.push(r);
+  }
+  pose(0);
+}
+// The scale view: the train standing at a neutral platform, opened up, with one of each and the Quiet Drifter for height.
+function buildScale() {
+  sched = null; cut = true; syncCut();
+  pose(0, true);
+  const seated = [['pebble', { variant: 0, color: 0, size: 1, seed: 0 }], ['stack', { variant: 2, color: 0, size: 1.18, seed: 0 }], ['crown', { variant: 2, color: 0, size: 1.18, seed: 0 }]];
+  seated.forEach(([id, look], i) => { const c = makeResident(id, look); train.pass.g.add(c.holder); c.holder.position.set(SEATS[i], SEAT_Y, SEAT_Z); people.push({ c, plan: [], k: 0, onTrain: true, pos: V(), yaw: 0, yawTo: 0, lift: 0, tuck: 0, theta: 0, phase: 0 }); });
+  for (const [id, look, x, z] of [['nut', { variant: 0, color: 0, size: 1.18, seed: 0 }, 1.75, 1.9], ['fluff', { variant: 2, color: 0, size: 1, seed: 0 }, -1.4, 2.0]]) {
+    const c = makeResident(id, look); W.add(c.holder); people.push({ c, plan: [], k: 0, onTrain: false, pos: V(x, DECK, z), yaw: 0, yawTo: 0, lift: 0, tuck: 0, theta: 0, phase: 0 });
+  }
+  // The Quiet Drifter, as a plain grey figure 0.38 tall.
+  const d = new THREE.Group(); d.position.set(-2.9, DECK, 2.1); W.add(d);
+  const gray = '#a7a49b';
+  for (const s of [-1, 1]) M(new THREE.CapsuleGeometry(0.11, 0.55, 4, 12).translate(s * 0.14, 0.38, 0), gray, d);
+  M(new THREE.CapsuleGeometry(0.27, 0.45, 6, 16).translate(0, 1.05, 0), gray, d);
+  for (const s of [-1, 1]) M(new THREE.CapsuleGeometry(0.08, 0.5, 4, 10).rotateZ(s * 0.15).translate(s * 0.38, 1.05, 0), gray, d);
+  M(new THREE.SphereGeometry(0.3, 24, 16).translate(0, 1.6, 0), '#d6d3ca', d);
+  // A ruler at the far end, ticks every 0.1 world units.
+  const rx = 3.45, rz = 1.35;
+  T_(new THREE.CylinderGeometry(0.02, 0.02, 2.5, 8).translate(rx, DECK + 1.25, rz), TM.frame, W);
+  for (let i = 0; i <= 4; i++) { T_(rb(0.22, 0.02, 0.02, 0.005).translate(rx + 0.1, DECK + i * 0.5, rz), TM.frame, W); if (i) W.add(label(`${(i / 10).toFixed(1)}`, rx + 0.42, DECK + i * 0.5, rz)); }
+  W.add(label('车门 0.34', 0.0, DECK + 1.86, 1.15), label('车内净高 0.37', -1.2, DECK + 2.55, 0.2), label('漂流者 0.38', -2.9, DECK + 2.15, 2.1), label('最高的居民 0.31', 1.75, DECK + 1.75, 1.9));
+}
+function label(text, x, y, z) {
+  const cv = document.createElement('canvas'); const k = cv.getContext('2d'); k.font = '500 40px Outfit, "Noto Sans SC", sans-serif';
+  const w = Math.ceil(k.measureText(text).width) + 28; cv.width = w; cv.height = 64;
+  k.fillStyle = 'rgba(251,250,246,0.92)'; k.beginPath(); k.roundRect(0, 4, w, 56, 14); k.fill();
+  k.font = '500 40px Outfit, "Noto Sans SC", sans-serif'; k.fillStyle = '#353632'; k.textBaseline = 'middle'; k.fillText(text, 14, 33);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sp.scale.set(w / 64 * 0.3, 0.3, 1); sp.position.set(x, y, z); sp.renderOrder = 10; return sp;
+}
+
+/* ------------------------------------------------------------------ train timeline */
+const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+const easeIn = x => Math.pow(Math.min(1, Math.max(0, x)), 2.2);
+const RUN = 46;
+function trainS(T) {
+  if (!sched) return S_STOP;
+  if (T < sched.a0) return S_STOP - RUN;
+  if (T < sched.stop) return S_STOP - RUN * (1 - easeOut((T - sched.a0) / (sched.stop - sched.a0)));
+  if (T < sched.depart) return S_STOP;
+  return S_STOP + RUN * easeIn((T - sched.depart) / (sched.end - sched.depart));
+}
+function pose(T, doorsOpen = false) {
+  const s = trainS(T);
+  for (const [g, off] of train.cars) { const [p, a] = onPath(s + off); g.position.copy(p); g.rotation.set(0, 0, a); }
+  let o = doorsOpen ? 1 : 0;
+  if (sched) o = T < sched.open ? 0 : T < sched.open + 0.6 ? ease((T - sched.open) / 0.6) : T < sched.close ? 1 : 1 - ease((T - sched.close) / 0.6);
+  train.pass.door.position.x = o * 0.99;
+}
+const at = v => typeof v === 'number' ? v : (() => { const m = /^(\w+)([+-][\d.]+)?$/.exec(v); return m[1] === 'never' ? Infinity : sched[m[1]] + (m[2] ? parseFloat(m[2]) : 0); })();
+
+/* ------------------------------------------------------------------ residents: script, gait, idle */
+const SPEED = { pebble: 0.85, nut: 1.0, stack: 1.05, fluff: 0.8, crown: 0.6 };
+const doorWorld = () => V(0, DECK, 0.4);
+function runStep(r, dt) {
+  const st = r.plan[r.k]; if (!st) return;
+  const c = r.c;
+  r.st += dt;
+  const done = () => { r.k++; r.st = 0; };
+  if (st.at !== undefined) { if (T >= at(st.at)) done(); return; }
+  if (st.wait !== undefined) { if (r.st >= st.wait) done(); return; }
+  if (st.hide !== undefined) { c.state.target = 1; c.state.timer = st.hide; done(); return; }
+  if (st.act) { if (r.st === dt) play(c, st.act); if (!c.action) done(); return; }
+  if (st.face !== undefined) { r.yawTo = st.face === 'cam' ? 0 : Math.atan2(st.face[0], st.face[1]); done(); return; }
+  if (st.gift) { const g = M(new THREE.IcosahedronGeometry(0.08, 0), '#e0b070', W, 'glossy', 0); g.position.set(st.gift[0], DECK + 0.05, st.gift[1]); sparkle(g.position, '#ffe9a8', 8); done(); return; }
+  if (st.alight) { W.attach(c.holder); r.pos.copy(c.holder.position); r.onTrain = false; r.yaw = r.yawTo = 0; r.hopFrom = r.pos.clone(); done(); return; }
+  if (st.stand || st.sit !== undefined) {
+    if (r.st === dt) { r.hopFrom = r.pos.clone(); r.hopTo = st.stand ? V(r.pos.x, DECK, r.pos.z + 0.45) : V(SEATS[st.sit], DECK + SEAT_Y, SEAT_Z); if (st.sit !== undefined) { r.boarded = true; r.yawTo = 0; } }
+    const k = Math.min(1, r.st / 0.42);
+    r.pos.lerpVectors(r.hopFrom, r.hopTo, ease(k)); r.lift = Math.sin(k * Math.PI) * 0.3;
+    if (k >= 1) { r.lift = 0; c.state.hop.kick(-1.2); done(); }
+    return;
+  }
+  if (st.sleep !== undefined) {
+    if (T >= at(st.sleep)) { if (c.action) c.action.t = Math.max(c.action.t, c.action.def.dur * 0.8); else done(); return; }
+    if (!c.action || c.action.id !== 'sleepy') play(c, 'sleepy');
+    if (c.action.t > c.action.def.dur * 0.5) c.action.t = c.action.def.dur * 0.25;
+    return;
+  }
+  if (st.go) {
+    const to = V(st.go[0], r.pos.y, st.go[1]), d = to.clone().sub(r.pos); d.y = 0;
+    const dist = d.length(), step = Math.min(dist, (st.speed || SPEED[c.def.id]) * dt);
+    r.style = st.style || null;
+    if (!r.ground) r.pos.y += (DECK - r.pos.y) * Math.min(1, dt * 6);
+    r.moving = dist > 1e-3;
+    if (r.moving) {
+      d.normalize(); r.pos.addScaledVector(d, step); r.stepDist = step; r.dir = d;
+      if (c.def.id === 'nut') { let y = -Math.atan2(d.z, d.x); r.rollSign = 1; if (Math.cos(y) < -0.01) { y += Math.PI; r.rollSign = -1; } r.yawTo = y; }
+      else r.yawTo = Math.atan2(d.x, d.z);
+    }
+    if (dist - step < 1e-3) { r.moving = false; done(); }
+    return;
+  }
+  if (st.loop) {
+    if (T >= at(st.until)) { if (c.action) c.action.t = Math.max(c.action.t, c.action.def.dur * 0.85); else done(); return; }
+    if (!c.action) play(c, st.loop);
+    return;
+  }
+  if (st.call) {
+    if (r.st === dt) { play(c, 'tune'); for (let i = 0; i < 4; i++) setTimeout(() => { if (!W || !c.bolt) return; const p = c.bolt.localToWorld(V(0, 0.2, 0)); const m = new THREE.MeshBasicMaterial({ color: '#c9892f', transparent: true, opacity: 0.9, depthWrite: false }); spawn(new THREE.TorusGeometry(0.18, 0.02, 6, 36).rotateX(Math.PI / 2), m, p, V(0, 1.1, 0), 1.3, 3.2); }, i * 450); }
+    if (!c.action) done();
+    return;
+  }
+  if (st.climb) {
+    r.climbing = true;
+    const to = climbTarget(st.climb), d = to.clone().sub(r.pos), dist = d.length(), step = Math.min(dist, (st.speed || 0.4) * dt);
+    if (dist > 1e-3) { d.normalize(); r.pos.addScaledVector(d, step); r.stepDist = step; r.moving = true; r.style = 'sulk'; if (Math.abs(d.x) + Math.abs(d.z) > 0.2) r.yawTo = Math.atan2(d.x, d.z); }
+    if (dist - step < 1e-3) { r.moving = false; done(); }
+    return;
+  }
+  if (st.enter) { r.inRover = true; done(); return; }
+  if (st.mist !== undefined) {
+    // The Crystal Crown boards as vapour: it vanishes here, drifts in through the window gap and condenses on its seat.
+    if (r.st === dt) { play(c, 'vapor'); r.misted = false; }
+    if (!r.misted && c.action && c.action.t / c.action.def.dur > 0.42) {
+      r.misted = true;
+      const from = r.pos.clone(), to = V(SEATS[st.mist], DECK + SEAT_Y, SEAT_Z);
+      for (let i = 0; i < 14; i++) { const k = i / 13; const p = from.clone().lerp(V(1.05, DECK + 1.15, 1.0), k); p.y += Math.sin(k * Math.PI) * 0.5 + 0.4; mistPuff(p, i * 0.05); }
+      r.pos.copy(to); r.boarded = true; r.yaw = r.yawTo = 0;
+      if (train.pass.glass[1]) { r.frost = train.pass.glass[1]; }
+    }
+    if (!c.action) done();
+    return;
+  }
+  done();
+}
+function updateResident(r, dt, t, real) {
+  const c = r.c, s = c.state;
+  if (sched && !r.onTrain) runStep(r, dt);
+  else if (sched && r.onTrain && r.plan[r.k] && (r.plan[r.k].at !== undefined || r.plan[r.k].alight || r.plan[r.k].sleep !== undefined || r.plan[r.k].loop || r.plan[r.k].face !== undefined)) runStep(r, dt);
+  if (r.ground && !r.climbing && !r.onTrain) r.pos.y = groundY(r.pos.x, r.pos.z);
+  if (s.target === 1) { s.timer -= dt; if (s.timer <= 0) s.target = 0; }
+  s.h += (s.target - s.h) * Math.min(1, dt * (s.target ? 3.2 : 1.1));
+  const peek = s.target === 0 && s.h > 0.05 ? 1 : 0;
+  c.hide(s.h, t);
+  c.extra?.(dt);
+  const breathe = Math.sin(t * 2 + s.phase) * 0.012 * (1 - s.h);
+  c.body.scale.set(1, 1 + breathe, 1);
+  const look = Math.sin(t * (peek ? 3.2 : 0.7) + s.phase) * 0.35;
+  c.eyes.forEach(e => { e.pupil.position.x = look * e.r * 0.45; });
+  s.blink -= dt; if (s.blink < 0) s.blink = 2.5 + Math.random() * 3;
+  const blink = s.blink < 0.12 ? 0.1 : 1;
+  c.eyes.forEach(e => { e.lid.scale.y = Math.max(0.06, Math.min(blink, 1 - s.h * 1.4)); });
+  if (c.sprout) c.sprout.rotation.z = Math.sin(t * 1.9 + s.phase) * 0.09;
+  if (c.wobble) c.wobble.forEach((cp, i) => { if (s.h < 0.02) cp.g.rotation.z = Math.sin(t * 2.4 + i * 1.7) * 0.05; });
+  if (c.action) {
+    c.action.t += dt;
+    const k = Math.min(1, c.action.t / c.action.def.dur);
+    c.action.def.run(c, k, t, real);
+    if (k >= 1) endAction(c);
+  }
+  gait(r, dt, t, real);
+  const hop = s.hop.step(dt);
+  c.jump.position.y = Math.max(0, hop) * 0.12 + r.lift;
+  c.jump.position.x = (hash3(Math.floor(real * 12), c.def.id.length, r.pos.x) - 0.5) * 0.006;
+  if (!r.onTrain) {
+    c.holder.position.copy(r.pos);
+    let dy = r.yawTo - r.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.yaw += dy * Math.min(1, dt * 9);
+    c.holder.rotation.y = r.yaw;
+  }
+  if (r.frost) { r.frost.color.lerp(new THREE.Color('#ffffff'), dt * 0.8); r.frost.opacity = Math.min(0.85, r.frost.opacity + dt * 0.3); }
+}
+function gait(r, dt, t, real) {
+  const c = r.c, id = c.def.id, mv = r.moving && !c.action;
+  if (!c.action && r.k < r.plan.length && !(r.plan[r.k] && (r.plan[r.k].stand || r.plan[r.k].sit !== undefined))) r.lift = 0;
+  if (id === 'poacher') {
+    const sty = r.style, f = sty === 'run' ? 22 : sty === 'sneak' ? 7 : sty === 'sulk' ? 6 : 13;
+    r.phase += mv ? dt * f : 0;
+    const sw = mv ? Math.sin(r.phase) : 0;
+    c.legs.forEach((l, i) => { if (c.state.h < 0.05) l.rotation.x = sw * (i ? -1 : 1) * (sty === 'sneak' ? 0.9 : 0.7); });
+    if (mv) r.lift = sty === 'sneak' ? Math.abs(Math.sin(r.phase)) * 0.09 : Math.abs(Math.sin(r.phase)) * (sty === 'run' ? 0.07 : 0.03);
+    if (!c.action) { c.body.position.y = c.by - (mv && sty === 'sneak' ? 0.07 : 0) - c.state.h * 0.14; c.body.rotation.x = mv && sty === 'sneak' ? 0.25 : mv && sty === 'run' ? 0.15 : 0; }
+    if (mv && sty === 'run' && !c.holding) c.arms.forEach((a, i) => { a.rotation.x = Math.sin(r.phase + i * Math.PI) * 1.2; });
+  } else if (id === 'pebble' || id === 'crown') {
+    r.phase += mv ? dt * (id === 'pebble' ? 15 : 6) : 0;
+    const sw = mv ? Math.sin(r.phase) : 0;
+    c.legs.forEach((l, i) => { if (c.state.h < 0.05) l.rotation.x = sw * (i ? -1 : 1) * (id === 'pebble' ? 0.6 : 0.15); });
+    if (mv) r.lift = id === 'pebble' ? Math.abs(Math.sin(r.phase)) * 0.05 : 0.04 + Math.sin(real * 5) * 0.02;
+  } else if (id === 'stack') {
+    if (mv) { r.phase += dt * 2.1; r.lift = Math.abs(Math.sin(r.phase * Math.PI)) * 0.34; c.legs.forEach(l => l.scale.y = r.lift < 0.04 ? 0.7 : 1); c.wobble.forEach((cp, i) => cp.g.rotation.z = Math.sin(r.phase * 6 + i) * 0.1); }
+    else c.legs.forEach(l => { if (c.state.h < 0.05) l.scale.y = 1; });
+  } else if (id === 'nut') {
+    r.tuck += ((mv ? 1 : 0) - r.tuck) * Math.min(1, dt * 8);
+    if (mv) c.spin.rotation.z -= (r.rollSign || 1) * r.stepDist / c.edgeR;
+    else if (!c.action) { const full = Math.PI * 2, target = Math.round(c.spin.rotation.z / full) * full; c.spin.rotation.z += (target - c.spin.rotation.z) * Math.min(1, dt * 6); }
+    if (r.tuck > 0.002 && !c.action) {
+      c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - r.tuck));
+      const bump = Math.abs(Math.sin(c.spin.rotation.z * c.sides / 2));
+      c.body.position.y = c.by + (c.sides === 4 ? -0.33 + 0.12 * bump : -0.19 - 0.06 * bump) * r.tuck;
+    }
+  } else if (id === 'fluff') {
+    r.tuck += ((mv ? 1 : 0) - r.tuck) * Math.min(1, dt * 6);
+    if (mv) r.theta += r.stepDist / 0.42;
+    else { const full = Math.PI * 2, target = Math.round(r.theta / full) * full; r.theta += (target - r.theta) * Math.min(1, dt * 5); }
+    if ((r.tuck > 0.002 || Math.abs(r.theta % (Math.PI * 2)) > 0.002) && !c.action) {
+      const cy = c.cy;
+      c.legs.forEach(l => l.scale.y = Math.max(0.01, 1 - r.tuck));
+      c.act.rotation.set(r.theta, 0, 0);
+      c.act.position.set(0, cy - cy * Math.cos(r.theta) - 0.1 * r.tuck, -cy * Math.sin(r.theta));
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ particles: dust, sparks, flakes, tufts, frost */
+function spawn(geo, mat, p, v, life, grow = 0, grav = 0) { const m = new THREE.Mesh(geo, mat); m.position.copy(p); W.add(m); particles.push({ m, v, life, max: life, grow, grav, o: mat.opacity }); }
+function brake(id) {
+  const rnd = Math.random;
+  for (const [g] of train.cars) for (const dx of [-0.5, 0.5]) {
+    const p = g.position.clone().add(V(dx, -0.3, 0.3));
+    for (let i = 0; i < 4; i++) {
+      const q = p.clone().add(V((rnd() - 0.5) * 0.4, 0, (rnd() - 0.2) * 0.6));
+      if (id === 'rock') spawn(new THREE.SphereGeometry(0.08 + rnd() * 0.06, 10, 8), new THREE.MeshStandardMaterial({ color: '#b2aea6', transparent: true, opacity: 0.7, depthWrite: false }), q, V((rnd() - 0.5) * 0.6, 0.3 + rnd() * 0.4, rnd() * 0.5), 1.4, 0.8);
+      if (id === 'metal') spawn(new THREE.SphereGeometry(0.025, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffcf6a', transparent: true, opacity: 1 }), q, V((rnd() - 0.5) * 2, 1 + rnd() * 1.5, rnd() * 1.4), 0.6, 0, 6);
+      if (id === 'plastic') spawn(new THREE.BoxGeometry(0.07, 0.02, 0.07), new THREE.MeshStandardMaterial({ color: ['#c4200e', '#e29400', '#008a74', '#1a48bd'][i], transparent: true, opacity: 1 }), q.setY(DECK + 0.05), V((rnd() - 0.5) * 1.2, 1.5 + rnd(), 0.4 + rnd() * 0.8), 1.0, 0, 5);
+      if (id === 'fur' && i < 2) spawn(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshStandardMaterial({ color: '#fbf4e6', transparent: true, opacity: 0.95, depthWrite: false }), q.setY(DECK + 0.3), V((rnd() - 0.5) * 0.4, 0.25 + rnd() * 0.3, 0.2 + rnd() * 0.3), 2.6, 0.4);
+      if (id === 'ice') spawn(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshStandardMaterial({ color: '#eef8fc', transparent: true, opacity: 0.55, depthWrite: false }), q, V((rnd() - 0.5) * 0.5, 0.2 + rnd() * 0.2, 0.3 + rnd() * 0.4), 2.2, 1.6);
+    }
+  }
+}
+function sparkle(p, col, n) { for (let i = 0; i < n; i++) spawn(new THREE.SphereGeometry(0.02, 6, 4), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1 }), p.clone(), V((Math.random() - 0.5) * 0.8, 0.6 + Math.random() * 0.6, (Math.random() - 0.5) * 0.8), 0.7, 0, 2); }
+function mistPuff(p, delay) { setTimeout(() => { if (W) spawn(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshStandardMaterial({ color: '#e7f6ff', emissive: '#cfeaf5', emissiveIntensity: 0.2, transparent: true, opacity: 0.7, depthWrite: false }), p, V(0, 0.05, 0), 1.3, 0.6); }, delay * 1000); }
+function stepParticles(dt) {
+  particles = particles.filter(q => {
+    q.life -= dt; if (q.life <= 0) { W.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); return false; }
+    q.v.y -= q.grav * dt; q.m.position.addScaledVector(q.v, dt);
+    if (q.grav && q.m.position.y < DECK + 0.02) { q.m.position.y = DECK + 0.02; q.v.y *= -0.3; q.v.x *= 0.6; q.v.z *= 0.6; }
+    q.m.scale.setScalar(1 + q.grow * (1 - q.life / q.max)); q.m.material.opacity = q.o * Math.min(1, q.life / q.max * 1.6);
+    return true;
+  });
+}
+
+/* ------------------------------------------------------------------ per-frame station effects */
+let braked = false;
+function stationFx(dt, real) {
+  if (!sched) return;
+  const id = sched.id;
+  // Sky rail fades in before the train and out after it.
+  const skyO = T < sched.a0 ? T / sched.a0 : T < sched.depart + 2 ? 1 : Math.max(0, 1 - (T - sched.depart - 2) / 2);
+  S.sky.material.opacity = 0.75 * skyO;
+  // Whistle: three rings from the sky where the train will come from. The fur station has none.
+  S.rings.forEach((m, i) => { const k = (T - sched.whistle - i * 0.35) / 1.6; m.visible = !sched.silent && k > 0 && k < 1; if (m.visible) { m.scale.setScalar(0.4 + k * 2.4); m.material.opacity = (1 - k) * 0.8; } });
+  const near = T > sched.whistle && T < sched.open + 1;
+  if (S.lamp) S.lamp.emissiveIntensity = near ? (Math.sin(real * 9) > 0 ? 1.6 : 0.2) : 0.15;
+  if (S.lantern) S.lantern.emissiveIntensity = THREE.MathUtils.clamp((T - sched.a0) / (sched.stop - sched.a0), 0, 1) * 1.4 * (T < sched.depart + 2 ? 1 : Math.max(0, 1 - (T - sched.depart - 2) / 2)) + Math.sin(real * 2) * 0.05;
+  const nose = train.loco.g.position.x + LOCO / 2;
+  if (S.railLamps) S.railLamps.forEach(l => { const lit = T < sched.depart + 0.5 ? (nose > l.x - 0.6 ? 1 : 0) : Math.max(0, 1 - (T - sched.depart - 0.5) * 1.5); l.m.emissiveIntensity = lit * (1.4 + Math.sin(real * 30 + l.x) * 0.2); });
+  train.loco.lensMat.emissiveIntensity = T > sched.a0 && T < sched.end ? 1.1 : 0.35;
+  if (!braked && T > sched.stop - 1.1 && T < sched.stop) { braked = true; brake(id); }
+  if (braked && T > sched.stop - 1.1 && T < sched.stop + 0.4 && Math.random() < dt * 6) brake(id);
+  const since = T - sched.stop;
+  if (S.bounce) S.bounce.position.y = since > 0 && since < 1.2 ? -Math.sin(since * 14) * 0.05 * (1 - since / 1.2) : 0;
+  if (S.poms) { const e = S.poms[1]; e.scale.x = since > -0.3 && since < 1.5 ? 1 - 0.25 * Math.max(0, Math.sin(Math.min(1, (since + 0.3) / 1.8) * Math.PI)) : 1; }
+  if (S.coils) { const e = S.coils[1]; e.scale.x = since > -0.2 && since < 1.2 ? 1 - 0.25 * Math.max(0, Math.sin((since + 0.2) * 9) * (1 - (since + 0.2) / 1.4)) : 1; }
+  // Doors close: whoever is aboard now rides with the carriage.
+  if (T > sched.close && !sched.closedDone) { sched.closedDone = true; for (const r of people) if (r.boarded && !r.onTrain) { train.pass.g.attach(r.c.holder); r.onTrain = true; } }
+}
+
+/* ------------------------------------------------------------------ phases strip */
+const PHASES = [['whistle', '鸣笛'], ['a0', '进站'], ['open', '开门 · 先下'], ['board', '再上'], ['close', '关门'], ['depart', '出站']];
+function renderPhases() {
+  const el = document.getElementById('phases');
+  if (!sched) { el.innerHTML = ''; return; }
+  if (sched.patrol) { el.innerHTML = PATROL_PHASES.map(([, zh]) => `<span class="phase">${zh}</span>`).join(''); return; }
+  el.innerHTML = PHASES.map(([k, zh]) => `<span class="phase" data-k="${k}">${k === 'whistle' && sched.silent ? '灯笼亮起（不鸣笛）' : zh}</span>`).join('');
+}
+function tickPhases() {
+  if (!sched) return;
+  if (sched.patrol) { document.querySelectorAll('#phases .phase').forEach((el, i) => { const a = PATROL_PHASES[i][0], b = PATROL_PHASES[i + 1] ? PATROL_PHASES[i + 1][0] : PATROL.end; el.classList.toggle('on', T >= a && T < b); el.classList.toggle('done', T >= b); }); return; }
+  const times = { whistle: sched.whistle, a0: sched.a0, open: sched.open, board: sched.open + 2.6, close: sched.close, depart: sched.depart, end: sched.end };
+  const keys = PHASES.map(p => p[0]);
+  document.querySelectorAll('#phases .phase').forEach((el, i) => {
+    const k = keys[i], next = keys[i + 1] ? times[keys[i + 1]] : times.end;
+    el.classList.toggle('on', T >= times[k] && T < next);
+    el.classList.toggle('done', T >= next);
+  });
+}
+
+
+/* ================================================================== the pilferer, the sentinel and the containment rover (option C) */
+CREATURES.push({ id: 'poacher', zh: '偷采者', en: 'Ore Pilferer', mat: '无（外来者）', swatch: '#5d5f6e',
+  keywords: '贪心、机灵、嘴硬', move: '踮着脚弯腰走，被发现就装石头', robot: '躲开机器人，专挑机器人刚挖开的坑', want: '亮晶晶的矿石，越大越好' });
+const PO = { body: '#5d5f6e', dark: '#3a3a44', mask: '#26252b', hat: '#e0b23a', sack: '#b08d5a', wood: '#8c6a45', steel: '#868b92', ore: '#e0b070' };
+BUILD.poacher = (c, v) => {
+  const body = new THREE.Group(); body.position.y = 0.06; c.root.add(body);
+  M(pebble(0.34, 1.0, 1.0, 0.95, 41).translate(0, 0.34, 0), PO.body, body);
+  // A black band around the face, like a bandit's mask; the eyes sit on it.
+  M(new THREE.TorusGeometry(0.315, 0.06, 10, 44).rotateX(Math.PI / 2).translate(0, 0.45, 0.01), PO.mask, body);
+  const eyes = [makeEye(body, 0.1, -0.13, 0.46, 0.31, '#c98a2b'), makeEye(body, 0.1, 0.13, 0.46, 0.31, '#c98a2b')];
+  // A hard hat the company threw out: dented, a little crooked, its lamp still works.
+  const hat = new THREE.Group(); hat.position.set(0.02, 0.6, -0.02); hat.rotation.z = -0.16; body.add(hat);
+  M(new THREE.SphereGeometry(0.29, 26, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.78, 1.05), PO.hat, hat, 'glossy');
+  M(new THREE.CylinderGeometry(0.37, 0.37, 0.03, 30).translate(0, 0.01, 0.04), PO.hat, hat, 'glossy');
+  M(new THREE.SphereGeometry(0.05, 10, 8).translate(-0.12, 0.2, 0.12), shade(PO.hat, 0.8), hat, 'glossy');
+  const lampMat = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffd98a', emissiveIntensity: 0.9, roughness: 0.3 });
+  hat.add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.06, 16).rotateX(Math.PI / 2).translate(0, 0.12, 0.29), lampMat));
+  // The only resident with hands, because it has things to carry.
+  const arms = [-1, 1].map(s => {
+    const p = new THREE.Group(); p.position.set(s * 0.3, 0.38, 0.04); body.add(p);
+    M(new THREE.CapsuleGeometry(0.05, 0.14, 3, 10).translate(0, -0.1, 0), PO.body, p);
+    M(new THREE.SphereGeometry(0.065, 12, 8).translate(0, -0.2, 0), PO.dark, p);
+    p.userData.s = s; return p;
+  });
+  const sack = new THREE.Group(); sack.position.set(0.04, 0.42, -0.32); body.add(sack);
+  M(pebble(0.29, 1, 1.15, 0.9, 7), PO.sack, sack);
+  M(new THREE.TorusGeometry(0.08, 0.025, 6, 16).rotateX(Math.PI / 2).translate(0, 0.32, 0), shade(PO.sack, 0.7), sack);
+  for (const [x, z] of [[-0.06, 0.04], [0.07, -0.02]]) M(new THREE.OctahedronGeometry(0.06).translate(x, 0.36, z), PO.ore, sack, 'glossy', 0);
+  const pick = new THREE.Group(); body.add(pick);
+  M(new THREE.CylinderGeometry(0.02, 0.022, 0.5, 8).translate(0, 0.25, 0), PO.wood, pick);
+  M(new THREE.TorusGeometry(0.15, 0.024, 6, 16, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.5, 0), PO.steel, pick, 'metal');
+  const pickRest = { p: V(0.22, 0.4, -0.3), r: new THREE.Euler(-0.5, 0, -0.5) };
+  pick.position.copy(pickRest.p); pick.rotation.copy(pickRest.r);
+  const oreMat = new THREE.MeshStandardMaterial({ color: PO.ore, emissive: '#c98a2b', emissiveIntensity: 0.5, roughness: 0.25 });
+  const ore = new THREE.Mesh(new THREE.OctahedronGeometry(0.12).scale(1, 1.45, 1), oreMat); ore.position.set(0, 0.24, 0.38); ore.visible = false; body.add(ore);
+  const legs = makeLegs(c.root, PO.dark, 0.15, 0.17);
+  c.holding = false;
+  const out = { body, by: 0.06, eyes, legs, arms, pick, pickRest, ore, hat, lampMat,
+    hide(h) { body.position.y = 0.06 - 0.14 * h; legs.forEach(l => l.scale.y = Math.max(0.01, 1 - h)); },
+    // Arms rest by its sides, or hug the ore to its chest.
+    extra(dt) { const hug = c.holding ? 1 : 0; arms.forEach(a => { const s = a.userData.s; a.rotation.x += (-1.15 * hug - a.rotation.x) * Math.min(1, dt * 8); a.rotation.z += ((hug ? -0.45 : 0.22) * s - a.rotation.z) * Math.min(1, dt * 8); }); } };
+  return out;
+};
+ACTIONS.poacher = {
+  dig: { dur: 3.0, run(c, k) {
+    const sw = Math.abs(Math.sin(k * Math.PI * 3));
+    c.pick.position.set(0.12, 0.45, 0.12); c.pick.rotation.set(-0.7 + 2.6 * (1 - sw), 0, 0);
+    c.arms.forEach(a => { a.rotation.x = -2.2 + 2.0 * (1 - sw); });
+    c.body.rotation.x = 0.18 * (1 - sw);
+    if (sw < 0.12 && !c._hit) { c._hit = true; const p = c.holder.localToWorld(V(0, 0.05, 0.75)); sparkle(p, '#ffcf6a', 7); for (let i = 0; i < 3; i++) spawn(new THREE.OctahedronGeometry(0.03), new THREE.MeshStandardMaterial({ color: PO.ore, transparent: true, opacity: 1 }), p.clone(), V((Math.random() - 0.5), 1 + Math.random(), (Math.random() - 0.5)), 0.8, 0, 5); }
+    if (sw > 0.5) c._hit = false; },
+    end(c) { c.pick.position.copy(c.pickRest.p); c.pick.rotation.copy(c.pickRest.r); c.body.rotation.x = 0; } },
+  grab: { dur: 0.9, run(c, k) { c.ore.visible = true; c.ore.scale.setScalar(Math.max(0.01, ease(k))); c.holding = true; c.act.position.y = Math.sin(k * Math.PI) * 0.06; c.eyes.forEach(e => e.g.scale.setScalar(1 + 0.25 * Math.sin(k * Math.PI))); },
+    end(c) { c.eyes.forEach(e => e.g.scale.setScalar(1)); } },
+  startle: { dur: 0.7, run(c, k) { const b = Math.sin(k * Math.PI); c.act.position.y = b * 0.22; c.eyes.forEach(e => e.g.scale.setScalar(1 + 0.45 * b)); c.hat.position.y = 0.6 + b * 0.12; },
+    end(c) { c.eyes.forEach(e => e.g.scale.setScalar(1)); c.hat.position.y = 0.6; } },
+  innocent: { dur: 3.4, run(c, k) {
+    const w = win(k, 0.15);
+    c.body.rotation.z = Math.sin(k * Math.PI * 4) * 0.09 * w;
+    c.act.position.y = k < 0.12 ? Math.sin(k / 0.12 * Math.PI) * 0.05 : 0;
+    c.eyes.forEach(e => { e.pupil.position.y = e.r * 0.34 * w; e.pupil.position.x = 0; e.g.scale.setScalar(1 + 0.18 * w); });
+    const blink = (k > 0.45 && k < 0.53) || (k > 0.8 && k < 0.86); if (blink) c.eyes.forEach(e => e.lid.scale.y = 0.15); },
+    end(c) { c.body.rotation.z = 0; c.eyes.forEach(e => { e.pupil.position.y = 0; e.g.scale.setScalar(1); }); } },
+};
+SPEED.poacher = 0.8;
+
+function buildRover() {
+  const g = new THREE.Group(), C = { shell: '#dcdad3', light: '#ecebe6', inner: '#8f8d86' };
+  const wheels = [];
+  for (const x of [-1.05, 0, 1.05]) for (const s of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(x, 0.3, s * 0.8); g.add(w); wheels.push(w);
+    T_(new THREE.CylinderGeometry(0.3, 0.3, 0.24, 26).rotateX(Math.PI / 2), TM.frame, w, 'body');
+    T_(new THREE.CylinderGeometry(0.15, 0.15, 0.26, 18).rotateX(Math.PI / 2), C.light, w);
+    T_(rb(0.22, 0.05, 0.27, 0.01), TM.dark, w);
+    T_(rb(0.12, 0.34, 0.1, 0.03).translate(x, 0.5, s * 0.66), TM.frame, g);
+  }
+  T_(rb(3.0, 0.26, 1.36, 0.08).translate(0, 0.62, 0), C.shell, g);
+  // The containment pod: hollow, with a hatch on the near side that folds down into a ramp.
+  const L = 1.9, Wd = 1.3, H = 1.0, px = -0.45, fy = 0.75;
+  const pod = new THREE.Group(); pod.position.set(px, fy, 0); g.add(pod);
+  T_(rb(L - 0.1, 0.04, Wd - 0.1, 0.02), C.inner, pod, 'body');
+  T_(panel(L, H, []).translate(0, 0, -Wd / 2 + 0.04), C.light, pod);
+  T_(panel(L, H, [['arch', -0.42, 0.42, 0.95]]).translate(0, 0, Wd / 2 - 0.04), C.light, pod);
+  for (const s of [-1, 1]) T_(new THREE.SphereGeometry(1, 30, 18, 0, Math.PI).rotateY(s > 0 ? Math.PI / 2 : -Math.PI / 2).scale(0.3, H / 2 + 0.18, Wd / 2).translate(s * (L / 2 - 0.02), H / 2, 0), C.light, pod);
+  T_(new THREE.CylinderGeometry(Wd / 2 + 0.03, Wd / 2 + 0.03, L, 40, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.4, 1).translate(0, H, 0), C.light, pod);
+  T_(rb(0.9, 0.08, 0.35, 0.03).translate(0, 0.13, -0.42), C.inner, pod, 'body');
+  // A plate on the pod: the company calls a pilferer an "asset recovery".
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const k = cv.getContext('2d');
+  k.fillStyle = '#ecebe6'; k.fillRect(0, 0, 512, 96); k.fillStyle = '#3b3a37'; k.font = '44px Audiowide, sans-serif'; k.textAlign = 'center'; k.fillText('ASSET RECOVERY', 256, 62);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.12), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })); plate.position.set(-0.67, 0.72, Wd / 2 + 0.03); pod.add(plate);
+  const hatch = new THREE.Group(); hatch.position.set(0, 0, Wd / 2 + 0.035); pod.add(hatch);
+  T_(rb(0.82, 0.94, 0.05, 0.03).translate(0, 0.47, 0), C.shell, hatch);
+  T_(new THREE.TorusGeometry(0.17, 0.03, 8, 30).translate(0, 0.56, 0.03), TM.frame, hatch);
+  hatch.add(new THREE.Mesh(new THREE.CircleGeometry(0.16, 30).translate(0, 0.56, 0.03), glassMat()));
+  for (const y of [0.05, 0.9]) hazard(hatch, 0.78, 0, y, 0.035, 0.05);
+  // Head with the company's single eye.
+  T_(rb(0.85, 0.72, 1.16, 0.26).translate(0.98, 1.08, 0), C.shell, g);
+  T_(new THREE.TorusGeometry(0.2, 0.04, 10, 30).rotateY(Math.PI / 2).translate(1.41, 1.12, 0), TM.frame, g);
+  const lensMat = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffd98a', emissiveIntensity: 0.4, roughness: 0.2 });
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.19, 24, 14).scale(0.35, 1, 1).translate(1.39, 1.12, 0), lensMat));
+  hazard(g, 1.3, 1.53, 0.55, 0, 0.16, Math.PI / 2);
+  T_(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 6).translate(1.15, 1.7, -0.4), TM.frame, g);
+  T_(new THREE.SphereGeometry(0.04, 8, 6).translate(1.15, 2.0, -0.4), TM.amber, g);
+  T_(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 20).translate(px, fy + H + 0.27, 0), TM.frame, g);
+  const beaconMat = new THREE.MeshStandardMaterial({ color: '#f0c860', emissive: '#ffb020', emissiveIntensity: 0.2, roughness: 0.3, transparent: true, opacity: 0.92 });
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.18, 20).translate(px, fy + H + 0.38, 0), beaconMat));
+  return { g, wheels, hatch, beaconMat, lensMat, pod, hinge: V(px, fy, Wd / 2 + 0.035) };
+}
+
+const PATROL = { roverZ: -0.3, stopX: 0.85, a0: 15.8, stop: 19.0, open: 19.2, close: 23.6, depart: 24.4, gone: 29, end: 32 };
+const PATROL_PHASES = [[0, '巡逻'], [3.6, '偷挖'], [10.2, '被发现'], [12.3, '想跑'], [15.8, '叫车'], [19.2, '收容'], [24.4, '送走']];
+function buildPatrol() {
+  sched = { patrol: true, end: PATROL.end };
+  const gm = M(new THREE.SphereGeometry(GROUND.r, 180, 90).translate(0, -GROUND.r, 0).scale(1, 1, GROUND.z), '#d3d6d9', W, 'metal', 0.03); gm.castShadow = false;
+  // A road made by walking (D-070): a smooth strip following the ground, with two worn wheel tracks.
+  const road = new THREE.PlaneGeometry(16, 2.5, 80, 8).rotateX(-Math.PI / 2).translate(0, 0, 0.35);
+  const rp = road.attributes.position; for (let i = 0; i < rp.count; i++) rp.setY(i, groundY(rp.getX(i), rp.getZ(i)) + 0.012);
+  road.computeVertexNormals();
+  const rm = new THREE.Mesh(road, paint('#b9bdc2', 'metal')); rm.receiveShadow = true; W.add(rm);
+  for (const z of [-0.55, 0.0]) { const tr = new THREE.PlaneGeometry(16, 0.12, 80, 1).rotateX(-Math.PI / 2).translate(0, 0, z); const tp = tr.attributes.position; for (let i = 0; i < tp.count; i++) tp.setY(i, groundY(tp.getX(i), tp.getZ(i)) + 0.02); tr.computeVertexNormals(); const m = new THREE.Mesh(tr, paint('#a4a8ae', 'metal')); m.receiveShadow = true; W.add(m); }
+  // An exposed vein, freshly opened by a Miner: the light that brings pilferers.
+  const vein = V(3.35, 0, 2.75);
+  M(new THREE.SphereGeometry(0.55, 24, 12).scale(1, 0.25, 0.8).translate(vein.x, groundY(vein.x, vein.z) - 0.02, vein.z), '#868b92', W, 'metal', 0.01);
+  S.ores = [];
+  for (const [dx, dz, h, a] of [[0, 0, 0.42, 0.2], [0.22, 0.1, 0.3, -0.4], [-0.2, 0.12, 0.26, 0.5], [0.08, -0.22, 0.34, -0.15]]) {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.12).scale(1, h / 0.12 * 0.6, 1), new THREE.MeshStandardMaterial({ color: PO.ore, emissive: '#c98a2b', emissiveIntensity: 0.45, roughness: 0.25 }));
+    m.position.set(vein.x + dx, groundY(vein.x, vein.z) + h * 0.5, vein.z + dz); m.rotation.z = a; m.castShadow = true; W.add(m); S.ores.push(m);
+  }
+  class Helix extends THREE.Curve { getPoint(t, o = new THREE.Vector3()) { const a = t * 6 * Math.PI * 2; return o.set(Math.cos(a) * 0.08 * (1 - t * 0.5), t * 0.5, Math.sin(a) * 0.08 * (1 - t * 0.5)); } }
+  for (const [x, z] of [[-3.3, -1.7], [-2.9, -1.95], [5.2, -1.4], [-4.2, 2.3]]) { const m = M(new THREE.TubeGeometry(new Helix(), 120, 0.016, 5), ['#b87745', '#9aa0a8'][Math.abs(Math.round(x)) % 2], W, 'metal', 0); m.position.set(x, groundY(x, z), z); }
+  // The rover waits off-stage on the road.
+  S.rover = buildRover(); W.add(S.rover.g);
+  const sentinel = makeResident('nut', { variant: 0, color: 0, size: 1.06, seed: 1 });
+  const poacher = makeResident('poacher', { variant: 0, color: 0, size: 0.9, seed: 1 });
+  const mk = (c, at, plan) => { W.add(c.holder); const r = { c, plan, k: 0, st: 0, pos: V(at[0], groundY(at[0], at[1]), at[1]), yaw: 0, yawTo: 0, lift: 0, tuck: 0, theta: 0, phase: 0, onTrain: false, ground: true }; people.push(r); return r; };
+  mk(sentinel, [-3.4, 1.05], [
+    { face: 'cam' }, { at: 0.5 }, { go: [-1.2, 1.05], speed: 0.6 }, { go: [-2.3, 1.05], speed: 0.6 }, { go: [0.3, 1.05], speed: 0.6 },
+    { face: [1, -0.2] }, { act: 'angry' }, { at: 12.3 }, { go: [1.6, 0.1], speed: 2.6 }, { go: [4.0, 0.1], speed: 2.6 }, { go: [4.3, 0.95], speed: 2.6 },
+    { face: [-1, 0.1] }, { act: 'angry' }, { call: 1 }, { at: 24.8 }, { face: 'cam' }, { act: 'tune' }, { go: [2.0, 1.05], speed: 0.6 }, { go: [3.4, 1.05], speed: 0.6 }]);
+  mk(poacher, [5.4, 2.35], [
+    { face: [-1, 0] }, { go: [3.3, 2.2], style: 'sneak', speed: 0.6 }, { face: [0, 1] }, { act: 'dig' }, { act: 'grab' },
+    { go: [2.2, 1.0], speed: 0.75 }, { face: [-1, 0.2] }, { at: 10.2 }, { act: 'startle' }, { hide: 1.6 }, { wait: 1.8 },
+    { go: [3.5, 0.85], style: 'run', speed: 2.0 }, { face: [1, 0] }, { at: 14.2 }, { act: 'startle' }, { go: [0.4, 1.35], style: 'run', speed: 1.5 },
+    { face: 'cam' }, { loop: 'innocent', until: 20.1 }, { go: [0.4, 1.2], speed: 0.45, style: 'sulk' }, { climb: 'hinge', speed: 0.6 }, { climb: 'inside', speed: 0.6 }, { face: 'cam' }, { wait: 0.3 }, { enter: 1 }, { loop: 'innocent', until: 'never' }]);
+  patrolFx(0, 0);
+}
+function roverX(T) {
+  const P = PATROL;
+  if (T < P.a0) return -12;
+  if (T < P.stop) return -12 + (P.stopX + 12) * easeOut((T - P.a0) / (P.stop - P.a0));
+  if (T < P.depart) return P.stopX;
+  return P.stopX + 14 * easeIn((T - P.depart) / (P.gone - P.depart));
+}
+function placeRover(x) {
+  const R = S.rover, z = PATROL.roverZ;
+  const a = Math.atan2(groundY(x + 0.6, z) - groundY(x - 0.6, z), 1.2);
+  R.g.position.set(x, groundY(x, z) - 0.03, z); R.g.rotation.set(0, 0, a);
+  R.wheels.forEach(w => { w.rotation.z = -x / 0.3; });
+}
+function patrolFx(dt, real) {
+  const P = PATROL, x = roverX(T); placeRover(x);
+  const R = S.rover;
+  const o = T < P.open ? 0 : T < P.open + 0.8 ? ease((T - P.open) / 0.8) : T < P.close ? 1 : 1 - ease((T - P.close) / 0.6);
+  R.hatch.rotation.x = o * 2.3;
+  const on = T > P.a0 - 0.5 && T < P.gone;
+  R.beaconMat.emissiveIntensity = on ? (Math.sin(real * 11) > 0 ? 2.4 : 0.2) : 0.2;
+  R.lensMat.emissiveIntensity = on ? 1.2 : 0.4;
+  if (S.ores && people[1]) S.ores[0].visible = !people[1].c.holding;
+  if (T > P.close && !sched.closedDone) { sched.closedDone = true; const r = people[1]; if (r.inRover && !r.onTrain) { R.g.attach(r.c.holder); r.onTrain = true; } }
+}
+// Where a climbing pilferer is headed: the hinge of the ramp, then a spot inside the pod.
+function climbTarget(name) {
+  const R = S.rover; R.g.updateMatrixWorld(true);
+  return R.g.localToWorld(name === 'hinge' ? R.hinge.clone().add(V(0, 0.02, -0.05)) : V(-0.45, 0.77, 0.05));
+}
+const PATROL_HTML = `
+  <div><h2>巡逻抓捕<span>C · 自动收容车</span></h2></div>
+  <p class="lede">偷采者在路上撞见了巡逻的螺母哨兵。哨兵不追，也不打，它只是瞪着你，然后叫车。</p>
+  <div class="card">
+    <h3>偷采者 <em>Ore Pilferer</em><span class="mat"><i style="background:#5d5f6e"></i>外来者</span></h3>
+    <dl>
+      <dt>关键词</dt><dd>贪心、机灵、嘴硬</dd>
+      <dt>移动</dt><dd>踮着脚弯腰走；被发现就装石头；跑起来两只手乱甩</dd>
+      <dt>遇到机器人</dt><dd>躲开。它专挑机器人刚挖开的坑，等机器人走远再来</dd>
+      <dt>想要</dt><dd>亮晶晶的矿石，越大越好</dd>
+    </dl>
+    <p class="persona" style="margin:0;font-family:var(--font-display);font-weight:500">小个子的惯偷，自以为是“捡漏的”。戴一顶公司扔掉的旧安全帽，脸上一圈黑，像戴着眼罩。它是唯一长了手的居民，因为它要拿东西。被抓到以后它不会再跑第二次，只会抱紧矿石，抬起眼睛装无辜。</p>
+    <p style="margin:0;font-size:14px">它们没有自己的星球，住在小行星带的碎石里。公司的机器人每挖开一个坑，就像在宇宙里点亮一盏灯，偷采者顺着灯光找过来。它们不觉得自己在偷：公司把这些星球登记成“空无一物”，那拿走一点也不算什么。头上的安全帽、背上的麻袋，全是从公司的回收线上捡的。</p>
+    <dl>
+      <dt>动作</dt><dd><b>潜行</b>：弯着腰，一步抬得老高。<b>偷挖</b>：镐头敲三下，溅出火星和碎矿。<b>拿矿</b>：一把抱进怀里。<b>装石头</b>：收腿闭眼，可是帽子还戴着，头灯还亮着。<b>逃跑</b>：两只手乱甩。<b>装无辜</b>：抱紧矿石，左右晃，眼睛往上看，慢慢眨眼。</dd>
+      <dt>满意度</dt><dd>它不住在任何星球上，不算满意度，也不坐客运列车。</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>自动收容车 <em>方案 C</em></h3>
+    <p style="margin:0">灰白色的小型月球车，六个轮子，车头一只灯眼，和列车、机器人是一家。车身后部是一只圆胖的收容舱，近侧一扇翻板门，放下来就是坡道，门上开一扇圆窗：关上门以后还能看见里面的偷采者抱着矿石装无辜。警示黄只用在三处：车头保险杠、舱门上下两道边、车顶的旋转警灯。舱身上印着 <b>ASSET RECOVERY</b>，公司管抓偷采者叫“资产找回”。它不走铁轨，沿着居民踩出来的路开。</p>
+    <div class="table-wrap"><table class="t">
+      <tr><th>东西</th><th>尺寸（游戏世界单位）</th></tr>
+      <tr><td>整车</td><td>长 0.62，宽 0.37，高 0.43（到警灯顶）</td></tr>
+      <tr><td>轮子</td><td>直径 0.12，六个</td></tr>
+      <tr><td>收容舱</td><td>内长 0.36，净高 0.2；门洞宽 0.17</td></tr>
+      <tr><td>偷采者</td><td>高约 0.15（比石豆还矮一点）</td></tr>
+    </table></div>
+  </div>
+  <div class="card">
+    <h3>一次抓捕 <em>舞台上演的这一段，大约 30 秒</em></h3>
+    <ol class="steps">
+      <li><b>巡逻</b>：螺母哨兵沿着自己的路线来回滚。</li>
+      <li><b>偷挖</b>：偷采者踮着脚溜到 Miner 刚挖开的矿脉边，敲三下，抱走最大的一块。</li>
+      <li><b>被发现</b>：它抱着矿石上路，迎面撞见哨兵，吓得原地装成石头。哨兵停下来瞪着它。</li>
+      <li><b>想跑</b>：偷采者转身就跑，哨兵竖起来一滚就绕到它前面堵住。</li>
+      <li><b>叫车</b>：哨兵转头顶的螺栓“调频”，一圈圈电波升上去。收容车闪着警灯从路上开过来。</li>
+      <li><b>收容</b>：舱门放下成坡道。偷采者一直抱着矿石装无辜，最后自己慢吞吞地走上去。门一关，圆窗里还是那张无辜的脸。</li>
+      <li><b>送走</b>：收容车开走，哨兵调一下频，接着巡逻。</li>
+    </ol>
+  </div>
+  <div class="rule"><strong>放进游戏的规则（建议）</strong><ul>
+    <li><b>谁会来</b>：偷采者只去有裸露矿物、而且最近被机器人挖开过的星球；它们等机器人走远了才来。</li>
+    <li><b>谁会叫车</b>：只有螺母哨兵会叫车。哨兵的巡逻路线就是这颗星球的“治安范围”：路线完整、哨兵满意时，偷采者一上路就被抓；路线被挖断了，它们就从缺口溜进来。这让“让哨兵开心”有了实际的好处。</li>
+    <li><b>别的居民看见它</b>：石豆躲起来；瓶盖堆以为来了新朋友，想去打招呼；绒绒睡着了，根本没发现；冰晶冠化成雾。</li>
+    <li><b>没被抓到</b>：偷采者带走这颗星球的一份矿物库存，账上记一笔“被偷”。<b>被抓到</b>：收容车把它送回小行星带，不惩罚，它也不会消失，下次还会来。它怀里那块矿石它一直抱着，会一起被送走。</li>
+    <li><b>收容车从哪来</b>：从车站出发，沿居民踩出来的路开（D-070）。没有车站的星球没有收容车，哨兵只能瞪着它走掉。</li>
+  </ul></div>
+  <div class="card">
+    <h3>接进游戏 <em>对应现有代码</em></h3>
+    <dl>
+      <dt>偷采者</dt><dd>新的外来物种，不进 <code>content/species.ts</code> 的满意度，不订车票。模型放在 <code>render/models/poacher.ts</code>，沿用居民的粘土身体（同样的眼睛和腿），多一双手、一顶安全帽、一只麻袋。</dd>
+      <dt>出现与逃走</dt><dd>新建 <code>systems/poachers.ts</code>：按矿物和最近挖掘的位置刷出偷采者；它沿路网（<code>traffic.ts</code>）走向矿脉，再走向星球边缘离开。</dd>
+      <dt>被发现</dt><dd>哨兵巡逻路线附近一定距离内看见偷采者，就进入“瞪 → 叫车”；收容车是一辆车站出发的车辆，像机器人一样走路网。</dd>
+      <dt>账目</dt><dd>逃走时从这颗星球的 stock 里扣矿物；被抓时什么都不扣。公告栏写：“哨兵在巡逻线上抓到一只偷采者”。</dd>
+    </dl>
+  </div>`;
+
+/* ------------------------------------------------------------------ guide */
+function renderGuide() {
+  const g = document.getElementById('guide');
+  const trainCards = TRAIN_HTML;
+  if (mode === 'scale') { g.innerHTML = trainCards + IMPL_HTML; return; }
+  if (mode === 'patrol') { g.innerHTML = PATROL_HTML; return; }
+  const m = MATS[mode], sc = SCRIPTS[mode];
+  const groups = [];
+  for (const p of sc.people) { const key = p.id + p.role.replace(' · 首领', ''); const g0 = groups.find(x => x.key === key); if (g0) g0.n++; else groups.push({ key, p, n: 1 }); }
+  const who = groups.map(({ p, n }) => { const d = CREATURES.find(c => c.id === p.id); return `<div class="person"><b>${d.zh}${n > 1 ? ' × ' + n : ''}</b><span class="role">${p.role.replace(' · 首领', '')}</span> · ${d.keywords}</div>`; }).join('');
+  g.innerHTML = `
+    <div><h2>${m.station}<span>${m.name}</span></h2></div>
+    <p class="lede">${m.lede}</p>
+    <div class="card">
+      <h3>${m.station} <em>${m.name}</em><span class="mat"><i style="background:${m.swatch}"></i>${m.zh}</span></h3>
+      <span class="tag">公司站牌：“${m.company}”</span>
+      <dl>
+        <dt>形式</dt><dd>${m.form}</dd>
+        <dt>位置</dt><dd>${m.place}</dd>
+        <dt>候车</dt><dd>${m.wait}</dd>
+        <dt>上下车</dt><dd>${m.board}</dd>
+        <dt>列车在这里</dt><dd>${m.train}</dd>
+        <dt>货车</dt><dd>${m.cargo}</dd>
+        <dt>这一趟来的</dt><dd>${m.arrive}</dd>
+      </dl>
+      <div class="people">${who}</div>
+    </div>
+    <div class="rule"><strong>所有车站共用的规矩</strong><ol>
+      <li>站台是一段直的“栈桥”，和星球表面在中点相切。星球很小，所以站台两头会悬在半空，由本地材料的柱子撑着。</li>
+      <li>站台和车厢地板一样高，上下车不用台阶。居民从正面的坡道上站台。</li>
+      <li>居民在铁轨这一侧，机器人在铁轨另一侧的窄站台装卸货车：怕机器人的石豆和冰晶冠不会和它们碰面。</li>
+      <li>先下后上。下车的人走完，候车的才动。</li>
+      <li>车站用本地材料，列车用公司的材料。整个画面里只有列车不属于这颗星球。</li>
+    </ol></div>
+    ${trainCards}${IMPL_HTML}`;
+}
+const TRAIN_HTML = `
+  <div><h2>星际列车<span>公司的车</span></h2></div>
+  <div class="card">
+    <h3>造型 <em>A · 公司小电车</em></h3>
+    <p style="margin:0">列车是公司的东西，不属于任何一颗星球：奶白车身、石墨色底盘，一道琥珀色腰线，和系统视图里铁轨的颜色一样（#c9892f）。车头只有一只大圆灯，和公司的机器人一样“一只眼”看人。走行部是抱轨的单轨小转向架，没有大轮子，所以同一列车既能沿着太空里的线路跑，也能停在星球的栈桥上。车厢短而胖，像玩具车，这样才放得进这么小的星球。</p>
+    <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">方案 C 不再是客运列车，改成了抓偷采者的“自动收容车”，在“巡逻抓捕”一页。</p>
+  </div>
+  <div class="card">
+    <h3>尺度 <em>游戏世界单位（本页 1 格 = 0.2）</em></h3>
+    <div class="table-wrap"><table class="t">
+      <tr><th>东西</th><th>尺寸</th><th>为什么</th></tr>
+      <tr><td>居民</td><td>高 0.17 到 0.31</td><td>最高的是 1.18 倍的螺母哨兵和冰柱</td></tr>
+      <tr><td>漂流者</td><td>高 0.38</td><td>现有设定（tuning.drifter.height）</td></tr>
+      <tr><td>车门</td><td>净高 0.34，净宽 0.19</td><td>最高的居民也不用低头</td></tr>
+      <tr><td>客车</td><td>长 0.64，宽 0.36，高 0.45；车内净高 0.37</td><td>3 个座位，每个宽 0.17</td></tr>
+      <tr><td>车头 / 货车</td><td>长 0.34 / 0.36</td><td>货车每节装 20 单位（一个 lot）</td></tr>
+      <tr><td>整列（头 + 客 + 一节货）</td><td>长 1.41</td><td>含两处车钩，各 0.036</td></tr>
+      <tr><td>站台</td><td>长 1.56，宽 0.44</td><td>比整列长一点；高出地面 0.1</td></tr>
+      <tr><td>星球</td><td>半径 1.0 到 2.3</td><td>tuning.planets.radius × 6</td></tr>
+    </table></div>
+    <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">对比：游戏里现在停靠时的列车缩到 0.3 倍，车厢只有约 0.16 高，比居民还矮，居民坐不进去。所以停靠时要按这里的尺寸 1:1 画。系统视图里的小列车是地图上的记号，缩放可以不变。</p>
+  </div>
+  <div class="card">
+    <h3>客货布局</h3>
+    <ol class="steps">
+      <li><b>车头在前</b>：只有一只灯眼和一根天线，不载人。</li>
+      <li><b>客车在中间</b>：3 个公司标准座椅，靠后墙一排，面朝车窗和站台。车门在正中，正对坡道。3 个座位正好是一个瓶盖堆旅行团，也就是 D-091 里一列车最多的乘客数。</li>
+      <li><b>货车在最后</b>：0 到 3 节，每节 20 单位，最多 60（capacity）。货车在站台尾部，机器人从铁轨另一侧装卸。</li>
+      <li><b>只有货、没有人</b>：不挂客车，也不鸣笛（DIA-10）。<b>只有人、没有货</b>：不挂货车。</li>
+    </ol>
+    <p style="margin:0;font-size:14px">座椅都是同一款，每种居民坐法不同：石豆坐中间，两边留给新朋友；哨兵坐最前一个，离车头最近；瓶盖堆三只坐满一排；绒绒坐最后一个接着睡；冰晶冠坐窗边，那扇窗会结霜。</p>
+  </div>
+  <div class="card">
+    <h3>进出站</h3>
+    <ol class="steps">
+      <li><b>鸣笛</b>：列车还没出现，先响一声长笛，整颗星球都听得见（AUD-06）；站里的信号灯开始闪。绒毛站不鸣笛，改成灯笼慢慢亮起来。</li>
+      <li><b>天上的轨道</b>：一条琥珀色虚线从天边画到站台尽头。列车沿着它切线滑下来，就像从系统视图的线路上直接开进来。</li>
+      <li><b>减速停靠</b>：客车门停在坡道正前方。每种材质刹车的样子不同：石粉、火花、站台一弹、绒絮、冷雾。冰晶站进站最慢（6.4 秒），绒毛站其次（5.4 秒），其他站 4.6 秒。</li>
+      <li><b>开门，先下后上</b>：下车的乘客先走开（DIA-08），候车的居民再按各自的性格上车。</li>
+      <li><b>关门，出站</b>：从站台另一头沿切线升回天空，虚线随后淡去。</li>
+    </ol>
+  </div>`;
+const IMPL_HTML = `
+  <div class="card">
+    <h3>接进游戏 <em>对应现有代码</em></h3>
+    <dl>
+      <dt>选址</dt><dd><code>systems/trainArrival.ts</code> 的 <code>spaceportSpot</code> 现在按种子随机取方向。改成在候选方向里按“所有车站共用的规矩”和每站的位置规则打分，并且一起返回站台朝向（沿当地最平的方向）。</dd>
+      <dt>站台</dt><dd><code>views/SpaceportView.tsx</code> 现在画一块 0.65 × 0.42 的板加一个门架。换成本页的栈桥、坡道和每种材质的候车设施。</dd>
+      <dt>列车</dt><dd><code>render/models/train.ts</code> 按本页尺寸重做车头、客车和货车；停靠时 <code>scale</code> 从 0.3 改为 1。<code>RailRoutes</code> 里的 0.45 不用动。</dd>
+      <dt>上车演出</dt><dd>现在只有下车（DIA-08，<code>stepDownSeconds</code> 1.6 秒）。上车同样只是表现：出发的记账在 <code>ship()</code> 里一次完成（LOG-04），演出被打断也不影响谁在车上。</dd>
+      <dt>候车</dt><dd>订到座位的居民在列车到站前走到站台，按本页的候车方式等。这段时间仍算在原来的星球上。</dd>
+    </dl>
+  </div>
+  <p class="footer-note">本页的居民模型和动作，从《材质居民性格图鉴》原样复制；车站和列车是新设计。尺寸都按游戏世界单位换算：页面里 1 格 = 0.2。</p>`;
+
+/* ------------------------------------------------------------------ page */
+document.getElementById('modes').innerHTML = [...STAGE_ORDER.map(k => [k, MATS[k].station, MATS[k].swatch]), ['scale', '列车与尺度', '#e4e1d8'], ['patrol', '巡逻抓捕 · 收容车', '#e0b23a']]
+  .map(([k, zh, sw]) => `<button type="button" class="tab" data-mode="${k}" aria-pressed="${k === mode}"><i style="background:${sw}"></i>${zh}</button>`).join('');
+document.querySelectorAll('#modes .tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.getElementById('replay').addEventListener('click', () => { build(); renderPhases(); braked = false; });
+function syncCut() {
+  if (train) { train.pass.front.visible = !cut; train.pass.roof.visible = !cut; }
+  const b = document.getElementById('cut'); b.setAttribute('aria-pressed', String(cut)); b.textContent = cut ? '合上客车' : '剖开客车';
+}
+document.getElementById('cut').addEventListener('click', () => { cut = !cut; syncCut(); });
+function setMode(m) {
+  if ((m === 'patrol') !== (mode === 'patrol') || !setMode.done) { if (m === 'patrol') { controls.target.set(1.3, 0.2, 0.9); camera.position.set(1.5, 3.7, 9.5); } else { controls.target.set(0, 1.2, 0.6); camera.position.set(0.3, 6.0, 14); } setMode.done = true; }
+  mode = m; cut = m === 'scale'; braked = false;
+  build(); syncCut(); renderGuide(); renderPhases(); fitCamera();
+  document.getElementById('replay').style.display = m === 'scale' ? 'none' : '';
+  document.getElementById('cut').style.display = m === 'patrol' ? 'none' : '';
+  document.getElementById('hint').textContent = m === 'scale' ? '客车已剖开 · 拖动旋转 · 滚轮缩放' : m === 'patrol' ? '一次抓捕大约 30 秒 · 拖动旋转 · 滚轮缩放' : '每一趟大约 20 秒 · 拖动旋转 · 滚轮缩放';
+  document.querySelectorAll('#modes .tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+}
+
+/* ------------------------------------------------------------------ loop */
+function fitCamera() {
+  const half = mode === 'patrol' ? 4.3 : 5.1;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const dist = Math.max(8, half / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect));
+  camera.position.copy(controls.target).addScaledVector(dir, dist);
+}
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight, pr = renderer.getPixelRatio();
+  if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) {
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fitCamera();
+  }
+}
+const clock = new THREE.Clock();
+const params = new URLSearchParams(location.search);
+const start = () => {
+  setMode(params.get('mode') || 'rock');
+  if (params.has('t')) { const target = parseFloat(params.get('t')); const dt = 1 / 30; for (let x = 0; x < target; x += dt) frame(dt, true); }
+  renderer.setAnimationLoop(() => { const dt = Math.min(clock.getDelta(), 0.05); frame(dt, false); });
+};
+let realT = 0;
+function frame(dt, skip) {
+  realT += dt; const real = realT;
+  resize();
+  const t = Math.floor(real * 12) / 12;
+  if (sched) { T += dt; if (sched.patrol) patrolFx(dt, real); else { pose(T); stationFx(dt, real); } if (T > sched.end + 2.5) { build(); renderPhases(); braked = false; syncCut(); } }
+  for (const r of people) updateResident(r, dt, t, real);
+  stepParticles(dt);
+  tickPhases();
+  controls.update();
+  if (!skip) renderer.render(scene, camera);
+}
+Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]).then(start);
+</script>
+</body>
+</html>
