@@ -1,31 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { DirectionalLight, Light, Points, SpotLight, PointLight } from 'three'
-import { create } from 'zustand'
 import { qualityDpr, useQuality } from '../state/quality'
+import { hitchMs, usePerf } from './perfStore'
 
 // Debug only (?debug=1&perf=1): measures where the frame time goes. Each switch removes one cost so the change in
 // FPS shows how much that cost was. Nothing here ships to players.
 export const perfEnabled = () => new URLSearchParams(window.location.search).get('perf') === '1'
-
-// A frame that took longer than this is logged as a hitch, with how much of it was spent submitting the render.
-const hitchMs = 50
-type Hitch = { at: number; frameMs: number; renderMs: number }
-type Sample = { fps: number; frameMs: number; worstMs: number; renderMs: number; calls: number; triangles: number; geometries: number; textures: number; pixels: string }
-type Switches = { scale: number | null; shadows: boolean; particles: boolean }
-
-const usePerf = create<{
-  sample: Sample | null; hitches: Hitch[]; switches: Switches
-  setSample: (sample: Sample) => void; addHitch: (hitch: Hitch) => void; clearHitches: () => void; set: (patch: Partial<Switches>) => void
-}>(set => ({
-  sample: null,
-  hitches: [],
-  switches: { scale: null, shadows: true, particles: true },
-  setSample: sample => set({ sample }),
-  addHitch: hitch => set(state => ({ hitches: [hitch, ...state.hitches].slice(0, 8) })),
-  clearHitches: () => set({ hitches: [] }),
-  set: patch => set(state => ({ switches: { ...state.switches, ...patch } })),
-}))
 
 const shadowCasters = new WeakMap<Light, boolean>()
 
@@ -92,7 +73,9 @@ export function PerfProbe() {
 const scales = [null, 1.5, 1, 0.75, 0.5] as const
 
 export function PerfPanel() {
-  const { sample, hitches, switches, set, clearHitches } = usePerf()
+  const { sample, hitches, switches, open, setOpen, set, clearHitches } = usePerf()
+  // Closed, it is a chip that takes almost no room and sits in the middle of the bottom edge, away from the game's panels.
+  if (!open) return <button type="button" className="perf-chip" onClick={() => setOpen(true)} aria-label="Open the performance panel">PERF{sample ? ` ${sample.fps} fps` : ''}</button>
   const report = () => {
     if (!sample) return
     const text = [
@@ -106,7 +89,7 @@ export function PerfPanel() {
   }
   return (
     <aside className="perf-panel" aria-label="Performance panel">
-      <strong>PERF</strong>
+      <div className="perf-head"><strong>PERF</strong><button type="button" onClick={() => setOpen(false)} aria-label="Hide the performance panel">Hide</button></div>
       {sample ? <dl>
         <dt>FPS</dt><dd>{sample.fps}</dd>
         <dt>Frame</dt><dd>{sample.frameMs.toFixed(1)} ms (worst {sample.worstMs.toFixed(0)})</dd>
@@ -127,7 +110,7 @@ export function PerfPanel() {
         <button className={!switches.particles ? 'on' : ''} onClick={() => set({ particles: false })}>off</button></div>
       <div className="perf-hitches">
         <span>Hitches &gt; {hitchMs} ms</span>
-        {hitches.length === 0 ? <em>none yet</em> : hitches.map(h => <div key={`${h.at}-${h.frameMs}`}>{h.frameMs.toFixed(0)} ms · render {h.renderMs.toFixed(0)} ms · {h.at}s</div>)}
+        {hitches.length === 0 ? <em>none yet</em> : hitches.slice(0, 6).map(h => <div key={`${h.at}-${h.frameMs}`}>{h.frameMs.toFixed(0)} ms · render {h.renderMs.toFixed(0)} ms · {h.at}s</div>)}
       </div>
       <button className="perf-copy" onClick={report}>Copy report</button>
       <button className="perf-copy" onClick={clearHitches}>Clear hitches</button>
