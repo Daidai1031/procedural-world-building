@@ -5,7 +5,11 @@ import type { AutoRobot, createRunStore } from '../state/runState'
 import { PlacerPanel } from './PlacerPanel'
 import { BuilderPanel } from './BuilderPanel'
 import { crewNames } from '../content/crew'
-import { pauseRobot, setWorkArea, startRobot, type RobotPhase, type StopReason } from '../systems/miner'
+import { pauseRobot, setWorkArea, spawnRobot, startRobot, type RobotPhase, type StopReason } from '../systems/miner'
+import { spawnGardener } from '../systems/gardener'
+import { spawnRigger } from '../systems/rigger'
+import { spawnBuilder } from '../systems/builder'
+import { encounterCrewLists } from '../systems/residentEncounter'
 import { tuning } from '../config/tuning'
 import { AutopilotSetup, AutopilotRunning } from './AutopilotPanel'
 import { AutopilotLever } from './AutopilotLever'
@@ -31,8 +35,15 @@ export function AutoPanel({ useRunStore, onMessage, onStartAutopilot, onCancelAu
 }) {
   const autopilotEnabled = useRunStore(s => s.autopilot.enabled)
   const [showAutopilot, setShowAutopilot] = useState(false)
+  const deployed = useRunStore(state => (['miner', 'gardener', 'rigger', 'builder'] as const).filter(kind => state[encounterCrewLists[kind]].length > 0).join(','))
   const selected = useRunStore((state) => state.loadout.autoRobot)
   const choose = (robot: AutoRobot) => {
+    const state = useRunStore.getState()
+    const list = encounterCrewLists[robot]
+    if (!state[list].length) {
+      const make = { miner: spawnRobot, gardener: spawnGardener, rigger: spawnRigger, builder: spawnBuilder }[robot]
+      useRunStore.setState({ [list]: [make(state.seed)], autopilot: { ...state.autopilot, counts: { ...state.autopilot.counts, [robot]: 1 } } })
+    }
     useRunStore.setState((state) => ({ loadout: { ...state.loadout, autoRobot: robot } }))
     onMessage(`Left click the surface to place the ${names[robot]}`)
   }
@@ -76,12 +87,12 @@ export function AutoPanel({ useRunStore, onMessage, onStartAutopilot, onCancelAu
           choose(robot)
         }}>
 
-        <button type="button" className="crew-model" aria-label={'Place ' + names[robot]} title={'Click to place ' + names[robot]}
+        <button type="button" className="crew-model" aria-label={(deployed.includes(robot) ? 'Place ' : 'Deploy ') + names[robot]} title={(deployed.includes(robot) ? 'Click to place ' : 'Click to deploy ') + names[robot]}
           aria-pressed={selected === robot} onClick={() => choose(robot)}>
           <RobotPreview role={robot} />
         </button>
         <div className="crew-controls">
-          {robot === 'gardener' || robot === 'rigger' ? <PlacerPanel role={robot} useRunStore={useRunStore} onMessage={onMessage} />
+          {!deployed.includes(robot) ? <p>No {names[robot]} deployed. Click the robot to deploy one.</p> : robot === 'gardener' || robot === 'rigger' ? <PlacerPanel role={robot} useRunStore={useRunStore} onMessage={onMessage} />
             : robot === 'builder' ? <BuilderPanel useRunStore={useRunStore} onMessage={onMessage} />
             : <MinerPanel useRunStore={useRunStore} onMessage={onMessage} />}
         </div>

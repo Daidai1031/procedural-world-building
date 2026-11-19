@@ -475,7 +475,7 @@ export class PlanetWorld {
     return { removed, reach: Math.max(reach, radius * chip.offset + size * 1.2) }
   }
 
-  // SUR-08: changes the hair and leaves the ground alone. Shearing leaves bald ground and a scar; combing lays hair flat.
+  // SUR-08: grooming leaves terrain intact. Shearing exposes skin; Leveler combing restores coverage and lays the new hair flat, preserving scars.
   groom(kind: 'shear' | 'comb', point: Point, radius: number) {
     let samples = 0
     const channel = kind === 'shear' ? 1 : 2
@@ -483,6 +483,7 @@ export class PlanetWorld {
     this.eachSample(point, radius, (index, x, y, z) => {
       if (Math.hypot(x - point.x, y - point.y, z - point.z) >= radius) return
       this.wear[index * 3 + channel] = 1
+      if (kind === 'comb' && this.surface === 'fur') this.wear[index * 3 + 1] = 0
       if (kind === 'shear' && scar > this.wear[index * 3]) this.wear[index * 3] = scar
       samples += 1
     })

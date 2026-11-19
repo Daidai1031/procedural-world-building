@@ -40,12 +40,13 @@ import { FieldCardPanel } from './ui/FieldCardPanel'
 import { ResidentGuidePanel } from './ui/ResidentGuidePanel'
 import { guideOnLanding } from './systems/residentGuideVisit'
 import type { ClayKind } from './content/residentGuide'
+import { ResidentEncounter } from './ui/ResidentEncounter'
 import { PlanetBoard } from './ui/PlanetBoard'
 import { WorldClock } from './ui/WorldClock'
 import { crewNames } from './content/crew'
 import { landingQuality } from './systems/exploration'
 import { LandHint, type LandTarget } from './ui/LandHint'
-import { type Vec3 } from './systems/geometry'
+import { unit, type Vec3 } from './systems/geometry'
 import { updateSiteIndicators } from './systems/economy'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
@@ -165,6 +166,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   // D-097: the natives' manual, opened by the first landing on each planet.
   const [guide, setGuide] = useState<ClayKind | null>(null)
   const [mapOpen, setMapOpen] = useState(false)
+  const [encounter, setEncounter] = useState<string | null>(null)
   const [landTarget, setLandTarget] = useState<LandTarget | null>(null)
   const phase = useSystemView(state => state.phase)
   const pulledBack = phase !== 'orbit'
@@ -182,12 +184,13 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const walkerPosition = useRef<Vec3 | null>(null)
   const movement = useRef(new Set<string>())
   useEffect(() => { if (surfaceSite) showWorkArea(null) }, [surfaceSite])
-  const returnToOrbit = useCallback(() => { setSurfaceSite(null); setFieldCard(null); movement.current.clear() }, [])
+  const returnToOrbit = useCallback(() => { setSurfaceSite(null); setFieldCard(null); setEncounter(null); movement.current.clear() }, [])
   // D-108: any clicked place on the map, if its ground can be stood on.
   const land = useCallback((direction: Vec3) => {
     if (landingQuality(world, direction) > 0.13) return false
     movement.current.clear()
     setFieldCard(null)
+    setEncounter(null)
     setLandingVisit(visit => visit + 1)
     setSurfaceSite({ direction }); setLandTarget(null)
     setMapOpen(false)
@@ -195,6 +198,22 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     if (first) setGuide(first)
     return true
   }, [world, registry])
+  const visitUnhappyResident = useCallback((creatureId: string) => {
+    const resident = useRunStore.getState().residents.find(resident => resident.creatureId === creatureId)
+    if (!resident) return
+    movement.current.clear()
+    setFieldCard(null)
+    setGuide(null)
+    setMapOpen(false)
+    setLandTarget(null)
+    setLandingVisit(visit => visit + 1)
+    setSurfaceSite({ direction: unit(resident.position) })
+    setEncounter(creatureId)
+  }, [useRunStore])
+  const encounterTarget = useCallback(() => {
+    const resident = useRunStore.getState().residents.find(resident => resident.creatureId === encounter)
+    return resident ? residentPlaces.current.get(resident.id) ?? resident.position : null
+  }, [useRunStore, encounter])
   const inspectSurface = useCallback((ray: { origin: Vec3; direction: Vec3 }) => {
     const state = useRunStore.getState()
     const card = inspectVisit(ray.origin, ray.direction, {
@@ -308,18 +327,22 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       const state = useRunStore.getState()
       if (state.loadout.autoRobot === 'builder') {
         const robot = state.builders[0]
+        if (!robot) return
         placeBuilder(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.builder.area.default)
         setMessage('Leveler placed. Press Start.')
       } else if (state.loadout.autoRobot === 'gardener') {
         const robot = state.gardeners[0]
+        if (!robot) return
         placeGardener(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.gardener.area.default)
         setMessage('Gardener placed. Press Start.')
       } else if (state.loadout.autoRobot === 'rigger') {
         const robot = state.riggers[0]
+        if (!robot) return
         placeRigger(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.rigger.area.default)
         setMessage('Rigger placed. Press Start.')
       } else {
         const robot = state.robots[0]
+        if (!robot) return
         placeRobot(useRunStore, world, robot.id, center, robot.area?.radius ?? tuning.miner.area.default)
         setMessage('Miner placed. Press Start.')
       }
@@ -393,7 +416,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         </group>
         {surfaceSite ? <SurfaceCamera key={landingVisit} world={world} start={surfaceSite.direction}
           positionRef={walkerPosition} movement={movement} onExit={returnToOrbit}
-          onInspect={inspectSurface} poseRef={visitPose} /> : !cinematic && <OrbitCamera onWheel={adjustRadius} />}
+          onInspect={encounter ? undefined : inspectSurface} poseRef={visitPose} focusTarget={encounter ? encounterTarget : undefined} /> : !cinematic && <OrbitCamera onWheel={adjustRadius} />}
         {!surfaceSite && !cinematic && <SystemCamera layout={layout} planets={systemWorlds} store={useRunStore} />}
         {!surfaceSite && <SystemWorlds planets={systemWorlds} layout={layout} registry={registry} />}
         {!surfaceSite && <ActiveReadouts store={useRunStore} seed={seed} />}
@@ -416,7 +439,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <RoadsView world={world} store={useRunStore} />
         <WaterView radius={world.waterRadius} />
         <SpaceportView world={world} store={useRunStore} onSurface={!!surfaceSite} />
-        <ResidentsView world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
+        <ResidentsView focusCreature={encounter} world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
         <ResidentRunner world={world} store={useRunStore} active={mode === 'manual' && !bankrupt && !introOpen} />
         <SignalView store={useRunStore} />
         {!surfaceSite && !pulledBack && <DistantPlanetsView store={useRunStore} seed={seed}
@@ -450,7 +473,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       {visiting && !introOpen && <OwnerPresence owner={visiting} />}
       {visiting && !introOpen && !surfaceSite && <VisitorGuide owner={visiting} />}
       <div className="right-sidebar">
-        <PlanetBoard store={useRunStore} registry={registry} active={!introOpen && !bankrupt} nav={<>
+        <PlanetBoard onResident={visitUnhappyResident} store={useRunStore} registry={registry} active={!introOpen && !bankrupt} nav={<>
           <button onClick={() => { movement.current.clear(); setMapOpen(true) }}><span className="rail-ico"><PixelIcon glyph="map" /></span>World map & landing<i aria-hidden="true">›</i></button>
           {canPull && <button onClick={() => openSystem()}><span className="rail-ico"><PixelIcon glyph="system" /></span>System overview<i aria-hidden="true">›</i></button>}
           {surfaceSite && <button onClick={returnToOrbit}><span className="rail-ico"><PixelIcon glyph="orbit" /></span>Return to orbit<i aria-hidden="true">›</i></button>}
@@ -472,7 +495,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       <SystemCaption planets={systemWorlds} />
       <SystemReturn />
       {!introOpen && <WorldClock registry={registry} />}
-      {surfaceSite && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} />}
+      {surfaceSite && encounter && <ResidentEncounter key={encounter} store={useRunStore} world={world} creatureId={encounter} readOnly={!!visiting} onClose={() => setEncounter(null)} />}
+      {surfaceSite && !encounter && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} />}
       {guide && <ResidentGuidePanel kind={guide} seed={seed} store={useRunStore} onClose={() => setGuide(null)} />}
       <footer>{hint.map(([keys, action]) => <span key={keys}><kbd>{keys}</kbd>{action}</span>)}
         {surfaceSite && <div className="walk-pad" aria-label="Walking controls">{[['w', 'Forward ↑'], ['a', 'Left ←'], ['s', 'Back ↓'], ['d', 'Right →']].map(([key, label]) =>

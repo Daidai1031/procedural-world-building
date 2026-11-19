@@ -131,7 +131,7 @@ export function isProtected(store: RunStore, ground: Vec3, reach: number) {
 }
 
 export const reachOf = (kind: BuilderJob) => kind === 'flatten' ? rules.flattenRadius : rules.fillRadius
-// D-060: on fur, Flatten is combing. It leaves the ground as it is, so nothing nearby needs protecting from it.
+// On fur, Flatten restores bald coverage and combs hair without changing terrain or blocking burrows.
 const combs = (world: PlanetWorld, kind: BuilderJob) => kind === 'flatten' && world.surface === 'fur'
 
 export function localSurfaceLevel(world: PlanetWorld, ground: Vec3) {
@@ -161,11 +161,22 @@ function survey(world: PlanetWorld, store: RunStore, robot: BuilderState, kind: 
   if (world.waterRadius > 0) return null
   const { seed } = store.getState()
   let best: { ground: Vec3; off: number } | null = null
-  for (const ground of areaPoints(world, seed, `${seed}:${robot.id}:survey:${robot.surveys}`, area, rules.candidates)) {
+  const points = areaPoints(world, seed, `${seed}:${robot.id}:survey:${robot.surveys}`, area, rules.candidates)
+  if (combs(world, kind)) {
+    // Include the requested spot and local homes so a small bald patch is not missed by random surveys.
+    points.unshift(groundPoint(world, unit(area.center)), ...store.getState().residents
+      .map(resident => groundPoint(world, unit(resident.home ?? resident.position)))
+      .filter(point => distance(point, area.center) <= area.radius))
+  }
+  for (const ground of points) {
     // Any unkempt ground is a job, whatever its height.
     if (combs(world, kind)) {
-      if (world.wearNear(ground[0], ground[1] + HALF, ground[2], 2) > 0.5) continue
-      return { ground, off: 1 }
+      const bald = world.wearNear(ground[0], ground[1] + HALF, ground[2], 1)
+      const combed = world.wearNear(ground[0], ground[1] + HALF, ground[2], 2)
+      if (bald <= 0 && combed > 0.5) continue
+      const off = bald > 0 ? 1 + bald : 0.5
+      if (!best || off > best.off) best = { ground, off }
+      continue
     }
     const height = Math.hypot(...ground)
     const nearby = localSurfaceLevel(world, ground)
@@ -214,6 +225,7 @@ function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind
   if (combs(world, kind)) {
     const combed = world.groom('comb', { x: ground[0], y: ground[1] + HALF, z: ground[2] }, rules.flattenRadius)
     store.setState((state) => ({ economy: { ...state.economy, preparedSamples: state.economy.preparedSamples + combed } }))
+    notifyGroundChanged(store, ground, rules.flattenRadius, world)
     recordDisturbance(store, ground, 'robot', false)
     return
   }
@@ -275,6 +287,16 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
       robot.job = { kind: 'platform', ground: platform.mound.centre, material: platform.material, mound: platform.mound.id }
       robot.phase = 'moving'
       return robot
+    }
+    if (world.surface === 'fur') {
+      const repair = survey(world, store, robot, 'flatten', area)
+      robot.surveys += 1
+      if (repair && repair.off > 1) {
+        robot.misses = 0
+        robot.job = { kind: 'flatten', ground: repair.ground }
+        robot.phase = 'moving'
+        return robot
+      }
     }
     const canFill = nativeStock(store.getState()) >= rules.fillCost
     const order = rules.pattern as readonly Exclude<BuilderJob, 'patch' | 'platform'>[]
@@ -386,6 +408,10 @@ export function planSectors(world: PlanetWorld, store: RunStore, count: number, 
   if (world.waterRadius <= 0) {
     for (let k = 0; k < samples; k += 1) {
       const ground = groundPoint(world, sphereDirection(k, samples))
+      if (world.surface === 'fur' && world.wearNear(ground[0], ground[1] + HALF, ground[2], 1) > 0) {
+        found.push({ center: ground, urgent: true, off: world.wearNear(ground[0], ground[1] + HALF, ground[2], 1) })
+        continue
+      }
       const nearby = localSurfaceLevel(world, ground)
       const height = Math.hypot(...ground)
       const fill = nearby - height - rules.minHoleDepth

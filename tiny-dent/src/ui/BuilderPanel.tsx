@@ -4,6 +4,7 @@ import type { createRunStore } from '../state/runState'
 import {
   pauseBuilder, setBuilderArea, startBuilder, type BuilderPhase, type BuilderStopReason,
 } from '../systems/builder'
+import { planetConfig } from '../world/planet'
 import { tuning } from '../config/tuning'
 import { materials } from '../content/materials'
 import { nativeMaterial, nativeStock } from '../systems/inventory'
@@ -30,6 +31,7 @@ export function BuilderPanel({ useRunStore, onMessage }: {
   const done = useRunStore((state) => state.builders[0].done)
   const stock = useRunStore(nativeStock)
   const seed = useRunStore((state) => state.seed)
+  const fur = planetConfig(seed).surface === 'fur'
   const isRunning = running.includes(phase)
   const current = phase === 'paused' ? resumePhase : phase
   const resize = useCallback((value: number) => {
@@ -47,9 +49,9 @@ export function BuilderPanel({ useRunStore, onMessage }: {
   return <>
     <div className="panel-title">
       <h2>Leveler 01</h2>
-      <RobotHelp name="Leveler" action="Press Start: fill local holes, then trim isolated bumps" />
+      <RobotHelp name="Leveler" action={fur ? 'Press Start: restore bald patches and comb fur; fill holes where safe' : 'Press Start: fill local holes, then trim isolated bumps'} />
       <span className="status" data-stopped={phase === 'stopped'}>
-        {phase === 'working' && job ? (job === 'flatten' ? 'Flattening' : 'Filling') : phaseText[phase]}
+        {phase === 'working' && job ? (job === 'flatten' ? fur ? 'Restoring fur' : 'Flattening' : 'Filling') : phaseText[phase]}
       </span>
     </div>
 
@@ -66,7 +68,7 @@ export function BuilderPanel({ useRunStore, onMessage }: {
         data-active={current === item.phase}>{item.label}</li>)}
     </ol>
     <dl className="facts">
-      <dt>Current job</dt><dd>{job === 'flatten' ? 'Flatten' : job === 'fill' ? 'Fill' : '—'}</dd>
+      <dt>Current job</dt><dd>{job === 'flatten' ? fur ? 'Restore fur' : 'Flatten' : job === 'fill' ? 'Fill' : '—'}</dd>
       <dt>{materials[nativeMaterial(seed)].name} in stock</dt><dd>{stock}</dd>
       <dt>Jobs done</dt><dd>{done}</dd>
     </dl>

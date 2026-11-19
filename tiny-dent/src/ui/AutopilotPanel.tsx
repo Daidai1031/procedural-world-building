@@ -69,7 +69,7 @@ export function AutopilotRunning({ useRunStore }: { useRunStore: Store }) {
   const plants = useRunStore(s => s.structures.filter(structure => structure.kind === 'plant').length)
   const antennas = useRunStore(antennaCount)
   const signals = useRunStore(s => s.signal.broadcastCount)
-  const rows = useMemo(() => roster.split(';').map(entry => {
+  const rows = useMemo(() => roster.split(';').filter(Boolean).map(entry => {
     const [kind, id, phase] = entry.split('|') as [CrewKind, string, string]
     const same = roster.split(';').filter(other => other.startsWith(kind + '|'))
     return { kind, id, phase, label: same.length > 1 ? `${names[kind]} ${Number(id.split('-')[1]) + 1}` : names[kind] }

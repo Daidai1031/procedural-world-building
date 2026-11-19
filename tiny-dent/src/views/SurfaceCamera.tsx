@@ -26,10 +26,11 @@ function revealDrifter(root: Object3D, amount: number) {
 
 // D-029 surface walking, D-084: always the third-person follow camera behind the Drifter; there is no first-person
 // view. A click that is not a drag inspects whatever it hits.
-export function SurfaceCamera({ world, start, positionRef, movement, onExit, onInspect, poseRef }: {
+export function SurfaceCamera({ world, start, positionRef, movement, onExit, onInspect, poseRef, focusTarget }: {
   world: PlanetWorld; start: Vec3; positionRef: MutableRefObject<Vec3 | null>;
   movement: MutableRefObject<Set<string>>; onExit: () => void
   onInspect?: (ray: { origin: Vec3; direction: Vec3 }) => void
+  focusTarget?: () => Vec3 | null
   poseRef?: MutableRefObject<VisitPose | null>
 }) {
   const { camera, gl } = useThree()
@@ -139,6 +140,23 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
   const hasPlant = useRef(false)
 
   useFrame((_, delta) => {
+    const focus = focusTarget?.()
+    drifter.object.visible = !focus
+    if (focus) {
+      if (poseRef) poseRef.current = null
+      movement.current.clear()
+      const center = new Vector3(...focus)
+      const up = center.clone().normalize()
+      const side = surfaceBasis(up.toArray() as Vec3).north
+      const target = center.clone().addScaledVector(up, 0.09)
+      const goal = center.clone().addScaledVector(up, 0.48).addScaledVector(side, -0.95)
+      const floor = groundRadius(world, goal.clone().normalize().toArray() as Vec3) + 0.18
+      if (goal.length() < floor) goal.setLength(floor)
+      camera.position.copy(goal)
+      camera.up.copy(up)
+      camera.lookAt(target)
+      return
+    }
     const step = Math.min(delta, 0.05)
     const up = new Vector3(...direction.current)
     forward.current.addScaledVector(up, -forward.current.dot(up)).normalize()

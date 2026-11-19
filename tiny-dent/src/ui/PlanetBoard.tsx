@@ -42,11 +42,11 @@ function noteKind(text: string) {
   return 'info'
 }
 
-export function PlanetBoard({ store, registry, active, nav }: { store: Store; registry: PlanetRegistry; active: boolean; nav?: ReactNode }) {
-  const [shown, setShown] = useState<{ id: number; text: string }[]>([])
+export function PlanetBoard({ store, registry, active, nav, onResident }: { store: Store; registry: PlanetRegistry; active: boolean; nav?: ReactNode; onResident?: (creatureId: string) => void }) {
+  const [shown, setShown] = useState<{ id: number; text: string; creatureId?: string; seed: string }[]>([])
   const [handbook, setHandbook] = useState(false)
   const memory = useRef<BulletinMemory | null>(null)
-  const queue = useRef<string[]>([])
+  const queue = useRef<{ text: string; creatureId?: string; seed: string }[]>([])
   const nextId = useRef(1)
   const logRef = useRef<HTMLDivElement>(null)
 
@@ -55,11 +55,16 @@ export function PlanetBoard({ store, registry, active, nav }: { store: Store; re
     const sample = () => {
       const taken = takeBulletin(memory.current, viewOf(store, registry))
       memory.current = taken.memory
-      queue.current = [...queue.current, ...taken.lines].slice(-30)
-      const text = queue.current.shift()
-      if (!text) return
+      const alerts = [...taken.alerts]
+      queue.current = [...queue.current, ...taken.lines.map(text => {
+        const index = alerts.findIndex(alert => alert.text === text)
+        const alert = index < 0 ? undefined : alerts.splice(index, 1)[0]
+        return { text, seed: store.getState().seed, creatureId: alert?.creatureId }
+      })].slice(-30)
+      const line = queue.current.shift()
+      if (!line) return
       const id = nextId.current++
-      setShown(current => [...current, { id, text }].slice(-tuning.bulletin.maxShown))
+      setShown(current => [...current, { id, ...line }].slice(-tuning.bulletin.maxShown))
     }
     sample()
     const timer = window.setInterval(sample, tuning.bulletin.everyMs)
@@ -80,7 +85,9 @@ export function PlanetBoard({ store, registry, active, nav }: { store: Store; re
     <div className="planet-log" ref={logRef} role="log" aria-live="polite">
       {shown.length === 0 && <p className="planet-note planet-note-wait">Listening…</p>}
       {shown.map((line, index) => <article className="planet-note" key={line.id} data-kind={noteKind(line.text)} data-latest={index === shown.length - 1}>
-        <p>{line.text}</p>
+        <p>{line.creatureId && onResident ? <button type="button" className="planet-note-visit"
+          disabled={line.seed !== store.getState().seed || !store.getState().residents.some(resident => resident.creatureId === line.creatureId)}
+          onClick={() => onResident(line.creatureId!)}>{line.text}<span>Visit & listen &rarr;</span></button> : line.text}</p>
       </article>)}
     </div>
     {handbook && <PlanetHandbook store={store} registry={registry} onClose={() => setHandbook(false)} />}

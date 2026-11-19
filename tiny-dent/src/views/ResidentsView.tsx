@@ -144,10 +144,11 @@ const setPose = (tuck: number, shut: number, peek: number, shake: number, walk: 
 // RES-08, D-055: calm residents lurk with the crown showing and now and then surface to glance around; hiding sinks
 // further; disturbance nearby stops the peeks and sets the body trembling. Moving and searching stand on the surface.
 // D-059: every planet's residents are its own species, each with its body (render/models/residents.ts) and character.
-export function ResidentsView({ world, store, visitRef, placesRef, onSurface = false }: {
+export function ResidentsView({ world, store, visitRef, placesRef, onSurface = false, focusCreature }: {
   world: World; store: Store
   visitRef?: MutableRefObject<VisitPose | null>
   placesRef?: MutableRefObject<Map<string, Vec3>>
+  focusCreature?: string | null
   onSurface?: boolean
 }) {
   const group = useRef<Group>(null)
@@ -248,6 +249,7 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       // D-093: a clay resident carries its own size (0.82–1.18, drawn from its body seed as the HTML does), so the
       // simulation's size is not applied to its drawing a second time.
       const scale = nature.look.scale * (isClayKind(resident.species) ? 1 : resident.size)
+      const listening = resident.creatureId === focusCreature
       const settled = resident.state === 'peeking' || resident.state === 'hiding'
       const burrow = resident.burrowId ? burrows.find(item => item.id === resident.burrowId) : undefined
       const level = settled ? disturbanceAt(habitat, resident.home ?? resident.position) : 0
@@ -264,7 +266,10 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       const arrival = stepping.current.get(resident.creatureId)
       const spot = arrival ? undefined : crowd.get(resident.id)
       let goal: Vector3
-      if (arrival) {
+      if (listening) {
+        goal = target.set(...resident.position)
+        goal.setLength(drawnGround(world, resident.position))
+      } else if (arrival) {
         goal = target.set(...passengerStep(world, arrival.port, arrival.index, arrival.count, arrival.batch.elapsed / stepDownSeconds))
       } else if (spot && visit) {
         // The slot is a direction. Start from the Drifter's ground radius so the surface search lands on this planet.
@@ -325,7 +330,8 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       }
       node.scale.setScalar(scale)
       placesRef?.current.set(resident.id, [shownAt.x, shownAt.y, shownAt.z])
-      if (arrival) setPose(0, 0, 0, 0, 1)
+      if (listening) setPose(0, 0, 1, 0, 0)
+      else if (arrival) setPose(0, 0, 0, 0, 1)
       else if (spot) setPose(0, 0, travel.length() > 0.0015 ? 0 : 1, 0, travel.length() > 0.0015 ? 1 : 0)
       else if (resident.state === 'moving') setPose(0, 0, 0, 0, 1)
       else if (resident.state === 'searching') setPose(0, 0, 1, 0.25, 0)

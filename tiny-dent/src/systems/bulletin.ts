@@ -59,13 +59,6 @@ function person(resident: BulletinResident, view: BulletinView) {
   return number ? `${residentSpecies[resident.species].name} No. ${Number(number[1]) + 1}` : residentSpecies[resident.species].name
 }
 
-function join(names: string[]) {
-  if (names.length <= 1) return names[0] ?? ''
-  if (names.length === 2) return `${names[0]} and ${names[1]}`
-  if (names.length <= 3) return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-  return `${names.slice(0, 2).join(', ')} and ${names.length - 2} others`
-}
-
 function baseline(view: BulletinView, previous: BulletinMemory | null): BulletinMemory {
   const lives: Record<string, CreatureLife> = { ...(previous?.lives ?? {}) }
   const seenCreatures = new Set(previous?.seenCreatures ?? [])
@@ -95,7 +88,7 @@ function baseline(view: BulletinView, previous: BulletinMemory | null): Bulletin
 }
 
 // One sample of the world. The first look only opens the board. Later looks name what changed.
-export function takeBulletin(memory: BulletinMemory | null, view: BulletinView): { memory: BulletinMemory; lines: string[] } {
+export function takeBulletin(memory: BulletinMemory | null, view: BulletinView): { memory: BulletinMemory; lines: string[]; alerts: { text: string; creatureId: string }[] } {
   if (!memory || memory.seed !== view.seed) {
     const next = baseline(view, memory)
     const lines = [memory
@@ -105,7 +98,7 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
       lines.push(fundsLine(view.capital))
       next.fundsLow = true
     }
-    return { memory: next, lines }
+    return { memory: next, lines, alerts: [] }
   }
 
   const lines: string[] = []
@@ -131,10 +124,10 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
   const unhappy = new Set(memory.unhappy)
   const lives = { ...memory.lives }
   const seenCreatures = new Set(memory.seenCreatures)
-  const freshSad: string[] = []
+  const alerts: { text: string; creatureId: string }[] = []
   for (const resident of view.residents) {
     const sad = resident.comfort < rules.unhappyComfort || resident.life === 'homesick'
-    if (sad && !unhappy.has(resident.creatureId)) freshSad.push(person(resident, view))
+    if (sad && !unhappy.has(resident.creatureId)) alerts.push({ text: `${person(resident, view)} has grown very unhappy.`, creatureId: resident.creatureId })
     if (sad) unhappy.add(resident.creatureId)
     else unhappy.delete(resident.creatureId)
 
@@ -148,7 +141,7 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
     lives[resident.creatureId] = resident.life
     seenCreatures.add(resident.creatureId)
   }
-  if (freshSad.length) lines.push(`${join(freshSad)} ${freshSad.length === 1 ? 'has' : 'have'} grown very unhappy.`)
+  lines.push(...alerts.map(alert => alert.text))
 
   const mark = capitalMark(view.capital)
   if (mark > memory.capitalMark) lines.push(`Funds reached ₡${mark}.`)
@@ -160,7 +153,7 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
   } else fundsLow = false
 
   return {
-    lines,
+    lines, alerts,
     memory: {
       seed: view.seed,
       travelNote: view.travelNote,

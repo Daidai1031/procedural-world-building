@@ -115,7 +115,10 @@ export function startAutopilot(store: RunStore, world: PlanetWorld, requested: R
   const counts = { miner: clampCount(requested.miner), gardener: clampCount(requested.gardener), rigger: clampCount(requested.rigger), builder: clampCount(requested.builder) }
   if (crewKinds.every(kind => counts[kind] === 0)) return false
   const { seed } = store.getState()
-  const fit = <T,>(list: T[], count: number, make: (index: number) => T) => Array.from({ length: count }, (_, index) => list[index] ?? make(index))
+  const fit = <T extends { id: string },>(list: T[], count: number, make: (index: number) => T) => {
+    let next = Math.max(-1, ...list.map(robot => Number(robot.id.split('-').at(-1)))) + 1
+    return Array.from({ length: count }, (_, index) => list[index] ?? make(next++))
+  }
   store.setState((state) => ({
     robots: fit(state.robots, counts.miner, (index) => spawnRobot(seed, index)),
     gardeners: fit(state.gardeners, counts.gardener, (index) => spawnGardener(seed, index)),

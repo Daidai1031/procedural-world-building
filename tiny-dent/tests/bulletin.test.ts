@@ -129,3 +129,13 @@ test('a travel refusal is announced once until its reason changes', () => {
   const booked = takeBulletin(repeated.memory, view({ travelNote: 'A resident booked a trip.' }))
   assert.ok(booked.lines.includes('A resident booked a trip.'))
 })
+
+
+test('each unhappy notice carries its own creature identity, even with identical visitor names', () => {
+  const visitors = [resident({ id: 'visitor-a', creatureId: 'a', origin: 'far' }), resident({ id: 'visitor-b', creatureId: 'b', origin: 'far' })]
+  const initial = takeBulletin(null, view({ residents: visitors }))
+  const sad = takeBulletin(initial.memory, view({ residents: visitors.map(person => ({ ...person, comfort: 0.1 })) }))
+  assert.equal(sad.lines.length, 2)
+  assert.deepEqual(sad.alerts.map(alert => alert.creatureId), ['a', 'b'])
+  assert.deepEqual(sad.alerts.map(alert => alert.text), sad.lines)
+})

@@ -339,3 +339,35 @@ test('SUR-T8: excavation only ever rises', () => {
   for (let elapsed = 0; elapsed < 60; elapsed += 0.25) stepSurface(world, store, 0.25)
   assert.equal(world.excavated, dug)
 })
+
+
+test('Leveler restores a shaved home without changing terrain, consuming fill stock or erasing scars', () => {
+  const seed = sphereOf('fur')
+  const world = new PlanetWorld(seed)
+  const store = createRunStore(seed)
+  const home = store.getState().residents.find(resident => !resident.burrowId)!.home!
+  const point = { x: home[0], y: home[1] + HALF, z: home[2] }
+  assert.ok(isValidHome(world, home))
+  // A second shear can damage a previously combed patch too.
+  world.groom('comb', point, 0.3)
+  world.groom('shear', point, 0.3)
+  assert.ok(!isValidHome(world, home))
+  const solid = world.planetRemaining
+  const before = world.exportEdits()
+  const stock = { ...store.getState().inventory }
+  placeBuilder(store, world, 'builder-0', home, 0.3)
+  startBuilder(store, 'builder-0')
+  for (let tick = 0; tick < 2000 && !store.getState().builders[0].done; tick += 1) stepBuilders(world, store)
+  assert.ok(store.getState().builders[0].done > 0)
+  assert.equal(world.wearNear(point.x, point.y, point.z, 1), 0)
+  assert.ok(isValidHome(world, home), 'restored cover makes the original home eligible again')
+  assert.equal(world.planetRemaining, solid)
+  assert.deepEqual(world.exportEdits().density, before.density)
+  assert.deepEqual(store.getState().inventory, stock)
+  assert.ok(world.wearNear(point.x, point.y, point.z, 0) >= tuning.surface.shear.scar - 1e-6)
+  const saved = world.exportEdits()
+  const restored = new PlanetWorld(seed)
+  restored.importEdits(saved)
+  assert.equal(restored.wearNear(point.x, point.y, point.z, 1), 0)
+  assert.ok(isValidHome(restored, home), 'coverage survives save and reload')
+})
