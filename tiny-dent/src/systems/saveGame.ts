@@ -2,6 +2,7 @@ import type { Appearance } from '../content/contractor'
 import type { RunState } from '../state/runState'
 import type { PlanetRegistry } from '../state/planets'
 import type { LogisticsState } from './logisticsState'
+import type { PoacherLedger } from './poacherLedger'
 import type { WorldEdits } from '../world/planet'
 
 // A whole run in one file: the planets (frozen run state plus terrain edits), the trains and the world clock.
@@ -16,6 +17,8 @@ export interface SaveFile {
   known: string[]
   tick: number
   logistics: LogisticsState
+  /** D-113: absent in a save made before the Star Poacher. */
+  poachers?: PoacherLedger
   planets: { seed: string; state: RunState; edits: WorldEdits | null }[]
 }
 
@@ -38,7 +41,7 @@ export function captureRun(registry: PlanetRegistry, store: { getState: () => Ru
   const logistics = registry.logistics.getState()
   return {
     v: 1, name, appearance, activeSeed: store.getState().seed, homeSeed: registry.homeSeed, known: registry.reserved,
-    tick: registry.clock.getState().tick, logistics, planets: registry.exportPlanets(),
+    tick: registry.clock.getState().tick, logistics, poachers: registry.poachers.getState(), planets: registry.exportPlanets(),
   }
 }
 

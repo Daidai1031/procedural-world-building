@@ -1,6 +1,6 @@
 import type { FieldCard } from '../systems/fieldVisit'
 
-export function FieldCardPanel({ card, onClose }: { card: FieldCard; onClose: () => void }) {
+export function FieldCardPanel({ card, onClose, onAction }: { card: FieldCard; onClose: () => void; onAction?: (id: 'catch-poacher') => void }) {
   return <aside className="field-card" aria-label={card.title}>
     <p className="kicker">{card.kicker}</p>
     <div className="field-card-title">
@@ -8,6 +8,10 @@ export function FieldCardPanel({ card, onClose }: { card: FieldCard; onClose: ()
       <button type="button" onClick={onClose} aria-label="Close card">×</button>
     </div>
     <p>{card.body}</p>
+    {card.action && <div className="field-card-action">
+      <button type="button" disabled={!card.action.enabled} onClick={() => onAction?.(card.action!.id)}>{card.action.label}</button>
+      <small>{card.action.hint}</small>
+    </div>}
     {card.facts && card.facts.length > 0 && <dl className="field-card-facts">
       {card.facts.map((fact, index) => <div key={index}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
     </dl>}

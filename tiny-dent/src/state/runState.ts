@@ -19,6 +19,7 @@ import type { MaterialId } from '../content/materials'
 import type { Patch } from '../systems/patches'
 import type { Mound } from '../systems/water'
 import { emptyNav, type NavState } from '../systems/traffic'
+import type { PoacherBody, PrisonCart } from '../systems/poacher'
 
 export type ToolId = 'terrain' | 'detector' | 'scanner' | 'deepScanner' | 'wideDrill' | 'bioSeeder' | 'stabilizer' | 'auto'
 export type AutoRobot = 'miner' | 'gardener' | 'rigger' | 'builder'
@@ -155,6 +156,9 @@ export interface RunState {
   shearPattern: ShearPattern
   // D-088: whether the Gardener plants or shears on a fur planet. Read only on fur.
   gardenerJob: GardenerJob
+  // D-113: the Star Poacher's body and the prison cart, only while he is on this planet. His record is kept beside the planets.
+  poachers: PoacherBody[]
+  carts: PrisonCart[]
   // SUR-10: how long each robot has stayed over one spot of ice.
   heat: Record<string, { direction: Vec3; ticks: number }>
   simTick: number
@@ -212,6 +216,8 @@ export function createInitialRunState(seed: string): RunState {
     habitat: { tick: 0, sources: [], candidates: [] },
     shearPattern: shearPatterns[hashSeed(`${seed}:shear`) % shearPatterns.length],
     gardenerJob: 'plant',
+    poachers: [],
+    carts: [],
     heat: {},
     simTick: 0,
   }

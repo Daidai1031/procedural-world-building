@@ -51,6 +51,19 @@ The journey cutscene is not a camera that rides the train. A passenger train sou
 
 Implemented 2026-11-16: a simple surface platform uses the existing road service's spaceport direction; the atlas and orbital landing markers include Spaceport, subject to the normal terrain check. Passenger records are committed before presentation. Leaving the surface interrupts the animation without undoing delivery; returning does not replay it. Reduced-motion mode skips the step-down. `tests/logistics.test.ts` checks group delivery, interruption, distinct lanes, cargo, cancellations and off-world silence. Build passes. The full suite currently has one resident-model height failure in `tests/visual.test.ts` (Crystal Crown); browser playback and listening still need verification because browser automation was unavailable.
 
+### P13 — Star Poacher and prison cart (D-113)
+
+Recorded 2026-11-18. Design and the code map are in [poacher-brief.md](poacher-brief.md). Phases 1–3 and the card of phase 4 were built the same day with placeholder shapes; tests and the build pass; no one has watched it in the game window yet.
+
+- [x] Confirmed 2026-11-18: the player's catch calls the cart; one poacher per world (`poacher-0`); patrolling means a Sentinel's standing and wandering plus a sight check; this planet's goods return, other planets' goods are confiscated.
+- [x] Confirmed 2026-11-18: after a catch he is taken to outer space and reappears on the planet with the most undug resources in the whole world.
+- [ ] Still to confirm (brief §2): appearance chance, digging speed, time in space, when the record can be read. Built with starting values in `config/tuning.ts` marked proposed.
+- [x] Phase 1: ledger, stable id, appearance roll, visit lines, carried versus taken, save and load (POA-01–04).
+- [x] Phase 2: stealing on one planet: undug and reachable site, real digging, the collector split, leaving; wired into both tick paths (POA-05–07, 15).
+- [x] Phase 3: seizure gate, Sentinel sight check, player catch, the cart and the unreachable handling, goods returned (POA-08–14).
+- [x] Phase 4, part: the record card (click him; the catch button when the Drifter is near).
+- [ ] Phase 4, rest: a real look for him and the cart, sound, copy review, a test of the unreachable case (POA-12), a Manual-mode check, and a playtest entry that separates plan from observation.
+
 ### P12 — Simple route opening, arrival places and train design (D-112)
 
 Recorded 2026-11-18. Accepted route prerequisites are mutual discovery and enough shared funds. Runtime has not changed; E2 and P7 record the existing implementation.

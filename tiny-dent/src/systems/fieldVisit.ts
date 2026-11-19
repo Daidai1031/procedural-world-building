@@ -8,6 +8,9 @@ import { vegetation } from '../content/vegetation'
 import { hashSeed } from '../world/planet'
 import { add, distance, dot, HALF, scale, unit, type Vec3 } from './geometry'
 import { actorName, formatClock, pitAt, type Pit } from './history'
+import { materials } from '../content/materials'
+import { currentVisit, goodsCount, takenByPlanet, totalTaken, type Goods, type PoacherLedger, type PoacherVisit } from './poacherLedger'
+import type { PoacherBody } from './poacher'
 
 const visit = tuning.drifter.visit
 
@@ -39,9 +42,11 @@ export interface FieldCard {
   reasons?: Reason[]
   /** D-099: what a resident has been through, oldest first, ending with how it is now. */
   history?: HistoryLine[]
+  /** D-113: something the visitor can do about what the card shows. */
+  action?: { id: 'catch-poacher'; label: string; hint: string; enabled: boolean }
 }
 
-export type FieldKind = 'resident' | 'plant' | 'antenna'
+export type FieldKind = 'resident' | 'plant' | 'antenna' | 'poacher'
 export interface FieldTarget {
   id: string
   kind: FieldKind
@@ -175,6 +180,47 @@ export function fieldCardFor(target: FieldTarget, seed: string, nameOf: (seed: s
     history: creature ? experiences(creature, seed, nameOf) : undefined }
 }
 
+const goodsWords = (goods: Goods) => {
+  const parts = Object.entries(goods).filter(([, amount]) => (amount ?? 0) > 0)
+    .map(([key, amount]) => key === 'ore' ? `${amount} ore` : `${amount} ${materials[key as keyof typeof materials].name.toLowerCase()}`)
+  return parts.length ? parts.join(', ') : 'nothing'
+}
+
+const endWords: Record<NonNullable<PoacherVisit['how']>, string> = {
+  sailed: 'Left in his own craft.',
+  'caught-by-patrol': 'A Nut Sentinel spotted him and a cart took him away.',
+  'caught-by-player': 'You caught him and a cart took him away.',
+  'slipped-away': 'Slipped away before a cart could reach him.',
+}
+
+// D-113: the Star Poacher's card. Everything on it is read from his record; nothing is made up when it is opened.
+export function poacherCard(ledger: PoacherLedger, body: PoacherBody | null, reach: boolean, nameOf: (seed: string) => string = id => id): FieldCard {
+  const planetWords = Object.entries(takenByPlanet(ledger)).map(([seed, goods]) => `${nameOf(seed)}: ${goodsWords(goods)}`)
+  const history: HistoryLine[] = []
+  history.push({ text: ledger.firstSeen ? 'Arrived from beyond the charted system.' : 'No one has seen him yet.' })
+  for (const visit of ledger.visits) {
+    history.push({ when: formatClock(visit.arrivedAt), text: `Landed on ${nameOf(visit.planet)}.` })
+    if (goodsCount(visit.taken) > 0) history.push({ text: `Took ${goodsWords(visit.taken)}.` })
+    if (visit.leftAt !== null && visit.how) history.push({ when: formatClock(visit.leftAt), text: endWords[visit.how] })
+  }
+  const here = currentVisit(ledger)
+  history.push({ text: here ? `Now: on ${nameOf(here.planet)}${body?.seizedBy ? ', waiting for a cart.' : '.'}` : ledger.place.kind === 'space' ? 'Now: in outer space.' : 'Now: nowhere yet.' })
+  const caught = body?.seizedBy
+  return {
+    id: ledger.id, kicker: 'Visitor · Poacher', title: 'The Star Poacher',
+    body: 'He is quite sure the planet will not mind. He takes what no one has dug yet, and leaves the hole.',
+    facts: [
+      { label: 'Carrying now', value: goodsWords(ledger.carried) },
+      { label: 'Taken in all', value: goodsWords(totalTaken(ledger)) },
+      ...planetWords.map((value, index) => ({ label: index === 0 ? 'By planet' : '', value })),
+      { label: 'Caught so far', value: String(ledger.arrests) },
+      ...(goodsCount(ledger.confiscated) > 0 ? [{ label: 'Confiscated', value: goodsWords(ledger.confiscated) }] : []),
+    ],
+    history,
+    action: body && !caught ? { id: 'catch-poacher', label: 'Catch him', enabled: reach, hint: reach ? 'He is within reach.' : 'Walk closer to catch him.' } : undefined,
+  }
+}
+
 // D-082: a pit's card reads its record: when it was dug, by whom, and who has filled it since.
 export function pitCard(pit: Pit): FieldCard {
   const dug = pit.lastAt - pit.firstAt >= tuning.clock.ticksPerMinute
@@ -224,6 +270,9 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
   /** D-099: with both, a resident's card says why it is as satisfied as it is. */
   habitat?: RunState['habitat']
   patches?: RunState['patches']
+  /** D-113: the Star Poacher's body on this planet and his record. With both, he can be clicked. */
+  poachers?: readonly PoacherBody[]
+  ledger?: PoacherLedger
   densityAt?: (x: number, y: number, z: number) => number
 }): FieldCard | null {
   const manners = new Map((input.pose?.shown ? audiencePlaces(input.residents, input.pose) : []).map((place) => [place.id, place.manner]))
@@ -238,6 +287,7 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
       id: structure.id, kind: structure.kind, position: structureCenter(structure),
       stage: structure.kind === 'plant' ? plantStage(structure, input.tick) : undefined, structure,
     })),
+    ...(input.ledger ? (input.poachers ?? []).filter(body => !body.aboard).map(body => ({ id: body.id, kind: 'poacher' as const, position: add(body.position, scale(unit(body.position), 0.1)) })) : []),
   ]
   const occluder = input.pose?.shown
     ? { position: add(input.pose.feet, scale(unit(input.pose.feet), visit.chest)), radius: visit.bodyRadius }
@@ -247,6 +297,11 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
   const site: CardSite | undefined = input.habitat && input.patches
     ? { state: { seed: input.seed, habitat: input.habitat, patches: input.patches, structures: input.structures as Structure[] },
       residents: input.residents.filter((resident): resident is Resident => 'creatureId' in resident) } : undefined
+  if (hit?.kind === 'poacher' && input.ledger) {
+    const body = input.poachers?.find(candidate => candidate.id === hit.id)
+    const reach = !!body && !!input.pose?.shown && distance(body.position, input.pose.feet) <= tuning.poacher.catchReach
+    return poacherCard(input.ledger, body ?? null, reach, input.nameOf)
+  }
   if (hit) return fieldCardFor(hit, input.seed, input.nameOf, site)
   // Nothing standing there: the ground itself may remember being dug.
   const pit = ground && input.pits ? pitAt(input.pits, ground.point) : null

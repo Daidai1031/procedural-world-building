@@ -38,6 +38,7 @@ export function loadRun(file: SaveFile, visiting: string | null) {
   const registry = registryFor(store)
   registry.importPlanets(file.planets, file.known)
   registry.logistics.setState(file.logistics)
+  if (file.poachers) registry.poachers.setState(file.poachers)
   registry.clock.setState({ tick: file.tick })
   const active = file.planets.find(p => p.seed === file.activeSeed) ?? file.planets[0]
   store.setState(active.state)

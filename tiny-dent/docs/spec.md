@@ -696,6 +696,32 @@ Built 2026-11-16: SOC-01, 02, 04, 06, 07. SOC-03 and 05 are not built. A visit s
 | SOC-06 | While the owner is not in the world, robots do not work and the world clock does not advance. The clock resumes when the owner returns. A visitor does not start either. | MVP | done |
 | SOC-07 | Only the owner writes `games/{key}` and its parts. Each person writes only their own presence. | MVP | done (rules need deploying) |
 
+### 4.33 Star Poacher and prison cart (POA) — D-113
+
+Built 2026-11-18 in one pass (phases 1–3 and the card of phase 4, with placeholder shapes). Automated tests pass (`tests/poacher.test.ts`); nobody has yet watched it in the game window, so every row below is "built; not played". Rows marked **confirmed** were settled by the author on 2026-11-18. Rows marked **proposed** depend on a confirmation listed in [poacher-brief.md](poacher-brief.md) §2 and are not rules until the author confirms them.
+
+| ID | Requirement | Priority | Status |
+| --- | --- | --- | --- |
+| POA-01 | One character with a stable id (`poacher-0`) exists per saved world. It is not a `Resident`, is not in `RunState.residents`, and never travels as a train passenger. | MVP | built; not played (one per world: confirmed) |
+| POA-02 | His ledger is kept beside the planets, saved and loaded with the run, and tolerates saves that do not have it. Each line is written by the event that caused it, never when the record is opened. | MVP | built; not played |
+| POA-03 | The ledger keeps cumulative history (per visit: planet, arrival, departure, how it ended, goods taken) apart from what he carries now. Totals are derived from the visits. | MVP | built; not played |
+| POA-04 | He can appear on any land planet whatever its material or terrain. Appearing is a seeded roll on the world clock and is not guaranteed. | MVP | built; not played (chance, no ocean planets: proposed) |
+| POA-05 | He chooses only a resource site that is not in `collectedIds`, has no pit near it, and has a path on the ground graph. | MVP | built; not played |
+| POA-06 | His digging uses the same terrain-edit chain as a Miner's, with the actor id `poacher-0`, so the mesh, pit history, residents' disturbance and the nav graph all change. | MVP | built; not played |
+| POA-07 | A cluster he exposes is marked taken without crediting the planet's stock or sales. His dug material goes to his carried goods, not the planet's inventory. | MVP | built; not played |
+| POA-08 | A Nut Sentinel on his planet that sees him within its range can seize him. A planet without a Sentinel has no patrol catch. | MVP | built; not played (what "patrol" means: confirmed, standing and wandering plus sight) |
+| POA-09 | The player can catch him with a clear prompt, in the existing click and card style. | MVP | built; not played |
+| POA-10 | Seizing is one gate: a second Sentinel, the player, or a repeat call in the same or a later tick creates no second cart and no second catch. | MVP | built; not played |
+| POA-11 | A seized poacher is taken by a cart that drives the ground graph from the depot spot and leaves with him. The Sentinel returns to what it was doing. A player catch uses the same routine. | MVP | built; not played (player catch calls the cart: confirmed) |
+| POA-12 | If the cart cannot reach him, the order in brief §7 applies: meet halfway, re-route, then he slips away. Nothing is left stuck and a cart never teleports. | MVP | built; not played |
+| POA-13 | The record is readable from his card in the world, shows where he came from, planets visited, goods taken per planet and what he carries now. | MVP | built; not played (when it can be read: proposed) |
+| POA-14 | After capture: what he took on this planet this stay goes back to it, other goods are confiscated, `arrests` rises, he is taken to outer space, and he later appears on the planet with the most undug resources in the whole world. | Should | built; not played (return and confiscation: confirmed; outer space, then the planet with the most undug resources: confirmed; time in space: proposed) |
+| POA-15 | The poacher step runs in Manual and in Auto/Autopilot, and on background planets. | MVP | built; not played |
+| POA-16 | A catch only plays while the Drifter is on that planet's surface within the witness distance (`poacher.witness`). Otherwise a recognising Sentinel holds him still, the planet board announces it once, and nothing is sent. Arriving starts the scene; leaving pauses it. | MVP | built; not played |
+| POA-17 | The world map is also shown small and live in the side rail, enlarges to the centre of the screen when pressed, and shrinks back. The rail's other buttons are icon-only. The map shows where he is, or was last seen. | MVP | built; not played |
+
+Tests in `tests/poacher.test.ts`: ledger sums and arrest (POA-03), seeded appearance (POA-04), real digging without crediting the planet (POA-05–07), one gate and one cart and the return of goods (POA-10, 11, 14), Sentinel sight (POA-08), the richest planet after a catch, and the save round trip (POA-02). Not tested: POA-12 (an unreachable site), POA-13 in a browser, POA-15 in Manual mode.
+
 ## 5. Algorithms and rules
 
 ### 5.0a Planned resident update order

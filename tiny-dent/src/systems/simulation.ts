@@ -10,6 +10,7 @@ import { stepStructures } from './structures'
 import { stepResidents } from './residents'
 import { meltUnderRobots } from './surface'
 import { stepLogistics } from './logistics'
+import { stepPoacher, stepPoacherWorld } from './poacher'
 import { stepMigration } from './migration'
 import { stepTraffic } from './traffic'
 import { stepWater } from './water'
@@ -32,7 +33,8 @@ export function stepSimulation(world: PlanetWorld, store: ReturnType<typeof crea
   stepMigration(store)
   stepTraffic(world, store)
   stepWater(world, store)
-  if (advanceLogistics) stepLogistics(store)
+  stepPoacher(world, store)
+  if (advanceLogistics) { stepLogistics(store); stepPoacherWorld(store) }
   store.setState((state) => ({ simTick: state.simTick + 1 }))
   updateSiteIndicators(store)
   return collected

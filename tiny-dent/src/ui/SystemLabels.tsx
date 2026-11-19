@@ -5,6 +5,7 @@ import type { ProjectSphere } from '../views/ScreenProjector'
 import { planetConfig, visibleRadius } from '../world/planet'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import { tuning } from '../config/tuning'
+import { PoacherGlyph } from './PoacherGlyph'
 import { systemViewFrame, useSystemView } from '../state/systemView'
 
 const smoothstep = (a: number, b: number, x: number) => {
@@ -14,7 +15,7 @@ const smoothstep = (a: number, b: number, x: number) => {
 
 // SYS-06: a plain-text tag above every world. Positions are written straight to the DOM from the camera's frame,
 // so moving the camera never re-renders React.
-export function SystemLabels({ planets, layout, sphereRef }: { planets: SystemPlanet[]; layout: SystemLayout; sphereRef: RefObject<ProjectSphere | null> }) {
+export function SystemLabels({ planets, layout, sphereRef, alert = null }: { planets: SystemPlanet[]; layout: SystemLayout; sphereRef: RefObject<ProjectSphere | null>; alert?: string | null }) {
   const tags = useRef(new Map<string, HTMLElement>())
   const hover = useSystemView(state => state.hover)
   const focus = useSystemView(state => state.focus)
@@ -41,6 +42,7 @@ export function SystemLabels({ planets, layout, sphereRef }: { planets: SystemPl
     {planets.filter(planet => layout.positions[planet.seed]).map(planet => <div key={planet.seed} className="system-tag"
       ref={element => { if (element) tags.current.set(planet.seed, element); else tags.current.delete(planet.seed) }}
       data-active={planet.active} data-open={hover === planet.seed || focus === planet.seed}>
+      {alert === planet.seed && <i className="poacher-flag" title="The Star Poacher is here, or was last seen here"><PoacherGlyph size={22} /></i>}
       <strong>{planet.name}</strong>
       {planet.active && <em>YOU ARE HERE</em>}
       {(hover === planet.seed || focus === planet.seed) && <small>{planet.traits}</small>}

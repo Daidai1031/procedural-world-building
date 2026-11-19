@@ -278,6 +278,27 @@ export const tuning = {
   // D-082: the world clock runs at `ticksPerMinute` simulation ticks per in-game minute (30 Hz: two minutes a second,
   // a day in 12 real minutes) and starts at `startMinute` on day 1.
   clock: { ticksPerMinute: 15, startMinute: 6 * 60 },
+  // D-113: the Star Poacher. Every number here is a starting value (proposed in docs/poacher-brief.md), to be tuned by playing.
+  poacher: {
+    // Per world day, rolled while he has not appeared yet.
+    appearChance: 1 / 6,
+    // Show an exclamation mark on the orbit and system views where he is, so the player can land next to him.
+    showBeacon: true,
+    // Walking speed per tick, his dig step as a fraction of the Miner's, and the width of his hole.
+    speed: 0.004, digFactor: 0.25, digRadius: 0.16, blockedTicks: 30,
+    // He leaves after this many ore, or this long (12 world hours), or when no undug and reachable site is left.
+    carryLimit: 3, maxStayTicks: 12 * 60 * 15, seekPause: 150,
+    // In outer space: after sailing off, and after being carried off in a cart. He lands again on the planet with the most undug resources.
+    sailTicks: 900, spaceTicks: 2700, retryTicks: 600,
+    // The capture plays only while the Drifter stands on the planet within `witness` of him; otherwise it waits.
+    witness: 1.2,
+    // A Nut Sentinel sees him within `sight` on open ground, and recognises him after `recognizeTicks` of it.
+    sight: 0.8, recognizeTicks: 45,
+    // The cart: speed per tick, the pause to load him, how far a captor walks him to a place it can reach, and patience.
+    cart: { speed: 0.012, loadTicks: 45, loadReach: 0.15, meetRadius: 0.8, meetCandidates: 6, patienceTicks: 4500 },
+    // The Drifter must be this close to catch him.
+    catchReach: 0.35,
+  },
   // D-082: the ground's own record. Digs closer than `mergeGap` beyond an open pit's edge join it, until the pit is
   // `maxRadius` across; a fill counts for every pit it overlaps. A record keeps the latest `maxFills` fills, and the
   // oldest pits are forgotten beyond `maxPits`. The same hand filling the same pit within `repeatMinutes` is one fill.
@@ -308,7 +329,7 @@ export const tuning = {
       notice: 0.55, audience: 8, watchRadius: 0.28,
       follow: [[0, -0.24], [-0.11, -0.36], [0.12, -0.36]],
       pickRange: 1.4, chest: 0.19, bodyRadius: 0.11,
-      pickRadius: { resident: 0.09, plant: 0.08, antenna: 0.12 },
+      pickRadius: { resident: 0.09, plant: 0.08, antenna: 0.12, poacher: 0.1 },
     },
   },
   // Spec §3 initialization only; M0 implements no budget or canister rules.

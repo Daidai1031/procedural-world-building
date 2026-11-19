@@ -3,6 +3,7 @@ import { tuning } from '../config/tuning'
 import { PlanetWorld, hashSeed, type WorldEdits } from '../world/planet'
 import type { RunState, createRunStore } from './runState'
 import { emptyLogistics, type LogisticsState } from '../systems/logisticsState'
+import { emptyLedger, type PoacherLedger } from '../systems/poacherLedger'
 
 type Store = ReturnType<typeof createRunStore>
 
@@ -23,6 +24,8 @@ export class PlanetRegistry {
   private readonly backgroundStores = new Map<string, Store>()
   // D-067: trains and routes belong to no planet, so they are kept here and are never frozen with one.
   readonly logistics = create<LogisticsState>()(() => emptyLogistics())
+  // D-113: the Star Poacher's record belongs to no planet either, and is saved with the run.
+  readonly poachers = create<PoacherLedger>()(() => emptyLedger())
   readonly list = create<{ planets: PlanetEntry[] }>()(() => ({ planets: [] }))
   // D-082: the world clock. One for the whole system; every record of who did what is stamped with it.
   readonly clock = create<{ tick: number }>()(() => ({ tick: 0 }))

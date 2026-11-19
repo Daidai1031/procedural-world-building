@@ -3,6 +3,8 @@ import type { createRunStore } from '../state/runState'
 import { createPlanetField, type PlanetWorld } from '../world/planet'
 import { groundRadius, landingQuality, mapDirection, mapPoint } from '../systems/exploration'
 import { LandHint, type LandTarget } from './LandHint'
+import { PoacherGlyph } from './PoacherGlyph'
+import { registryFor } from '../state/planets'
 import type { Vec3 } from '../systems/geometry'
 import { HALF } from '../systems/geometry'
 import { resourceColors } from '../config/resourceColors'
@@ -12,6 +14,15 @@ import { tuning } from '../config/tuning'
 function crewPositions(state: ReturnType<ReturnType<typeof createRunStore>['getState']>) {
   return ([['Miner', state.robots], ['Gardener', state.gardeners], ['Rigger', state.riggers], ['Leveler', state.builders]] as const).flatMap(([name, list]) =>
     list.map((robot, i) => ({ position: robot.position as Vec3, label: list.length > 1 ? `${name} ${i + 1}` : name })))
+}
+
+// D-113: where the Star Poacher is on this planet, or where he was last seen leaving it uncaught.
+function poacherSpot(store: ReturnType<typeof createRunStore>): { spot: Vec3; here: boolean } | null {
+  const state = store.getState()
+  const body = state.poachers?.[0]
+  if (body && !body.aboard) return { spot: body.position, here: true }
+  const trace = registryFor(store).poachers.getState().lastSeen
+  return trace && trace.planet === state.seed ? { spot: trace.spot, here: false } : null
 }
 
 const cols = 64, rows = 32
@@ -41,7 +52,7 @@ export function WorldMap({ world, useRunStore, positionRef, onLand, onClose }: {
   const structures = useRunStore(s => s.structures)
   const remaining = useRunStore(s => s.planetRemaining)
   const [sample, setSample] = useState(() => ({ heights: directions.map(d => groundRadius(world, d)), player: positionRef.current,
-    robots: crewPositions(useRunStore.getState()) }))
+    robots: crewPositions(useRunStore.getState()), poacher: poacherSpot(useRunStore) }))
   const original = useMemo(() => baseline(world, seed), [world, seed])
   const [layers, setLayers] = useState({ resources: true, development: true })
   // D-108: hovering a place asks "Landing here?"; the hold itself lives in LandHint.
@@ -64,14 +75,14 @@ export function WorldMap({ world, useRunStore, positionRef, onLand, onClose }: {
     const timer = window.setInterval(() => {
       const state = useRunStore.getState()
       setSample({ heights: directions.map(d => groundRadius(world, d)), player: positionRef.current,
-        robots: crewPositions(state) })
+        robots: crewPositions(state), poacher: poacherSpot(useRunStore) })
     }, 1000)
     return () => window.clearInterval(timer)
   }, [world, useRunStore, positionRef])
   const mined = clusters.filter(c => c.category === 'mineral' && collected.includes(c.id)).length
   return <dialog className="world-map-dialog" ref={dialog} aria-labelledby="map-title" onClose={onClose}>
     <div className="map-heading"><div><p className="kicker">Orbital survey / live atlas</p><h2 id="map-title">World map</h2></div>
-      <button className="map-close" onClick={onClose} aria-label="Close world map">Close ×</button></div>
+      <button className="map-close" onClick={onClose} aria-label="Shrink back to the small map">Shrink ×</button></div>
     <div className="map-layers" aria-label="Map layers">
       {(['resources', 'development'] as const).map(layer => <label key={layer}><input type="checkbox" checked={layers[layer]}
         onChange={event => setLayers(current => ({ ...current, [layer]: event.target.checked }))} />{layer === 'development' ? 'Development' : 'Resources'}</label>)}
@@ -102,9 +113,14 @@ export function WorldMap({ world, useRunStore, positionRef, onLand, onClose }: {
         return <g key={i} transform={'translate(' + x + ' ' + y + ')'}><circle r="6" fill="#353632" stroke="#fff" /><text y="-10" textAnchor="middle" fontSize="10" fill="#242720">{robot.label}</text></g>
       })}
       {sample.player && <g transform={'translate(' + mapPoint(sample.player).join(' ') + ')'}><circle r="8" fill="#426e9c" stroke="white" strokeWidth="2" /><text y="-13" textAnchor="middle" fontSize="12" fill="#253e59" stroke="#fff" strokeWidth="3" paintOrder="stroke">You</text></g>}
+      {sample.poacher && (() => {
+        const [x, y] = mapPoint(sample.poacher.spot)
+        return <g transform={'translate(' + (x - 15) + ' ' + (y - 34) + ')'} pointerEvents="none"><title>{sample.poacher.here ? 'The Star Poacher is here' : 'The Star Poacher was last seen here'}</title>
+          <PoacherGlyph size={30} /></g>
+      })()}
       <text x="8" y="16" fontSize="10" fill="#353632">90° N</text><text x="8" y="390" fontSize="10" fill="#353632">90° S</text>
     </svg>
-    <div className="map-legend"><span>◉ M Mineral</span><span>▲ Plants · ■ Antennas</span><span className="map-cut">■ Excavated</span><span className="map-fill">■ Filled</span></div>
+    <div className="map-legend"><span>◉ M Mineral</span><span>▲ Plants · ■ Antennas</span><span>! Poacher</span><span className="map-cut">■ Excavated</span><span className="map-fill">■ Filled</span></div>
     <p className="map-note">Hover a place and hold to land there · surface height map · subsurface resources projected to the surface · updates every second</p>
     <div className="map-summary"><span>{(remaining * 100).toFixed(1)}% planet remaining</span><span>{mined} minerals collected</span><span>{structures.filter(s => s.kind === 'plant').length} living plants</span></div>
     <LandHint target={target} onLand={onLand} />
