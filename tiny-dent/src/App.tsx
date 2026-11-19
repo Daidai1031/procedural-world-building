@@ -37,6 +37,12 @@ import { qualityDpr, useQuality } from './state/quality'
 import { SurfaceCamera } from './views/SurfaceCamera'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
 import { FieldCardPanel } from './ui/FieldCardPanel'
+import { canCatch, seizePoacher, summonPoacher } from './systems/poacher'
+import { PoacherView } from './views/PoacherView'
+import { PoacherBeacon } from './views/PoacherBeacon'
+import { PoacherMarker } from './ui/PoacherMarker'
+import { MiniMap } from './ui/MiniMap'
+import { setWitness } from './systems/poacherWitness'
 import { ResidentGuidePanel } from './ui/ResidentGuidePanel'
 import { guideOnLanding } from './systems/residentGuideVisit'
 import type { ClayKind } from './content/residentGuide'
@@ -155,7 +161,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const riggerIds = useRunStore((state) => state.riggers.map(({ id }) => id).join())
   const builderIds = useRunStore((state) => state.builders.map(({ id }) => id).join())
   const world = useMemo(() => registry.world(seed), [registry, seed])
-  useEffect(() => { if (debug) Object.assign(window, { __world: world, __registry: registry, __travel: (to: string) => travelTo(useRunStore, to) }) }, [debug, world, registry, useRunStore])
+  useEffect(() => { if (debug) Object.assign(window, { __world: world, __registry: registry, __travel: (to: string) => travelTo(useRunStore, to), __poacher: (seed?: string) => summonPoacher(useRunStore, seed) }) }, [debug, world, registry, useRunStore])
   const [surfaceSite, setSurfaceSite] = useState<{ direction: Vec3 } | null>(null)
   const [fieldCard, setFieldCard] = useState<FieldCard | null>(null)
   const visitPose = useRef<VisitPose | null>(null)
@@ -211,6 +217,36 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     }
     Object.assign(window, { __landAnywhere: landAnywhere, __returnToOrbit: returnToOrbit })
   }, [debug, land, returnToOrbit])
+  // D-113: an exclamation mark shows where the Star Poacher is. Pressing it lands next to him: on his own spot if that ground
+  // can be stood on, otherwise on the nearest standable ground around it.
+  const poacherMark = useRef<HTMLButtonElement>(null)
+  // The capture plays only while the Drifter is on this planet's surface near him. Tell the simulation where the Drifter is.
+  useEffect(() => {
+    const tell = () => setWitness(useRunStore, surfaceSite ? visitPose.current?.feet ?? null : null)
+    tell()
+    const timer = window.setInterval(tell, 200)
+    return () => { window.clearInterval(timer); setWitness(useRunStore, null) }
+  }, [useRunStore, surfaceSite])
+  const poacherPending = useRunStore(state => !!state.poachers?.[0]?.pending)
+  const poacherHere = useRunStore(state => !!state.poachers?.[0] && !state.poachers[0].aboard)
+  // Uncaught, he leaves a trace: the mark stays on the planet he left until he is caught or lands somewhere else.
+  const poacherTrace = registry.poachers(ledger => ledger.lastSeen?.planet === seed)
+  const poacherSeed = registry.poachers(ledger => ledger.place.kind === 'planet' ? ledger.place.seed : ledger.lastSeen?.planet ?? null)
+  const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+  const landOnPoacher = useCallback(() => {
+    const body = useRunStore.getState().poachers?.[0]
+    const trace = registry.poachers.getState().lastSeen
+    const where = body ? body.position : trace?.planet === useRunStore.getState().seed ? trace.spot : null
+    if (!where) return
+    const at = unit(where)
+    const helper: Vec3 = Math.abs(at[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]
+    const east = unit(cross(helper, at)), north = unit(cross(at, east))
+    for (const reach of [0, 0.1, 0.2, 0.3]) for (let i = 0; i < (reach === 0 ? 1 : 8); i += 1) {
+      const angle = i * Math.PI / 4
+      const spot = unit([0, 1, 2].map(axis => at[axis] + (east[axis] * Math.cos(angle) + north[axis] * Math.sin(angle)) * reach) as Vec3)
+      if (land(spot)) return
+    }
+  }, [useRunStore, registry, land])
   const visitUnhappyResident = useCallback((creatureId: string) => {
     const resident = useRunStore.getState().residents.find(resident => resident.creatureId === creatureId)
     if (!resident) return
@@ -240,10 +276,20 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       pits: state.pits,
       habitat: state.habitat,
       patches: state.patches,
+      poachers: state.poachers,
+      ledger: registry.poachers.getState(),
       densityAt: world.densityAt.bind(world),
     })
     setFieldCard(card)
   }, [useRunStore, registry, world])
+  // D-113: catching the Star Poacher calls the same prison cart a patrolling Sentinel calls.
+  const catchPoacher = useCallback((id: 'catch-poacher') => {
+    if (id !== 'catch-poacher') return
+    const state = useRunStore.getState()
+    const feet = visitPose.current?.feet
+    if (feet && canCatch(state, feet)) seizePoacher(world, useRunStore, 'player')
+    setFieldCard(null)
+  }, [useRunStore, world])
   const [radius, setRadius] = useState<number>(tuning.brush.radius.default)
   const [meshRevision, setMeshRevision] = useState(0)
   const [message, setMessage] = useState(messages.terrain)
@@ -291,6 +337,16 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     showWorkArea(null)
     setMessage('Autopilot engaged. The crew works the whole planet.')
   }, [useRunStore, world])
+
+  // Once the guide is over the crew takes the planet: Auto with Autopilot already ON.
+  const wasGuide = useRef(false)
+  useEffect(() => {
+    const finished = wasGuide.current && introPhase === 'done'
+    wasGuide.current = introPhase === 'guide'
+    if (!finished || useRunStore.getState().autopilot.enabled) return
+    useRunStore.setState((state) => ({ loadout: { ...state.loadout, activeTool: 'auto' } }))
+    handOver()
+  }, [introPhase, useRunStore, handOver])
 
   const takeOver = useCallback(() => {
     cancelAutopilot(useRunStore)
@@ -453,6 +509,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <WaterView radius={world.waterRadius} />
         <SpaceportView world={world} store={useRunStore} onSurface={!!surfaceSite} />
         <ResidentsView focusCreature={encounter} world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
+        <PoacherView store={useRunStore} />
         <ResidentRunner world={world} store={useRunStore} active={mode === 'manual' && !bankrupt && !introOpen} />
         <SignalView store={useRunStore} />
         {!surfaceSite && !pulledBack && <DistantPlanetsView store={useRunStore} seed={seed}
@@ -462,6 +519,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         {/* D-107: a visitor does not start the owner's robots or world clock. */}
         <BackgroundRunner store={useRunStore} active={!introOpen && !bankrupt && !visiting} />
         <ScreenProjector projectRef={projectRef} sphereRef={sphereRef} />
+        {tuning.poacher.showBeacon && !surfaceSite && !pulledBack && <PoacherBeacon store={useRunStore} markerRef={poacherMark} />}
         <RemeshScheduler world={world} freezeLod={introPhase === 'overview'} onRemesh={() => setMeshRevision((revision) => revision + 1)} />
         <QualityGovernor paused={introOpen || !!surfaceSite} />
         {debug && <FrameMeter onSample={setFps} />}
@@ -487,9 +545,9 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       {visiting && !introOpen && !surfaceSite && <VisitorGuide owner={visiting} />}
       <div className="right-sidebar">
         <PlanetBoard onResident={visitUnhappyResident} store={useRunStore} registry={registry} active={!introOpen && !bankrupt} nav={<>
-          <button onClick={() => { movement.current.clear(); setMapOpen(true) }}><span className="rail-ico"><PixelIcon glyph="map" /></span>World map & landing<i aria-hidden="true">›</i></button>
-          {canPull && <button onClick={() => openSystem()}><span className="rail-ico"><PixelIcon glyph="system" /></span>System overview<i aria-hidden="true">›</i></button>}
-          {surfaceSite && <button onClick={returnToOrbit}><span className="rail-ico"><PixelIcon glyph="orbit" /></span>Return to orbit<i aria-hidden="true">›</i></button>}
+          <MiniMap world={world} useRunStore={useRunStore} positionRef={walkerPosition} onOpen={() => { movement.current.clear(); setMapOpen(true) }} />
+          {canPull && <button type="button" className="rail-icon" title="System overview" aria-label="System overview" onClick={() => openSystem()}><span className="rail-ico"><PixelIcon glyph="system" /></span></button>}
+          {surfaceSite && <button type="button" className="rail-icon" title="Return to orbit" aria-label="Return to orbit" onClick={returnToOrbit}><span className="rail-ico"><PixelIcon glyph="orbit" /></span></button>}
         </>} />
       </div>
       {flights.map((flight) => <CollectChip key={flight.key} flight={flight}
@@ -498,10 +556,11 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         dirtyChunks={world.dirtyChunkCount} remeshMs={world.lastRemeshMs} lodCounts={world.lodCounts}
         residents={(({ peeking, hiding, moving, searching }) => `${peeking} peek · ${hiding} hide · ${moving} move · ${searching} search`)(residentSummary(useRunStore.getState().residents))}
         habitat={(({ residents, habitat }) => `${residents.filter(r => r.home && r.homeValid).length}/${residents.length} homes ok · ${habitat.candidates.length} dug · peak ${Math.max(0, ...residents.map(r => r.home ? disturbanceAt(habitat, r.home) : 0)).toFixed(2)}`)(useRunStore.getState())} />}
+      {tuning.poacher.showBeacon && (poacherHere || poacherTrace) && !surfaceSite && !pulledBack && !mapOpen && <PoacherMarker markerRef={poacherMark} onLand={landOnPoacher} state={poacherPending ? 'pending' : poacherHere ? 'here' : 'last'} />}
       {!mapOpen && !surfaceSite && <LandHint target={landTarget} onLand={land} />}
       {mapOpen && <WorldMap world={world} useRunStore={useRunStore} positionRef={walkerPosition}
         onLand={land} onClose={() => setMapOpen(false)} />}
-      {pulledBack && <SystemLabels planets={systemWorlds} layout={layout} sphereRef={sphereRef} />}
+      {pulledBack && <SystemLabels planets={systemWorlds} layout={layout} sphereRef={sphereRef} alert={tuning.poacher.showBeacon ? poacherSeed : null} />}
       {pulledBack && <HoldToTravel planets={systemWorlds} layout={layout} sphereRef={sphereRef} />}
       <SystemWorldList planets={systemWorlds} />
       <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />
@@ -509,7 +568,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       <SystemReturn />
       {!introOpen && <WorldClock registry={registry} />}
       {surfaceSite && encounter && <ResidentEncounter key={encounter} store={useRunStore} world={world} creatureId={encounter} readOnly={!!visiting} onClose={() => setEncounter(null)} />}
-      {surfaceSite && !encounter && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} />}
+      {surfaceSite && !encounter && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} onAction={catchPoacher} />}
       {guide && <ResidentGuidePanel kind={guide} seed={seed} store={useRunStore} onClose={() => setGuide(null)} />}
       <footer>{hint.map(([keys, action]) => <span key={keys}><kbd>{keys}</kbd>{action}</span>)}
         {surfaceSite && <div className="walk-pad" aria-label="Walking controls">{[['w', 'Forward ↑'], ['a', 'Left ←'], ['s', 'Back ↓'], ['d', 'Right →']].map(([key, label]) =>

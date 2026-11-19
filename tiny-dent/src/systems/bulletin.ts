@@ -22,6 +22,8 @@ export interface BulletinView {
   capital: number
   residents: readonly BulletinResident[]
   planets: readonly { seed: string; name: string }[]
+  /** D-113: set while a catch waits for the Drifter to arrive. Said once each time it begins. */
+  poacherNote?: string
 }
 
 export interface BulletinMemory {
@@ -36,6 +38,7 @@ export interface BulletinMemory {
   lives: Record<string, CreatureLife>
   seenCreatures: string[]
   seenPlanets: string[]
+  poacherNote?: string
 }
 
 const rules = tuning.bulletin
@@ -84,6 +87,7 @@ function baseline(view: BulletinView, previous: BulletinMemory | null): Bulletin
     lives,
     seenCreatures: [...seenCreatures],
     seenPlanets: [...seenPlanets],
+    poacherNote: view.poacherNote,
   }
 }
 
@@ -103,6 +107,7 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
 
   const lines: string[] = []
   if (view.travelNote && view.travelNote !== memory.travelNote) lines.push(view.travelNote)
+  if (view.poacherNote && view.poacherNote !== memory.poacherNote) lines.push(view.poacherNote)
   for (const planet of view.planets) {
     if (!memory.seenPlanets.includes(planet.seed)) lines.push(`A new world answered: ${planet.name}.`)
   }
@@ -164,6 +169,7 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
       lives,
       seenCreatures: [...seenCreatures],
       seenPlanets: [...new Set([...memory.seenPlanets, ...view.planets.map(planet => planet.seed)])],
+      poacherNote: view.poacherNote,
     },
   }
 }

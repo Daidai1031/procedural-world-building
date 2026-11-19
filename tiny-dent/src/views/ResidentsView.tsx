@@ -8,6 +8,7 @@ import { stepMigration } from '../systems/migration'
 import { stepTraffic } from '../systems/traffic'
 import { isAquatic, stepWater } from '../systems/water'
 import { stepLogistics } from '../systems/logistics'
+import { stepPoacher, stepPoacherWorld } from '../systems/poacher'
 import { tuning } from '../config/tuning'
 import { HALF, type Vec3 } from '../systems/geometry'
 import { audiencePlaces, type VisitPose } from '../systems/fieldVisit'
@@ -37,7 +38,9 @@ export function ResidentRunner({ world, store, active }: { world: PlanetWorld; s
       stepMigration(store)
       stepTraffic(world as PlanetWorld, store)
       stepWater(world as PlanetWorld, store)
+      stepPoacher(world as PlanetWorld, store)
       stepLogistics(store)
+      stepPoacherWorld(store)
     }
   })
   return null

@@ -409,6 +409,10 @@ main[data-intro='wave'] .traffic-panel { display: none; }
 main[data-view='surface'] .world-canvas { touch-action: none; }
 .field-card { position: relative; grid-column: 2; grid-row: 2; align-self: end; justify-self: start; z-index: 4; width: min(300px, calc(100% - 32px)); min-height: 0; max-height: calc(100% - 76px); overflow-y: auto; margin: 16px; padding: 16px 16px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 14px 34px -20px rgba(53, 54, 50, 0.5); }
 .field-card .kicker { margin-bottom: 6px; }
+.field-card-action { display: grid; gap: 4px; margin-top: 12px; }
+.field-card-action button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font: inherit; font-size: 13px; cursor: pointer; }
+.field-card-action button:disabled { opacity: 0.5; cursor: default; }
+.field-card-action small { font-size: 12px; color: var(--ink-soft); }
 .field-card-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .field-card h2 { font-size: 22px; }
 .field-card > p:not(.kicker) { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
@@ -555,6 +559,13 @@ main[data-view='system'] { --rail-left: 0px; --rail-right: 0px; --layout-gap: 0p
 main[data-view='system'] .left-sidebar, main[data-view='system'] .right-sidebar { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 400ms var(--ease), translate 400ms var(--ease), visibility 0s linear 400ms; }
 main[data-view='system'] .left-sidebar { translate: -24px 0; }
 main[data-view='system'] .right-sidebar { translate: 24px 0; }
+.poacher-mark { position: fixed; left: 0; top: 0; z-index: 3; display: grid; justify-items: center; gap: 2px; padding: 0; border: 0; background: none; cursor: pointer; will-change: transform; filter: drop-shadow(0 3px 0 rgba(53, 54, 50, .28)); }
+.poacher-mark span { padding: 2px 8px; border-radius: 999px; background: rgba(53, 54, 50, .86); color: #fff; font-size: 11px; white-space: nowrap; opacity: 0; transition: opacity .15s; }
+.poacher-mark:hover span, .poacher-mark:focus-visible span { opacity: 1; }
+.poacher-flag { display: block; width: 22px; margin: 0 auto 3px; line-height: 0; }
+.poacher-glyph { display: block; overflow: visible; animation: poacher-wiggle 0.9s steps(1, end) infinite; }
+@keyframes poacher-wiggle { 0% { transform: rotate(-4deg) translateY(0); } 33% { transform: rotate(3deg) translateY(-3px); } 66% { transform: rotate(-1.5deg) translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) { .poacher-glyph { animation: none; } }
 .system-tags { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
 .system-tag { position: absolute; left: 0; top: 0; opacity: 0; text-align: center; white-space: nowrap; will-change: transform; }
 .system-tag strong { display: block; font-size: 11px; font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--ink); }
@@ -788,12 +799,16 @@ main[data-guide='world']::before { background: transparent; backdrop-filter: non
 /* The planet board keeps every line it has already spoken, and adds one at a time. */
 .planet-board { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
 /* One grouped menu card for travel and the handbook. */
-.rail-nav { flex: none; margin-right: 8px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); }
+.rail-nav { flex: none; display: flex; flex-wrap: wrap; margin-right: 8px; border: 1.5px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; box-shadow: 0 10px 28px -16px rgba(53, 54, 50, 0.45); }
 .rail-nav button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px 0 10px; border: 0; background: transparent; color: var(--ink); cursor: pointer; text-align: left; font-size: 13.5px; font-weight: 700; transition: background 160ms var(--ease), scale 120ms var(--ease); }
-.rail-nav button + button { border-top: 1px solid var(--line); }
 .rail-nav button:hover { background: #f1efe7; }
 .rail-nav button:active { scale: 0.98; }
-.rail-nav i { margin-left: auto; color: var(--ink-soft); font-style: normal; font-size: 15px; font-weight: 500; }
+/* The small map is always showing; pressing it opens the large one. The other buttons are icons only. */
+.rail-nav .mini-map { position: relative; display: block; flex: 1 0 100%; width: 100%; min-height: 0; padding: 8px; cursor: zoom-in; }
+.rail-nav .mini-map > svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.mini-map-expand { position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: rgba(251, 250, 246, .92); border: 1px solid var(--line); color: var(--ink); }
+.rail-nav .rail-icon { flex: 1 1 0; justify-content: center; width: auto; padding: 0; border-top: 1px solid var(--line); }
+.rail-nav .rail-icon + .rail-icon { border-left: 1px solid var(--line); }
 .rail-ico { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); }
 .rail-ico .pixel-icon { width: 20px; height: 20px; }
 .planet-board-title { flex: none; margin: 6px 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }

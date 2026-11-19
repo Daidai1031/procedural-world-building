@@ -10,6 +10,7 @@ import { PixelIcon } from './PixelIcon'
 import { ResidentGuidePanel } from './ResidentGuidePanel'
 import { isClayKind } from '../content/residentGuide'
 import type { createRunStore } from '../state/runState'
+import { pendingCatchNote } from '../systems/poacher'
 import { takeBulletin, type BulletinMemory, type BulletinView } from '../systems/bulletin'
 import { planetSpecies } from '../systems/residents'
 import { planetConfig, surfaceOf } from '../world/planet'
@@ -32,6 +33,7 @@ function viewOf(store: Store, registry: PlanetRegistry): BulletinView {
       origin: resident.origin, life: resident.life, comfort: resident.comfort,
     })),
     planets: registry.list.getState().planets,
+    poacherNote: pendingCatchNote(store, nameOf),
   }
 }
 
@@ -79,7 +81,7 @@ export function PlanetBoard({ store, registry, active, nav, onResident }: { stor
   return <section className="planet-board" aria-label="Planet board">
     <nav className="rail-nav" aria-label="Travel and handbook">
       {nav}
-      <button type="button" onClick={() => setHandbook(true)}><span className="rail-ico"><PixelIcon glyph="handbook" /></span>Planet handbook<i aria-hidden="true">›</i></button>
+      <button type="button" className="rail-icon" title="Planet handbook" aria-label="Planet handbook" onClick={() => setHandbook(true)}><span className="rail-ico"><PixelIcon glyph="handbook" /></span></button>
     </nav>
     <p className="planet-board-title">Planet board</p>
     <div className="planet-log" ref={logRef} role="log" aria-live="polite">
