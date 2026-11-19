@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { DirectionalLight, Light, Points, SpotLight, PointLight } from 'three'
 import { create } from 'zustand'
+import { qualityDpr, useQuality } from '../state/quality'
 
 // Debug only (?debug=1&perf=1): measures where the frame time goes. Each switch removes one cost so the change in
 // FPS shows how much that cost was. Nothing here ships to players.
@@ -32,6 +33,7 @@ const shadowCasters = new WeakMap<Light, boolean>()
 export function PerfProbe() {
   const { gl, scene, setDpr } = useThree()
   const switches = usePerf(state => state.switches)
+  const level = useQuality(state => state.level)
   const window_ = useRef({ frames: 0, elapsed: 0, worst: 0, render: 0, lastRender: 0 })
 
   // Time how long the CPU spends submitting each render. A large share here means JS or draw-call bound; a small share
@@ -48,9 +50,10 @@ export function PerfProbe() {
     return () => { gl.render = original }
   }, [gl])
 
+  // Auto follows the performance level (state/quality.ts); a number from the panel overrides it.
   useEffect(() => {
-    setDpr(switches.scale ?? Math.min(Math.max(window.devicePixelRatio, 1), 1.5))
-  }, [switches.scale, setDpr])
+    setDpr(switches.scale ?? qualityDpr[level][0])
+  }, [switches.scale, level, setDpr])
 
   useEffect(() => {
     scene.traverse(child => {
