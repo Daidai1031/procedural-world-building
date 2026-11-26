@@ -32,8 +32,10 @@ Edit the original assets; the assembled copies are regenerated on each build.
   Loading the next planet blocks for roughly 0.2-0.4 s while the canvas is faded out.
   `?t=<seconds>` renders a fast-forwarded still and `?seed=<seed>` pins one planet, for
   screenshots; reduced motion shows a still at 70% of a loop.
-- `residents.js`: resident profile cards built from `src/content/residents.ts`, with one
-  shared renderer drawing every visible portrait. Each species reacts to hover in character.
+- `residents.js`: exactly five resident profile cards from `src/content/residentGuide.ts`,
+  using the authored clay models, material habitats, personalities and signature actions.
+  One shared renderer draws the visible portraits; hover, tap or keyboard focus plays each
+  signature action. Retired species and legacy native-planet profiles are excluded.
 - `page.js`: fade-in of sections as they enter the viewport and the current-section marker.
 
 `home/images/planet-still.png` is the fallback when WebGL is unavailable. `home/favicon.svg`

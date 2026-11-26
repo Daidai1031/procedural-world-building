@@ -59,6 +59,14 @@
 .hero{min-height:0;padding-bottom:15px}
 }
 
+.resident-portrait{display:block;padding:0;border:0;cursor:pointer}
+.resident-portrait:focus-visible{outline:2px solid #e0b070;outline-offset:3px}
+.resident-card:focus-within{border-color:#6a675d;background:#383834}
+.resident-trait{font-size:14px;letter-spacing:normal}
+.resident-quote{max-height:none;opacity:.9;padding-bottom:20px}
+.resident-quote::before{content:none}
+.resident-card:hover .resident-quote,.resident-card:focus-within .resident-quote{max-height:none}
+
 @media(prefers-reduced-motion:reduce){.dent-play{transition:none}
 }
 

@@ -1,20 +1,13 @@
 import * as THREE from 'three'
-import { createResidentKit, createResidentModel } from '../../tiny-dent/src/render/models/residents'
-import { planetNatives, residentSpecies } from '../../tiny-dent/src/content/residents'
+import { createResidentKit } from '../../tiny-dent/src/render/models/residents'
+import { createClayModel } from '../../tiny-dent/src/render/models/clayModels'
+import { clayEnvironment } from '../../tiny-dent/src/render/models/clayResidents'
+import { clayKinds, residentGuide } from '../../tiny-dent/src/content/residentGuide'
+import { surfaces } from '../../tiny-dent/src/content/surfaces'
+import { reach } from '../../tiny-dent/src/ui/manual/reach'
 import { palette } from '../../tiny-dent/src/config/palette'
 
-// Resident profiles: the game's own species text and bodies. One renderer draws every visible portrait into its card.
-
-const ORDER = ['facet', 'cairn', 'sentinel', 'moss', 'periscope', 'crystal', 'hermit', 'shard', 'slab']
-const TRAIT = {
-  facet: 'Curious', moss: 'Homebody', slab: 'Stoic', crystal: 'Skittish', sentinel: 'Lookout',
-  hermit: 'Loner', cairn: 'Gregarious', periscope: 'Watcher', shard: 'Restless',
-}
-// What each species does when you come close, following its temperament.
-const REACTION = {
-  facet: { peek: 1 }, moss: { tuck: 1 }, slab: {}, crystal: { tuck: 1, shut: 1, shake: 0.6 }, sentinel: { peek: 1 },
-  hermit: { tuck: 1, shut: 1 }, cairn: { shake: 0.7 }, periscope: { tuck: 1, peek: 1 }, shard: { walk: 1 },
-}
+// The authored clay guide owns the roster, profiles and signature actions.
 const REST = { tuck: 0, shut: 0, peek: 0, shake: 0, walk: 0 }
 const SIZE = 220
 
@@ -22,29 +15,26 @@ const list = document.querySelector('[data-residents]')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function card(kind, index) {
-  const species = residentSpecies[kind]
-  const home = planetNatives.find(native => native.resident === kind)
+  const guide = residentGuide[kind]
   const element = document.createElement('li')
   element.className = 'resident-card'
   element.style.setProperty('--i', index)
-  element.tabIndex = 0
   element.innerHTML = `
-    <div class="resident-portrait"><canvas width="${SIZE * 2}" height="${SIZE * 2}" aria-hidden="true"></canvas></div>
+    <button type="button" class="resident-portrait" aria-label="${guide.en}: ${guide.actions.find(action => action.id === guide.signature).label}"><canvas width="${SIZE * 2}" height="${SIZE * 2}" aria-hidden="true"></canvas></button>
     <div class="resident-id">
-      <span class="resident-trait">${TRAIT[kind]}</span>
-      <h3>${species.name}</h3>
-      <p class="resident-home">Native of ${home.name}${home.code !== 'TBD' ? ` · ${home.code}` : ''}</p>
+      <span class="resident-trait">${guide.keywords}</span>
+      <h3>${guide.en}</h3>
+      <p class="resident-home">${surfaces[guide.surface].name} planet</p>
     </div>
-    <blockquote class="resident-quote">${species.nature}</blockquote>`
-  element.setAttribute('aria-label', `${species.name}, ${TRAIT[kind].toLowerCase()}. ${species.nature}`)
+    <p class="resident-quote">${guide.persona}</p>`
   return element
 }
 
 if (list) {
-  const cards = ORDER.map((kind, index) => {
+  const cards = clayKinds.map((kind, index) => {
     const element = card(kind, index)
     list.append(element)
-    return { kind, element, canvas: element.querySelector('canvas'), visible: false, hover: false }
+    return { kind, element, canvas: element.querySelector('canvas'), visible: false }
   })
 
   let renderer = null
@@ -59,7 +49,7 @@ if (list) {
     renderer.setSize(SIZE * 2, SIZE * 2, false)
     renderer.setClearColor(0x000000, 0)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    const kit = createResidentKit()
+    const kit = createResidentKit(clayEnvironment(renderer))
     const scene = new THREE.Scene()
     scene.add(new THREE.HemisphereLight(palette.light.sky, '#5a574f', 1.6))
     const key = new THREE.DirectionalLight('#fff4e0', 2.6)
@@ -80,28 +70,31 @@ if (list) {
     scene.add(ground)
 
     for (const [index, entry] of cards.entries()) {
-      const model = createResidentModel(entry.kind, 1380 + index * 7, kit)
+      const model = createClayModel(entry.kind, 1380 + index * 7, kit)
       model.update(REST, 0, 1, 1)
       model.object.rotation.y = -0.35
       const box = new THREE.Box3().setFromObject(model.object)
+      // Reserve room for the complete signature action, including rolling and jumping.
+      for (const action of ['idle', residentGuide[entry.kind].signature]) {
+        const [x0, x1, y0, y1] = reach[entry.kind][action]
+        box.expandByPoint(new THREE.Vector3(x0, y0, 0).multiplyScalar(model.look.size))
+        box.expandByPoint(new THREE.Vector3(x1, y1, 0).multiplyScalar(model.look.size))
+      }
       const size = box.getSize(new THREE.Vector3())
       entry.model = model
       entry.fit = { height: Math.max(size.y, size.x * 0.9, 0.6), width: Math.max(size.x, size.z) }
       entry.context = entry.canvas.getContext('2d')
       model.object.visible = false
       scene.add(model.object)
-      const enter = () => { entry.hover = true }
-      const leave = () => { entry.hover = false }
-      entry.element.addEventListener('pointerenter', enter)
-      entry.element.addEventListener('pointerleave', leave)
-      entry.element.addEventListener('focus', enter)
-      entry.element.addEventListener('blur', leave)
+      const play = () => { if (!reducedMotion) model.play(residentGuide[entry.kind].signature) }
+      entry.element.addEventListener('pointerenter', play)
+      entry.element.querySelector('button').addEventListener('click', play)
+      entry.element.querySelector('button').addEventListener('focus', play)
     }
 
     function draw(entry, seconds, delta) {
       const { model, fit } = entry
-      const target = entry.hover ? { ...REST, ...REACTION[entry.kind] } : REST
-      model.update(target, seconds, delta, 1)
+      model.update(REST, seconds, delta, 1)
       model.object.visible = true
       ground.scale.set(fit.width * 1.6, fit.width * 1.6, 1)
       const distance = (fit.height * 0.62) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) + fit.width * 0.4
