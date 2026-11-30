@@ -26,7 +26,7 @@ See the [ten-layer architecture and source map](../README.md#system-architecture
 - **Resources and logistics:** each planet keeps material inventories. Spaceports and weighted routes support cargo and passengers; Builders spend stock on terrain, habitat patches and platforms.
 - **Exploration:** returnable outer-surface walking as the Quiet Drifter, in third or first person, landing sites and an updating 2D atlas. The Drifter's model, clips and board live in `docs/drifter/` (D-064).
 - **Planet materials:** rock, metal, plastic, fur, jelly and ice change digging, the crew and residents. Marks stay on the surface even where the ground heals (D-060, D-061).
-- **Sound:** each material has its own synthesized digging voice.
+- **Sound:** synthesized material sounds and train whistle are preserved alongside scene-based music, independent music/SFX volume, dialogue ducking, and complete audio credits. See [music implementation and measurements](docs/background-music-implementation.md).
 - **Discovery/travel:** broadcasts reveal distant planets. Visited sites retain their state for return; funds are shared, and the system overview shows connected worlds.
 
 ### Planned next

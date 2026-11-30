@@ -1,3 +1,4 @@
+import { useMusic, useDialogueMusic } from './audio/useMusic'
 import { ArrivalTrace } from './arrival-trace'
 import { ContractorSetup } from './ui/ContractorSetup'
 import { ArrivalGuide } from './ui/ArrivalGuide'
@@ -165,6 +166,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const [mapOpen, setMapOpen] = useState(false)
   const [landTarget, setLandTarget] = useState<LandTarget | null>(null)
   const phase = useSystemView(state => state.phase)
+  useMusic(introPhase, world.surface, phase === 'diving' || phase === 'arriving')
+  useDialogueMusic(introPhase === 'welcome')
   const pulledBack = phase !== 'orbit'
   const viewMode = surfaceSite ? 'surface' : pulledBack && phase !== 'arriving' ? 'system' : 'orbit'
   const systemWorlds = useSystemPlanets(useRunStore)

@@ -18,6 +18,16 @@
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
+.audio-credits { width: min(720px, calc(100vw - 32px)); max-height: 82dvh; overflow-y: auto; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink); }
+.audio-credits::backdrop { background: rgb(20 24 30 / 55%); }
+.audio-credits header { position: sticky; top: -24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; background: var(--card); pointer-events: auto; }
+.audio-credits h2 { margin: 24px 0 12px; font-size: 22px; }
+.audio-credits header h2 { margin: 0; }
+.audio-credits h3 { margin: 24px 0 8px; }
+.audio-credits p { font-size: 14px; line-height: 1.6; margin: 6px 0; overflow-wrap: anywhere; }
+.audio-credits a { color: var(--rust); overflow-wrap: anywhere; }
+.audio-credits button { min-height: 40px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); cursor: pointer; }
+.audio-credits :focus-visible, .settings-panel input:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 button, input { font: inherit; }
@@ -858,6 +868,9 @@ main[data-guide='world']::before { background: transparent; backdrop-filter: non
 .opening-visit { display: inline-flex; align-items: center; gap: 0.5em; margin-left: auto; padding: 6px 0; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: calc(clamp(13px, calc(var(--t-visit-size, 1.3) * 1vw), 26px) * var(--opening-action-growth, 1)); font-weight: var(--t-visit-weight, 200); letter-spacing: var(--opening-action-tracking, 0em); pointer-events: auto; cursor: pointer; transition: color 160ms var(--ease); }
 .opening-visit svg { flex: none; width: 1em; height: 1em; }
 .opening-visit:hover { color: var(--ink); }
+.opening-audio-credits { display: block; min-height: 44px; margin-top: 6px; padding: 0 4px; border: 0; background: none; color: var(--ink-soft); font-size: 13px; font-weight: 550; pointer-events: auto; cursor: pointer; }
+.opening-audio-credits:hover, .opening-audio-credits:active { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.opening-audio-credits:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
 .opening-credit { position: fixed; right: calc(var(--opening-credit-right, clamp(36px, 6vw, 96px)) - var(--opening-credit-overhang, 0px)); bottom: clamp(18px, 4dvh, 36px); margin: 0; font-size: 13.5px; font-weight: 300; letter-spacing: 0.08em; color: #fff; text-shadow: 0 1px 8px rgba(70, 58, 44, 0.5); pointer-events: none; }
 .opening-credit a { color: inherit; font-weight: 800; text-decoration: none; pointer-events: auto; }
 .opening-credit a:hover { text-decoration: underline; text-underline-offset: 3px; }

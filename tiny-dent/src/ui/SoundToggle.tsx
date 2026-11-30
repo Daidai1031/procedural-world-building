@@ -1,3 +1,4 @@
+import { getMusicVolume, setMusicVolume } from '../audio/musicManager'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getVolume, isSoundOn, setSoundOn, setVolume, unlockSound } from '../audio/surfaceAudio'
@@ -7,6 +8,7 @@ const labels: Record<QualityMode, string> = { auto: 'Auto', high: 'High', medium
 
 // SUR-13: the sound choice is kept between visits. The first press anywhere on the page unlocks audio.
 export function SettingsMenu() {
+  const [musicVolume, setMusicVolumeState] = useState(getMusicVolume)
   const [open, setOpen] = useState(false)
   const [on, setOn] = useState(isSoundOn)
   const [volume, setVolumeState] = useState(getVolume)
@@ -40,12 +42,13 @@ export function SettingsMenu() {
   return <div className="settings-menu" ref={root}>
     <button type="button" aria-expanded={open} aria-controls="settings-panel" onClick={() => setOpen(value => !value)}>Settings</button>
     {open && createPortal(<div id="settings-panel" ref={panel} className="settings-panel" role="group" aria-label="Settings" style={{ top: (root.current?.getBoundingClientRect().bottom ?? 60) + 6, right: Math.max(12, window.innerWidth - (root.current?.getBoundingClientRect().right ?? 0)) }}>
-      <div className="settings-row"><span>Sound</span>
+      <div className="settings-row"><label htmlFor="sfx-volume">Sound effects</label>
         <div className="settings-volume">
           <button type="button" role="switch" aria-checked={!on} aria-label="Mute" onClick={toggleSound}>{on ? 'Mute' : 'Unmute'}</button>
-          <input type="range" min="0" max="100" step="5" value={Math.round(volume * 100)} aria-label="Volume" disabled={!on}
+          <input type="range" min="0" max="100" step="5" value={Math.round(volume * 100)} id="sfx-volume" disabled={!on}
             onChange={event => changeVolume(Number(event.target.value) / 100)} />
         </div></div>
+      <div className="settings-row"><label htmlFor="music-volume">Music</label><input id="music-volume" type="range" min="0" max="100" step="5" disabled={!on} value={Math.round(musicVolume * 100)} onChange={event => { const value = Number(event.target.value) / 100; setMusicVolume(value); setMusicVolumeState(value) }} /></div>
       <div className="settings-row"><span>Performance</span>
         <div className="settings-choices" role="radiogroup" aria-label="Performance">
           {qualityModes.map(value => <button type="button" key={value} role="radio" aria-checked={mode === value} onClick={() => setMode(value)}>{labels[value]}</button>)}

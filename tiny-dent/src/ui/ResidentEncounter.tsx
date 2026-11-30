@@ -1,3 +1,4 @@
+import { useDialogueMusic } from '../audio/useMusic'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { createRunStore } from '../state/runState'
 import type { PlanetWorld } from '../world/planet'
@@ -46,6 +47,7 @@ export function ResidentEncounter({ store, world, creatureId, readOnly, onClose,
   store: ReturnType<typeof createRunStore>; world: PlanetWorld; creatureId: string; readOnly: boolean; onClose: () => void
   project: RefObject<ProjectToScreen | null>; speakers: Speakers
 }) {
+  useDialogueMusic()
   const [page, setPage] = useState(0)
   const [reply, setReply] = useState<{ you: string; resident: string } | null>(null)
   const [choosingCrew, setChoosingCrew] = useState(false)

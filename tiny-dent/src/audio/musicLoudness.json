@@ -1,0 +1,68 @@
+{
+  "menu": {
+    "lufs": -19.71,
+    "truePeakDb": 0.3,
+    "lra": 4.3,
+    "gainDb": -3.29
+  },
+  "opening": {
+    "lufs": -16.92,
+    "truePeakDb": -3.88,
+    "lra": 3.0,
+    "gainDb": -6.08
+  },
+  "space": {
+    "lufs": -18.48,
+    "truePeakDb": -2.54,
+    "lra": 6.5,
+    "gainDb": -4.52
+  },
+  "rock": {
+    "lufs": -20.0,
+    "truePeakDb": -0.76,
+    "lra": 9.8,
+    "gainDb": -3.0
+  },
+  "metal": {
+    "lufs": -10.5,
+    "truePeakDb": -0.11,
+    "lra": 5.0,
+    "gainDb": -12.5
+  },
+  "plastic": {
+    "lufs": -13.73,
+    "truePeakDb": 0.12,
+    "lra": 4.3,
+    "gainDb": -9.27
+  },
+  "fur": {
+    "lufs": -18.5,
+    "truePeakDb": -4.54,
+    "lra": 1.4,
+    "gainDb": -4.5
+  },
+  "ice": {
+    "lufs": -15.8,
+    "truePeakDb": 0.08,
+    "lra": 6.1,
+    "gainDb": -7.2
+  },
+  "icy": {
+    "lufs": -13.92,
+    "truePeakDb": 0.0,
+    "lra": 2.6,
+    "gainDb": -9.08
+  },
+  "reserve-exploration": {
+    "lufs": -25.05,
+    "truePeakDb": -8.08,
+    "lra": 7.6,
+    "gainDb": 2.05
+  },
+  "reserve-forget": {
+    "lufs": -22.23,
+    "truePeakDb": -4.58,
+    "lra": 10.4,
+    "gainDb": -0.77
+  }
+}

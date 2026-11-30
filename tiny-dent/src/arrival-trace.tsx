@@ -1,3 +1,4 @@
+import { MusicLifecycle } from './audio/useMusic'
 import { createRoot } from 'react-dom/client'
 import { useFrame } from '@react-three/fiber'
 import { Vector3, PerspectiveCamera } from 'three'
@@ -24,7 +25,7 @@ export function ArrivalTrace() {
   })
   return null
 }
-createRoot(document.getElementById('root')!).render(<App useRunStore={store} debug={false} intro />)
+createRoot(document.getElementById('root')!).render(<><MusicLifecycle /><App useRunStore={store} debug={false} intro /></>)
 setTimeout(() => {
   const button = [...document.querySelectorAll('button')].find(button => button.textContent?.includes('Take a look around'))
   button?.click()

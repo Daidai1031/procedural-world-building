@@ -6,6 +6,7 @@ import { useOpeningIntro } from '../state/openingIntro'
 import { clayEnvironment } from '../render/models/clayResidents'
 import { useContractor } from '../state/contractor'
 import { qualityProfile, useQuality } from '../state/quality'
+import { CreditsButton } from './AudioCredits'
 
 /** How long the Start button must be held before the game opens. */
 const HOLD_MS = 1200
@@ -398,6 +399,7 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
     </button>
     {onVisit && !leaving && <button className="opening-visit" onClick={onVisit} disabled={!shown}>Visit other worlds<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M1 12h22m-7-7 7 7-7 7" /></svg></button>}
     </div>
+    {shown && !leaving && <CreditsButton />}
     </div>
     <p className="opening-credit">Designed by <a href="https://www.daidingrdesigns.com/" target="_blank" rel="noopener noreferrer">Dingran Dai</a></p>
   </section>

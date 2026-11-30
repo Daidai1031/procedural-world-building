@@ -1,3 +1,4 @@
+import { MusicLifecycle } from './audio/useMusic'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { readStartup } from './config/startup'
@@ -24,4 +25,4 @@ function Root() {
   introPlayed = true
   return <App key={`${loaded}:${seed}`} useRunStore={useRunStore} debug={startup.debug} intro={intro && seed === startup.seed} />
 }
-createRoot(document.getElementById('root')!).render(<Root />)
+createRoot(document.getElementById('root')!).render(<><MusicLifecycle /><Root /></>)

@@ -1,7 +1,8 @@
 import { tuning } from '../config/tuning'
+import { audioContext, audioOutput } from './audioBus'
 import type { SurfaceKind } from '../content/surfaces'
 
-// SUR-13: every material has a voice, synthesized at runtime so the game ships no sound files.
+// SUR-13: every material has a voice, synthesized at runtime independently of the streamed music.
 // A browser only lets audio start from a gesture, so the context waits for the first press anywhere.
 const storageKey = 'tiny-dent:sound'
 let context: AudioContext | null = null
@@ -12,6 +13,8 @@ let lastPlayed = 0
 export const isSoundOn = () => localStorage.getItem(storageKey) !== 'off'
 export function setSoundOn(on: boolean) {
   localStorage.setItem(storageKey, on ? 'on' : 'off')
+  if (output && context) output.gain.setTargetAtTime(on ? tuning.surface.sound.volume * getVolume() : 0, context.currentTime, 0.02)
+  window.dispatchEvent(new Event('tiny-dent:audio-settings'))
 }
 
 // The player's own level, 0 to 1, scales the designed level in tuning.
@@ -19,15 +22,15 @@ const volumeKey = 'tiny-dent:volume'
 export const getVolume = () => { const value = Number(localStorage.getItem(volumeKey) ?? 1); return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1 }
 export function setVolume(volume: number) {
   localStorage.setItem(volumeKey, String(volume))
-  if (output) output.gain.value = tuning.surface.sound.volume * volume
+  if (output) output.gain.value = isSoundOn() ? tuning.surface.sound.volume * volume : 0
 }
 
 function ensureContext() {
-  if (context) return context
-  context = new AudioContext()
+  if (context && context.state !== 'closed') return context
+  context = audioContext()
   output = context.createGain()
   output.gain.value = tuning.surface.sound.volume * getVolume()
-  output.connect(context.destination)
+  output.connect(audioOutput())
   noise = context.createBuffer(1, context.sampleRate * 0.5, context.sampleRate)
   const samples = noise.getChannelData(0)
   for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1
