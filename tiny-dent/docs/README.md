@@ -4,6 +4,10 @@ The project is a **procedural sandbox where players freely reshape different pla
 
 **Starting conditions → player choices and robot work → environmental change → resident responses → different planetary outcomes.**
 
+![Hand-drawn system overview: planet generation (shape, material, resource distribution) feeds robot actions (Leveler, Rigger, Miner, Gardener), which change the environment that residents feel as satisfaction and answer with behaviour: hiding, moving, leaving, travelling and migrating to discovered planets](sketch_system.png)
+
+*System overview sketch: planet generation → robot action → resident feedback.*
+
 ## Start here
 
 1. [design.md](design.md): the player's freedom, experience and design intent.
