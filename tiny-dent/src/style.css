@@ -8,7 +8,20 @@
   --mustard: #cfa726;
   --rust: #a4533a;
   --font-ui: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-title: 'Audiowide', 'Outfit Variable', ui-sans-serif, sans-serif;
+  /* UI restyle (docs/tiny-dent-ui-spec): the homepage yellow, dashed boxes, a solid paper shadow, and the stamp colour,
+     which each planet overrides through main[data-surface]. */
+  --gold: #f0b93a;
+  --gold-hover: #f5c352;
+  --gold-ink: #2f2a1c;
+  --dash: rgba(53, 54, 50, 0.3);
+  --shadow-paper: 4px 6px 0 rgba(53, 54, 50, 0.14);
+  --stamp: var(--gold);
+  --stamp-ink: var(--gold-ink);
+  --up: #6f8a3a;
+  --down: #a4533a;
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  /* Black Ops One has one weight: every place that uses it sets font-weight 400. */
+  --font-title: 'Black Ops One', 'Outfit Variable', ui-sans-serif, sans-serif;
   --font-display: 'Outfit Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(0.2, 0, 0, 1);
@@ -25,10 +38,8 @@
 .audio-credits header h2 { margin: 0; }
 .audio-credits h3 { margin: 24px 0 8px; }
 .audio-credits p { font-size: 14px; line-height: 1.6; margin: 6px 0; overflow-wrap: anywhere; }
-.audio-credits header { z-index: 1; }
-.audio-credits-player { display: block; width: min(100%, 360px); min-height: 44px; margin: 8px 0 12px; }
 .audio-credits a { color: var(--rust); overflow-wrap: anywhere; }
-.audio-credits button { min-height: 40px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); cursor: pointer; }
+.audio-credits button:not(.close-x) { min-height: 40px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); cursor: pointer; }
 .audio-credits :focus-visible, .settings-panel input:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -275,18 +286,9 @@ dl { display: grid; grid-template-columns: 60px 1fr; gap: 8px; margin-bottom: 0;
 .crew-controls .panel-title { margin-bottom: 4px; }
 .robot-help-content { bottom: auto; top: 100%; right: -4px; width: 250px; }
 .world-map-dialog { width: min(1000px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); overflow: auto; box-shadow: 0 24px 80px #0003; }
-.world-map-dialog::backdrop { background: #25272288; }
-.map-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.map-heading .kicker { margin-bottom: 6px; }
-.map-layers { display: flex; gap: 22px; flex-wrap: wrap; margin: 20px 0 12px; }
-.map-layers label { display: flex; align-items: center; gap: 7px; min-height: 32px; font-size: 13px; cursor: pointer; }
 .world-map { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; cursor: crosshair; }
 .world-map [role='button'] { cursor: pointer; }
 .world-map [role='button']:focus-visible { outline: 2px solid #426e9c; outline-offset: 4px; }
-.map-legend, .map-summary { display: flex; gap: 12px 20px; flex-wrap: wrap; margin-top: 14px; font-size: 12px; }
-.map-cut { color: #965438; }.map-fill { color: #80651e; }
-.map-note { font-size: 11px; color: var(--ink-soft); }
-.map-summary { border-top: 1px solid var(--line); padding-top: 16px; font-variant-numeric: tabular-nums; }
 
 
 
@@ -296,7 +298,7 @@ main { --rail-left: 324px; --rail-right: 270px; --layout-gap: 24px; display: gri
 .app-topbar .brand p { color: #b9b6ad; }
 .app-topbar .brand h1 { color: var(--paper); }
 .brand { position: static; width: max-content; max-width: 100%; pointer-events: auto; min-width: 0; }
-.brand h1 { font-size: clamp(18px, 1.7vw, 25px); max-width: none; white-space: nowrap; }
+.brand h1 { font-size: calc(1.25 * clamp(18px, 1.7vw, 25px)); max-width: none; white-space: nowrap; }
 .brand p { margin-bottom: 3px; font-size: 10px; }
 .brand em { margin-top: 5px; max-width: none; white-space: nowrap; font-size: 12px; }
 
@@ -304,8 +306,6 @@ main { --rail-left: 324px; --rail-right: 270px; --layout-gap: 24px; display: gri
 .mode-switch strong { font-size: 14px; }
 .mode-switch small { font-size: 9px; }
 .project-nav { position: static; gap: 14px; white-space: nowrap; font-size: 12px; }
-.map-close { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; }
-.map-close:hover { border-color: var(--graphite); }
 /* Same card, border and shadow as the mode switch opposite, so the two rails start on matching controls. */
 .pixel-icon { flex: none; image-rendering: pixelated; }
 .world-canvas { position: relative !important; grid-column: 2; grid-row: 2; inset: auto; width: 100% !important; height: 100% !important; min-width: 0; min-height: 0; align-self: stretch; }
@@ -383,38 +383,25 @@ main[data-intro='wave'] .traffic-panel { display: none; }
 .opening-title-copy h1 { width: max-content; max-width: none; white-space: nowrap; font-family: var(--t-title-font, var(--font-title)); font-size: clamp(62px, calc(var(--t-title-size, 6.2) * 1vw), 170px); font-weight: var(--t-title-weight, 400); line-height: var(--t-title-lead, 1.05); letter-spacing: calc(var(--t-title-track, -0.015) * 1em); }
 /* The final t is a pixel shovel: the real letter stays in the text, invisible, so the line still measures and reads as "Tiny Dent". */
 .opening-title-t { color: transparent; }
-.opening-title-t svg { height: 0.79em; width: 0.6237em; margin-left: -0.5137em; margin-right: -0.11em; position: relative; top: 0.05em; vertical-align: baseline; overflow: visible; color: var(--ink); }
+.opening-title-t svg { height: 0.79em; width: 0.6237em; margin-left: -0.44em; margin-right: -0.11em; position: relative; top: 0.05em; vertical-align: baseline; overflow: visible; color: var(--ink); }
 .opening-title-copy em { display: block; text-align: right; white-space: nowrap; translate: var(--opening-sub-overhang, 0px) 0; margin-top: calc(var(--t-sub-gap, 27) * 1px); font-family: var(--t-sub-font, var(--font-ui)); font-size: clamp(14px, calc(var(--t-sub-size, 1.55) * 1vw), 44px); font-weight: var(--t-sub-weight, 450); line-height: var(--t-sub-lead, 1.82); letter-spacing: calc(var(--t-sub-track, 0.03) * 1em); color: var(--ink-soft); }
-/* Warm yellow, taken from the Drifter's cuffs: the one coloured thing on the title. */
-.opening-start { display: inline-flex; align-items: center; gap: 0.65em; min-height: calc(var(--t-btn-height, 2.8) * 1em); padding: 0 1.2em 0 1.7em; border: 0; border-radius: 999px; background: #f0b93a; color: #2f2a1c; font-family: var(--font-display); font-size: calc(clamp(16px, calc(var(--t-btn-size, 1.55) * 1vw), 34px) * var(--opening-action-growth, 1)); font-weight: var(--t-btn-weight, 650); letter-spacing: calc(0.04em + var(--opening-action-tracking, 0em)); pointer-events: auto; cursor: pointer; box-shadow: 0 12px 24px -12px rgba(150, 100, 10, 0.7); transition: background 160ms var(--ease), translate 160ms var(--ease), box-shadow 160ms var(--ease), scale 120ms var(--ease); }
-.opening-start:hover { background: #f5c352; translate: 0 -2px; box-shadow: 0 16px 28px -12px rgba(150, 100, 10, 0.75); }
-.opening-start:active { translate: 0 0; scale: 0.97; box-shadow: 0 6px 14px -8px rgba(150, 100, 10, 0.7); }
-/* Hold to start: a darker amber fills the button from the left while it is pressed, and drains back if let go early. */
-.opening-start { position: relative; isolation: isolate; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
-.opening-start::after { content: ''; position: absolute; inset: 0; z-index: -1; background: #dd9a17; transform: scaleX(0); transform-origin: left center; transition: transform 260ms var(--ease); }
-.opening-start[data-holding='true']::after { transform: scaleX(1); transition: transform var(--hold-ms, 1200ms) linear; }
-/* A little shovel instead of a play mark: tilted at rest, and while the button is held it digs, tosses a clod, and digs again. */
+/* UI restyle 5.1: the same warm yellow, now a crayon pill. The colour sits on ::before under #crayon; no shovel inside. */
+.opening-start { display: inline-flex; align-items: center; gap: 0.65em; min-height: calc(var(--t-btn-height, 2.8) * 1em); padding: 0 1.45em; border: 0; border-radius: 999px; background: transparent; color: var(--gold-ink); font-family: var(--font-display); font-size: calc(clamp(16px, calc(var(--t-btn-size, 1.55) * 1vw), 34px) * var(--opening-action-growth, 1)); font-weight: var(--t-btn-weight, 750); letter-spacing: calc(0.02em + var(--opening-action-tracking, 0em)); pointer-events: auto; cursor: pointer; box-shadow: none; transition: translate .22s var(--spring), scale .22s var(--spring); }
+.opening-start::before { content: ''; position: absolute; inset: 0; z-index: -2; border-radius: 999px; background: var(--gold); filter: url(#crayon); transition: background .16s; }
+.opening-start:hover::before { background: var(--gold-hover); }
+.opening-start:hover { translate: 0 -2px; scale: 1.07; }
+.opening-start:active { translate: 0 0; scale: 0.95; transition-duration: .08s; }
+/* Hold to start: a light crayon stroke fills the pill from the left while it is pressed, and drains back if let go early.
+   No overflow clipping, so the crayon edge stays. */
+.opening-start { position: relative; isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.opening-start-fill { position: absolute; inset: 5px 6px; z-index: -1; border-radius: 999px; background: rgba(255, 255, 255, 0.5); filter: url(#crayon); transform: scaleX(0); transform-origin: left center; transition: transform 260ms var(--ease); pointer-events: none; }
+.opening-start[data-holding='true'] .opening-start-fill { transform: scaleX(1); transition: transform var(--hold-ms, 1200ms) linear; }
 /* Both labels share one grid cell so the button keeps its width when the text swaps. */
 .opening-start-label { display: grid; justify-items: center; }
 .opening-start-label > span { grid-area: 1 / 1; }
 .opening-start-label > span:last-child, .opening-start[data-holding='true'] .opening-start-label > span:first-child { visibility: hidden; }
 .opening-start[data-holding='true'] .opening-start-label > span:last-child { visibility: visible; }
-.opening-shovel { flex: none; width: 1.5em; height: 1.5em; margin-right: -0.1em; overflow: visible; }
-.opening-shovel-tool { transform-box: view-box; transform-origin: 50% 12%; transform: rotate(24deg); transition: transform 200ms var(--ease); }
-.opening-start:hover .opening-shovel-tool { transform: rotate(14deg); }
-.opening-shovel-clod { opacity: 0; transform-box: fill-box; transform-origin: center; }
-.opening-start[data-holding='true'] .opening-shovel-tool { animation: opening-dig 640ms ease-in-out infinite; }
-.opening-start[data-holding='true'] .opening-shovel-clod { animation: opening-clod 640ms ease-out infinite; }
-.opening-start[data-holding='true'] .opening-shovel-clod:nth-of-type(2) { animation-delay: 60ms; }
-@keyframes opening-dig {
-  0% { transform: translate(0, 0) rotate(26deg); }
-  35% { transform: translate(-1.5px, 3px) rotate(4deg); }
-  55% { transform: translate(-1.5px, 3.5px) rotate(-6deg); }
-  80% { transform: translate(2px, -2.5px) rotate(40deg); }
-  100% { transform: translate(0, 0) rotate(26deg); }
-}
-@keyframes opening-clod { 0%, 55% { opacity: 0; transform: translate(0, 0) scale(0.6); } 68% { opacity: 1; } 100% { opacity: 0; transform: translate(5px, -9px) scale(1); } }
-@media (prefers-reduced-motion: reduce) { .opening-shovel-tool, .opening-shovel-clod { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .opening-start { transition: none; } .opening-start:is(:hover, :active) { scale: none; translate: none; } }
 .opening-start:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 @keyframes opening-copy-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -456,7 +443,7 @@ main[data-view='surface'] .world-canvas { touch-action: none; }
   .app-topbar { grid-template-columns: minmax(0, 1fr) auto; gap: 0 20px; padding: 14px 0; }
 
   .project-nav { grid-column: 2; grid-row: 1; }
-  .brand h1 { font-size: 26px; }
+  .brand h1 { font-size: calc(26px * 1.25); }
   .crew-station { grid-template-columns: 72px minmax(0, 1fr); padding: 10px; }
   .crew-controls h2 { font-size: 18px; }
 }
@@ -474,7 +461,7 @@ main[data-view='surface'] .world-canvas { touch-action: none; }
 @media (max-width: 540px) {
   main { --layout-gap: 12px; padding: 0 12px; grid-template-rows: 72px 340px auto auto; }
   .app-topbar { gap: 0 10px; }
-  .brand h1 { font-size: clamp(16px, 4.3vw, 23px); }
+  .brand h1 { font-size: calc(1.25 * clamp(16px, 4.3vw, 23px)); }
   .brand em { white-space: normal; font-size: 10px; max-width: 220px; }
   .brand p { font-size: 9px; }
   .project-nav { gap: 8px; font-size: 10px; }
@@ -513,28 +500,18 @@ main[data-view='surface'] .world-canvas { touch-action: none; }
 
 /* D-043 Autopilot panel - updated as Auto sub-mode */
 .autopilot-wrapper { display: flex; flex-direction: column; }
-/* Autopilot lever: two columns that line up with the Auto / Manual halves above (title under Auto, lever under Manual). */
-.autopilot-lever { display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center; width: 100%; margin: 0 0 12px; padding: 0 4px; border: 0; border-radius: 16px; background: none; color: var(--ink); text-align: left; cursor: pointer; transition: scale 120ms var(--ease); }
-.autopilot-lever:active { scale: 0.985; }
-.autopilot-lever:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; }
-.autopilot-lever-title { font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.1; }
-.autopilot-lever svg { width: 112px; height: 72px; overflow: visible; }
-.al-arc { fill: none; stroke: #b9b5a8; stroke-width: 2; stroke-linecap: round; }
-.al-stop { fill: var(--paper); stroke: #b9b5a8; stroke-width: 2; transition: fill 200ms, stroke 200ms; }
-.autopilot-lever[aria-checked='false'] .al-stop-off { fill: var(--graphite); stroke: var(--graphite); }
-.autopilot-lever[aria-checked='true'] .al-stop-on { fill: var(--mustard); stroke: var(--mustard); }
-.al-arm { transform-origin: 55px 56px; transform: rotate(-50deg); transition: transform 480ms cubic-bezier(.34, 1.56, .64, 1); }
-.autopilot-lever[aria-checked='true'] .al-arm { transform: rotate(50deg); }
-.al-rod { stroke: var(--graphite); stroke-width: 4.5; stroke-linecap: round; }
-.al-ball { fill: var(--graphite); transition: fill 200ms; }
-.autopilot-lever[aria-checked='true'] .al-ball { fill: var(--mustard); }
-.al-pivot { fill: var(--graphite); }
-.al-pivot-dot { fill: var(--paper); }
-.al-label { font-family: var(--font-ui); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-anchor: middle; opacity: 0; transition: opacity 200ms; }
-.al-label-off { fill: #bdb9ac; }
-.al-label-on { fill: var(--mustard); }
-.autopilot-lever[aria-checked='false'] .al-label-off, .autopilot-lever[aria-checked='true'] .al-label-on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .autopilot-lever, .al-arm, .al-stop, .al-ball, .al-label { transition: none; } }
+/* UI restyle 5.6: the Autopilot switch is a toggle. Its knob position comes from --al-at (0 = OFF, 1 = ON) while dragged. */
+.autopilot-lever { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.autopilot-lever:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.autopilot-lever-title { font-family: var(--font-display); font-size: 22px; font-weight: 800; line-height: 1.1; }
+.al-switch { position: relative; flex: none; width: 58px; height: 30px; border-radius: 999px; background: #d6d3ca; transition: background 200ms var(--ease); }
+.autopilot-lever[aria-checked='true'] .al-switch { background: var(--stamp); }
+.al-stop { position: absolute; top: 13px; width: 4px; height: 4px; opacity: 0; }
+.al-stop-off { left: 13px; }
+.al-stop-on { right: 13px; }
+.al-knob { --al-at: 0; position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(53, 54, 50, .3); translate: calc(var(--al-at) * 28px) 0; transition: translate 380ms var(--spring); }
+.autopilot-lever[aria-checked='true'] .al-knob { --al-at: 1; }
+@media (prefers-reduced-motion: reduce) { .al-knob, .al-switch { transition: none; } }
 .btn-quiet { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
 .btn-quiet:hover { box-shadow: inset 0 0 0 1.5px var(--graphite); }
 .btn:disabled { opacity: 0.45; cursor: default; }
@@ -579,25 +556,8 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 @keyframes poacher-wiggle { 0% { transform: rotate(-4deg) translateY(0); } 33% { transform: rotate(3deg) translateY(-3px); } 66% { transform: rotate(-1.5deg) translateY(-1px); } }
 @media (prefers-reduced-motion: reduce) { .poacher-glyph { animation: none; } }
 .system-tags { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
-.system-tag { position: absolute; left: 0; top: 0; opacity: 0; text-align: center; white-space: nowrap; will-change: transform; }
-.system-tag strong { display: block; font-size: 11px; font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--ink); }
-.system-tag em { display: block; margin-top: 1px; font-size: 10px; font-style: normal; font-weight: 600; letter-spacing: .16em; color: #c98a2b; }
-.system-tag small { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-soft); }
-.system-caption { position: absolute; left: 50%; bottom: 64px; z-index: 2; translate: -50% 0; width: min(640px, calc(100% - 48px)); text-align: center; font-size: 13px; line-height: 1.5; color: var(--ink); pointer-events: none; }
-.system-caption p { margin: 0; }
-.system-caption p + p { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
-.system-return { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: max(72px, env(safe-area-inset-bottom)); z-index: 7; display: none; min-height: 48px; max-width: calc(100% - 48px); padding: 12px 20px; border: 1px solid var(--graphite); border-radius: 12px; background: var(--graphite); color: var(--paper); box-shadow: 0 8px 24px -12px rgba(53, 54, 50, 0.6); cursor: pointer; font-size: 14px; font-weight: 700; }
-.system-return[data-open='true'] { display: block; }
-.system-return:hover { background: var(--ink); }
-.system-return:active { scale: 0.98; }
-@media (max-width: 800px) { .system-caption { bottom: 136px; } }
 
 /* Hold to travel: a pill under the focused planet with a ring that fills while the pointer or key is held. */
-.hold-travel { position: fixed; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border: 1px solid var(--graphite); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 600; touch-action: none; user-select: none; will-change: transform; }
-.hold-travel:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.hold-travel svg { flex: none; }
-.hold-track { fill: none; stroke: var(--line); stroke-width: 3; }
-.hold-fill { fill: none; stroke: #c98a2b; stroke-width: 3; stroke-linecap: round; }
 /* The paper veil: opaque by 80% of the dive, then fading out over the arrival. */
 .system-veil { position: fixed; inset: 0; z-index: 30; background: var(--paper); opacity: 0; pointer-events: none; animation-fill-mode: both; animation-timing-function: var(--ease); }
 .system-veil[data-phase='diving'] { pointer-events: auto; animation-name: veil-in; }
@@ -605,20 +565,6 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 @keyframes veil-in { from { opacity: 0; } 80%, to { opacity: 1; } }
 @keyframes veil-out { from { opacity: 1; } to { opacity: 0; } }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; list-style: none; }
-.logistics-panel { position: absolute; right: 24px; top: 84px; z-index: 3; display: flex; flex-direction: column; gap: 6px; width: 280px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 12px; }
-.logistics-panel p, .logistics-panel ul { margin: 0; }
-.logistics-panel { max-height: calc(100dvh - 148px); overflow-y: auto; overscroll-behavior: contain; }
-.logistics-panel { max-height: calc(100dvh - 148px); overflow-y: auto; overscroll-behavior: contain; }
-.travel-caps { display: flex; gap: 12px; margin: 4px 0; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
-.travel-caps label { display: grid; flex: 1; gap: 4px; }
-.travel-caps select { min-height: 36px; width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
-.travel-caps select:focus-visible { outline: 2px solid var(--graphite); outline-offset: 2px; }
-.logistics-panel ul { padding: 0; list-style: none; display: grid; gap: 4px; }
-.logistics-panel button { min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; text-align: left; }
-.logistics-panel button:disabled { opacity: 0.5; cursor: not-allowed; }
-.logistics-panel button:hover:not(:disabled) { border-color: var(--graphite); }
-.logistics-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.logistics-note { color: #a0432b; }
 .traffic-panel { position: absolute; left: 24px; bottom: 60px; z-index: 3; display: flex; flex-direction: column; gap: 6px; width: 250px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 12px; }
 .traffic-panel[open] { gap: 6px; }
 .traffic-panel summary { cursor: pointer; font-weight: 600; }
@@ -710,7 +656,7 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 .contractor-setup button:active { transform: scale(0.97); }
 .contractor-setup .contractor-enter:active { transform: none; translate: 0 0; scale: 0.97; }
 @media (hover: hover) and (pointer: fine) {
-  .contractor-setup button:hover { filter: brightness(1.1); }
+  .contractor-setup button:not(.close-x, .crayon-btn):hover { filter: brightness(1.1); }
   .contractor-preview-rotation button:hover { background: #ffffff0d; color: var(--contractor-gold); }
 }
 @media (pointer: coarse) { .contractor-preview-rotation button { width: 56px; } }
@@ -756,7 +702,6 @@ main[data-intro='overview'] .world-canvas { position: fixed !important; inset: 0
 main[data-intro='overview'] :is(.app-topbar, .left-sidebar, .right-sidebar, footer, .debug) { visibility: hidden; transition: none; }
 body:has(.arrival-guide[data-phase='guide']) :is(.app-topbar, .left-sidebar, .right-sidebar, footer) { animation: arrival-ui-in 420ms var(--ease) both; }
 @keyframes arrival-ui-in { from { opacity: 0; } to { opacity: 1; } }
-.arrival-status { position: fixed; bottom: max(28px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; z-index: 31; padding: 8px 14px; border-radius: 999px; background: var(--graphite); color: var(--paper); font-size: 13px; pointer-events: none; text-align: center; }
 .arrival-guide { position: fixed; z-index: 31; left: 50%; bottom: max(32px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(440px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); color: var(--ink); box-shadow: 0 12px 40px -24px #35363266; animation: arrival-copy-in 260ms var(--ease) both; }
 .arrival-guide[data-phase='welcome'] { top: clamp(28px, 7dvh, 72px); bottom: max(5dvh, env(safe-area-inset-bottom)); width: min(640px, calc(100vw - 32px)); display: flex; flex-direction: column; text-align: center; background: transparent; border: 0; box-shadow: none; pointer-events: none; }
 .arrival-eyebrow { margin: 0 0 12px; color: var(--ink-soft); font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.12em; }
@@ -842,21 +787,7 @@ main[data-guide='world']::before { background: transparent; backdrop-filter: non
 .planet-note-wait { padding-left: 0; color: var(--ink-soft); animation: none; }
 .planet-note-wait::before, .planet-note-wait::after { display: none; }
 @keyframes planet-note-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.planet-handbook { width: min(640px, calc(100vw - 32px)); max-height: 78dvh; margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 24px 60px -28px rgba(53, 54, 50, 0.55); }
-.planet-handbook::backdrop { background: rgba(53, 54, 50, 0.35); }
-.planet-handbook-head { position: static; display: flex; align-items: center; gap: 12px; padding: 16px 16px 8px; pointer-events: auto; }
-.planet-handbook-head .kicker { margin: 0; }
-.planet-handbook h2 { flex: 1; margin: 0; font-size: 22px; }
-.planet-handbook-head button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
-.planet-handbook-head button:hover { border-color: var(--graphite); }
-.planet-handbook-body { max-height: calc(78dvh - 64px); padding: 4px 16px 18px; overflow-y: auto; }
-.planet-handbook-line { margin: 0; font-size: 14px; line-height: 1.45; }
-.planet-handbook section { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.planet-handbook h3 { margin: 0 0 6px; font-family: var(--font-ui); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
-.planet-handbook section p { margin: 0 0 8px; font-size: 14px; line-height: 1.45; }
 /* D-097: the natives' manual, a handbook with a stage for the three variants. */
-.planet-handbook-guide { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
-.planet-handbook-guide:hover { border-color: var(--graphite); }
 @media (prefers-reduced-motion: reduce) { .planet-note { animation: none; } }
 
 /* Saving, leaving and visiting other worlds */
@@ -867,14 +798,15 @@ main[data-guide='world']::before { background: transparent; backdrop-filter: non
 .opening-title[data-leaving='true'] .opening-start { animation: none; }
 @keyframes opening-start-in { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .opening-start { animation: none; } }
-.opening-visit { display: inline-flex; align-items: center; gap: 0.5em; margin-left: auto; padding: 6px 0; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: calc(clamp(13px, calc(var(--t-visit-size, 1.3) * 1vw), 26px) * var(--opening-action-growth, 1)); font-weight: var(--t-visit-weight, 200); letter-spacing: var(--opening-action-tracking, 0em); pointer-events: auto; cursor: pointer; transition: color 160ms var(--ease); }
-.opening-visit svg { flex: none; width: 1em; height: 1em; }
-.opening-visit:hover { color: var(--ink); }
+/* UI restyle 5.1: a bare text button with a globe in front; no fill, no border. */
+.opening-visit { display: inline-flex; align-items: center; gap: 0.5em; margin-left: auto; padding: 6px 0; border: 0; background: transparent; color: var(--ink-soft); font-family: var(--font-display); font-size: calc(clamp(13px, calc(var(--t-visit-size, 1.3) * 1vw), 26px) * var(--opening-action-growth, 1)); font-weight: var(--t-visit-weight, 600); letter-spacing: var(--opening-action-tracking, 0em); pointer-events: auto; cursor: pointer; transition: color 160ms var(--ease), scale .22s var(--spring); }
+.opening-visit .ui-icon { width: 1.05em; height: 1.05em; stroke-width: 2; }
+.opening-visit:hover { color: var(--ink); scale: 1.05; }
+.opening-visit:active { scale: .95; transition-duration: .08s; }
 .opening-audio-credits { display: block; min-height: 44px; margin-left: auto; padding: 0; border: 0; background: none; color: inherit; font-size: 13px; font-weight: 550; letter-spacing: inherit; text-shadow: inherit; pointer-events: auto; cursor: pointer; }
 .opening-audio-credits:hover, .opening-audio-credits:active { text-decoration: underline; text-underline-offset: 4px; }
 .opening-audio-credits:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 3px; }
 .opening-credit { position: fixed; right: calc(var(--opening-credit-right, clamp(36px, 6vw, 96px)) - var(--opening-credit-overhang, 0px)); bottom: max(clamp(18px, 4dvh, 36px), env(safe-area-inset-bottom)); margin: 0; font-size: 13.5px; font-weight: 300; letter-spacing: 0.08em; color: #fff; text-align: right; text-shadow: 0 1px 8px rgba(70, 58, 44, 0.5); pointer-events: none; }
-.opening-credit { display: grid; justify-items: end; gap: 4px; }
 .opening-credit a { color: inherit; font-weight: 800; text-decoration: none; pointer-events: auto; }
 .opening-credit a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .opening-credit a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
@@ -941,25 +873,658 @@ main[data-visiting][data-view='system'] .left-sidebar { visibility: visible; }
 .planet-note-visit:disabled { cursor: default; opacity: 0.55; }
 .planet-note-visit:disabled span { display: none; }
 .planet-note-visit:focus-visible, .encounter-replies button:focus-visible { outline: 2px solid var(--rust); outline-offset: 4px; }
-/* A conversation on the surface: speech bubbles over the Drifter and the resident, replies at the bottom. */
+/* A conversation on the surface (UI restyle 5.9): two paper notes pinned in the scene over the speakers' heads, and an
+   order slip of choices at the bottom. The notes are placed every frame by ResidentEncounter's useBubbles. */
 .encounter-scene { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
 .speech { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
 .speech[hidden] { display: none; }
-.speech p { position: absolute; bottom: 14px; width: max-content; max-width: min(300px, 40vw); margin: 0; padding: 10px 14px 11px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 10px 26px -16px rgba(53, 54, 50, 0.55); font-size: 14px; line-height: 1.45; color: var(--ink); animation: speech-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.speech-them p { animation-delay: 380ms; }
-.speech b { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 600; color: var(--ink-soft); }
-.speech p::after { content: ''; position: absolute; bottom: -6px; width: 10px; height: 10px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); transform: rotate(45deg); }
-.speech[data-lean='left'] p { right: -22px; transform-origin: bottom right; }
-.speech[data-lean='left'] p::after { right: 17px; }
-.speech[data-lean='right'] p { left: -22px; transform-origin: bottom left; }
-.speech[data-lean='right'] p::after { left: 17px; }
-.speech-you p { color: var(--ink-soft); }
-@keyframes speech-in { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
-.encounter-replies { position: absolute; left: 50%; bottom: 64px; width: min(440px, calc(100% - 32px)); transform: translateX(-50%); pointer-events: auto; outline: none; }
-.encounter-choices { display: grid; gap: 8px; }
-.encounter-replies .encounter-choices button { width: auto; height: auto; min-height: 44px; padding: 10px 14px; border: 1px solid var(--graphite); border-radius: 10px; background: var(--graphite); color: var(--paper); font: inherit; font-size: 13px; cursor: pointer; }
-.encounter-replies .encounter-choices .encounter-ignore { border-color: var(--line); background: var(--card); color: var(--ink); }
-.encounter-choices button:disabled { opacity: 0.5; cursor: default; }
-.encounter-choices button:active { transform: scale(0.98); }
-.encounter-replies .encounter-hint { margin: 8px 0 0; padding: 6px 12px; border-radius: 8px; background: rgba(251, 250, 246, 0.86); font-size: 12px; line-height: 1.45; color: var(--ink-soft); text-align: center; }
-@media (prefers-reduced-motion: reduce) { .speech p { animation: none; } }
+.speech-card { position: absolute; bottom: 22px; display: grid; gap: 6px; width: max-content; min-width: 240px; max-width: min(380px, 42vw); padding: 22px 18px 14px; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); color: var(--ink); animation: speech-pop .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+.speech-card::before { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
+/* The little hand-drawn tail toward the speaker. */
+.speech-card::after { content: ''; position: absolute; bottom: -13px; width: 18px; height: 18px; background: var(--card); border: solid var(--ink); border-width: 0 3px 3px 0; rotate: 45deg; filter: url(#rough); }
+.speech[data-lean='left'] .speech-card { right: -30px; transform-origin: bottom right; }
+.speech[data-lean='left'] .speech-card::after { right: 26px; }
+.speech[data-lean='right'] .speech-card { left: -30px; transform-origin: bottom left; }
+.speech[data-lean='right'] .speech-card::after { left: 26px; }
+.speech-them .speech-card { animation-delay: .18s; }
+.speech-card p { margin: 0; font-size: 16px; line-height: 1.45; }
+.speech-tag.banner { position: absolute; top: -14px; left: 14px; padding: 2px 12px 1px; font-size: 14px; white-space: nowrap; }
+.speech-mood { position: absolute; top: -14px; right: 12px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; background: var(--card); font: 800 12.5px/1.5 var(--font-display); white-space: nowrap; }
+.speech-mood::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 999px; filter: url(#rough); pointer-events: none; }
+.speech-mood[data-tone='down'] { color: var(--rust); }
+.speech-mood[data-tone='up'] { color: #5f8a3a; }
+.speech-mood .ui-icon { width: 15px; height: 15px; }
+.speech-reason { justify-self: start; display: inline-flex; align-items: center; gap: 5px; padding: 1px 10px; border-radius: 999px; background: #ebe8df; font: 700 12.5px/1.6 var(--font-display); color: var(--ink-soft); }
+.speech-reason .ui-icon { width: 14px; height: 14px; }
+.speech-dots { position: absolute; right: 12px; bottom: 8px; display: flex; gap: 4px; }
+.speech-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: .2; }
+.speech-dots i[data-on='true'] { opacity: 1; }
+/* After a reply: a tilted green stamp says who is coming. */
+.speech-sent { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 2px 10px; border: 2.5px solid #5f8a3a; border-radius: 3px; color: #5f8a3a; font: 400 14px/1.5 var(--font-title); rotate: -4deg; animation: speech-stamp .4s cubic-bezier(.34, 1.56, .64, 1) .35s both; }
+.speech-sent .ui-icon { width: 16px; height: 16px; }
+@keyframes speech-pop { from { opacity: 0; translate: 0 18px; scale: .92; } }
+@keyframes speech-stamp { from { opacity: 0; scale: 1.6; } }
+
+/* The order slip */
+.encounter-replies { position: absolute; left: 50%; bottom: 64px; width: min(560px, calc(100% - 32px)); padding: 16px 18px 10px; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); transform: translateX(-50%); pointer-events: auto; outline: none; animation: slip-rise .5s cubic-bezier(.34, 1.56, .64, 1) .3s both; }
+.encounter-replies::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
+@keyframes slip-rise { from { opacity: 0; translate: 0 30px; } }
+.encounter-head { display: flex; align-items: center; gap: 10px; margin: 0 44px 12px 0; }
+.encounter-head p { margin: 0; font: 700 13px var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.encounter-avatar { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #f3f1eb; }
+.encounter-avatar::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 50%; filter: url(#rough); pointer-events: none; }
+.encounter-avatar .hb-portrait-inner { scale: calc(40 / 210); }
+.encounter-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.encounter-choices .crayon-btn { height: 54px; padding: 0 26px; font-size: 18px; }
+.encounter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; cursor: help; }
+.encounter-more { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 6px; border-top: 2px dashed var(--dash); }
+.encounter-more .text-btn { padding: 0 4px; font-size: 15px; }
+.encounter-leave { margin-left: auto; }
+/* Recalling a robot: one small card per kind. */
+.encounter-crew { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.encounter-robot { position: relative; display: grid; justify-items: center; gap: 4px; padding: 12px 4px 10px; border: 0; border-radius: 4px; background: #f1efe8; color: var(--ink); cursor: pointer; transition: scale .22s var(--spring); }
+.encounter-robot:hover:not(:disabled) { scale: 1.04; }
+.encounter-robot:active:not(:disabled) { scale: .95; }
+.encounter-robot:disabled { opacity: .45; cursor: default; }
+.encounter-robot b { font: 700 14px var(--font-display); }
+.encounter-robot .ui-icon { width: 24px; height: 24px; }
+.encounter-robot-dot { position: absolute; left: 10px; top: 10px; width: 10px; height: 10px; border-radius: 50%; }
+.encounter-robot-count { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--ink); color: var(--card); font: 800 11.5px var(--font-display); }
+.encounter-minus { position: relative; isolation: isolate; margin-top: 2px; padding: 2px 12px; color: var(--gold-ink); font: 800 13px var(--font-display); }
+.encounter-minus::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--gold); filter: url(#crayon); }
+.encounter-replies button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .speech-card, .speech-sent, .encounter-replies { animation: none; } }
+@media (max-width: 600px) { .encounter-crew { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ==========================================================================
+   UI restyle (docs/tiny-dent-ui-spec). Visual only: these rules restyle the existing markup.
+   The spec's .btn-primary and .btn-quiet are already taken by the crew panels, so the yellow pill is .crayon-btn
+   and the bare text button is .text-btn.
+   ========================================================================== */
+
+/* 2.2 Stamp colours, from the surface palette (never the residents' colours). */
+[data-surface=rock]    { --stamp: #857f74; --stamp-ink: #fff; --up: #6f8a3a; --down: #a4533a; }
+[data-surface=metal]   { --stamp: #5f6a75; --stamp-ink: #fff; --up: #4f8a7c; --down: #c8702a; }
+[data-surface=plastic] { --stamp: #c4200e; --stamp-ink: #fff; --up: #008a74; --down: #c4200e; }
+[data-surface=fur]     { --stamp: #d8ad6e; --stamp-ink: #353632; --up: #7d8a4a; --down: #b8664a; }
+[data-surface=ice]     { --stamp: #4d94b8; --stamp-ink: #fff; --up: #3f9a8a; --down: #c9604a; }
+
+.ui-icon { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 2.4 Rough ink border: on a pseudo-element, so the filter never touches text. */
+:where(.rb) { position: relative; }
+.rb::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: inherit; filter: url(#rough); pointer-events: none; }
+/* Brush banner */
+.banner { display: inline-block; width: max-content; padding: 3px 14px 2px; background: var(--ink); color: var(--card); font: 400 16px/1.5 var(--font-title); letter-spacing: .03em; text-transform: none;
+  clip-path: polygon(0 8%, 4% 0, 30% 6%, 58% 0, 100% 5%, 97% 50%, 100% 96%, 70% 100%, 40% 94%, 6% 100%, 2% 60%); }
+.banner.stamp { background: var(--stamp); color: var(--stamp-ink); }
+/* 3.7 Icon chip */
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 10px; border: 2px dashed var(--dash); border-radius: 6px; color: var(--ink-soft); font: 700 13px/1.2 var(--font-display); white-space: nowrap; }
+.chip .ui-icon { width: 16px; height: 16px; }
+.chip[data-tone='risk'] { color: var(--rust); border-color: rgba(164, 83, 58, .45); }
+
+/* 3.1 The yellow crayon pill: the colour sits on ::before under the crayon filter; the button itself has no fill. */
+.crayon-btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 56px; padding: 0 28px; border: 0; border-radius: 999px;
+  background: transparent; box-shadow: none; color: var(--gold-ink); font: 800 19px var(--font-display); letter-spacing: .02em; white-space: nowrap; cursor: pointer; }
+.crayon-btn::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--gold); filter: url(#crayon); transition: background .16s; }
+.crayon-btn:hover::before { background: var(--gold-hover); }
+.crayon-btn.sm { height: 44px; padding: 0 20px; font-size: 16px; gap: 8px; }
+.crayon-btn .ui-icon { width: 20px; height: 20px; }
+.crayon-btn:disabled { opacity: .5; cursor: default; }
+/* 3.2 Text button: no fill, no border. */
+.text-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 0; background: none; color: var(--ink); font: 700 16px var(--font-display); cursor: pointer; }
+.text-btn .ui-icon { width: 18px; height: 18px; }
+.text-btn.soft { color: var(--ink-soft); }
+
+/* 3.4 The one close key. */
+.close-x { position: absolute; top: 14px; right: 14px; z-index: 3; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 3px;
+  background: var(--stamp); color: var(--stamp-ink); outline: 3px solid var(--ink); outline-offset: -3px; filter: url(#rough); cursor: pointer; }
+.close-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+.close-x.sm { top: 8px; right: 8px; width: 32px; height: 32px; }
+.close-x.sm svg { width: 15px; height: 15px; }
+.close-x:focus-visible { outline: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--gold); }
+
+/* 3.5 Everything that can be pressed springs a little. Scale and translate, never transform. */
+:is(.clickable, .crayon-btn, .text-btn, .close-x) { transition: scale .22s var(--spring), translate .22s var(--spring); }
+:is(.clickable, .crayon-btn, .text-btn, .close-x):hover:not(:disabled) { scale: 1.07; }
+.crayon-btn:hover:not(:disabled) { translate: 0 -2px; }
+:is(.clickable, .crayon-btn, .text-btn, .close-x):active:not(:disabled) { scale: .95; translate: 0 0; transition-duration: .08s; }
+.clickable.big:hover:not(:disabled) { scale: 1.035; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.clickable, .crayon-btn, .text-btn, .close-x) { transition: none; }
+  :is(.clickable, .crayon-btn, .text-btn, .close-x):is(:hover, :active) { scale: none; translate: none; }
+}
+
+/* 3.6 The shovel cursor. */
+html.shovel-cursor, html.shovel-cursor *, html.shovel-cursor ::backdrop { cursor: none !important; }
+.shovel-cursor-tool { position: fixed; left: 0; top: 0; z-index: 10000; width: 42px; height: 42px; pointer-events: none; opacity: 0; transition: opacity .12s; }
+.shovel-cursor-tool.on { opacity: 1; }
+.shovel-cursor-tool svg { position: absolute; inset: 0; width: 42px; height: 42px; transform-origin: 78% 22%; }
+.shovel-cursor-tool.dig svg { animation: shovel-dig .32s cubic-bezier(.3, .7, .4, 1); }
+.shovel-cursor-tool.digging svg { animation: shovel-dig .34s cubic-bezier(.3, .7, .4, 1) infinite; }
+@keyframes shovel-dig { 0% { transform: none; } 38% { transform: rotate(-16deg) translate(-2px, 3px); } 72% { transform: rotate(12deg) translate(1px, -3px); } 100% { transform: none; } }
+.shovel-pebble { display: block; position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .shovel-cursor-tool svg { animation: none !important; } }
+
+/* 5.2 / 5.3 Contractor setup: the night sky and layout stay; only the input, the swatches and the X carry a line. */
+.contractor-top > span { font-weight: 400; letter-spacing: .01em; }
+.contractor-top .close-x { position: static; flex: none; min-width: 0; min-height: 0; width: 44px; height: 44px; padding: 0; background: var(--gold); color: var(--gold-ink); outline-color: #f6f1e3; }
+.contractor-setup button.close-x:active { transform: none; }
+.contractor-message h1 { font-family: var(--font-title); font-weight: 400; letter-spacing: .01em; }
+.contractor-name-field > input { padding-right: 132px; border: 0; border-radius: 3px; background: rgba(20, 29, 38, .6); box-shadow: none; }
+.contractor-name-field::after { content: ''; position: absolute; inset: 0; border: 3px solid #f6f1e3; border-radius: 3px; filter: url(#rough); pointer-events: none; }
+.contractor-name-field:has(input[aria-invalid='true'])::after { border-color: #edb398; }
+.contractor-setup .contractor-reply.crayon-btn { gap: 6px; padding: 0 18px; color: var(--gold-ink); font: 800 16px var(--font-display); letter-spacing: .02em; }
+.contractor-name-field > .contractor-reply.crayon-btn { top: 7px; right: 8px; bottom: 7px; z-index: 1; height: auto; }
+.contractor-actions > .contractor-reply.crayon-btn { height: clamp(44px, 6.9dvh, 52px); padding: 0 22px; font-size: 17px; }
+.contractor-reply.crayon-btn .ui-icon { width: 18px; height: 18px; }
+.contractor-enter.crayon-btn { height: clamp(44px, 6.9dvh, 52px); padding: 0 22px 0 26px; background: transparent; box-shadow: none; font-weight: 800; }
+.contractor-setup .contractor-enter.crayon-btn:hover { background: transparent; }
+.contractor-setup .text-btn { color: #cbd1d3; font-size: 15px; }
+.contractor-setup .text-btn:hover { color: #f6f1e3; }
+.contractor-back.text-btn { padding: 0 4px; }
+.contractor-skip.text-btn { min-height: 44px; padding: 0 6px; }
+.contractor-swatch, .contractor-more { position: relative; border: 0; border-radius: 3px; box-shadow: 0 0 0 1.5px #8d969b; transition: scale .22s var(--spring), box-shadow .16s; }
+.contractor-swatch[aria-pressed='true'] { outline: none; box-shadow: 0 0 0 3px #d9dcd8; }
+.contractor-setup .contractor-swatch > .contractor-swatch-tick { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #d9dcd8; fill: none; stroke: #141d26; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.contractor-more[aria-expanded='true'], .contractor-more[data-selected='true'] { box-shadow: 0 0 0 3px #d9dcd8; color: #f6f1e3; }
+.contractor-options button { border-radius: 3px; }
+.contractor-setup :is(.contractor-swatch, .contractor-more, .contractor-options button, .contractor-preview-rotation button):hover { scale: 1.07; }
+.contractor-setup :is(.contractor-swatch, .contractor-more, .contractor-options button, .contractor-preview-rotation button):active { transform: none; scale: .95; }
+.contractor-setup .contractor-name-field > input:focus-visible { outline: none; }
+.contractor-name-field:has(input:focus-visible)::after { border-color: var(--gold); }
+
+/* 5.4 Welcome: an ink brush banner, a one-line stencil title with the name on a tilted yellow patch, one yellow pill. */
+.arrival-guide[data-phase='welcome'] { width: min(1040px, calc(100vw - 32px)); align-items: center; }
+.arrival-guide[data-phase='welcome'] .arrival-eyebrow.banner { margin: 0 0 14px; padding: 4px 16px 3px; color: var(--card); font: 400 15px/1.5 var(--font-title); letter-spacing: .08em; text-transform: uppercase; }
+.arrival-guide[data-phase='welcome'] h2 { font-family: var(--font-title); font-weight: 400; font-size: clamp(30px, 3.6vw, 54px); line-height: 1.2; letter-spacing: .01em; white-space: nowrap; text-wrap: nowrap; }
+.arrival-name { display: inline-block; padding: 0 .18em; background: var(--gold); rotate: -1.5deg; }
+.arrival-actions .crayon-btn { min-height: 0; padding: 0 28px; border-radius: 999px; background: transparent; color: var(--gold-ink); font: 800 19px var(--font-display); gap: 10px; }
+.arrival-actions .crayon-btn.sm { height: 44px; padding: 0 20px; font-size: 16px; gap: 6px; }
+.arrival-actions .crayon-btn:disabled { background: transparent; color: var(--gold-ink); opacity: .55; }
+.arrival-actions .arrival-next:active { transform: none; }
+
+/* 5.5 Guide card: a paper slip with a rough ink edge, a solid paper shadow, and a point toward what it is about. */
+.arrival-guide[data-phase='guide'] { width: min(380px, calc(100vw - 32px)); padding: 20px 22px 16px; border: 0; border-radius: 4px; box-shadow: var(--shadow-paper); }
+.arrival-guide[data-phase='guide'] h2 { font-family: var(--font-title); font-weight: 400; font-size: 24px; letter-spacing: .01em; }
+.arrival-guide[data-phase='guide'] > p:not(.arrival-eyebrow) { margin-top: 6px; font-size: 15px; }
+.arrival-guide[data-target]::before { content: ''; position: absolute; width: 22px; height: 22px; background: var(--card); border: 0 solid var(--ink); rotate: 45deg; filter: url(#rough); }
+.arrival-guide[data-target='world']::before { left: 50%; top: -13px; margin-left: -11px; border-width: 3px 0 0 3px; }
+.arrival-guide[data-target='tools']::before { left: -13px; top: 26px; border-width: 0 0 3px 3px; }
+.arrival-guide[data-target='planet']::before { right: -13px; top: 26px; border-width: 3px 3px 0 0; }
+.arrival-progress { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font: 700 13px var(--font-display); color: var(--ink-soft); }
+.arrival-progress .arrival-shovels { margin: 0; }
+.arrival-guide[data-phase='guide'] .arrival-actions { margin-top: 16px; }
+.arrival-skip.text-btn { padding: 0; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
+/* The hand is now the little ink shovel; its tip is the point it shows. */
+.arrival-hand { width: 42px; height: 42px; margin: -33px 0 0 -9px; filter: none; }
+.arrival-hand svg { display: block; width: 42px; height: 42px; overflow: visible; }
+.arrival-hand[data-kind='world']::before { content: ''; position: absolute; left: -26px; top: -2px; width: 70px; height: 70px; border: 3px dashed var(--gold); border-radius: 50%; filter: url(#rough); }
+main[data-guide='tools'] .left-sidebar, main[data-guide='planet'] .right-sidebar { outline: 3px dashed var(--gold); outline-offset: 5px; }
+
+/* ---------- 5.6 Planet main screen ---------- */
+/* Top bar: an ink strip with the stencil logo and line-icon buttons. */
+.app-topbar { background: var(--ink); box-shadow: 0 0 0 100vmax var(--ink); border-bottom: 0; }
+.brand h1 { font-weight: 400; letter-spacing: .01em; }
+.project-nav { align-items: center; gap: 8px; }
+.project-nav .topbar-icon { display: grid; place-items: center; width: 40px; min-height: 40px; height: 40px; padding: 0; border-radius: 3px; background: #454641; color: var(--paper); transition: scale .22s var(--spring), background .16s; }
+.project-nav .topbar-icon:hover { text-decoration: none; background: #52534d; scale: 1.07; }
+.project-nav .topbar-icon:active { scale: .95; transition-duration: .08s; }
+.project-nav .topbar-icon .ui-icon { width: 21px; height: 21px; }
+.save-world { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 0; font-family: var(--font-display); font-size: 14px; font-weight: 700; transition: scale .22s var(--spring); }
+.save-world .ui-icon { width: 18px; height: 18px; }
+.save-world:hover { scale: 1.05; }
+
+/* Both rails are paper slips: rough ink edge, solid paper shadow, a brush tag on the top edge. */
+.left-sidebar, .right-sidebar { position: relative; overflow: visible; margin: 22px 0 12px; padding: 24px 14px 14px; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.left-sidebar::after, .right-sidebar::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: inherit; filter: url(#rough); pointer-events: none; }
+.rail-tag.banner { position: absolute; top: -14px; left: 14px; z-index: 2; padding: 2px 14px 1px; font-size: 15px; }
+main[data-visiting] .left-sidebar::after { display: none; }
+main[data-guide='tools'] .left-sidebar, main[data-guide='planet'] .right-sidebar { outline-offset: 7px; }
+.left-sidebar .panel::-webkit-scrollbar-thumb, .site-reports::-webkit-scrollbar-thumb, .planet-log::-webkit-scrollbar-thumb { border-color: var(--card); }
+
+/* Auto / Manual: a dashed tray; the chosen side is a stamp-coloured block. */
+.sidebar-controls .mode-switch, .mode-switch { height: 50px; padding: 4px; border: 2px dashed var(--dash); border-radius: 4px; background: transparent; box-shadow: none; }
+.mode-thumb { top: 4px; bottom: 4px; left: 4px; border-radius: 2px; background: var(--stamp); }
+.mode-switch button { border-radius: 2px; color: var(--ink-soft); }
+.mode-switch button[aria-checked='true'] { color: var(--stamp-ink); }
+.mode-switch strong, .sidebar-controls .mode-switch strong { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.mode-switch strong .ui-icon { width: 19px; height: 19px; }
+
+/* Crew on duty: one dashed row per robot, a colour block with its icon, the state as icon + word. */
+.autopilot-roster { gap: 6px; margin: 4px 0 12px; }
+.autopilot-roster li { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 8px; padding: 4px 8px 4px 4px; border: 2px dashed var(--dash); border-radius: 4px; font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.autopilot-roster i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 3px; color: #fff; }
+.autopilot-roster i .ui-icon { width: 18px; height: 18px; }
+.autopilot-roster em { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-ui); font-size: 12.5px; }
+.autopilot-roster em .ui-icon { width: 14px; height: 14px; }
+.crew-counters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+.crew-counters > div { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px; border: 2px dashed var(--dash); border-radius: 4px; color: var(--ink-soft); }
+.crew-counters dt .ui-icon { display: block; width: 18px; height: 18px; }
+.crew-counters dd { margin: 0; font: 800 18px/1.15 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.autopilot-toggle { align-items: center; margin-top: 4px; }
+.autopilot-toggle span { display: inline-flex; align-items: center; gap: 6px; }
+.autopilot-toggle .ui-icon { width: 16px; height: 16px; }
+.autopilot-toggle input, .slider input, .settings-volume input { accent-color: var(--stamp); }
+.autopilot-note { display: flex; align-items: center; gap: 6px; }
+.autopilot-note .ui-icon { width: 15px; height: 15px; }
+.panel .kicker { margin-bottom: 8px; }
+.panel h2, .crew-controls h2 { font-family: var(--font-display); font-weight: 800; }
+
+/* Crew stations, the Autopilot crew list, Manual tools: dashed boxes, stamp colour for what is chosen. */
+.crew-station, .autopilot-row { border: 2px dashed var(--dash); border-radius: 4px; background: transparent; box-shadow: none; }
+.crew-station[data-selected='true'] { border: 2px solid var(--ink); }
+@media (hover: hover) and (pointer: fine) { .crew-station:hover { border-color: var(--ink); } }
+.seg { padding: 4px; border: 2px dashed var(--dash); border-radius: 4px; background: transparent; }
+.seg button { border-radius: 2px; font-family: var(--font-display); font-weight: 700; }
+.seg button[aria-pressed='true'], .tool-cards button[aria-pressed='true'] { background: var(--stamp); border-color: var(--stamp); color: var(--stamp-ink); }
+.tool-cards button { border: 2px dashed var(--dash); border-radius: 4px; transition: scale .22s var(--spring), background .16s; }
+.tool-cards button:hover { scale: 1.04; }
+.tool-cards button:active { scale: .95; }
+.phase-track li { border-radius: 2px; }
+.phase-track li[data-active='true'] { background: var(--stamp); color: var(--stamp-ink); }
+.stepper { border: 2px solid var(--ink); border-radius: 3px; background: var(--card); }
+.info-button { border: 2px solid var(--ink); border-radius: 3px; color: var(--ink); }
+/* The Start / Pause buttons in the panels: a stamp-coloured crayon pill; while running, a plain outline. */
+.btn.btn-primary { position: relative; isolation: isolate; border-radius: 999px; background: transparent; color: var(--stamp-ink); font-family: var(--font-display); font-weight: 800; transition: scale .22s var(--spring); }
+.btn.btn-primary::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--stamp); filter: url(#crayon); }
+.btn.btn-primary:hover:not(:disabled) { scale: 1.04; }
+.btn.btn-primary:active:not(:disabled) { scale: .95; }
+.btn.btn-primary[data-running='true'] { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.btn.btn-primary[data-running='true']::before { display: none; }
+.btn-quiet { background: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: 4px; }
+.notice { background: transparent; color: var(--rust); }
+/* The running message is one quiet line; the full sentence is its tooltip. */
+.action-message { min-height: 0; margin: 8px 0 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; font-size: 11.5px; }
+
+/* Right rail: the small map under a rough ink edge, a Handbook button, then the board. */
+.rail-nav { gap: 10px; margin-right: 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+.rail-nav button:hover { background: transparent; }
+.rail-nav .mini-map { position: relative; padding: 0; border-radius: 3px; transition: scale .22s var(--spring); }
+.rail-nav .mini-map:hover { scale: 1.03; }
+.rail-nav .mini-map > svg { border: 0; border-radius: 3px; }
+.rail-nav .mini-map::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
+.mini-map-expand { right: 8px; bottom: 8px; border-radius: 3px; border: 0; background: var(--card); }
+.rail-nav .rail-handbook, .rail-nav .rail-icon { position: relative; flex: 1 1 0; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 3px; background: var(--card); font-family: var(--font-display); font-size: 15px; font-weight: 700; transition: scale .22s var(--spring); }
+.rail-nav .rail-handbook::after, .rail-nav .rail-icon::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
+.rail-nav .rail-icon { flex: 0 0 44px; width: 44px; padding: 0; border-top: 0; }
+.rail-nav .rail-icon + .rail-icon { border-left: 0; }
+.rail-nav :is(.rail-handbook, .rail-icon):hover { scale: 1.05; background: var(--card); }
+.rail-nav :is(.rail-handbook, .rail-icon):active { scale: .95; transition-duration: .08s; }
+/* The board: each line has a small stamp-coloured square with its icon; money trouble and unhappy residents are rust. */
+.planet-log { padding: 2px 4px 0 2px; }
+.planet-note { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: start; padding: 4px 0; }
+.planet-note::before, .planet-note::after { display: none; }
+.planet-note-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 3px; background: #ebe8df; color: var(--ink-soft); }
+.planet-note-icon .ui-icon { width: 16px; height: 16px; }
+.planet-note[data-kind='money'] .planet-note-icon { background: var(--stamp); color: var(--stamp-ink); }
+.planet-note[data-kind='alert'] .planet-note-icon { background: var(--rust); color: #fff; }
+.planet-note[data-kind='alert'] p { color: var(--rust); }
+.planet-note p { align-self: center; font-size: 13.5px; }
+.planet-note-wait { display: block; padding-left: 0; }
+
+/* Clock: a small paper pill with a rough edge, centered in the header. */
+.world-clock { display: inline-flex; align-items: center; gap: 7px; margin-top: 22px; padding: 5px 14px; border: 0; border-radius: 3px; background: var(--card); font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.world-clock::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
+.world-clock .ui-icon { width: 17px; height: 17px; }
+
+/* Key hints: one line; key caps under a rough ink edge. */
+footer { border-top: 0; flex-wrap: nowrap; overflow: hidden; }
+footer span { white-space: nowrap; }
+kbd { position: relative; padding: 2px 7px; border: 0; border-radius: 3px; background: var(--card); color: var(--ink); font-family: var(--font-display); font-size: 11.5px; font-weight: 700; }
+kbd::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
+.tool-cards .ui-icon { width: 20px; height: 20px; }
+.panel > .kicker:first-child, .autopilot-lever + .kicker { display: none; }
+
+/* Key buttons in the left rail carry a colour, not grey (the author, 2026-11-30). --key is the stamp colour where that is
+   bright, and the planet's highlight or rise colour on the grey planets (rock, metal). */
+:root { --key: var(--gold); --key-ink: var(--gold-ink); }
+[data-surface=rock]    { --key: #454641; --key-ink: #fff; }
+[data-surface=metal]   { --key: #4f8a7c; --key-ink: #fff; }
+[data-surface=plastic] { --key: #c4200e; --key-ink: #fff; }
+[data-surface=fur]     { --key: #d8ad6e; --key-ink: #353632; }
+[data-surface=ice]     { --key: #4d94b8; --key-ink: #fff; }
+.mode-thumb { background: var(--key); }
+.mode-switch button[aria-checked='true'] { color: var(--key-ink); }
+.autopilot-lever[aria-checked='true'] .al-switch { background: var(--key); }
+.seg button[aria-pressed='true'], .tool-cards button[aria-pressed='true'] { background: var(--key); border-color: var(--key); color: var(--key-ink); }
+.phase-track li[data-active='true'] { background: var(--key); color: var(--key-ink); }
+.btn.btn-primary { color: var(--key-ink); }
+.btn.btn-primary::before { background: var(--key); }
+.autopilot-toggle input, .slider input { accent-color: var(--key); }
+
+/* Crew icons and board icons: coloured lines on no background. */
+.autopilot-roster i { width: 26px; height: 26px; border-radius: 0; background: none !important; }
+.autopilot-roster i .ui-icon { width: 21px; height: 21px; }
+.crew-counters dt .ui-icon { width: 20px; height: 20px; }
+.planet-note { grid-template-columns: 22px minmax(0, 1fr); }
+.planet-note-icon, .planet-note[data-kind] .planet-note-icon { width: 22px; height: 22px; margin-top: 1px; border-radius: 0; background: none; color: var(--ink-soft); }
+.planet-note-icon .ui-icon { width: 20px; height: 20px; }
+.planet-note-icon[data-icon='coin'] { color: #c79a1e; }
+.planet-note-icon[data-icon='hole'] { color: #b07a3c; }
+.planet-note-icon[data-icon='sprout'] { color: #5f8a3a; }
+.planet-note-icon[data-icon='signal'] { color: #7a62a8; }
+.planet-note-icon[data-icon='people'] { color: #4f7fb0; }
+.planet-note-icon[data-icon='train'] { color: #4f8a7c; }
+.planet-note-icon[data-icon='home'] { color: #857f74; }
+.planet-note[data-kind='alert'] .planet-note-icon { color: var(--rust); }
+/* Crew rows in the Autopilot roster sit on the paper without a box (the author, 2026-11-30). */
+.autopilot-roster li { border: 0; padding: 3px 4px 3px 0; }
+/* Only three things in the left rail wear the planet's key colour: the Auto / Manual choice, the Autopilot switch and
+   "Hand over to autopilot". Every other control there is dark graphite with white text (the author, 2026-11-30). */
+.seg button[aria-pressed='true'], .tool-cards button[aria-pressed='true'] { background: var(--graphite); border-color: var(--graphite); color: #fff; }
+.phase-track li[data-active='true'] { background: var(--graphite); color: #fff; }
+.btn.btn-primary { color: #fff; }
+.btn.btn-primary::before { background: var(--graphite); }
+.btn.btn-primary.btn-handover { color: var(--key-ink); }
+.btn.btn-primary.btn-handover::before { background: var(--key); }
+.autopilot-toggle input, .slider input, .autopilot-row input { accent-color: var(--graphite); }
+
+/* ---------- 5.7 Planet handbook ---------- */
+.planet-handbook { width: min(560px, calc(100vw - 32px)); max-height: 92dvh; padding: 0; border: 0; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); overflow: visible; }
+.planet-handbook::backdrop { background: rgba(53, 54, 50, 0.38); }
+.hb-card { position: relative; display: flex; flex-direction: column; gap: 14px; max-height: 92dvh; padding: 24px 24px 60px; overflow-y: auto; border-radius: 4px; }
+.planet-handbook::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
+.hb-head { display: flex; align-items: center; gap: 14px; padding-right: 56px; }
+.hb-globe { flex: none; position: relative; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--stamp) 35%, #fff), var(--stamp) 70%, color-mix(in srgb, var(--stamp) 70%, #000)); }
+.hb-globe::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 50%; filter: url(#rough); }
+.hb-head h2 { display: inline-block; margin: 0; padding: 3px 16px 2px; font: 400 26px/1.25 var(--font-title); }
+.hb-material { display: flex; align-items: center; gap: 6px; margin-top: 6px; font: 700 13px var(--font-display); color: var(--ink-soft); }
+.hb-material i { width: 12px; height: 12px; border-radius: 50%; background: var(--stamp); box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .3); }
+.hb-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.hb-stats > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border: 2px dashed var(--dash); border-radius: 4px; color: var(--ink-soft); }
+.hb-stats .ui-icon { width: 24px; height: 24px; color: var(--stamp); }
+.hb-stats dd { margin: 0; font: 800 22px/1.1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.hb-stats dt { font-size: 12px; }
+.hb-ground, .hb-grows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.hb-ground li { display: grid; justify-items: center; gap: 5px; padding: 10px 4px; border: 2px dashed var(--dash); border-radius: 4px; font: 700 13px var(--font-display); }
+.hb-ground .ui-icon { width: 20px; height: 20px; }
+.hb-pips { display: flex; gap: 3px; }
+.hb-pips i { width: 14px; height: 7px; border-radius: 1px; background: var(--ink); opacity: .18; }
+.hb-pips i[data-on='true'] { opacity: 1; background: var(--stamp); }
+.hb-grows li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 2px dashed var(--dash); border-radius: 4px; font: 700 13.5px var(--font-display); }
+.hb-grows .ui-icon { width: 20px; height: 20px; color: var(--up); }
+.hb-who { display: flex; align-items: center; gap: 12px; padding: 10px; border: 2px dashed var(--dash); border-radius: 4px; }
+.hb-who > div { display: grid; gap: 2px; min-width: 0; }
+.hb-who b { font: 800 17px var(--font-display); }
+.hb-who small { font-size: 13px; color: var(--ink-soft); }
+.hb-portrait { position: relative; flex: none; width: 62px; height: 62px; border-radius: 50%; overflow: hidden; background: #f3f1eb; display: grid; align-items: center; }
+.hb-portrait::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 50%; filter: url(#rough); pointer-events: none; }
+/* The same 210 px round portrait as the manual's Character page, scaled down to fit. */
+.hb-portrait-inner { position: absolute; left: 0; top: 0; width: 210px; height: 210px; display: grid; align-items: center; transform-origin: 0 0; scale: calc(62 / 210); }
+.hb-portrait-inner .manual-slot { width: 100%; }
+.hb-who .crayon-btn { margin-left: auto; flex: none; color: var(--stamp-ink); }
+.hb-who .crayon-btn::before { background: var(--stamp); }
+.hb-who .crayon-btn:hover::before { background: color-mix(in srgb, var(--stamp) 85%, #fff); }
+.hb-help { position: absolute; right: 18px; bottom: 16px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 3px; background: #ebe8df; color: var(--ink-soft); cursor: help; }
+.hb-help .ui-icon { width: 20px; height: 20px; }
+@media (max-width: 540px) { .hb-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hb-grows { grid-template-columns: 1fr; } }
+
+/* ---------- World map (spec 6 step 7, brought forward): a paper card, the one X, icon chips. ---------- */
+.world-map-dialog { position: fixed; width: min(1000px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 22px 24px 20px; border: 0; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); overflow: auto; }
+.world-map-dialog::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
+.world-map-dialog::backdrop { background: rgba(53, 54, 50, 0.38); }
+.map-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding-right: 60px; }
+.map-heading h2.banner { margin: 0; padding: 3px 16px 2px; font: 400 24px/1.25 var(--font-title); }
+.map-layers { display: flex; gap: 8px; margin: 0; }
+.map-layer { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 2px dashed var(--dash); border-radius: 4px; font: 700 13.5px var(--font-display); color: var(--ink-soft); cursor: pointer; transition: scale .22s var(--spring); }
+.map-layer input { position: absolute; opacity: 0; pointer-events: none; }
+.map-layer .ui-icon { width: 17px; height: 17px; }
+.map-layer:has(input:checked) { border: 2px solid var(--graphite); background: var(--graphite); color: #fff; }
+.map-layer:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.map-layer:hover { scale: 1.05; }
+.map-layer:active { scale: .95; }
+.map-hint { margin-left: auto; }
+.map-frame { position: relative; margin-top: 16px; border-radius: 3px; }
+.map-frame::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
+.world-map { border: 0; border-radius: 3px; }
+.map-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-top: 14px; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font: 600 12.5px var(--font-display); color: var(--ink-soft); }
+.map-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.map-legend .ui-icon { width: 16px; height: 16px; color: var(--ink); }
+.map-key { width: 11px; height: 11px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
+.map-key-plant { width: 0; height: 0; border-radius: 0; box-shadow: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid #3f704b; }
+.map-summary { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; }
+.map-summary > div { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 2px dashed var(--dash); border-radius: 4px; }
+.map-summary dt .ui-icon { display: block; width: 17px; height: 17px; color: var(--stamp); }
+.map-summary dd { margin: 0; font: 800 15px var(--font-display); font-variant-numeric: tabular-nums; }
+/* The "Landing here?" hint that follows the pointer: an ink slip; the hold fills a yellow line under it. */
+.land-hint { padding: 6px 12px; border-radius: 3px; background: var(--ink); font: 700 13px var(--font-display); }
+.land-hint-no { background: var(--card); color: var(--ink-soft); border: 2px dashed var(--dash); }
+.land-hint i { background: var(--gold); }
+
+/* ---------- 5.9 Field card: the same paper slip as the conversation, a small X, icon fact lines. ---------- */
+.field-card { padding: 16px 18px 14px; border: 0; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); overflow-y: auto; }
+.field-card::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
+.field-card .kicker { margin-right: 40px; }
+.field-card h2 { font-family: var(--font-title); font-weight: 400; font-size: 22px; letter-spacing: .01em; }
+.field-card-facts { border-top: 2px dashed var(--dash); }
+.field-card-facts div { grid-template-columns: 9.5em 1fr; align-items: center; }
+.field-card-facts dt { display: inline-flex; align-items: center; gap: 6px; }
+.field-card-facts dt .ui-icon { width: 15px; height: 15px; color: var(--stamp); }
+.field-card-section { border-top: 2px dashed var(--dash); }
+.field-card-points { border: 2px solid currentColor; border-radius: 3px; }
+.field-card-reasons li[data-tone='up'] .field-card-points { color: var(--up); border-color: var(--up); }
+.field-card-reasons li[data-tone='down'] .field-card-points { color: var(--down); border-color: var(--down); }
+.field-card-action { justify-items: start; }
+.field-card-action .crayon-btn { padding: 0 20px; border: 0; background: transparent; font-size: 15px; }
+
+/* ---------- 5.10 System view: homepage yellow for the view itself, each world's own stamp colour for that world. ---------- */
+/* World tags: a small paper plate with the world's colour square; not-yet-visited worlds are dashed and carry a signal mark. */
+.system-tag { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 4px; opacity: 0; white-space: nowrap; will-change: transform; }
+.system-tag strong { position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 3px 9px 3px 6px; border-radius: 3px; background: var(--card); font: 700 13.5px var(--font-display); color: var(--ink); }
+.system-tag strong::after { content: ''; position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: 3px; filter: url(#rough); }
+.system-tag[data-visited='false'] strong::after { border-style: dashed; border-color: rgba(53, 54, 50, .55); filter: none; }
+.system-tag strong .ui-icon { width: 15px; height: 15px; color: var(--ink-soft); }
+.system-tag-swatch { width: 13px; height: 13px; border-radius: 2px; background: var(--tag-stamp); box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .25); }
+.system-tag[data-open='true'] strong { background: var(--tag-stamp); color: #fff; }
+.system-tag[data-open='true'] strong .ui-icon { color: #fff; }
+/* "You are here": a tilted yellow stamp over the current world. */
+.system-tag em { padding: 1px 8px; background: var(--gold); color: var(--gold-ink); font: 400 11.5px/1.5 var(--font-title); font-style: normal; letter-spacing: .05em; rotate: -4deg; clip-path: polygon(0 10%, 5% 0, 60% 8%, 100% 0, 97% 55%, 100% 100%, 40% 92%, 3% 100%); }
+.system-tag small { max-width: 240px; padding: 1px 8px; border-radius: 3px; background: rgba(251, 250, 246, .9); font: 600 11.5px var(--font-ui); color: var(--ink-soft); white-space: normal; text-align: center; }
+
+/* The view's name at the top left. */
+.system-banner { position: fixed; left: 24px; top: 90px; z-index: 3; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+.system-banner .banner { padding: 4px 18px 3px; font-size: 19px; }
+.system-banner > span:last-child { font: 600 13.5px var(--font-display); color: var(--ink-soft); }
+
+/* The focused world's identity card, below the banner. */
+.system-card { position: fixed; left: 24px; top: 140px; z-index: 4; display: grid; gap: 10px; width: 300px; padding: 20px 18px 16px; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); animation: speech-pop .45s cubic-bezier(.34, 1.56, .64, 1) both; }
+.system-card::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
+.system-card h2.banner { justify-self: start; margin: 0 52px 0 0; padding: 3px 14px 2px; font: 400 24px/1.25 var(--font-title); }
+.system-card-material { display: flex; align-items: center; gap: 6px; font: 700 13px var(--font-display); color: var(--ink-soft); }
+.system-card-material i { width: 12px; height: 12px; border-radius: 2px; background: var(--stamp); }
+.system-card-stamp { justify-self: start; padding: 1px 10px; border: 2.5px solid var(--stamp); border-radius: 3px; color: var(--stamp); font: 400 13px/1.5 var(--font-title); letter-spacing: .05em; text-transform: uppercase; rotate: -3deg; }
+.system-card-meters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.system-card-meters li { display: grid; justify-items: center; gap: 4px; padding: 8px 2px; border: 2px dashed var(--dash); border-radius: 4px; }
+.system-card-meters .ui-icon { width: 19px; height: 19px; color: var(--stamp); }
+.system-card-meters b { font: 700 11.5px var(--font-display); }
+.system-card-meters .hb-pips i { width: 10px; height: 5px; }
+.system-card-who { display: flex; align-items: center; gap: 10px; padding: 8px; border: 2px dashed var(--dash); border-radius: 4px; }
+.system-card-who > div { display: grid; }
+.system-card-who b { font: 800 15px var(--font-display); }
+.system-card-who small { font-size: 12.5px; color: var(--ink-soft); }
+.system-card .chip { justify-self: start; border-style: solid; border-color: transparent; background: #ebe8df; }
+.system-card .close-x { background: var(--stamp); color: var(--stamp-ink); }
+
+/* Back to orbit: a view switch, not a close, so it is a labelled button with its key cap. */
+.system-return { position: absolute; left: max(24px, env(safe-area-inset-left)); bottom: max(64px, env(safe-area-inset-bottom)); z-index: 7; display: none; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px 0 8px; border: 0; border-radius: 3px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-paper); cursor: pointer; font: 800 16px var(--font-display); transition: scale .22s var(--spring); }
+.system-return::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
+.system-return[data-open='true'] { display: inline-flex; }
+.system-return kbd { background: var(--ink); color: var(--card); }
+.system-return .ui-icon { width: 20px; height: 20px; }
+.system-return:hover { scale: 1.05; }
+.system-return:active { scale: .95; }
+
+/* Hold to travel: a yellow crayon pill under the focused world; the ring fills in that world's colour. */
+.hold-travel-wrap { position: fixed; left: 0; top: 0; z-index: 3; display: grid; justify-items: center; gap: 8px; will-change: transform; }
+.hold-travel { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 24px 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--gold-ink); cursor: pointer; font: 800 17px var(--font-display); touch-action: none; user-select: none; transition: scale .22s var(--spring); }
+.hold-travel::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 999px; background: var(--gold); filter: url(#crayon); }
+.hold-travel:hover { scale: 1.05; }
+.hold-travel:hover::before { background: var(--gold-hover); }
+.hold-travel:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.hold-travel svg { flex: none; }
+.hold-track { fill: none; stroke: rgba(255, 255, 255, .65); stroke-width: 4; }
+.hold-fill { fill: none; stroke: var(--ring, var(--ink)); stroke-width: 4; stroke-linecap: round; }
+.hold-travel-notes { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.hold-travel-notes .chip { min-height: 26px; border: 0; background: rgba(251, 250, 246, .92); font-size: 12.5px; }
+
+/* The arrival note: a tilted card at the top in the new world's colour. */
+.arrival-card { position: fixed; left: 50%; top: 150px; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 12px 22px 12px 12px; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); translate: -50% 0; rotate: -1.5deg; pointer-events: none; animation: speech-pop .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+.arrival-card::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); }
+.arrival-card-flag { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 3px; background: var(--stamp); color: var(--stamp-ink); }
+.arrival-card-flag .ui-icon { width: 22px; height: 22px; }
+.arrival-card b { display: block; font: 400 20px/1.3 var(--font-title); letter-spacing: .01em; }
+.arrival-card small { font-size: 13px; color: var(--ink-soft); }
+
+/* The Trains panel: a paper panel with icon switches, a station card and one dashed row per route. */
+.logistics-panel { position: absolute; right: 24px; top: 104px; z-index: 3; width: 270px; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); color: var(--ink); font-size: 12.5px; }
+.lg-body { display: flex; flex-direction: column; gap: 8px; max-height: calc(100dvh - 180px); padding: 24px 14px 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.logistics-panel::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
+
+.logistics-panel p, .logistics-panel ul { margin: 0; }
+.lg-switch { position: relative; display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 10px; border: 2px dashed var(--dash); border-radius: 4px; font: 700 14.5px var(--font-display); cursor: pointer; }
+.lg-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.lg-switch .ui-icon { width: 19px; height: 19px; }
+.lg-switch span { flex: 1; }
+.lg-switch > i { position: relative; width: 46px; height: 26px; border-radius: 999px; background: #d6d3ca; transition: background .2s; }
+.lg-switch > i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(53, 54, 50, .3); transition: translate .3s var(--spring); }
+.lg-switch:has(input:checked) > i { background: var(--gold); }
+.lg-switch:has(input:checked) > i::after { translate: 20px 0; }
+.lg-switch:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lg-station { display: flex; align-items: center; gap: 10px; padding: 4px 2px; }
+.lg-station-icon { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 3px; color: #c79a1e; }
+.lg-station-icon::after { content: ''; position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: 3px; filter: url(#rough); }
+.lg-station b { display: block; font: 800 14.5px var(--font-display); }
+.lg-station small { color: var(--ink-soft); }
+.logistics-panel .crayon-btn { align-self: stretch; }
+.travel-caps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; border: 0; }
+.lg-cap { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 2px dashed var(--dash); border-radius: 4px; font: 700 12.5px var(--font-display); color: var(--ink-soft); }
+.lg-stepper { display: flex; align-items: center; gap: 6px; }
+.lg-stepper output { min-width: 34px; text-align: center; font: 800 17px var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.lg-stepper button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 3px; background: #ebe8df; color: var(--ink); cursor: pointer; }
+.lg-stepper button:disabled { opacity: .35; cursor: default; }
+.lg-stepper .ui-icon { width: 15px; height: 15px; stroke-width: 2.6; }
+.lg-note { color: var(--ink-soft); }
+.lg-routes { display: grid; gap: 6px; padding: 0; list-style: none; }
+.logistics-row { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px; border: 2px dashed var(--dash); border-radius: 4px; }
+.logistics-row > span:nth-child(2) { flex: 1; font: 700 14px var(--font-display); }
+.logistics-row small { font: 500 11.5px var(--font-ui); color: var(--ink-soft); }
+.lg-swatch { flex: none; width: 14px; height: 14px; border-radius: 2px; background: var(--row-stamp); box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .25); }
+.lg-open { padding: 1px 8px; border-radius: 2px; background: var(--row-stamp); color: #fff; font: 800 12px/1.6 var(--font-display); }
+.logistics-row .text-btn { min-height: 32px; padding: 0 2px; font-size: 12.5px; }
+.lg-price { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 3px; background: var(--card); color: var(--ink); font: 800 13.5px var(--font-display); cursor: pointer; transition: scale .22s var(--spring); }
+.lg-price::after { content: ''; position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
+.lg-price .ui-icon { width: 15px; height: 15px; }
+.lg-price:hover:not(:disabled) { scale: 1.06; }
+.lg-price:disabled { opacity: .4; cursor: not-allowed; }
+.lg-ship { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 2px dashed var(--dash); border-radius: 4px; background: transparent; color: var(--ink); font: 700 12.5px var(--font-display); text-align: left; cursor: pointer; }
+.lg-ship .ui-icon, .lg-transit .ui-icon { flex: none; width: 16px; height: 16px; }
+.lg-transit { display: grid; gap: 4px; padding: 0; list-style: none; }
+.lg-transit li { display: flex; align-items: center; gap: 6px; color: var(--ink-soft); }
+.lg-transit li span { flex: 1; }
+.lg-transit .text-btn { min-height: 28px; font-size: 12.5px; }
+.logistics-note { color: var(--rust); }
+@media (prefers-reduced-motion: reduce) { .system-card, .arrival-card { animation: none; } }
+
+/* ---------- Top bar: a crayon-edged ink strip, the shovel t, four matching icon buttons (the author, 2026-11-30). ---------- */
+.app-topbar { position: relative; box-shadow: none; clip-path: none; }
+.app-topbar::before { content: ''; position: absolute; top: 0; bottom: 0; left: -100vmax; right: -100vmax; z-index: -1; background: var(--ink); pointer-events: none; }
+.app-topbar::after { content: ''; position: absolute; left: -100vmax; right: -100vmax; bottom: -10px; height: 12px; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='12' viewBox='0 0 160 12'><path fill='%23353632' d='M0 0H160V5L154 8.5L147 5.5L141 9L133 6L126 10.5L119 6.5L112 8L104 4.5L97 9.5L90 6L82 8.5L75 5L68 10L60 6.5L53 8L46 4.5L38 9L31 5.5L24 10L17 6L10 8.5L4 5L0 7Z'/></svg>") repeat-x 0 0 / 160px 12px; pointer-events: none; }
+.app-topbar .opening-title-t svg { color: var(--paper); }
+.brand h1 { display: inline-flex; align-items: baseline; }
+.project-nav .topbar-icon { border: 0; }
+.save-world.topbar-icon { min-height: 40px; padding: 0; border-radius: 3px; font-size: 0; }
+.save-world.topbar-icon:hover { scale: 1.07; }
+.contractor-top .opening-title-t svg { color: #f6f1e3; }
+.contractor-top > span { display: inline-flex; align-items: baseline; }
+
+/* A visitor's note about the owner: a paper slip beside the clock, so the clock stays readable. */
+.owner-presence { top: 92px; left: calc(50% + 96px); translate: 0 0; gap: 7px; padding: 5px 12px; border: 0; border-radius: 3px; background: var(--card); font: 700 13px var(--font-display); }
+.owner-presence::after { content: ''; position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
+
+/* ---------- Visit worlds, save before leaving, welcome back: the paper card of the handbook. ---------- */
+.world-dialog-backdrop { background: rgba(53, 54, 50, .45); }
+.world-dialog { position: relative; width: min(480px, calc(100vw - 32px)); padding: 24px 24px 20px; overflow: visible; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); }
+.world-dialog::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
+.world-dialog > h2 { margin: 0 56px 14px 0; font: 400 24px/1.25 var(--font-title); letter-spacing: .01em; }
+.world-dialog h3 { display: flex; align-items: center; gap: 7px; margin: 14px 0 8px; font: 800 15px var(--font-display); }
+.world-dialog h3 .ui-icon { width: 18px; height: 18px; }
+.world-dialog p { font-size: 14px; }
+.world-dialog-actions { align-items: center; gap: 12px; }
+.world-dialog-actions .crayon-btn { min-height: 0; padding: 0 22px; background: transparent; color: var(--gold-ink); font: 800 16px var(--font-display); }
+.world-dialog-actions .world-dialog-quiet { min-height: 40px; padding: 0 6px; border: 0; background: none; color: var(--ink-soft); font: 700 15px var(--font-display); }
+.world-list { max-height: 34vh; overflow-y: auto; scrollbar-width: thin; padding: 2px; }
+.world-list button { gap: 4px; padding: 10px 12px; border: 2px dashed var(--dash); border-radius: 4px; transition: scale .22s var(--spring), border-color .16s; }
+.world-list button:hover:not(:disabled) { background: transparent; border-color: var(--ink); scale: 1.02; }
+.world-list strong { display: inline-flex; align-items: center; font: 800 15.5px var(--font-display); }
+.world-list small { font-size: 12px; opacity: .7; }
+.world-list-stats { display: flex; gap: 12px; opacity: 1 !important; }
+.world-list-stats > span { display: inline-flex; align-items: center; gap: 4px; font: 700 13px var(--font-display); color: var(--ink-soft); }
+.world-list-stats .ui-icon { width: 15px; height: 15px; }
+.friend-row .friend-remove { display: grid; width: 40px; padding: 0; place-items: center; border-style: dashed; }
+.friend-row .friend-remove .ui-icon { width: 16px; height: 16px; }
+.friend-add { align-items: flex-end; }
+.friend-add label { font: 700 13px var(--font-display); color: var(--ink-soft); }
+.friend-add input { position: relative; border: 0; border-radius: 3px; background: var(--paper); box-shadow: inset 0 0 0 2.5px var(--ink); }
+.friend-add .crayon-btn { min-height: 0; padding: 0 18px; background: transparent; color: var(--gold-ink); font: 800 15px var(--font-display); }
+.friend-add .crayon-btn:disabled { opacity: .5; }
+
+/* ---------- Home page credits and the Audio credits sheet. ---------- */
+.opening-credit { display: grid; justify-items: end; gap: 6px; color: var(--ink); text-shadow: none; font-family: var(--font-display); font-size: 13px; font-weight: 500; letter-spacing: .02em; }
+.opening-credit > span { padding: 3px 10px; border-radius: 3px; background: rgba(251, 250, 246, .88); }
+.opening-credit a { font-weight: 800; }
+.opening-credit a:focus-visible { outline-color: var(--ink); }
+.opening-audio-credits { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 3px; background: rgba(251, 250, 246, .88); color: var(--ink); font: 700 13px var(--font-display); letter-spacing: .02em; transition: scale .22s var(--spring); }
+.opening-audio-credits .ui-icon { width: 16px; height: 16px; }
+.opening-audio-credits:hover { text-decoration: none; scale: 1.05; }
+.audio-credits { padding: 0 24px 24px; border: 3px solid var(--ink); border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); }
+.audio-credits::backdrop { background: rgba(53, 54, 50, .45); }
+.audio-credits header { top: 0; padding: 18px 0 12px; }
+.audio-credits header h2.banner { margin: 0; padding: 3px 16px 2px; font: 400 22px/1.3 var(--font-title); }
+.audio-credits header .close-x { position: static; flex: none; }
+.audio-credits h2:not(.banner) { margin: 24px 0 10px; font: 800 19px var(--font-display); }
+.audio-credits h3 { margin: 18px 0 6px; font: 800 15px var(--font-display); }
+.audio-credits-doc { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 2px dashed var(--dash); border-radius: 4px; font: 700 13.5px var(--font-display); text-decoration: none; }
+.audio-credits-doc .ui-icon { width: 16px; height: 16px; }
+.audio-credits header { z-index: 1; }
+.audio-credits-player { display: block; width: min(100%, 360px); min-height: 44px; margin: 8px 0 12px; }
+/* The visitor's note: the same paper slip as the conversation notes. */
+.visitor-bubble { border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); font-size: 14px; }
+.visitor-bubble::before { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
+.visitor-bubble::after { bottom: -9px; width: 14px; height: 14px; background: var(--card); border: solid var(--ink); border-width: 0 3px 3px 0; filter: url(#rough); }
+
+/* The top bar has no fill (the author, 2026-11-30): the dark logo and ink icon buttons sit straight on the paper. */
+.app-topbar { background: transparent; color: var(--ink); }
+.app-topbar::before, .app-topbar::after { display: none; }
+.app-topbar .brand h1 { color: var(--ink); }
+.app-topbar .opening-title-t svg { color: var(--ink); }
+.project-nav .topbar-icon { background: transparent; color: var(--ink); }
+.project-nav .topbar-icon:hover { background: #ebe8df; }
+
+/* The owner's whereabouts: plain words on the clock's centre line, no frame. */
+.owner-presence { top: 108px; translate: 0 -50%; padding: 0; background: none; font: 500 13.5px var(--font-display); color: var(--ink-soft); }
+.owner-presence::after { display: none; }
+
+/* Folding a rail: it keeps its top (the controls, the small map) and shrinks to about a third (the author, 2026-11-30). */
+.left-sidebar, .right-sidebar { align-self: stretch; max-height: calc(100% - 34px); transition: max-height .42s var(--ease), opacity 400ms var(--ease), translate 400ms var(--ease), visibility 0s linear 0s; }
+.left-sidebar[data-folded='true'], .right-sidebar[data-folded='true'] { max-height: 34%; }
+.rail-fold { position: absolute; top: -13px; right: 14px; z-index: 2; display: grid; place-items: center; width: 28px; height: 26px; padding: 0; border: 0; border-radius: 3px; background: var(--card); color: var(--ink); cursor: pointer; transition: scale .22s var(--spring); }
+.rail-fold::after { content: ''; position: absolute; inset: 0; border: 2.5px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
+.rail-fold .ui-icon { width: 16px; height: 16px; stroke-width: 2.8; }
+.rail-fold:hover { scale: 1.1; }
+.rail-fold:active { scale: .92; }
+.rail-fold:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 900px) { .rail-fold { display: none; } }
+
+/* On the surface the world fills the whole window; the rails, top bar, clock and key hints float over it. */
+main[data-view='surface'] .world-canvas { position: absolute !important; grid-area: auto; inset: 0; width: 100% !important; height: 100% !important; z-index: 0; }
+main[data-view='surface'] footer { position: relative; left: auto; bottom: auto; z-index: 1; }
+main[data-view='surface'] .app-topbar { z-index: 1; }
+main[data-view='surface'] footer span { color: var(--ink); font-weight: 600; }
+/* The system-view / back-to-orbit key beside the small map wears the planet's stamp colour, so players find it. */
+.rail-nav .rail-icon, .rail-nav .rail-icon:hover { background: var(--stamp); color: var(--stamp-ink); }
+.rail-nav .rail-icon .ui-icon { width: 22px; height: 22px; stroke-width: 2.4; }
+/* Home page credits: plain words, no white plates (the author, 2026-11-30). */
+.opening-credit > span, .opening-audio-credits { background: none; padding-inline: 0; }
+.opening-audio-credits:hover { text-decoration: underline; text-underline-offset: 4px; }

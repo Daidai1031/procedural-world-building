@@ -8,6 +8,9 @@ import { registryFor } from './state/planets'
 import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource-variable/outfit'
 import '@fontsource/audiowide'
+import '@fontsource/black-ops-one'
+import { SvgFilters } from './ui/kit/SvgFilters'
+import { ShovelCursor } from './ui/kit/ShovelCursor'
 import { AudioCredits } from './ui/AudioCredits'
 import './style.css'
 
@@ -25,9 +28,9 @@ function Root() {
 }
 const root = createRoot(document.getElementById('root')!)
 if (new URLSearchParams(location.search).has('audio-credits')) {
-  root.render(<><AudioCredits onClose={() => location.assign(new URL('../#behind', location.href))} /></>)
+  root.render(<><SvgFilters /><AudioCredits onClose={() => location.assign(new URL('../#behind', location.href))} /></>)
 } else {
   startSession(startup.seed)
   if (startup.debug) Object.assign(window, { __run: useSession.getState().store, __session: useSession, __loadRun: loadRun, __capture: captureRun, __registryFor: registryFor })
-  root.render(<><MusicLifecycle /><Root /></>)
+  root.render(<><SvgFilters /><ShovelCursor /><MusicLifecycle /><Root /></>)
 }
