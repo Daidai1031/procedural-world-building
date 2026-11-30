@@ -10,6 +10,8 @@ import type { Vec3 } from '../systems/geometry'
 import { HALF } from '../systems/geometry'
 import { resourceColors } from '../config/resourceColors'
 import { tuning } from '../config/tuning'
+import { CloseX } from './kit/CloseX'
+import { Icon } from './kit/Icon'
 
 // Every robot on the planet; kinds with more than one are numbered (Autopilot fields several).
 function crewPositions(state: ReturnType<ReturnType<typeof createRunStore>['getState']>) {
@@ -82,13 +84,17 @@ export function WorldMap({ world, useRunStore, positionRef, onLand, onClose }: {
     return () => window.clearInterval(timer)
   }, [world, useRunStore, positionRef])
   const mined = clusters.filter(c => c.category === 'mineral' && collected.includes(c.id)).length
+  // UI restyle: a paper card like the handbook. The kicker and the long note are tooltips; the X keeps its old label.
   return <dialog className="world-map-dialog" ref={dialog} aria-labelledby="map-title" onClose={onClose}>
-    <div className="map-heading"><div><p className="kicker">Orbital survey / live atlas</p><h2 id="map-title">World map</h2></div>
-      <button className="map-close" onClick={onClose} aria-label="Shrink back to the small map">Shrink ×</button></div>
-    <div className="map-layers" aria-label="Map layers">
-      {(['resources', 'development'] as const).map(layer => <label key={layer}><input type="checkbox" checked={layers[layer]}
-        onChange={event => setLayers(current => ({ ...current, [layer]: event.target.checked }))} />{layer === 'development' ? 'Development' : 'Resources'}</label>)}
+    <CloseX label="Shrink back to the small map" onClick={onClose} />
+    <div className="map-heading"><h2 id="map-title" className="banner stamp" title="Orbital survey / live atlas">World map</h2>
+      <div className="map-layers" aria-label="Map layers">
+        {(['resources', 'development'] as const).map(layer => <label key={layer} className="map-layer"><input type="checkbox" checked={layers[layer]}
+          onChange={event => setLayers(current => ({ ...current, [layer]: event.target.checked }))} /><Icon name={layer === 'development' ? 'sprout' : 'gem'} />{layer === 'development' ? 'Development' : 'Resources'}</label>)}
+      </div>
+      <span className="map-hint chip" title="Hover a place and hold to land there · surface height map · subsurface resources projected to the surface · updates every second"><Icon name="pointer" />Hover and hold to land</span>
     </div>
+    <div className="map-frame">
     <svg className="world-map" viewBox="0 0 800 400" onMouseMove={hover} onMouseLeave={() => setTarget(null)} aria-label="Equirectangular world map: terrain and resources. Hover a place and hold to land.">
       <rect width="800" height="400" fill="#d8d4c8" />
       {sample.heights.map((height, index) => {
@@ -123,9 +129,24 @@ export function WorldMap({ world, useRunStore, positionRef, onLand, onClose }: {
       })()}
       <text x="8" y="16" fontSize="10" fill="#353632">90° N</text><text x="8" y="390" fontSize="10" fill="#353632">90° S</text>
     </svg>
-    <div className="map-legend"><span>◉ M Mineral</span><span>▲ Plants · ■ Antennas</span><span>▬ Station · ⌂ Warehouse</span><span>! Poacher</span><span className="map-cut">■ Excavated</span><span className="map-fill">■ Filled</span></div>
-    <p className="map-note">Hover a place and hold to land there · surface height map · subsurface resources projected to the surface · updates every second</p>
-    <div className="map-summary"><span>{(remaining * 100).toFixed(1)}% planet remaining</span><span>{mined} minerals collected</span><span>{structures.filter(s => s.kind === 'plant').length} living plants</span></div>
+    </div>
+    <div className="map-foot">
+      <ul className="map-legend" aria-label="Legend">
+        <li><i className="map-key" style={{ background: resourceColors.mineral, borderRadius: '50%' }} />Mineral</li>
+        <li><i className="map-key map-key-plant" />Plants</li>
+        <li><i className="map-key" style={{ background: '#454641' }} />Antennas</li>
+        <li><Icon name="station" />Station</li>
+        <li><Icon name="box" />Warehouse</li>
+        <li><Icon name="alert" />Poacher</li>
+        <li><i className="map-key" style={{ background: '#b97658' }} />Excavated</li>
+        <li><i className="map-key" style={{ background: '#d0ad62' }} />Filled</li>
+      </ul>
+      <dl className="map-summary">
+        <div title="Planet remaining"><dt><Icon name="terrain" /><span className="sr-only">Planet remaining</span></dt><dd>{(remaining * 100).toFixed(1)}%</dd></div>
+        <div title="Minerals collected"><dt><Icon name="gem" /><span className="sr-only">Minerals collected</span></dt><dd>{mined}</dd></div>
+        <div title="Living plants"><dt><Icon name="sprout" /><span className="sr-only">Living plants</span></dt><dd>{structures.filter(s => s.kind === 'plant').length}</dd></div>
+      </dl>
+    </div>
     <LandHint target={target} onLand={onLand} />
   </dialog>
 }

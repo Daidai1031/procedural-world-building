@@ -320,6 +320,8 @@ export const tuning = {
     // `drifterScale` and turns to watch; the framing is solved again every `resolveEvery` seconds and eases at `ease`;
     // `releaseSeconds` eases the look back afterwards. The cart joins the shot once it is within `cartNear` of him, a Sentinel within `helperNear` (one on its way also `lead` further along toward him).
     stage: { drifterScale: 0.72, ease: 3, resolveEvery: 0.5, releaseSeconds: 0.8, cartNear: 1, helperNear: 1.5, lead: 0.3,
+      // In a conversation both speakers turn this much of the way toward the camera (as a weight against facing each other: 0.6 is about 30°).
+      talkTurn: 0.6,
       // The containment rover's size for framing: half its length to either side, and its height (0.62 by 0.43).
       rover: { reach: 0.31, height: 0.43 } },
   },

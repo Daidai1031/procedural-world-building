@@ -4,6 +4,8 @@ import credits from '../../public/audio/CREDITS.md?raw'
 import { audioContext, audioOutput } from '../audio/audioBus'
 import { music, musicVolumeGain } from '../audio/musicManager'
 import { previewTrack, trackGain } from '../audio/musicTracks'
+import { CloseX } from './kit/CloseX'
+import { Icon } from './kit/Icon'
 
 function inline(text: string) {
   return text.split(/(\[[^\]]+\]\(https?:\/\/[^)]+\)|https?:\/\/[^\s]+|`[^`]+`)/g).map((part, index) => {
@@ -64,8 +66,8 @@ export function AudioCredits({ onClose }: { onClose: () => void }) {
   let title = ''
   return createPortal(<dialog ref={ref} className="audio-credits" aria-labelledby="audio-credits-title"
     onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => event.stopPropagation()}>
-    <header><h2 id="audio-credits-title">Audio credits</h2><button type="button" onClick={onClose}>Close</button></header>
-    <a className="audio-credits-doc" href={`${import.meta.env.BASE_URL}audio/CREDITS.md`} target="_blank" rel="noreferrer">Complete credits document</a>
+    <header><h2 id="audio-credits-title" className="banner">Audio credits</h2><CloseX label="Close" onClick={onClose} /></header>
+    <a className="audio-credits-doc" href={`${import.meta.env.BASE_URL}audio/CREDITS.md`} target="_blank" rel="noreferrer"><Icon name="scroll" />Complete credits document</a>
     {credits.split(/\r?\n/).filter(Boolean).map((line, index) => {
       if (line.startsWith('### ')) {
         title = line.slice(4)
@@ -88,5 +90,5 @@ export function AudioCredits({ onClose }: { onClose: () => void }) {
 }
 export function CreditsButton() {
   const [open, setOpen] = useState(false)
-  return <><button className="opening-audio-credits" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Audio credits</button>{open && <AudioCredits onClose={() => setOpen(false)} />}</>
+  return <><button className="opening-audio-credits" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="noise" />Audio credits</button>{open && <AudioCredits onClose={() => setOpen(false)} />}</>
 }

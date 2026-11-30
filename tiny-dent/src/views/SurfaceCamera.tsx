@@ -295,6 +295,10 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
       }
       const toward = new Vector3(...talking).sub(feet)
       toward.addScaledVector(normal, -toward.dot(normal))
+      // Face the resident, turned a little toward the camera so the player sees more than a profile.
+      const toCamera = camera.position.clone().sub(feet)
+      toCamera.addScaledVector(normal, -toCamera.dot(normal))
+      if (toward.lengthSq() > 1e-6 && toCamera.lengthSq() > 1e-6) toward.normalize().addScaledVector(toCamera.normalize(), framing.talkTurn)
       if (toward.lengthSq() > 1e-6) {
         heading.current.lerp(toward.normalize(), 1 - Math.exp(-step * 8)).normalize()
         forward.current.copy(heading.current)

@@ -199,6 +199,7 @@ export function ResidentsView({ audioActive = true, world, store, visitRef, plac
   // D-068: a planet can hold several species, so a body is chosen per resident, keyed by id and species together.
   const ids = store(state => state.residents.map(resident => `${resident.id}|${resident.species}`).join(' '))
   const gl = useThree(state => state.gl)
+  const camera = useThree(state => state.camera)
   const kit = useMemo(() => createResidentKit(clayEnvironment(gl)), [gl])
   useEffect(() => () => kit.dispose(), [kit])
   // D-094: bodies are built a few per frame (see tuning.residents.look.buildMs), in list order, and added to the group
@@ -348,7 +349,13 @@ export function ResidentsView({ audioActive = true, world, store, visitRef, plac
       // Followers walk the way he walks, from behind. They do not turn around to face him on the way there.
       // A Sentinel called on the Star Poacher faces him while it holds him.
       if (listening && visit && travel.lengthSq() > 1e-5) wanted.copy(travel).normalize()
-      else if (listening && visit) wanted.set(...visit.feet).sub(shownAt)
+      else if (listening && visit) {
+        // Face the Drifter, turned a little toward the camera so the player sees more than a profile.
+        wanted.set(...visit.feet).sub(shownAt).addScaledVector(up, -wanted.dot(up))
+        const toCamera = target.copy(camera.position).sub(shownAt)
+        toCamera.addScaledVector(up, -toCamera.dot(up))
+        if (wanted.lengthSq() > 1e-8 && toCamera.lengthSq() > 1e-8) wanted.normalize().addScaledVector(toCamera.normalize(), tuning.poacher.stage.talkTurn)
+      }
       else if (resident.onDuty && poacher && travel.lengthSq() < 1e-6) wanted.set(...poacher.position).sub(shownAt)
       else if (spot?.manner === 'follow' && visit) wanted.set(...visit.heading)
       else if (spot?.manner === 'watch' && visit && travel.lengthSq() > 1e-5) wanted.set(...visit.heading)
