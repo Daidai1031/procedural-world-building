@@ -432,7 +432,7 @@ main[data-view='surface'] .world-canvas { touch-action: none; }
 .field-card-history time { display: block; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--ink-soft); opacity: 0.8; }
 .field-card-history li:last-child { color: var(--ink); font-weight: 600; }
 .world-clock { position: relative; grid-column: 2; grid-row: 2; align-self: start; justify-self: center; z-index: 3; margin: 20px 0 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
-.field-card button { flex: none; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.field-card-title button { flex: none; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); cursor: pointer; }
 .walk-pad { display: none; gap: 6px; justify-content: center; pointer-events: auto; }
 .walk-pad button { min-height: 44px; min-width: 44px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); touch-action: none; user-select: none; cursor: pointer; }
 .walk-pad button:active { background: var(--line); }
@@ -574,9 +574,11 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 .system-caption { position: absolute; left: 50%; bottom: 64px; z-index: 2; translate: -50% 0; width: min(640px, calc(100% - 48px)); text-align: center; font-size: 13px; line-height: 1.5; color: var(--ink); pointer-events: none; }
 .system-caption p { margin: 0; }
 .system-caption p + p { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
-.system-return { position: absolute; left: 24px; bottom: 60px; z-index: 3; display: none; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; }
+.system-return { position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: max(72px, env(safe-area-inset-bottom)); z-index: 7; display: none; min-height: 48px; max-width: calc(100% - 48px); padding: 12px 20px; border: 1px solid var(--graphite); border-radius: 12px; background: var(--graphite); color: var(--paper); box-shadow: 0 8px 24px -12px rgba(53, 54, 50, 0.6); cursor: pointer; font-size: 14px; font-weight: 700; }
 .system-return[data-open='true'] { display: block; }
-.system-return:hover { border-color: var(--graphite); }
+.system-return:hover { background: var(--ink); }
+.system-return:active { scale: 0.98; }
+@media (max-width: 800px) { .system-caption { bottom: 136px; } }
 
 /* Hold to travel: a pill under the focused planet with a ring that fills while the pointer or key is held. */
 .hold-travel { position: fixed; left: 0; top: 0; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border: 1px solid var(--graphite); border-radius: 999px; background: var(--card); color: var(--ink); cursor: pointer; font-size: 12px; font-weight: 600; touch-action: none; user-select: none; will-change: transform; }
@@ -922,15 +924,26 @@ main[data-visiting][data-view='system'] .left-sidebar { visibility: visible; }
 .planet-note-visit:hover { color: var(--rust); }
 .planet-note-visit:disabled { cursor: default; opacity: 0.55; }
 .planet-note-visit:disabled span { display: none; }
-.planet-note-visit:focus-visible, .resident-encounter button:focus-visible { outline: 2px solid var(--rust); outline-offset: 4px; }
-.resident-encounter { width: min(370px, calc(100% - 32px)); }
-.encounter-dialogue { display: grid; gap: 16px; margin: 18px 0; font-size: 14px; line-height: 1.5; }
-.encounter-dialogue p { margin: 0; }
-.encounter-dialogue b { display: block; margin-bottom: 4px; font-size: 11px; color: var(--ink-soft); }
-.encounter-you { padding-left: 14px; border-left: 2px solid var(--line); color: var(--ink-soft); }
+.planet-note-visit:focus-visible, .encounter-replies button:focus-visible { outline: 2px solid var(--rust); outline-offset: 4px; }
+/* A conversation on the surface: speech bubbles over the Drifter and the resident, replies at the bottom. */
+.encounter-scene { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+.speech { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.speech[hidden] { display: none; }
+.speech p { position: absolute; bottom: 14px; width: max-content; max-width: min(300px, 40vw); margin: 0; padding: 10px 14px 11px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: 0 10px 26px -16px rgba(53, 54, 50, 0.55); font-size: 14px; line-height: 1.45; color: var(--ink); animation: speech-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.speech-them p { animation-delay: 380ms; }
+.speech b { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 600; color: var(--ink-soft); }
+.speech p::after { content: ''; position: absolute; bottom: -6px; width: 10px; height: 10px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); transform: rotate(45deg); }
+.speech[data-lean='left'] p { right: -22px; transform-origin: bottom right; }
+.speech[data-lean='left'] p::after { right: 17px; }
+.speech[data-lean='right'] p { left: -22px; transform-origin: bottom left; }
+.speech[data-lean='right'] p::after { left: 17px; }
+.speech-you p { color: var(--ink-soft); }
+@keyframes speech-in { from { opacity: 0; transform: translateY(4px) scale(0.96); } }
+.encounter-replies { position: absolute; left: 50%; bottom: 64px; width: min(440px, calc(100% - 32px)); transform: translateX(-50%); pointer-events: auto; outline: none; }
 .encounter-choices { display: grid; gap: 8px; }
-.resident-encounter .encounter-choices button { width: auto; height: auto; min-height: 44px; padding: 10px 14px; border-radius: 10px; background: var(--graphite); color: var(--paper); font: inherit; font-size: 13px; }
-.resident-encounter .encounter-choices .encounter-ignore { background: transparent; color: var(--ink-soft); }
+.encounter-replies .encounter-choices button { width: auto; height: auto; min-height: 44px; padding: 10px 14px; border: 1px solid var(--graphite); border-radius: 10px; background: var(--graphite); color: var(--paper); font: inherit; font-size: 13px; cursor: pointer; }
+.encounter-replies .encounter-choices .encounter-ignore { border-color: var(--line); background: var(--card); color: var(--ink); }
 .encounter-choices button:disabled { opacity: 0.5; cursor: default; }
 .encounter-choices button:active { transform: scale(0.98); }
-.resident-encounter .encounter-hint { font-size: 12px; }
+.encounter-replies .encounter-hint { margin: 8px 0 0; padding: 6px 12px; border-radius: 8px; background: rgba(251, 250, 246, 0.86); font-size: 12px; line-height: 1.45; color: var(--ink-soft); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .speech p { animation: none; } }

@@ -10,6 +10,13 @@ import { drifterGestureKeys, restingMind, stepDrifterMind, uprightDirection, typ
 import { surfaceNormal } from '../systems/structures'
 import { tuning } from '../config/tuning'
 import type { VisitPose } from '../systems/fieldVisit'
+import { solveStageShot, solveTwoShot, type SceneStage, type StageShot } from './stageFraming'
+import { ORBIT_DISTANCE } from '../systems/systemView'
+
+const smooth = (from: number, to: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - from) / (to - from)))
+  return t * t * (3 - 2 * t)
+}
 
 function revealDrifter(root: Object3D, amount: number) {
   root.visible = amount > 0.02
@@ -26,12 +33,18 @@ function revealDrifter(root: Object3D, amount: number) {
 
 // D-029 surface walking, D-084: always the third-person follow camera behind the Drifter; there is no first-person
 // view. A click that is not a drag inspects whatever it hits.
-export function SurfaceCamera({ world, start, positionRef, movement, onExit, onInspect, poseRef, focusTarget }: {
+export function SurfaceCamera({ world, start, positionRef, movement, onExit, onInspect, poseRef, stage, leaving = false, onLeft }: {
   world: PlanetWorld; start: Vec3; positionRef: MutableRefObject<Vec3 | null>;
-  movement: MutableRefObject<Set<string>>; onExit: () => void
+  movement: MutableRefObject<Set<string>>
+  /** The player asks to go back to orbit (Esc). */
+  onExit: () => void
+  /** Leaving: the Drifter takes off and the camera rises to the orbit view above it; `onLeft` when it is there. */
+  leaving?: boolean
+  onLeft?: () => void
   onInspect?: (ray: { origin: Vec3; direction: Vec3 }) => void
-  focusTarget?: () => Vec3 | null
   poseRef?: MutableRefObject<VisitPose | null>
+  /** A scene to frame (stageFraming.ts) instead of following from behind, or null. A conversation is one, marked `talk`. */
+  stage?: () => SceneStage | null
 }) {
   const { camera, gl } = useThree()
   const direction = useRef<Vec3>(start)
@@ -60,10 +73,18 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
   const inspectRef = useRef(onInspect)
   useEffect(() => { inspectRef.current = onInspect }, [onInspect])
   useEffect(() => () => drifter.dispose(), [drifter])
+  const leavingRef = useRef(leaving)
+  useEffect(() => { leavingRef.current = leaving }, [leaving])
+  const onLeftRef = useRef(onLeft)
+  useEffect(() => { onLeftRef.current = onLeft }, [onLeft])
+  // The take-off: when it started, from where, and whether the camera has reached the orbit view (then it stays there).
+  const departure = useRef<{ elapsed: number; feet: Vector3; up: Vector3; from: Vector3; end: Vector3; done: boolean } | null>(null)
+  const orbitLens = useRef({ near: camera.near, fov: (camera as PerspectiveCamera).fov })
 
   useEffect(() => {
     const saved = { position: camera.position.clone(), rotation: camera.quaternion.clone(), up: camera.up.clone(),
       near: camera.near, fov: (camera as PerspectiveCamera).fov }
+    orbitLens.current = { near: saved.near, fov: saved.fov }
     camera.near = 0.015
     if (camera instanceof PerspectiveCamera) camera.fov = 68
     camera.updateProjectionMatrix()
@@ -103,6 +124,7 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
     const keyDown = (event: KeyboardEvent) => {
       hurry.current = event.shiftKey
       if (document.querySelector('dialog[open]') || event.altKey || event.metaKey || event.ctrlKey) return
+      if (leavingRef.current) return
       if (event.key === 'Escape') { onExit(); return }
       if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return
       const key = event.key.toLowerCase()
@@ -126,7 +148,10 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
       clear(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move)
       canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('contextmenu', context)
       window.removeEventListener('keydown', keyDown); window.removeEventListener('keyup', keyUp); window.removeEventListener('blur', clear)
-      camera.position.copy(saved.position); camera.quaternion.copy(saved.rotation); camera.up.copy(saved.up); camera.near = saved.near
+      // After a take-off the camera is already at the orbit view above the place it left; it stays there.
+      if (departure.current?.done) camera.up.set(0, 1, 0)
+      else { camera.position.copy(saved.position); camera.quaternion.copy(saved.rotation); camera.up.copy(saved.up) }
+      camera.near = saved.near
       if (camera instanceof PerspectiveCamera) camera.fov = saved.fov
       camera.updateProjectionMatrix()
       positionRef.current = null
@@ -138,26 +163,75 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
   const scratch = useMemo(() => ({ basis: new Matrix4(), side: new Vector3(), goal: new Vector3(), up: new Vector3() }), [])
   const planted = useRef(new Vector3())
   const hasPlant = useRef(false)
+  // Scene framing: the solved shot, when it was solved and for which scene, a scene the player walked out of, the
+  // Drifter's eased size, and the eased point the camera looks at (so going in and out of a scene does not snap).
+  const shot = useRef<{ key: string; at: number; pose: StageShot | null } | null>(null)
+  const dismissed = useRef<string | null>(null)
+  const shrink = useRef(1)
+  const looking = useRef<Vector3 | null>(null)
+  const release = useRef(0)
+  const clock = useRef(0)
+  const lastFeet = useRef(new Vector3())
+
+  // Back to orbit: the Drifter springs up and drifts into the sky; the camera follows it up, then swings out to the
+  // orbit view over the place it left, looking at the planet's centre, where OrbitCamera takes over.
+  const takeOff = (step: number) => {
+    movement.current.clear()
+    if (poseRef) poseRef.current = null
+    const flight = tuning.drifter.departure
+    if (!departure.current) {
+      const feet = lastFeet.current.clone()
+      const up = feet.clone().normalize()
+      const polar = Math.min(Math.PI - 0.12, Math.max(0.12, Math.acos(Math.max(-1, Math.min(1, up.y)))))
+      const azimuth = Math.atan2(up.x, up.z)
+      const end = new Vector3(Math.sin(polar) * Math.sin(azimuth), Math.cos(polar), Math.sin(polar) * Math.cos(azimuth)).multiplyScalar(ORBIT_DISTANCE)
+      departure.current = { elapsed: 0, feet, up, from: camera.position.clone(), end, done: false }
+      drifter.play('jump')
+    }
+    const trip = departure.current
+    if (trip.done) return
+    trip.elapsed += window.matchMedia('(prefers-reduced-motion: reduce)').matches ? flight.seconds : step
+    const t = Math.min(1, trip.elapsed / flight.seconds)
+    if (t > flight.crouch) drifter.play('drift')
+    drifter.update(step, { speed: 0 })
+    // Rising: slow off the ground, then faster and faster.
+    const climb = Math.max(0, (t - flight.crouch) / (1 - flight.crouch))
+    const body = trip.feet.clone().addScaledVector(trip.up, flight.height * climb * climb)
+    drifter.object.position.copy(body)
+    revealDrifter(drifter.object, 1 - smooth(0.62, 0.9, t))
+    // The camera: first rising after the Drifter, then out to the orbit view.
+    const out = smooth(flight.follow, 1, t)
+    const near = trip.from.clone().addScaledVector(trip.up, flight.height * climb * climb * 0.55)
+    const radius = near.length() + (trip.end.length() - near.length()) * out
+    camera.position.copy(near).lerp(trip.end, out).setLength(radius)
+    const look = body.clone().addScaledVector(trip.up, 0.1).lerp(new Vector3(), out)
+    camera.up.copy(trip.up).lerp(new Vector3(0, 1, 0), out).normalize()
+    camera.lookAt(look)
+    if (camera instanceof PerspectiveCamera) camera.fov = 68 + (orbitLens.current.fov - 68) * out
+    camera.near = out > 0.9 ? orbitLens.current.near : 0.015
+    camera.updateProjectionMatrix()
+    if (t >= 1) {
+      trip.done = true
+      camera.position.copy(trip.end)
+      camera.up.set(0, 1, 0)
+      camera.lookAt(0, 0, 0)
+      onLeftRef.current?.()
+    }
+  }
 
   useFrame((_, delta) => {
-    const focus = focusTarget?.()
-    drifter.object.visible = !focus
-    if (focus) {
-      if (poseRef) poseRef.current = null
-      movement.current.clear()
-      const center = new Vector3(...focus)
-      const up = center.clone().normalize()
-      const side = surfaceBasis(up.toArray() as Vec3).north
-      const target = center.clone().addScaledVector(up, 0.09)
-      const goal = center.clone().addScaledVector(up, 0.48).addScaledVector(side, -0.95)
-      const floor = groundRadius(world, goal.clone().normalize().toArray() as Vec3) + 0.18
-      if (goal.length() < floor) goal.setLength(floor)
-      camera.position.copy(goal)
-      camera.up.copy(up)
-      camera.lookAt(target)
-      return
-    }
     const step = Math.min(delta, 0.05)
+    clock.current += step
+    if (leaving && hasPlant.current) { takeOff(step); return }
+    // A conversation: the Drifter stands still and faces the resident, and both are framed side-on (solveTwoShot).
+    const scene = stage?.() ?? null
+    const talking = scene?.talk ? scene.actors[0]?.[0] ?? null : null
+    if (talking) movement.current.clear()
+    // A scene to frame. Walking leaves it: the player takes the camera back until the scene changes.
+    let staged = talking ? null : scene
+    if (staged && staged.key === dismissed.current) staged = null
+    if (staged && movement.current.size > 0) { dismissed.current = staged.key; staged = null }
+    if (!staged && !talking) shot.current = null
     const up = new Vector3(...direction.current)
     forward.current.addScaledVector(up, -forward.current.dot(up)).normalize()
     heading.current.addScaledVector(up, -heading.current.dot(up))
@@ -191,7 +265,7 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
       }
     }
     const viewRadius = groundRadius(world, direction.current)
-    if (viewRadius < 0.5) { onExit(); return }
+    if (viewRadius < 0.5) { (onLeftRef.current ?? onExit)(); return }
     const viewUp = new Vector3(...direction.current).normalize()
     const gait = travelled
     // A real jump: the boots leave the ground, rise, and fall back, landing on whatever is under them now.
@@ -204,14 +278,50 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
       else a.lift = a.boots - viewRadius
     } else { a.boots = viewRadius; a.lift = 0 }
     const feet = viewUp.clone().multiplyScalar(viewRadius + a.lift)
+    lastFeet.current.copy(feet)
     // Stand square to the ground under the boots, not to the planet's radius, and ease so a noisy slope does not twitch.
     scratch.up.set(...uprightDirection(viewUp.toArray() as Vec3, surfaceNormal(world, feet.toArray() as Vec3)))
     if (!hasPlant.current) { planted.current.copy(scratch.up); hasPlant.current = true }
     else planted.current.lerp(scratch.up, 1 - Math.exp(-step * 14)).normalize()
     const normal = planted.current
 
+    const framing = tuning.poacher.stage
+    shrink.current += ((staged || talking ? framing.drifterScale : 1) - shrink.current) * (1 - Math.exp(-step * framing.ease))
+    if (talking) {
+      const now = shot.current
+      if (!now || now.key !== 'talk' || clock.current - now.at > framing.resolveEvery) {
+        shot.current = { key: 'talk', at: clock.current, pose: { ...solveTwoShot(feet.toArray() as Vec3, talking,
+          dir => groundRadius(world, dir), tuning.drifter.camera.clearance), misses: 0 } }
+      }
+      const toward = new Vector3(...talking).sub(feet)
+      toward.addScaledVector(normal, -toward.dot(normal))
+      if (toward.lengthSq() > 1e-6) {
+        heading.current.lerp(toward.normalize(), 1 - Math.exp(-step * 8)).normalize()
+        forward.current.copy(heading.current)
+      }
+    } else if (staged) {
+      const now = shot.current
+      if (!now || now.key !== staged.key || clock.current - now.at > framing.resolveEvery) {
+        const aspect = camera instanceof PerspectiveCamera ? camera.aspect : 1.6
+        shot.current = { key: staged.key, at: clock.current, pose: solveStageShot(feet.toArray() as Vec3, staged.actors, {
+          fov: camera instanceof PerspectiveCamera ? camera.fov : 68, aspect, drifterHeight: tuning.drifter.height * framing.drifterScale,
+          floor: dir => groundRadius(world, dir) + tuning.drifter.camera.clearance,
+          current: now?.pose ? camera.position.toArray() as Vec3 : undefined,
+        }, staged.sizes) }
+      }
+      // Turn to watch the scene; the follow camera keeps that direction when the scene ends.
+      const face = shot.current?.pose?.face
+      if (face) {
+        const toward = new Vector3(...face).sub(feet)
+        toward.addScaledVector(normal, -toward.dot(normal))
+        if (toward.lengthSq() > 1e-6) {
+          heading.current.lerp(toward.normalize(), 1 - Math.exp(-step * framing.ease)).normalize()
+          forward.current.copy(heading.current)
+        }
+      }
+    }
     // The body: feet on the ground, spine along the ground's normal, facing the heading.
-    const scale = tuning.drifter.height / drifter.height
+    const scale = tuning.drifter.height / drifter.height * shrink.current
     const result = stepDrifterMind(mind.current, gait > 0.0004, step, asked.current)
     mind.current = result.mind
     asked.current = null
@@ -229,15 +339,30 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
     // Follow from behind and above, never inside the ground.
     const { distance, rise, aim, clearance, ease } = tuning.drifter.camera
     const target = feet.clone().addScaledVector(normal, aim)
-    scratch.goal.copy(feet).addScaledVector(normal, rise).addScaledVector(look, -distance)
-    const goalDirection = scratch.goal.clone().normalize().toArray() as Vec3
-    const floor = groundRadius(world, goalDirection) + clearance
-    if (scratch.goal.length() < floor) scratch.goal.setLength(floor)
-    if (placed.current) camera.position.lerp(scratch.goal, 1 - Math.exp(-step * ease))
+    const pose = staged || talking ? shot.current?.pose : null
+    // Debug (only where App has put its debug view of the scene): which framing is in use.
+    if ("__poacherStage" in window) Object.assign(window, { __stageCamera: { staged: !!staged, dismissed: dismissed.current, misses: pose?.misses ?? null, scale: +shrink.current.toFixed(2), feet: feet.toArray(), shot: pose?.position ?? null, target: pose?.target ?? null } })
+    if (pose) {
+      // Framing a scene: ease to the solved place, looking at the solved point.
+      scratch.goal.set(...pose.position)
+      target.set(...pose.target)
+      release.current = 1
+    } else {
+      scratch.goal.copy(feet).addScaledVector(normal, rise).addScaledVector(look, -distance)
+      const goalDirection = scratch.goal.clone().normalize().toArray() as Vec3
+      const floor = groundRadius(world, goalDirection) + clearance
+      if (scratch.goal.length() < floor) scratch.goal.setLength(floor)
+    }
+    const easing = pose ? framing.ease : ease
+    if (placed.current) camera.position.lerp(scratch.goal, 1 - Math.exp(-step * easing))
     else camera.position.copy(scratch.goal)
     placed.current = true
-    camera.up.copy(normal)
-    camera.lookAt(target)
+    // The look point eases only into, during and just after a scene; plain following looks straight at the Drifter.
+    release.current = Math.max(0, release.current - step / framing.releaseSeconds)
+    if (!looking.current || release.current === 0) looking.current = target.clone()
+    else looking.current.lerp(target, 1 - Math.exp(-step * (pose ? framing.ease : ease)))
+    camera.up.copy(pose ? camera.position.clone().normalize() : normal)
+    camera.lookAt(looking.current)
     positionRef.current = feet.clone().addScaledVector(normal, eyeHeight).toArray() as Vec3
   })
   return <primitive object={drifter.object} />

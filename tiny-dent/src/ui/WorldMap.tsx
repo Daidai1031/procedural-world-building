@@ -4,6 +4,7 @@ import { createPlanetField, type PlanetWorld } from '../world/planet'
 import { groundRadius, landingQuality, mapDirection, mapPoint } from '../systems/exploration'
 import { LandHint, type LandTarget } from './LandHint'
 import { PoacherGlyph } from './PoacherGlyph'
+import { DepotMarks } from './DepotMarks'
 import { registryFor } from '../state/planets'
 import type { Vec3 } from '../systems/geometry'
 import { HALF } from '../systems/geometry'
@@ -50,6 +51,7 @@ export function WorldMap({ world, useRunStore, positionRef, onLand, onClose }: {
   const clusters = useRunStore(s => s.resourceClusters)
   const collected = useRunStore(s => s.collectedIds)
   const structures = useRunStore(s => s.structures)
+  const depot = useRunStore(s => s.depot)
   const remaining = useRunStore(s => s.planetRemaining)
   const [sample, setSample] = useState(() => ({ heights: directions.map(d => groundRadius(world, d)), player: positionRef.current,
     robots: crewPositions(useRunStore.getState()), poacher: poacherSpot(useRunStore) }))
@@ -112,6 +114,7 @@ export function WorldMap({ world, useRunStore, positionRef, onLand, onClose }: {
         const [x, y] = mapPoint(robot.position)
         return <g key={i} transform={'translate(' + x + ' ' + y + ')'}><circle r="6" fill="#353632" stroke="#fff" /><text y="-10" textAnchor="middle" fontSize="10" fill="#242720">{robot.label}</text></g>
       })}
+      <DepotMarks depot={depot} />
       {sample.player && <g transform={'translate(' + mapPoint(sample.player).join(' ') + ')'}><circle r="8" fill="#426e9c" stroke="white" strokeWidth="2" /><text y="-13" textAnchor="middle" fontSize="12" fill="#253e59" stroke="#fff" strokeWidth="3" paintOrder="stroke">You</text></g>}
       {sample.poacher && (() => {
         const [x, y] = mapPoint(sample.poacher.spot)
@@ -120,7 +123,7 @@ export function WorldMap({ world, useRunStore, positionRef, onLand, onClose }: {
       })()}
       <text x="8" y="16" fontSize="10" fill="#353632">90° N</text><text x="8" y="390" fontSize="10" fill="#353632">90° S</text>
     </svg>
-    <div className="map-legend"><span>◉ M Mineral</span><span>▲ Plants · ■ Antennas</span><span>! Poacher</span><span className="map-cut">■ Excavated</span><span className="map-fill">■ Filled</span></div>
+    <div className="map-legend"><span>◉ M Mineral</span><span>▲ Plants · ■ Antennas</span><span>▬ Station · ⌂ Warehouse</span><span>! Poacher</span><span className="map-cut">■ Excavated</span><span className="map-fill">■ Filled</span></div>
     <p className="map-note">Hover a place and hold to land there · surface height map · subsurface resources projected to the surface · updates every second</p>
     <div className="map-summary"><span>{(remaining * 100).toFixed(1)}% planet remaining</span><span>{mined} minerals collected</span><span>{structures.filter(s => s.kind === 'plant').length} living plants</span></div>
     <LandHint target={target} onLand={onLand} />

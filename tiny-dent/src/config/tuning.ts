@@ -197,6 +197,9 @@ export const tuning = {
       // D-083: a drawn creature further than `near` (world units along the ground) from where it should be walks there
       // over the ground at no more than `speed` units a second (a little faster than the Drifter hurries), never in a line.
       walk: { near: 0.08, speed: 0.45 },
+      // A resident the player visits to listen to walks out to `talkGap` from the Drifter and faces it; its speech
+      // bubble hangs `talkHead` above its feet. It will not stand more than `talkDrop` below the Drifter's feet.
+      talkGap: 0.26, talkHead: 0.17, talkDrop: 0.04,
       // D-094: on landing, bodies are built a few per frame, at least one, until this many milliseconds of a frame are
       // spent; a Fluff takes about 120 ms, the other clay residents 20–30, so a fur planet's fill in over a second.
       buildMs: 8,
@@ -278,6 +281,19 @@ export const tuning = {
   // D-082: the world clock runs at `ticksPerMinute` simulation ticks per in-game minute (30 Hz: two minutes a second,
   // a day in 12 real minutes) and starts at `startMinute` on day 1.
   clock: { ticksPerMinute: 15, startMinute: 6 * 60 },
+  // D-114: the station and the warehouse, built by the Rigger at the spaceport spot (the station first), each in
+  // `buildTicks`. A Miner unloads for `unloadTicks` after every site.
+  // The company's freight sells the warehouse's ore every `pickupEvery` world ticks (6 world hours). Proposed values.
+  depot: { warehouseOffset: 0.45, buildTicks: 180, unloadTicks: 20, pickupEvery: 6 * 60 * 15,
+    // The station (docs/stations-trains.html) is drawn at `stationScale` world units per page unit (the page's 0.2 made
+    // it 1.56 long; at 0.12 it is 0.94). It goes on the flattest open ground among `siteSamples` places (the whole
+    // planet under Autopilot, the Rigger's area otherwise), the best `shortlist` judged at every one of `headings`
+    // directions; ground leaning more than `maxTilt` (radians) from the radius, or within `clearOfHomes` of a
+    // resident's home, is passed over. The warehouse stands `warehouseOffset` behind the robots' (cargo) side.
+    stationScale: 0.12, siteSamples: 160, shortlist: 8, headings: 12, maxTilt: 0.35, clearOfHomes: 0.25,
+    // Nothing is planted or raised on the station's ground (its pier, cargo side and ramp) or within `warehouseClear`
+    // of the warehouse, with `keepClear` to spare, from the moment the ground is chosen (2026-11-29, the author's request).
+    keepClear: 0.05, warehouseClear: 0.12 },
   // D-113: the Star Poacher. Every number here is a starting value (proposed in docs/poacher-brief.md), to be tuned by playing.
   poacher: {
     // Per world day, rolled while he has not appeared yet.
@@ -293,11 +309,29 @@ export const tuning = {
     // The capture plays only while the Drifter stands on the planet within `witness` of him; otherwise it waits.
     witness: 1.2,
     // A Nut Sentinel sees him within `sight` on open ground, and recognises him after `recognizeTicks` of it.
-    sight: 0.8, recognizeTicks: 45,
+    // The line of sight follows the ground at `eyeHeight`, ignoring the first and last `doorway` of it (its doorway, his
+    // hole's rim). Measured 2026-11-29 on 12 Sentinel planets: 0.8 / 0.04 / none caught him on 5; 1.2 / 0.1 / 0.25 on 9.
+    sight: 1.2, eyeHeight: 0.1, doorway: 0.25, recognizeTicks: 45,
     // The cart: speed per tick, the pause to load him, how far a captor walks him to a place it can reach, and patience.
-    cart: { speed: 0.012, loadTicks: 45, loadReach: 0.15, meetRadius: 0.8, meetCandidates: 6, patienceTicks: 4500 },
-    // The Drifter must be this close to catch him.
-    catchReach: 0.35,
+    // `loadTicks` is the whole boarding scene (hatch down, his walk up the ramp, hatch shut; views/PoacherView.tsx).
+    // `loadReach`: the rover stops with its middle this far from him, beside him rather than on him (it is 0.62 long).
+    cart: { speed: 0.012, loadTicks: 150, loadReach: 0.42, meetRadius: 0.8, meetCandidates: 6, patienceTicks: 4500 },
+    // The player calls a Nut Sentinel on him from within `callReach` (the witness distance, so the scene plays). The nearest
+    // Sentinel that can walk there comes at `speed` (he walks at 0.004), finds a new way every `replanTicks`, and holds
+    // him from `reach`; where none can, the cart brings one (2026-11-29). Starting values, to tune by playing.
+    callReach: 1.2,
+    deputy: { speed: 0.008, reach: 0.2, replanTicks: 90 },
+    // D-114: with no undug site left he goes to the warehouse. He waits while a working robot is within `watch` of it (up to
+    // `patience` ticks, then leaves), takes `stealTicks` to steal, and carries off ore first, then up to
+    // `materialTake` units of the material it holds most of.
+    warehouse: { watch: 0.6, patience: 1800, stealTicks: 90, materialTake: 30 },
+    // Scene framing on the surface (views/stageFraming.ts): after landing beside him by his marker until the player walks, and while a
+    // Sentinel is coming or he is held, the camera frames the actors instead of following. The Drifter shrinks to
+    // `drifterScale` and turns to watch; the framing is solved again every `resolveEvery` seconds and eases at `ease`;
+    // `releaseSeconds` eases the look back afterwards. The cart joins the shot once it is within `cartNear` of him, a Sentinel within `helperNear` (one on its way also `lead` further along toward him).
+    stage: { drifterScale: 0.72, ease: 3, resolveEvery: 0.5, releaseSeconds: 0.8, cartNear: 1, helperNear: 1.5, lead: 0.3,
+      // The containment rover's size for framing: half its length to either side, and its height (0.62 by 0.43).
+      rover: { reach: 0.31, height: 0.43 } },
   },
   // D-082: the ground's own record. Digs closer than `mergeGap` beyond an open pit's edge join it, until the pit is
   // `maxRadius` across; a fill counts for every pit it overlaps. A record keeps the latest `maxFills` fills, and the
@@ -319,8 +353,12 @@ export const tuning = {
   // camera sits `distance` behind and `rise` above the feet and aims `aim` above them. After `lookAfter` seconds
   // without input the Drifter looks around; after `sitAfter` it sits down and watches the sky.
   drifter: {
-    height: 0.38, walkSpeed: 0.17, hurrySpeed: 0.32, turnRate: 9, fade: 0.32,
+    // 2026-11-29: 0.38 to 0.32, a little smaller beside the stations and the residents (the author's request).
+    height: 0.32, walkSpeed: 0.17, hurrySpeed: 0.32, turnRate: 9, fade: 0.32,
     camera: { distance: 0.5, rise: 0.17, aim: 0.12, clearance: 0.05, ease: 10 },
+    // Back to orbit: over `seconds` the Drifter crouches for the first `crouch` share, then rises `height` world units,
+    // faster and faster; the camera follows it up, and from `follow` of the way swings out to the orbit view above.
+    departure: { seconds: 2.2, crouch: 0.12, height: 1.6, follow: 0.3 },
     lookAfter: 5, sitAfter: 16,
     // D-084: landing opens on the third-person camera behind the Drifter. Residents within `notice` come out: up to three follow in `follow` slots
     // (right, forward, in world units), the rest watch from `watchRadius`. A click picks the nearest body along the

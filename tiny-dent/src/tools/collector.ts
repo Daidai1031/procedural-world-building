@@ -4,6 +4,7 @@ import type { PlanetWorld } from '../world/planet'
 import type { ResourceCluster } from '../world/resourceClusters'
 import { isResourceExposed } from './detector'
 import { tuning } from '../config/tuning'
+import { warehouseReady } from '../systems/depot'
 
 type Store = ReturnType<typeof createRunStore>
 
@@ -12,7 +13,8 @@ export function creditMinerals(store: Store, count: number) {
   if (count <= 0) return
   store.setState(state => ({ economy: { ...state.economy, mineralStock: state.economy.mineralStock + count } }))
   // D-066: with the flag off, ore stays in economy.mineralStock until it is sold on purpose.
-  if (tuning.materials.autoSellOre) sellMinerals(store)
+  // D-114: once the warehouse stands, ore waits there for the company's freight (systems/depot.ts).
+  if (tuning.materials.autoSellOre && !warehouseReady(store.getState())) sellMinerals(store)
   updateSiteIndicators(store)
 }
 

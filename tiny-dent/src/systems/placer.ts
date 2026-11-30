@@ -31,6 +31,8 @@ export interface PlacerState {
   resumePhase: PlacerPhase | null
   /** D-060: the next cut of the shearing pattern. */
   step: number
+  /** D-114: a Rigger building the station or the warehouse (systems/depot.ts moves it); its own work waits. */
+  job?: 'station' | 'warehouse' | null
 }
 
 export interface PlacerSpec {
@@ -119,8 +121,8 @@ export function pausePlacer(spec: PlacerSpec, store: RunStore, id: string) {
 // ground, the Rigger the ground farthest from the planet's centre.
 function siteAt(spec: PlacerSpec, world: PlanetWorld, store: RunStore, anchor: Vec3) {
   const normal = surfaceNormal(world, anchor)
-  const { structures, patches } = store.getState()
-  if (!isSowable(world, structures, spec.kind, anchor, normal, patches)) return null
+  const { structures, patches, depot } = store.getState()
+  if (!isSowable(world, structures, spec.kind, anchor, normal, patches, depot)) return null
   return { anchor, normal, score: spec.kind === 'plant' ? -slopeAt(normal, anchor) : Math.hypot(...anchor) }
 }
 
@@ -200,12 +202,13 @@ function stepPlacer(spec: PlacerSpec, world: PlanetWorld, store: RunStore, sourc
   const { rules, kind } = spec
   const robot: PlacerState = { ...source }
   const area = robot.area
+  if (robot.job) return robot
   if (!area || !['scanning', 'moving', 'working'].includes(robot.phase)) return robot
   // D-060/D-088: on fur the Gardener shears when set to; there is nothing to survey, only the next cut to reach.
   const shearing = isShearing(store.getState(), kind, world.surface)
 
   // AUT-07 for placers: the chosen ground may have been dug, buried or taken since the last tick.
-  if (robot.site && !shearing && !isSowable(world, store.getState().structures, kind, robot.site.anchor, robot.site.normal, store.getState().patches)) {
+  if (robot.site && !shearing && !isSowable(world, store.getState().structures, kind, robot.site.anchor, robot.site.normal, store.getState().patches, store.getState().depot)) {
     robot.site = null
     robot.phase = 'scanning'
     robot.phaseTicks = 0

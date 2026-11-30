@@ -43,7 +43,7 @@ export interface FieldCard {
   /** D-099: what a resident has been through, oldest first, ending with how it is now. */
   history?: HistoryLine[]
   /** D-113: something the visitor can do about what the card shows. */
-  action?: { id: 'catch-poacher'; label: string; hint: string; enabled: boolean }
+  action?: { id: 'call-sentinel'; label: string; hint: string; enabled: boolean }
 }
 
 export type FieldKind = 'resident' | 'plant' | 'antenna' | 'poacher'
@@ -194,7 +194,8 @@ const endWords: Record<NonNullable<PoacherVisit['how']>, string> = {
 }
 
 // D-113: the Star Poacher's card. Everything on it is read from his record; nothing is made up when it is opened.
-export function poacherCard(ledger: PoacherLedger, body: PoacherBody | null, reach: boolean, nameOf: (seed: string) => string = id => id): FieldCard {
+export function poacherCard(ledger: PoacherLedger, body: PoacherBody | null, reach: boolean, nameOf: (seed: string) => string = id => id,
+  call: { sentinelHere: boolean; busy: boolean } = { sentinelHere: false, busy: false }): FieldCard {
   const planetWords = Object.entries(takenByPlanet(ledger)).map(([seed, goods]) => `${nameOf(seed)}: ${goodsWords(goods)}`)
   const history: HistoryLine[] = []
   history.push({ text: ledger.firstSeen ? 'Arrived from beyond the charted system.' : 'No one has seen him yet.' })
@@ -217,7 +218,12 @@ export function poacherCard(ledger: PoacherLedger, body: PoacherBody | null, rea
       ...(goodsCount(ledger.confiscated) > 0 ? [{ label: 'Confiscated', value: goodsWords(ledger.confiscated) }] : []),
     ],
     history,
-    action: body && !caught ? { id: 'catch-poacher', label: 'Catch him', enabled: reach, hint: reach ? 'He is within reach.' : 'Walk closer to catch him.' } : undefined,
+    // 2026-11-29: the player calls a Nut Sentinel, which comes and holds him; where none lives, the cart brings one.
+    action: body && !caught ? {
+      id: 'call-sentinel', label: call.busy ? 'A Sentinel is on its way' : 'Call a Sentinel', enabled: reach && !call.busy && !body.pending,
+      hint: call.busy ? 'Stay close and watch.' : !reach ? 'Come closer to call one and watch.'
+        : call.sentinelHere ? 'A Nut Sentinel lives here. It will come and hold him.' : 'No Sentinel lives here. The cart will bring one.',
+    } : undefined,
   }
 }
 
@@ -276,6 +282,8 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
   /** D-113: the Star Poacher's body on this planet and his record. With both, he can be clicked. */
   poachers?: readonly PoacherBody[]
   ledger?: PoacherLedger
+  /** A Sentinel already called on him, if any. */
+  deputy?: RunState['deputy']
   densityAt?: (x: number, y: number, z: number) => number
 }): FieldCard | null {
   const manners = new Map((input.pose?.shown ? audiencePlaces(input.residents, input.pose) : []).map((place) => [place.id, place.manner]))
@@ -302,8 +310,9 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
       residents: input.residents.filter((resident): resident is Resident => 'creatureId' in resident) } : undefined
   if (hit?.kind === 'poacher' && input.ledger) {
     const body = input.poachers?.find(candidate => candidate.id === hit.id)
-    const reach = !!body && !!input.pose?.shown && distance(body.position, input.pose.feet) <= tuning.poacher.catchReach
-    return poacherCard(input.ledger, body ?? null, reach, input.nameOf)
+    const reach = !!body && !!input.pose?.shown && distance(body.position, input.pose.feet) <= tuning.poacher.callReach
+    const sentinelHere = input.residents.some(resident => 'species' in resident && resident.species === 'sentinel' && resident.life !== 'traveling')
+    return poacherCard(input.ledger, body ?? null, reach, input.nameOf, { sentinelHere, busy: !!input.deputy })
   }
   if (hit) return fieldCardFor(hit, input.seed, input.nameOf, site)
   // Nothing standing there: the ground itself may remember being dug.

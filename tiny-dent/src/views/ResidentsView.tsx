@@ -17,7 +17,8 @@ import type { ResidentKind } from '../content/residents'
 import { createResidentKit, createResidentModel, type ResidentModel, type ResidentPose } from '../render/models/residents'
 import { clayEnvironment } from '../render/models/clayResidents'
 import { isClayKind } from '../content/residentGuide'
-import { onTrainArrival, passengerStep, spaceportSpot, stepDownSeconds } from '../systems/trainArrival'
+import { onTrainArrival, passengerStep, stepDownSeconds } from '../systems/trainArrival'
+import { portSpot } from '../systems/depot'
 import { playTrainWhistle } from '../audio/surfaceAudio'
 import { stepBurrowMotion } from './burrowMotion'
 
@@ -134,6 +135,31 @@ function walkOnGround(world: World, shownAt: Vector3, goal: Vector3, delta: numb
   shownAt.setLength(drawnGround(world, [shownAt.x, shownAt.y, shownAt.z]))
 }
 
+// Where a resident the player visits stands to talk: `talkGap` from the Drifter, on the side it comes from, on ground no
+// lower than the Drifter's (not down in its own dug pit, where the rim would hide it); closer, then turned a little to
+// either side, until such ground is found. Kept while the Drifter stays where it is.
+const meeting = { key: '', place: new Vector3() }
+function meetingPlace(world: World, visit: VisitPose, home: Vec3, id: string) {
+  const key = `${id}:${visit.feet.map(axis => axis.toFixed(3)).join()}`
+  if (meeting.key === key) return meeting.place
+  const feet = new Vector3(...visit.feet), rise = feet.clone().normalize()
+  const toward = new Vector3(...home).sub(feet)
+  toward.addScaledVector(rise, -toward.dot(rise))
+  if (toward.lengthSq() < 1e-8) toward.set(...visit.heading)
+  toward.normalize()
+  const level = feet.length() - look.talkDrop
+  let first: Vector3 | null = null
+  search: for (const share of [1, 0.8, 1.2, 0.65]) for (const angle of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
+    const spot = toward.clone().applyAxisAngle(rise, angle).multiplyScalar(look.talkGap * share).add(feet)
+    spot.setLength(drawnGround(world, [spot.x, spot.y, spot.z]))
+    first ??= spot
+    if (spot.length() >= level) { first = spot; break search }
+  }
+  meeting.key = key
+  meeting.place.copy(first!)
+  return meeting.place
+}
+
 // Yaw while surfaced, from -1 to 1. snap holds each side then snaps across; sweep pans; dart jumps between random
 // directions about `rate / 2` times a second (the view's smoothing turns the jumps into quick turns).
 function glanceAt(style: Temperament['look']['glanceStyle'], id: string, index: number, time: number, rate: number) {
@@ -163,7 +189,7 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
     return onTrainArrival(store, shipment => {
       playTrainWhistle()
       if (!onSurface || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-      const port = spaceportSpot(world, seed)
+      const port = portSpot(world as PlanetWorld, store.getState())
       const batch = { ids: shipment.passengers.filter(p => !isAquatic(p.species)).map(p => p.creatureId), elapsed: 0 }
       shipment.passengers.forEach((passenger, index) => {
         if (isAquatic(passenger.species)) return
@@ -198,7 +224,8 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
   }, [seed, ids, kit])
 
   useFrame(({ clock }, delta) => {
-    const { residents: list, habitat, seed: current, structures } = store.getState()
+    const { residents: list, habitat, seed: current, structures, poachers } = store.getState()
+    const poacher = poachers?.[0]
     if (current !== seed) return
     if (pending.current.length && group.current) {
       const start = performance.now()
@@ -218,7 +245,7 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
     const burrows = burrowSites(seed)
     const time = clock.elapsedTime
     const visit = visitRef?.current
-    const crowd = new Map((visit?.shown ? audiencePlaces(list.map((resident) => ({ id: resident.id, position: resident.position })), visit) : []).map((place) => [place.id, place]))
+    const crowd = new Map((visit?.shown ? audiencePlaces(list.filter(resident => !resident.onDuty).map((resident) => ({ id: resident.id, position: resident.position })), visit) : []).map((place) => [place.id, place]))
     if (placesRef) placesRef.current.clear()
     list.forEach((resident, index) => {
       const model = models_[index]
@@ -272,7 +299,9 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       const arrival = stepping.current.get(resident.creatureId)
       const spot = arrival ? undefined : crowd.get(resident.id)
       let goal: Vector3
-      if (listening) {
+      if (listening && visit) {
+        goal = target.copy(meetingPlace(world, visit, resident.position, resident.creatureId))
+      } else if (listening) {
         goal = target.set(...resident.position)
         goal.setLength(drawnGround(world, resident.position))
       } else if (arrival) {
@@ -312,7 +341,11 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       const travel = previous.sub(shownAt).negate()
       const wanted = heading.current[index] ??= new Vector3(1, 0, 0)
       // Followers walk the way he walks, from behind. They do not turn around to face him on the way there.
-      if (spot?.manner === 'follow' && visit) wanted.set(...visit.heading)
+      // A Sentinel called on the Star Poacher faces him while it holds him.
+      if (listening && visit && travel.lengthSq() > 1e-5) wanted.copy(travel).normalize()
+      else if (listening && visit) wanted.set(...visit.feet).sub(shownAt)
+      else if (resident.onDuty && poacher && travel.lengthSq() < 1e-6) wanted.set(...poacher.position).sub(shownAt)
+      else if (spot?.manner === 'follow' && visit) wanted.set(...visit.heading)
       else if (spot?.manner === 'watch' && visit && travel.lengthSq() > 1e-5) wanted.set(...visit.heading)
       else if (spot?.manner === 'watch' && visit) wanted.set(...visit.feet).sub(shownAt)
       else if ((arrival || resident.state === 'moving') && travel.lengthSq() > 1e-8) wanted.copy(travel).normalize()
@@ -324,7 +357,7 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       basis.makeBasis(side, up, facing)
       node.quaternion.setFromRotationMatrix(basis)
       // Look around while surfaced or searching, in the species' manner.
-      const looking = arrival || spot?.manner === 'follow' ? 0 : resident.state === 'searching' ? 1 : out
+      const looking = arrival || listening || spot?.manner === 'follow' ? 0 : resident.state === 'searching' ? 1 : out
       const seen = glance.current[index] ?? 0
       const yaw = looking * nature.look.glance * glanceAt(nature.look.glanceStyle, resident.id, index, time, nature.look.glanceRate)
       glance.current[index] = seen + (yaw - seen) * Math.min(1, delta * 10)
@@ -339,7 +372,7 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       }
       node.scale.setScalar(scale)
       placesRef?.current.set(resident.id, [shownAt.x, shownAt.y, shownAt.z])
-      if (listening) setPose(0, 0, 1, 0, 0)
+      if (listening) setPose(0, 0, travel.length() > 0.0015 ? 0 : 1, 0, travel.length() > 0.0015 ? 1 : 0)
       else if (arrival) setPose(0, 0, 0, 0, 1)
       else if (spot) setPose(0, 0, travel.length() > 0.0015 ? 0 : 1, 0, travel.length() > 0.0015 ? 1 : 0)
       else if (resident.state === 'moving') setPose(0, 0, 0, 0, 1)

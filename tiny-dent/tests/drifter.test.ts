@@ -38,7 +38,8 @@ test('the Drifter is 4.0 heads tall, stands on the origin and uses palette color
   for (const name of drifterJoints) assert.ok(drifter.joints[name], `joint ${name}`)
   // Scaled for the game, he stands taller than the residents, so his eyes sit above the walker's eye line.
   const scale = tuning.drifter.height / drifter.height
-  assert.ok(tuning.drifter.height > 0.34)
+  // 2026-11-29: made smaller (0.38 to 0.32) at the author's request; still taller than any resident (about 0.2 to 0.26).
+  assert.ok(tuning.drifter.height > 0.3)
   assert.ok(drifter.eyeLine * scale > eyeHeight)
   drifter.dispose()
 })

@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { tuning } from '../src/config/tuning'
+import { createRunStore } from '../src/state/runState'
+import { registryFor } from '../src/state/planets'
+import { startAutopilot } from '../src/systems/autopilot'
+import { stepSimulation } from '../src/systems/simulation'
+import { clearDepotGround, depotSpots, frameAt, onStationGround, warehouseGoods, warehouseReady } from '../src/systems/depot'
+import { onDepotGround } from '../src/systems/depotGround'
+import { addStructure, isSowable, stepStructures, surfaceNormal } from '../src/systems/structures'
+import { advanceClock } from '../src/systems/history'
+import { stepPoacher, summonPoacher, warehouseTarget } from '../src/systems/poacher'
+import { setWitness } from '../src/systems/poacherWitness'
+import { distance } from '../src/systems/geometry'
+import { spaceportSpot } from '../src/systems/trainArrival'
+import type { PlanetWorld } from '../src/world/planet'
+
+type Store = ReturnType<typeof createRunStore>
+
+// An Auto crew with one Miner and one Rigger, run on the world clock as the game runs it.
+function setup(seed: string, counts = { miner: 1, gardener: 0, rigger: 1, builder: 0 }) {
+  const store = createRunStore(seed)
+  const world = registryFor(store).world(seed)
+  assert.equal(startAutopilot(store, world, counts), true)
+  return { store, world }
+}
+const tick = (store: Store, world: PlanetWorld) => { advanceClock(store); stepSimulation(world, store) }
+function until(store: Store, world: PlanetWorld, done: () => boolean, limit = 20000) {
+  for (let i = 0; i < limit; i += 1) { if (done()) return i; tick(store, world) }
+  throw new Error(`not reached in ${limit} ticks`)
+}
+
+test('D-114: the station goes on the flattest open ground, level with it, the warehouse behind the cargo side', () => {
+  for (const seed of ['depot-spots', '1380/signal-3']) {
+    const store = createRunStore(seed)
+    const world = registryFor(store).world(seed)
+    const spots = depotSpots(world, store.getState())
+    const frame = spots.frame!
+    const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    // Up is the ground's, and it leans little from the radius (1380/signal-3 is a donut: its sides are walls).
+    const radial = spots.station.map(v => v / Math.hypot(...spots.station))
+    assert.ok(Math.acos(dot(frame.up, radial)) <= tuning.depot.maxTilt + 1e-9, `${seed}: level enough`)
+    assert.ok(Math.abs(dot(frame.along, frame.up)) < 1e-9 && Math.abs(dot(frame.across, frame.up)) < 1e-9 && Math.abs(dot(frame.along, frame.across)) < 1e-9)
+    // It is at least as flat as the seeded spaceport spot would have been.
+    const seeded = frameAt(world, spaceportSpot(world, seed))
+    const chosen = frameAt(world, spots.station)!
+    if (seeded) assert.ok(chosen.spread <= seeded.spread + 1e-9, `${seed}: flatter than the seeded spot`)
+    // The warehouse stands behind the robots' side of the rail.
+    const apart = distance(spots.station, spots.warehouse)
+    assert.ok(apart > 0.3 && apart < 0.6, `${seed}: clear of the pier (${apart.toFixed(2)} apart)`)
+    assert.ok(dot([0, 1, 2].map(i => spots.warehouse[i] - spots.station[i]), frame.across) < -0.3, `${seed}: on the cargo side`)
+  }
+})
+
+test('D-114: the Rigger builds the station, then the warehouse, then goes back to antennas', () => {
+  const { store, world } = setup('depot-build')
+  assert.equal(warehouseReady(store.getState()), false)
+  until(store, world, () => !!store.getState().depot?.stationBuilt)
+  assert.equal(store.getState().depot!.warehouseBuilt, false, 'the station comes first')
+  assert.equal(store.getState().riggers[0].job, 'warehouse')
+  until(store, world, () => warehouseReady(store.getState()))
+  const rigger = store.getState().riggers[0]
+  assert.equal(rigger.job, null)
+  assert.equal(rigger.phase, 'scanning', 'and returns to its own work')
+})
+
+test('D-114: before the warehouse stands, ore is sold the moment it is dug, as before', () => {
+  const { store, world } = setup('depot-before', { miner: 1, gardener: 0, rigger: 0, builder: 0 })
+  until(store, world, () => store.getState().economy.mineralsSold > 0)
+  assert.equal(store.getState().economy.mineralStock, 0)
+  assert.equal(store.getState().depot ?? null, null, 'no Rigger, no depot')
+})
+
+test('D-114: with a warehouse, a Miner carries each site back to it; ore waits there until the freight sells it', () => {
+  const { store, world } = setup('depot-haul')
+  until(store, world, () => warehouseReady(store.getState()))
+  const before = store.getState()
+  const sold = before.economy.mineralsSold, stock = before.economy.mineralStock, soil = Object.values(before.inventory).reduce((a, b) => a + b, 0)
+  // The Miner flies to the warehouse after its next site.
+  until(store, world, () => store.getState().robots[0].phase === 'hauling')
+  const hold = store.getState().robots[0].hold!
+  assert.ok(hold.ore > 0 || hold.material > 0, 'it carries what the site gave')
+  until(store, world, () => store.getState().robots[0].phase === 'scanning' && (store.getState().robots[0].hold?.ore ?? 0) === 0)
+  const after = store.getState()
+  assert.ok(after.economy.mineralStock > stock, 'the ore is in the warehouse')
+  assert.equal(after.economy.mineralsSold, sold, 'and not sold yet')
+  assert.ok(Object.values(after.inventory).reduce((a, b) => a + b, 0) > soil, 'the material is in the warehouse too')
+  // The company's freight takes it on its next call.
+  until(store, world, () => store.getState().economy.mineralsSold > sold, tuning.depot.pickupEvery + 100)
+  assert.equal(store.getState().economy.mineralStock, 0)
+})
+
+test('D-114: with nothing left in the ground, the Star Poacher goes to the warehouse and takes ore first, then material', () => {
+  const store = createRunStore('depot-thief')
+  const world = registryFor(store).world('depot-thief')
+  // Nothing left to dig; a warehouse with ore and soil in it.
+  store.setState(state => ({
+    collectedIds: state.resourceClusters.map(cluster => cluster.id),
+    depot: { ...depotSpots(world, store.getState()), stationBuilt: true, warehouseBuilt: true, progress: 0, lastPickup: 0 },
+    economy: { ...state.economy, mineralStock: 5 },
+    inventory: { ...state.inventory, soil: 80 },
+  }))
+  assert.equal(summonPoacher(store, 'depot-thief'), true)
+  setWitness(store, null)
+  const step = () => { advanceClock(store); stepPoacher(world, store) }
+  for (let i = 0; i < 20000 && store.getState().poachers[0]?.targetId !== warehouseTarget; i += 1) step()
+  assert.equal(store.getState().poachers[0].targetId, warehouseTarget)
+  for (let i = 0; i < 20000 && store.getState().poachers[0] && store.getState().poachers[0].phase !== 'leaving'; i += 1) step()
+  const state = store.getState()
+  assert.equal(state.economy.mineralStock, 5 - tuning.poacher.carryLimit, 'he took as much ore as he carries')
+  assert.equal(state.inventory.soil, 80 - tuning.poacher.warehouse.materialTake, 'and a load of the material it holds most of')
+  const ledger = registryFor(store).poachers.getState()
+  assert.equal(ledger.carried.ore, tuning.poacher.carryLimit)
+  assert.equal(ledger.carried.soil, tuning.poacher.warehouse.materialTake)
+})
+
+test('D-114: he waits while a robot works at the warehouse (not one parked there), and prefers ground that is still undug', () => {
+  const store = createRunStore('depot-wait')
+  const world = registryFor(store).world('depot-wait')
+  const depot = { ...depotSpots(world, store.getState()), stationBuilt: true, warehouseBuilt: true, progress: 0, lastPickup: 0 }
+  store.setState(state => ({ depot, economy: { ...state.economy, mineralStock: 4 } }))
+  assert.equal(summonPoacher(store, 'depot-wait'), true)
+  setWitness(store, null)
+  const step = () => { advanceClock(store); stepPoacher(world, store) }
+  // Undug ground is left: he goes for it, not for the warehouse.
+  for (let i = 0; i < 400 && !store.getState().poachers[0].targetId; i += 1) step()
+  assert.notEqual(store.getState().poachers[0].targetId, warehouseTarget)
+  // Take the ground away and put a robot to work at the warehouse: he waits beside it and steals nothing.
+  store.setState(state => ({
+    collectedIds: state.resourceClusters.map(cluster => cluster.id),
+    robots: state.robots.map(robot => ({ ...robot, position: depot.warehouse, phase: 'unloading' as const })),
+    poachers: state.poachers.map(body => ({ ...body, phase: 'seeking' as const, targetId: null, path: [], phaseTicks: 0 })),
+  }))
+  for (let i = 0; i < 20000 && store.getState().poachers[0].phase !== 'lurking'; i += 1) step()
+  for (let i = 0; i < 300; i += 1) step()
+  assert.equal(store.getState().poachers[0].phase, 'lurking')
+  assert.equal(store.getState().economy.mineralStock, 4, 'nothing taken while watched')
+  // The robot stays but has nothing to do (parked there with the ground empty): it does not look, so he steals.
+  store.setState(state => ({ robots: state.robots.map(robot => ({ ...robot, phase: 'stopped' as const })) }))
+  for (let i = 0; i < 200 && store.getState().poachers[0]?.phase !== 'leaving'; i += 1) step()
+  assert.ok(warehouseGoods(store.getState()).ore < 4)
+})
+
+test('D-114: nothing grows on the station\'s ground: what stood there is cleared, and neither sowing nor spreading puts plants back', () => {
+  const store = createRunStore('depot-clear')
+  const world = registryFor(store).world('depot-clear')
+  const spots = depotSpots(world, store.getState())
+  const frame = spots.frame!
+  const on = (x: number, z: number) => onStationGround(world, frame, x, z)
+  // A plant on the platform, one on the ramp's foot, and one well away from the station.
+  for (const point of [on(0, 0.15), on(0, 0.6), on(0, 1.4)]) addStructure(store, 'plant', point, surfaceNormal(world, point))
+  store.setState({ depot: { ...spots, stationBuilt: false, warehouseBuilt: false, progress: 0, lastPickup: 0 } })
+  clearDepotGround(store)
+  const left = store.getState().structures
+  assert.equal(left.length, 1, 'only the plant away from the station is left')
+  assert.equal(onDepotGround(store.getState().depot, left[0].position), false)
+  // No sowing there, but beside it as before.
+  const depot = store.getState().depot
+  assert.equal(isSowable(world, [], 'plant', on(0.2, 0.1), surfaceNormal(world, on(0.2, 0.1)), undefined, depot), false)
+  assert.equal(isSowable(world, [], 'antenna', spots.warehouse, surfaceNormal(world, spots.warehouse), undefined, depot), false)
+  // A mature plant just past the end of the pier spreads for a long time, never onto it.
+  const edge = on(0.62, 0.1)
+  store.setState({ structures: [{ ...left[0], id: 'plant-edge', position: edge, normal: surfaceNormal(world, edge), bornTick: -100000 }] })
+  for (let tick = 0; tick < 6000; tick += 1) { store.setState(state => ({ simTick: state.simTick + 1 })); stepStructures(world, store) }
+  const grown = store.getState().structures.filter(s => s.kind === 'plant')
+  assert.ok(grown.length > 1, 'it does spread')
+  assert.ok(grown.every(plant => !onDepotGround(store.getState().depot, plant.position, 0)), 'but none onto the station')
+})

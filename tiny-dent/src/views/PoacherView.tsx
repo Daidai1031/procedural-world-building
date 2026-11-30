@@ -1,22 +1,34 @@
-import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import { Group, Matrix4, Vector3 } from 'three'
 import type { createRunStore } from '../state/runState'
 import type { Vec3 } from '../systems/geometry'
+import { tuning } from '../config/tuning'
+import { createResidentKit, createResidentModel, type ResidentPose } from '../render/models/residents'
+import { clayEnvironment } from '../render/models/clayResidents'
+import { createPilfererModel, createRoverModel, type PilfererGait } from '../render/models/poacher'
+import { temperamentOf } from '../systems/residents'
+import { hashSeed } from '../world/planet'
 
-// D-113: the Star Poacher and the prison cart. Placeholder shapes (a hooded figure with a sack; a barred box on wheels):
-// the real look is a later task. Both follow the simulation state and do nothing of their own.
+// D-113/D-114: the Star Poacher (the Ore Pilferer) and the prison cart (the containment rover), as
+// docs/stations-trains.html designs them. Both follow the simulation and add only what is drawn: his gait and actions,
+// the hatch folding down into a ramp, his walk up it into the pod, and the round window he looks out of afterwards.
 type Store = ReturnType<typeof createRunStore>
 
 const up = new Vector3(), fwd = new Vector3(), right = new Vector3(), last = new Map<Group, Vector3>(), basis = new Matrix4(), delta = new Vector3()
 
-// Stand on the ground, upright, facing where the thing last moved.
-function place(group: Group, position: Vec3, lift = 0) {
+// Stand on the ground, upright, facing where the thing last moved, or toward `face` while standing still.
+function place(group: Group, position: Vec3, lift = 0, face?: Vec3 | null) {
   up.set(...position).normalize()
   const before = last.get(group) ?? new Vector3(...position)
   delta.set(position[0] - before.x, position[1] - before.y, position[2] - before.z)
   delta.addScaledVector(up, -delta.dot(up))
   if (delta.lengthSq() > 1e-9) fwd.copy(delta).normalize()
+  else if (face && (face[0] - position[0]) ** 2 + (face[1] - position[1]) ** 2 + (face[2] - position[2]) ** 2 > 1e-6) {
+    fwd.set(face[0] - position[0], face[1] - position[1], face[2] - position[2]).addScaledVector(up, -fwd.dot(up))
+    if (fwd.lengthSq() < 1e-9) fwd.copy(group.userData.fwd as Vector3 ?? new Vector3(0, 0, 1))
+    fwd.normalize()
+  }
   else if (group.userData.fwd) fwd.copy(group.userData.fwd as Vector3)
   else fwd.set(0, 0, 1).addScaledVector(up, -up.z).normalize()
   group.userData.fwd = fwd.clone()
@@ -27,39 +39,125 @@ function place(group: Group, position: Vec3, lift = 0) {
   last.set(group, new Vector3(...position))
 }
 
-export function PoacherView({ store }: { store: Store }) {
-  const figure = useRef<Group>(null), cart = useRef<Group>(null), lean = useRef<Group>(null)
-  useFrame(({ clock }) => {
+// The Nut Sentinel the cart brings where none lives (2026-11-29): it rides on the pod's roof, steps down to hold him
+// while he is loaded, and rides back with him.
+const riderPose: ResidentPose = { tuck: 0, shut: 0, peek: 0, shake: 0, walk: 0 }
+const mix = (a: Vec3, b: Vec3, k: number): Vec3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+const ease = (t: number) => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)
+/** The loading scene, as shares of `loadTicks`: the hatch opens, he walks to its foot, up the ramp, the hatch shuts. */
+const boarding = { open: 0.2, foot: 0.45, inside: 0.75, shut: 0.95 }
+
+// `headRef` receives where his head is drawn (he leans into his hole while digging), so a scene can be framed on what
+// is on screen rather than on his feet; null while he is not drawn.
+export function PoacherView({ store, headRef }: { store: Store; headRef?: MutableRefObject<Vec3 | null> }) {
+  const figureSpot = useRef<Group>(null), cartSpot = useRef<Group>(null), riderSpot = useRef<Group>(null)
+  const { gl } = useThree()
+  const kit = useMemo(() => createResidentKit(clayEnvironment(gl)), [gl])
+  const pilferer = useMemo(() => createPilfererModel(kit), [kit])
+  const rover = useMemo(() => createRoverModel(kit), [kit])
+  const rider = useMemo(() => createResidentModel('sentinel', hashSeed('prison-cart:sentinel'), kit), [kit])
+  useEffect(() => () => { pilferer.dispose(); rover.dispose(); rider.dispose() }, [pilferer, rover, rider])
+  const riderScale = temperamentOf('sentinel').look.scale
+  // What he did last frame, so a new take, a catch or a step aboard plays its action once.
+  const was = useRef({ taken: 0, seized: false, aboard: false, rolled: 0, cartAt: null as Vec3 | null })
+
+  useFrame(({ clock }, dt) => {
     const state = store.getState()
     const body = state.poachers?.[0], wagon = state.carts?.[0]
-    if (figure.current) {
-      figure.current.visible = !!body && !body.aboard
-      if (body && !body.aboard) {
-        const walking = body.phase === 'walking' || body.phase === 'leaving' || (body.phase === 'seized' && !!body.meet)
-        place(figure.current, body.position, walking ? Math.abs(Math.sin(clock.elapsedTime * 9)) * 0.012 : 0)
-        if (lean.current) lean.current.rotation.x = body.phase === 'digging' ? 0.7 : 0
+    const seconds = clock.elapsedTime
+    const memory = was.current
+
+    // The rover: drives with its beacon flashing the whole trip, as the page has it, opens its hatch into a ramp to load him, shuts it, and drives off.
+    const cart = cartSpot.current
+    let loading = 0
+    if (cart) {
+      cart.visible = !!wagon
+      if (wagon) {
+        place(cart, wagon.position)
+        if (memory.cartAt) memory.rolled += Math.hypot(wagon.position[0] - memory.cartAt[0], wagon.position[1] - memory.cartAt[1], wagon.position[2] - memory.cartAt[2])
+        memory.cartAt = wagon.position
+        loading = wagon.phase === 'loading' ? wagon.phaseTicks / tuning.poacher.cart.loadTicks : wagon.phase === 'returning' ? 1 : 0
+        const open = loading <= 0 ? 0 : loading < boarding.open ? loading / boarding.open : loading < boarding.shut ? 1 : 1 - (loading - boarding.shut) / (1 - boarding.shut)
+        rover.update({ open: wagon.phase === 'returning' ? 0 : open, lights: true, rolled: memory.rolled }, seconds)
+      } else memory.cartAt = null
+    }
+
+    // Him.
+    const spot = figureSpot.current
+    if (spot) {
+      spot.visible = !!body
+      if (body) {
+        const held = !!body.seizedBy
+        // Actions on what has just happened: a take is grabbed and hugged; a catch startles him, then he acts innocent.
+        if (body.taken > memory.taken) pilferer.play('grab')
+        if (held && !memory.seized) pilferer.play('startle')
+        memory.taken = body.taken
+        memory.seized = held
+        const working = body.phase === 'digging' || body.phase === 'stealing'
+        if (working && pilferer.action() !== 'grab') pilferer.play('dig', true)
+        else if (!working && pilferer.action() === 'dig') pilferer.play('innocent', false)
+        if (held && !pilferer.action()) pilferer.play('innocent', true)
+
+        let gait: PilfererGait = null
+        if (body.phase === 'walking') gait = 'sneak'
+        else if (body.phase === 'leaving') gait = 'walk'
+        else if (held && body.meet && !body.aboard) gait = 'sulk'
+
+        if (wagon && (loading > 0 || body.aboard)) {
+          // Up the ramp and into the pod; afterwards he sits behind the round window.
+          cart!.updateMatrixWorld(true)
+          const foot = cart!.localToWorld(new Vector3(...rover.hinge)).toArray() as Vec3
+          const seat = cart!.localToWorld(new Vector3(...rover.seat)).toArray() as Vec3
+          const k = body.aboard ? 1 : loading
+          let at: Vec3 = body.position
+          if (k >= boarding.inside) at = seat
+          else if (k >= boarding.foot) at = mix(foot, seat, ease((k - boarding.foot) / (boarding.inside - boarding.foot)))
+          else if (k >= boarding.open) at = mix(body.position, foot, ease((k - boarding.open) / (boarding.foot - boarding.open)))
+          gait = k >= boarding.open && k < boarding.inside ? 'sulk' : null
+          // On the ramp and inside he is placed by the rover, not stood on the ground.
+          if (k >= boarding.foot) {
+            spot.position.set(...at)
+            spot.quaternion.copy(cart!.quaternion)
+          } else place(spot, at, 0, seat)
+        } else {
+          // Held, he faces whoever holds him: the called or patrolling Sentinel, or the cart.
+          const holder = held ? (state.residents.find(r => r.id === (state.deputy?.residentId ?? body.captorId))?.position ?? wagon?.position ?? null) : null
+          place(spot, body.position, 0, holder)
+        }
+        // Lurking by the warehouse he plays a rock until the robots go.
+        pilferer.update({ gait, hide: body.phase === 'lurking' ? 1 : 0, holding: body.taken > 0 || held }, seconds, dt)
       }
     }
-    if (cart.current) {
-      cart.current.visible = !!wagon
-      if (wagon) place(cart.current, wagon.position)
+    if (headRef) {
+      if (body && !body.aboard && spot) {
+        spot.updateMatrixWorld(true)
+        headRef.current = pilferer.head.getWorldPosition(new Vector3()).toArray() as Vec3
+      } else headRef.current = null
+    }
+
+    const riding = riderSpot.current
+    if (riding) {
+      riding.visible = !!wagon?.sentinel
+      if (wagon?.sentinel) {
+        const holding = loading > 0 && loading < boarding.inside && !!body && !body.aboard
+        if (holding) {
+          // On the ground between him and the cart, holding him.
+          const between: Vec3 = [0, 1, 2].map(axis => body!.position[axis] * 0.55 + wagon.position[axis] * 0.45) as Vec3
+          place(riding, between, 0, body!.position)
+          Object.assign(riderPose, { tuck: 0, shut: 0, peek: 1, shake: 0.3, walk: 0 })
+        } else {
+          // On the pod's roof.
+          place(riding, wagon.position, 0.36)
+          Object.assign(riderPose, { tuck: 0.6, shut: 0, peek: 0, shake: 0, walk: 0 })
+        }
+        rider.object.scale.setScalar(riderScale)
+        rider.update(riderPose, seconds, dt, 1)
+      }
     }
   })
   return <>
-    <group ref={figure} visible={false}>
-      <group ref={lean}>
-        <mesh position={[0, 0.09, 0]}><cylinderGeometry args={[0.035, 0.065, 0.18, 10]} /><meshStandardMaterial color="#4a6d6b" roughness={0.9} /></mesh>
-        <mesh position={[0, 0.21, 0]}><sphereGeometry args={[0.048, 12, 10]} /><meshStandardMaterial color="#d9c7a3" roughness={0.8} /></mesh>
-        <mesh position={[0, 0.235, -0.008]}><coneGeometry args={[0.058, 0.07, 10]} /><meshStandardMaterial color="#3b5755" roughness={0.9} /></mesh>
-        <mesh position={[0, 0.11, -0.075]}><boxGeometry args={[0.09, 0.1, 0.06]} /><meshStandardMaterial color="#8a6a3b" roughness={0.95} /></mesh>
-      </group>
-    </group>
-    <group ref={cart} visible={false}>
-      <mesh position={[0, 0.07, 0]}><boxGeometry args={[0.15, 0.07, 0.24]} /><meshStandardMaterial color="#6e7b86" roughness={0.8} /></mesh>
-      <mesh position={[0, 0.125, 0]}><boxGeometry args={[0.15, 0.045, 0.24]} /><meshStandardMaterial color="#e08a3c" roughness={0.7} wireframe /></mesh>
-      {[-1, 1].flatMap(x => [-1, 1].map(z => <mesh key={`${x}${z}`} position={[x * 0.085, 0.03, z * 0.08]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.03, 0.03, 0.025, 10]} /><meshStandardMaterial color="#2c2f33" roughness={0.9} />
-      </mesh>))}
-    </group>
+    <group ref={riderSpot} visible={false}><primitive object={rider.object} /></group>
+    <group ref={figureSpot} visible={false}><primitive object={pilferer.object} /></group>
+    <group ref={cartSpot} visible={false}><primitive object={rover.object} /></group>
   </>
 }

@@ -8,6 +8,7 @@ import { distance, unit, type Vec3 } from '../src/systems/geometry'
 import { pauseGardener, placeGardener, startGardener } from '../src/systems/gardener'
 import { placeRigger, startRigger } from '../src/systems/rigger'
 import { placerFull } from '../src/systems/placer'
+import { depotSpots } from '../src/systems/depot'
 import { setWorkArea, startRobot, stepMiners } from '../src/systems/miner'
 import { stepSimulation } from '../src/systems/simulation'
 import {
@@ -43,6 +44,8 @@ function setupRigger(seed = '1380', radius: number = tuning.rigger.area.max, dir
   const store = createRunStore(seed)
   const center = groundPoint(world, unit(direction))
   placeRigger(store, world, 'rigger-0', center, radius)
+  // D-114: these tests are about antennas, so the station and warehouse already stand (else the Rigger builds them first).
+  store.setState({ depot: { ...depotSpots(world, store.getState()), stationBuilt: true, warehouseBuilt: true, progress: 0, lastPickup: 0 } })
   return { world, store, center, radius }
 }
 

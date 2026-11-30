@@ -11,7 +11,7 @@ import { tuning } from '../config/tuning'
 import { palette } from '../config/palette'
 import { hashSeed, planetConfig, type PlanetWorld } from '../world/planet'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
-import { HALF } from '../systems/geometry'
+import { HALF, type Vec3 } from '../systems/geometry'
 import { modelMaterial } from '../render/models/voxel'
 import { antennaColors, antennaGeometries, type AntennaPart } from '../render/models/surfaceModels'
 import { paintedGeometries, penitenteApron, vegetationFinishes, vegetationGeometries, type Finish } from '../render/models/vegetation'
@@ -39,6 +39,44 @@ const spin = new Quaternion()
 const localX = new Vector3()
 const localZ = new Vector3()
 const along = new Vector3()
+
+// A figure's size as drawn: how high it stands and how far it reaches to the side, in model units.
+function bulk(meshes: readonly InstancedMesh[]) {
+  let height = 0, reach = 0
+  for (const mesh of meshes) {
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+    const box = mesh.geometry.boundingBox!
+    height = Math.max(height, box.max.y)
+    reach = Math.max(reach, -box.min.x, box.max.x, -box.min.z, box.max.z)
+  }
+  return { height, reach }
+}
+
+const sightPoint = new Vector3(), sightLine = new Vector3(), sightAt = new Vector3()
+/** A speaker's half-width: a line of sight is kept clear this far to either side of it. */
+const SPEAKER_BREADTH = 0.08
+/** A plant or antenna standing at `base` along `rise`, `height` tall and `reach` wide, crosses the line from `eye` to
+ * any of `targets` (with room for the speaker's body), nearer the camera than the target, so one behind it is kept. */
+function blocksSight(base: Vector3, rise: Vector3, height: number, reach: number, eye: Vector3, targets: readonly Vector3[]) {
+  for (const share of [0.05, 0.3, 0.6, 0.9]) {
+    sightPoint.copy(base).addScaledVector(rise, height * share)
+    for (const target of targets) {
+      sightLine.copy(target).sub(eye)
+      const length = sightLine.length()
+      const along = sightAt.copy(sightPoint).sub(eye).dot(sightLine) / (length * length)
+      if (along <= 0 || (1 - along) * length < 0.03) continue
+      if (sightAt.copy(eye).addScaledVector(sightLine, along).distanceTo(sightPoint) < reach + SPEAKER_BREADTH) return true
+    }
+  }
+  return false
+}
+
+/** A figure at `base`, `reach` wide, stands on the ground between two speakers (or beside either one). */
+function onStage(base: Vector3, reach: number, [from, to]: readonly [Vector3, Vector3]) {
+  sightLine.copy(to).sub(from)
+  const along = Math.min(1, Math.max(0, sightAt.copy(base).sub(from).dot(sightLine) / sightLine.lengthSq()))
+  return sightAt.copy(from).addScaledVector(sightLine, along).distanceTo(base) < reach + SPEAKER_BREADTH + 0.04
+}
 
 function instanced(geometry: BufferGeometry, material: Material, count: number) {
   const mesh = new InstancedMesh(geometry, material, count)
@@ -131,7 +169,13 @@ interface Seat { at: Vector3; fresh: boolean }
 interface Apron { stage: number; geometry: BufferGeometry; fresh: boolean }
 
 // AUT-15/16: plants and antennas, visible in both modes because they are part of the planet, not of the robot.
-export function StructuresView({ store, world }: { store: ReturnType<typeof createRunStore>; world: PlanetWorld }) {
+// While `clearSight` gives points to keep in view (the two speakers of a conversation, head and feet) and the two
+// speakers' feet, any plant or antenna between the camera and those points, or standing between the speakers, is left
+// out until it no longer is.
+export function StructuresView({ store, world, clearSight }: {
+  store: ReturnType<typeof createRunStore>; world: PlanetWorld
+  clearSight?: () => { points: Vec3[]; speakers: [Vec3, Vec3] | null } | null
+}) {
   const gl = useThree((state) => state.gl)
   const seed = useMemo(() => store.getState().seed, [store])
   const surface = planetConfig(seed).surface
@@ -182,11 +226,23 @@ export function StructuresView({ store, world }: { store: ReturnType<typeof crea
     parts.dish.dispose()
   }, [parts])
 
-  const drawn = useRef<{ structures: Structure[] | null; stages: number; edits: number }>({ structures: null, stages: -1, edits: -1 })
+  const drawn = useRef<{ structures: Structure[] | null; stages: number; edits: number; hidden: string }>({ structures: null, stages: -1, edits: -1, hidden: '' })
   const seats = useRef(new Map<string, Seat>())
   const aprons = useRef(new Map<string, Apron>())
+  const sizes = useMemo(() => {
+    const plants = new Map<string, { height: number; reach: number }>()
+    return {
+      antenna: bulk(parts.antenna),
+      plant: (kind: VegetationKind, variant: number, stage: number) => {
+        const key = `${kind}:${variant}:${stage}`
+        if (!plants.has(key)) plants.set(key, bulk(parts.plants.get(kind)?.[variant][stage] ?? []))
+        return plants.get(key)!
+      },
+    }
+  }, [parts])
+  const rise = useMemo(() => new Vector3(), [])
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     parts.lamp.emissiveIntensity = Math.floor(clock.elapsedTime * 1.5) % 2 ? 1.4 : 0.1
     const { structures, simTick } = store.getState()
     // Stages only rise, so an unchanged sum means nothing grew and the matrices are still right.
@@ -198,8 +254,29 @@ export function StructuresView({ store, world }: { store: ReturnType<typeof crea
       aprons.current.forEach((apron) => { apron.fresh = false })
     }
     const stale = moved || [...seats.current.values()].some((seat) => !seat.fresh) || [...aprons.current.values()].some((apron) => !apron.fresh)
-    if (drawn.current.structures === structures && drawn.current.stages === stages && !stale) return
-    drawn.current = { structures, stages, edits: world.edits }
+    // What stands between the camera and the points to keep in view.
+    const sight = clearSight?.()
+    const targets = sight?.points.map(point => new Vector3(...point))
+    const speakers = sight?.speakers ? sight.speakers.map(point => new Vector3(...point)) as [Vector3, Vector3] : null
+    const hide = new Set<string>()
+    if (targets?.length) for (const structure of structures) {
+      rise.set(...structure.normal)
+      let base: Vector3, height: number, reach: number
+      if (structure.kind === 'plant') {
+        const seat = seats.current.get(structure.id)
+        if (!seat) continue
+        const kind = plantKind(seed, structure.id)
+        const size = sizes.plant(kind, hashSeed(structure.id) % VARIANTS, plantStage(structure, simTick))
+        const scale = vegetation[kind].size * tuning.structures.plantScale
+        base = seat.at; height = size.height * scale; reach = size.reach * scale
+      } else if (structure.kind === 'antenna') {
+        base = new Vector3(...structure.position); height = sizes.antenna.height; reach = sizes.antenna.reach
+      } else continue
+      if ((speakers && onStage(base, reach, speakers)) || blocksSight(base, rise, height, reach, camera.position, targets)) hide.add(structure.id)
+    }
+    const hidden = [...hide].join()
+    if (drawn.current.structures === structures && drawn.current.stages === stages && drawn.current.hidden === hidden && !stale) return
+    drawn.current = { structures, stages, edits: world.edits, hidden }
 
     const counts = new Map<InstancedMesh, number>()
     const place = (mesh: InstancedMesh) => {
@@ -230,6 +307,7 @@ export function StructuresView({ store, world }: { store: ReturnType<typeof crea
           seat.fresh = true
           seatBudget -= 1
         }
+        if (hide.has(structure.id)) continue
         if (profile.sunward) {
           // Turn about the normal until local +Z lies along the sun's direction across the ground.
           localX.set(1, 0, 0).applyQuaternion(turn)
@@ -255,6 +333,7 @@ export function StructuresView({ store, world }: { store: ReturnType<typeof crea
         }
         plantCount += 1
       } else if (structure.kind === 'antenna' && antennaCount < MAX_ANTENNAS) {
+        if (hide.has(structure.id)) continue
         spin.setFromAxisAngle(up, (hashSeed(structure.id) % 628) / 100)
         scratch.quaternion.copy(turn).multiply(spin)
         scratch.position.set(...structure.position).addScaledVector(normal, -0.01)

@@ -35,9 +35,11 @@ import { SettingsMenu } from './ui/SoundToggle'
 import { QualityGovernor } from './ui/QualityGovernor'
 import { qualityDpr, useQuality } from './state/quality'
 import { SurfaceCamera } from './views/SurfaceCamera'
+import type { SceneStage, StageActor } from './views/stageFraming'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
 import { FieldCardPanel } from './ui/FieldCardPanel'
-import { canCatch, seizePoacher, summonPoacher } from './systems/poacher'
+import { callSentinel, canCall, summonPoacher } from './systems/poacher'
+import { clearDepotGround, depotSpots } from './systems/depot'
 import { PoacherView } from './views/PoacherView'
 import { PoacherBeacon } from './views/PoacherBeacon'
 import { PoacherMarker } from './ui/PoacherMarker'
@@ -50,9 +52,9 @@ import { ResidentEncounter } from './ui/ResidentEncounter'
 import { PlanetBoard } from './ui/PlanetBoard'
 import { WorldClock } from './ui/WorldClock'
 import { crewNames } from './content/crew'
-import { landingQuality } from './systems/exploration'
+import { landingQuality, surfaceBasis } from './systems/exploration'
 import { LandHint, type LandTarget } from './ui/LandHint'
-import { unit, type Vec3 } from './systems/geometry'
+import { distance, unit, type Vec3 } from './systems/geometry'
 import { updateSiteIndicators } from './systems/economy'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
@@ -161,7 +163,9 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const riggerIds = useRunStore((state) => state.riggers.map(({ id }) => id).join())
   const builderIds = useRunStore((state) => state.builders.map(({ id }) => id).join())
   const world = useMemo(() => registry.world(seed), [registry, seed])
-  useEffect(() => { if (debug) Object.assign(window, { __world: world, __registry: registry, __travel: (to: string) => travelTo(useRunStore, to), __poacher: (seed?: string) => summonPoacher(useRunStore, seed) }) }, [debug, world, registry, useRunStore])
+  useEffect(() => { if (debug) Object.assign(window, { __world: world, __registry: registry, __travel: (to: string) => travelTo(useRunStore, to), __poacher: (seed?: string) => summonPoacher(useRunStore, seed), __callSentinel: () => callSentinel(world, useRunStore),
+    // D-114: stand the station and the warehouse at once, without waiting for the Rigger.
+    __buildDepot: () => { useRunStore.setState({ depot: { ...depotSpots(world, useRunStore.getState()), stationBuilt: true, warehouseBuilt: true, progress: 0, lastPickup: 0 } }); clearDepotGround(useRunStore) } }) }, [debug, world, registry, useRunStore])
   const [surfaceSite, setSurfaceSite] = useState<{ direction: Vec3 } | null>(null)
   const [fieldCard, setFieldCard] = useState<FieldCard | null>(null)
   const visitPose = useRef<VisitPose | null>(null)
@@ -190,14 +194,19 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const walkerPosition = useRef<Vec3 | null>(null)
   const movement = useRef(new Set<string>())
   useEffect(() => { if (surfaceSite) showWorkArea(null) }, [surfaceSite])
-  const returnToOrbit = useCallback(() => { setSurfaceSite(null); setFieldCard(null); setEncounter(null); movement.current.clear() }, [])
+  // Going back to orbit plays the take-off first (SurfaceCamera); leaveSurface ends the visit once the camera is up.
+  const [takingOff, setTakingOff] = useState(false)
+  const leaveSurface = useCallback(() => { setTakingOff(false); setSurfaceSite(null); setFieldCard(null); setEncounter(null); movement.current.clear() }, [])
+  const returnToOrbit = useCallback(() => { setFieldCard(null); setEncounter(null); movement.current.clear(); setTakingOff(true) }, [])
   // D-108: any clicked place on the map, if its ground can be stood on.
   const land = useCallback((direction: Vec3) => {
     if (landingQuality(world, direction) > 0.13) return false
     movement.current.clear()
+    landedBeside.current = false
     setFieldCard(null)
     setEncounter(null)
     setLandingVisit(visit => visit + 1)
+    setTakingOff(false)
     setSurfaceSite({ direction }); setLandTarget(null)
     setMapOpen(false)
     const first = guideOnLanding(registry, world.seed)
@@ -215,8 +224,9 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       }
       return false
     }
-    Object.assign(window, { __landAnywhere: landAnywhere, __returnToOrbit: returnToOrbit })
-  }, [debug, land, returnToOrbit])
+    // The performance test leaves at once, without the take-off; __takeOff plays it.
+    Object.assign(window, { __landAnywhere: landAnywhere, __returnToOrbit: leaveSurface, __takeOff: returnToOrbit })
+  }, [debug, land, leaveSurface, returnToOrbit])
   // D-113: an exclamation mark shows where the Star Poacher is. Pressing it lands next to him: on his own spot if that ground
   // can be stood on, otherwise on the nearest standable ground around it.
   const poacherMark = useRef<HTMLButtonElement>(null)
@@ -232,37 +242,131 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   // Uncaught, he leaves a trace: the mark stays on the planet he left until he is caught or lands somewhere else.
   const poacherTrace = registry.poachers(ledger => ledger.lastSeen?.planet === seed)
   const poacherSeed = registry.poachers(ledger => ledger.place.kind === 'planet' ? ledger.place.seed : ledger.lastSeen?.planet ?? null)
-  const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+  // Land on standable ground beside a point, not on it: first south-east of it, then the other sides, then further out.
+  const landBeside = useCallback((where: Vec3, reaches: number[]) => {
+    const at = unit(where), radius = Math.hypot(...where)
+    const { north, east } = surfaceBasis(at)
+    for (const reach of reaches) for (let i = 0; i < 8; i += 1) {
+      const angle = -Math.PI / 4 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4
+      const along = reach / Math.max(radius, 0.5)
+      const spot = unit([0, 1, 2].map(axis => at[axis] + (east.getComponent(axis) * Math.cos(angle) + north.getComponent(axis) * Math.sin(angle)) * along) as Vec3)
+      if (land(spot)) return true
+    }
+    return false
+  }, [land])
   const landOnPoacher = useCallback(() => {
     const body = useRunStore.getState().poachers?.[0]
     const trace = registry.poachers.getState().lastSeen
     const where = body ? body.position : trace?.planet === useRunStore.getState().seed ? trace.spot : null
     if (!where) return
-    const at = unit(where)
-    const helper: Vec3 = Math.abs(at[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]
-    const east = unit(cross(helper, at)), north = unit(cross(at, east))
-    for (const reach of [0, 0.1, 0.2, 0.3]) for (let i = 0; i < (reach === 0 ? 1 : 8); i += 1) {
-      const angle = i * Math.PI / 4
-      const spot = unit([0, 1, 2].map(axis => at[axis] + (east[axis] * Math.cos(angle) + north[axis] * Math.sin(angle)) * reach) as Vec3)
-      if (land(spot)) return
+    // Close enough to watch and to call a Sentinel. The landing is framed as a scene (poacherStage below) until the
+    // player walks, so the side it lands on does not decide whether he can be seen.
+    if (landBeside(where, [0.25, 0.32, 0.18, 0.45, 0.6])) landedBeside.current = true
+  }, [useRunStore, registry, landBeside])
+  // A Star Poacher scene on the surface, framed by the camera (views/stageFraming.ts): after landing beside him by his
+  // marker (until the player walks: walking hands the camera back, see SurfaceCamera),
+  // while a called Sentinel is on its way or holding him, and while he is held for the cart. Only near the Drifter.
+  const landedBeside = useRef(false)
+  const poacherHead = useRef<Vec3 | null>(null)
+  const poacherStage = useCallback((): SceneStage | null => {
+    const stage = stageNow()
+    // Debug: what the scene framing sees, and why there is none.
+    if (debug) Object.assign(window, { __poacherStage: stage ?? stageWhy.current })
+    return stage
+  }, [debug])
+  const stageWhy = useRef('')
+  const stageNow = useCallback((): SceneStage | null => {
+    const state = useRunStore.getState()
+    const body = state.poachers?.[0]
+    const feet = visitPose.current?.feet
+    const framing = tuning.poacher.stage
+    const cart = state.carts?.[0]
+    // Sent away: the rover leaving with him aboard is watched until it is past `cartNear` (and kept out of the camera).
+    if (body?.aboard && cart && feet && distance(cart.position, feet) <= framing.cartNear * 1.5) {
+      return { key: 'sent-away', actors: [[cart.position]], sizes: [framing.rover] }
     }
-  }, [useRunStore, registry, land])
+    if (!body || body.aboard || !feet) { stageWhy.current = 'no poacher or no Drifter'; return null }
+    if (distance(body.position, feet) > tuning.poacher.witness) { stageWhy.current = `too far: ${distance(body.position, feet).toFixed(2)}`; return null }
+    const deputy = state.deputy && state.deputy.phase !== 'going-home' ? state.deputy : null
+    if (!deputy && !body.seizedBy && !landedBeside.current) { stageWhy.current = 'no scene'; return null }
+    const placeOf = (id: string) => {
+      const resident = state.residents.find(candidate => candidate.id === id)
+      return resident ? residentPlaces.current.get(resident.id) ?? resident.position : null
+    }
+    // Him: his feet, and his head as drawn brought down to the ground (leaning into a hole, it is not above his feet).
+    const head = poacherHead.current
+    const actors: StageActor[] = [head ? [body.position, unit(head).map(axis => axis * Math.hypot(...body.position)) as Vec3] : [body.position]]
+    const sizes: SceneStage['sizes'] = [undefined]
+    const helper = deputy ? placeOf(deputy.residentId) : body.captorId ? placeOf(body.captorId) : null
+    if (helper && distance(helper, body.position) <= framing.helperNear) {
+      // A Sentinel on its way is framed where it is and a little further along toward him, so the shot holds as it walks.
+      const gap = distance(helper, body.position)
+      const ahead = gap > 0.05 && deputy?.phase === 'coming'
+        ? helper.map((axis, i) => axis + (body.position[i] - axis) * Math.min(1, framing.lead / gap)) as Vec3 : null
+      actors.push(ahead ? [helper, ahead] : [helper])
+      sizes.push(undefined)
+    }
+    if (cart && distance(cart.position, body.position) <= framing.cartNear) {
+      // Driving up, it is framed where it is and a little further along toward him, as a walking Sentinel is.
+      const gap = distance(cart.position, body.position)
+      const ahead = cart.phase === 'driving' && gap > 0.05
+        ? cart.position.map((axis, i) => axis + (body.position[i] - axis) * Math.min(1, framing.lead / gap)) as Vec3 : null
+      actors.push(ahead ? [cart.position, ahead] : [cart.position])
+      sizes.push(framing.rover)
+    }
+    const phase = deputy ? deputy.phase : body.seizedBy ? `held-${cart?.phase ?? 'none'}` : 'landed'
+    return { key: `${phase}-${actors.length}`, actors, sizes }
+  }, [useRunStore])
   const visitUnhappyResident = useCallback((creatureId: string) => {
     const resident = useRunStore.getState().residents.find(resident => resident.creatureId === creatureId)
     if (!resident) return
-    movement.current.clear()
-    setFieldCard(null)
+    // The Drifter lands a few steps away and the resident comes over to meet it (ResidentsView), so the two can talk
+    // face to face. Landing on top of the resident put the camera inside its hill.
+    if (!landBeside(resident.position, [0.4, 0.32, 0.5, 0.25, 0.65])) {
+      movement.current.clear()
+      setFieldCard(null)
+      setMapOpen(false)
+      setLandTarget(null)
+      setLandingVisit(visit => visit + 1)
+      setTakingOff(false)
+      setSurfaceSite({ direction: unit(resident.position) })
+    }
     setGuide(null)
-    setMapOpen(false)
-    setLandTarget(null)
-    setLandingVisit(visit => visit + 1)
-    setSurfaceSite({ direction: unit(resident.position) })
     setEncounter(creatureId)
-  }, [useRunStore])
+  }, [useRunStore, landBeside])
+  useEffect(() => { if (debug) Object.assign(window, { __visitResident: visitUnhappyResident }) }, [debug, visitUnhappyResident])
   const encounterTarget = useCallback(() => {
     const resident = useRunStore.getState().residents.find(resident => resident.creatureId === encounter)
     return resident ? residentPlaces.current.get(resident.id) ?? resident.position : null
   }, [useRunStore, encounter])
+  // What the surface camera frames (views/stageFraming.ts): the resident the Drifter talks to, face to face, while a
+  // conversation lasts; otherwise a Star Poacher scene, if one is under way.
+  const cameraStage = useCallback((): SceneStage | null => {
+    if (encounter) {
+      const partner = encounterTarget()
+      return partner ? { key: 'talk', actors: [[partner]], talk: true } : null
+    }
+    return poacherStage()
+  }, [encounter, encounterTarget, poacherStage])
+  // Where the speech bubbles hang: just above the Drifter's head and the resident's.
+  const encounterSpeakers = useCallback(() => {
+    const above = (at: Vec3 | null | undefined, height: number) => at ? at.map((axis, i) => axis + unit(at)[i] * height) as Vec3 : null
+    return {
+      you: above(visitPose.current?.feet, tuning.drifter.height * tuning.poacher.stage.drifterScale + 0.02),
+      them: above(encounterTarget(), tuning.residents.look.talkHead),
+    }
+  }, [encounterTarget])
+  // What the camera must see in a conversation: both speakers, from just above their feet to their heads. Plants and
+  // antennas in the way are hidden until it ends (StructuresView).
+  const encounterSight = useCallback(() => {
+    const { you, them } = encounterSpeakers()
+    const feet = visitPose.current?.feet, partner = encounterTarget()
+    const lift = (at: Vec3) => at.map((axis, i) => axis + unit(at)[i] * 0.05) as Vec3
+    return {
+      points: [you, them, feet ? lift(feet) : null, partner ? lift(partner) : null].filter((point): point is Vec3 => !!point),
+      speakers: feet && partner ? [feet, partner] as [Vec3, Vec3] : null,
+    }
+  }, [encounterSpeakers, encounterTarget])
   const inspectSurface = useCallback((ray: { origin: Vec3; direction: Vec3 }) => {
     const state = useRunStore.getState()
     const card = inspectVisit(ray.origin, ray.direction, {
@@ -278,16 +382,17 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       patches: state.patches,
       poachers: state.poachers,
       ledger: registry.poachers.getState(),
+      deputy: state.deputy,
       densityAt: world.densityAt.bind(world),
     })
     setFieldCard(card)
   }, [useRunStore, registry, world])
-  // D-113: catching the Star Poacher calls the same prison cart a patrolling Sentinel calls.
-  const catchPoacher = useCallback((id: 'catch-poacher') => {
-    if (id !== 'catch-poacher') return
+  // D-113, 2026-11-29: the player calls a Nut Sentinel on the Star Poacher; it comes and holds him for the prison cart.
+  const catchPoacher = useCallback((id: 'call-sentinel') => {
+    if (id !== 'call-sentinel') return
     const state = useRunStore.getState()
     const feet = visitPose.current?.feet
-    if (feet && canCatch(state, feet)) seizePoacher(world, useRunStore, 'player')
+    if (feet && canCall(state, feet)) callSentinel(world, useRunStore)
     setFieldCard(null)
   }, [useRunStore, world])
   const [radius, setRadius] = useState<number>(tuning.brush.radius.default)
@@ -484,8 +589,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <directionalLight position={[2, 1, -5]} intensity={0.6} />
         </group>
         {surfaceSite ? <SurfaceCamera key={landingVisit} world={world} start={surfaceSite.direction}
-          positionRef={walkerPosition} movement={movement} onExit={returnToOrbit}
-          onInspect={encounter ? undefined : inspectSurface} poseRef={visitPose} focusTarget={encounter ? encounterTarget : undefined} /> : !cinematic && <OrbitCamera onWheel={adjustRadius} />}
+          positionRef={walkerPosition} movement={movement} onExit={returnToOrbit} leaving={takingOff} onLeft={leaveSurface}
+          onInspect={encounter || takingOff ? undefined : inspectSurface} poseRef={visitPose} stage={cameraStage} /> : !cinematic && <OrbitCamera onWheel={adjustRadius} />}
         {!surfaceSite && !cinematic && <SystemCamera layout={layout} planets={systemWorlds} store={useRunStore} />}
         {!surfaceSite && <SystemWorlds planets={systemWorlds} layout={layout} registry={registry} />}
         {!surfaceSite && <ActiveReadouts store={useRunStore} seed={seed} />}
@@ -503,13 +608,13 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         {gardenerIds.split(',').filter(Boolean).map((id, index) => <PlacerView key={id} role="gardener" robotId={id} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'gardener'} />)}
         {riggerIds.split(',').filter(Boolean).map((id, index) => <PlacerView key={id} role="rigger" robotId={id} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'rigger'} />)}
         {builderIds.split(',').filter(Boolean).map((id, index) => <BuilderView key={id} robotId={id} store={useRunStore} active={mode === 'auto' || !!surfaceSite} selected={index === 0 && !autopilotOn && !surfaceSite && autoRobot === 'builder'} />)}
-        <StructuresView store={useRunStore} world={world} />
+        <StructuresView store={useRunStore} world={world} clearSight={surfaceSite && encounter ? encounterSight : undefined} />
         <PatchesView store={useRunStore} />
         <RoadsView world={world} store={useRunStore} />
         <WaterView radius={world.waterRadius} />
         <SpaceportView world={world} store={useRunStore} onSurface={!!surfaceSite} />
         <ResidentsView focusCreature={encounter} world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
-        <PoacherView store={useRunStore} />
+        <PoacherView store={useRunStore} headRef={poacherHead} />
         <ResidentRunner world={world} store={useRunStore} active={mode === 'manual' && !bankrupt && !introOpen} />
         <SignalView store={useRunStore} />
         {!surfaceSite && !pulledBack && <DistantPlanetsView store={useRunStore} seed={seed}
@@ -563,11 +668,12 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       {pulledBack && <SystemLabels planets={systemWorlds} layout={layout} sphereRef={sphereRef} alert={tuning.poacher.showBeacon ? poacherSeed : null} />}
       {pulledBack && <HoldToTravel planets={systemWorlds} layout={layout} sphereRef={sphereRef} />}
       <SystemWorldList planets={systemWorlds} />
-      <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />
+      {!visiting && <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />}
       <SystemCaption planets={systemWorlds} />
       <SystemReturn />
       {!introOpen && <WorldClock registry={registry} />}
-      {surfaceSite && encounter && <ResidentEncounter key={encounter} store={useRunStore} world={world} creatureId={encounter} readOnly={!!visiting} onClose={() => setEncounter(null)} />}
+      {surfaceSite && encounter && <ResidentEncounter key={encounter} store={useRunStore} world={world} creatureId={encounter} readOnly={!!visiting} onClose={() => setEncounter(null)}
+        project={projectRef} speakers={encounterSpeakers} />}
       {surfaceSite && !encounter && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} onAction={catchPoacher} />}
       {guide && <ResidentGuidePanel kind={guide} seed={seed} store={useRunStore} onClose={() => setGuide(null)} />}
       <footer>{hint.map(([keys, action]) => <span key={keys}><kbd>{keys}</kbd>{action}</span>)}

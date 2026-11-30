@@ -8,7 +8,8 @@ import type { CargoLine, Route, Shipment } from './logisticsState'
 import { boardCreature, landCreature } from './creatures'
 import { worldTick } from './history'
 import { isAquatic, whyNotThere } from './water'
-import { announceTrainArrival, passengerStep, spaceportSpot } from './trainArrival'
+import { announceTrainArrival, passengerStep } from './trainArrival'
+import { portSpot } from './depot'
 import { scale, unit } from './geometry'
 import { stepDepartures } from './diaspora'
 
@@ -36,7 +37,7 @@ function receive(store: Store, state: RunState, shipment: Shipment) {
   for (const { material, amount } of shipment.cargo) inventory[material] += amount
   const present = new Set(state.residents.map(resident => resident.creatureId))
   const world = registryFor(store).world(state.seed)
-  const port = shipment.passengers.length ? spaceportSpot(world, state.seed) : null
+  const port = shipment.passengers.length ? portSpot(world, state) : null
   const arrivals = shipment.passengers.filter(creature => !present.has(creature.creatureId)).map((creature, index) => {
     const landed = landCreature(world, state, creature, worldTick(store))
     if (isAquatic(creature.species)) return landed

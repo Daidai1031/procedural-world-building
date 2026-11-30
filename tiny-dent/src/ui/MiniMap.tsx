@@ -7,6 +7,7 @@ import { HALF, type Vec3 } from '../systems/geometry'
 import { resourceColors } from '../config/resourceColors'
 import { tuning } from '../config/tuning'
 import { PoacherGlyph } from './PoacherGlyph'
+import { DepotMarks } from './DepotMarks'
 
 // The world map, kept small in the side rail so the whole planet is always in view. Pressing it brings up the large map in the
 // middle of the screen (ui/WorldMap.tsx); closing that shrinks back to this. It is coarse (32 x 16) and only looks at the ground
@@ -42,6 +43,7 @@ export function MiniMap({ world, useRunStore, positionRef, onOpen }: {
   const seed = useRunStore(state => state.seed)
   const clusters = useRunStore(state => state.resourceClusters)
   const collected = useRunStore(state => state.collectedIds)
+  const depot = useRunStore(state => state.depot)
   const [heights, setHeights] = useState(() => directions.map(d => groundRadius(world, d)))
   const [live, setLive] = useState<{ player: Vec3 | null; poacher: Vec3 | null }>({ player: null, poacher: null })
   useEffect(() => {
@@ -67,6 +69,7 @@ export function MiniMap({ world, useRunStore, positionRef, onOpen }: {
         const [x, y] = mapPoint(cluster.position)
         return <circle key={cluster.id} cx={x} cy={y} r="11" fill={resourceColors[cluster.category]} stroke="#fbfaf6" strokeWidth="3" />
       })}
+      <DepotMarks depot={depot} size={2.6} />
       {live.player && <circle cx={mapPoint(live.player)[0]} cy={mapPoint(live.player)[1]} r="14" fill="#426e9c" stroke="#fff" strokeWidth="4" />}
       {live.poacher && <g transform={`translate(${mapPoint(live.poacher)[0] - 32} ${mapPoint(live.poacher)[1] - 72})`}><PoacherGlyph size={64} /></g>}
     </svg>

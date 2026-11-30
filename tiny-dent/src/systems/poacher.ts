@@ -1,12 +1,12 @@
 import { tuning } from '../config/tuning'
-import type { Resident, RunState, createRunStore } from '../state/runState'
+import type { Resident, ResidentState, RunState, createRunStore } from '../state/runState'
 import { registryFor } from '../state/planets'
 import { findPath, nearestNode } from '../graph/surfaceGraph'
 import { hashSeed, planetConfig, surfaceOf, type PlanetWorld } from '../world/planet'
 import type { ResourceCluster } from '../world/resourceClusters'
 import { markExposedResources, creditMinerals } from '../tools/collector'
 import { groundRadius } from './exploration'
-import { HALF, add, distance, scale, unit, type Vec3 } from './geometry'
+import { HALF, distance, scale, unit, type Vec3 } from './geometry'
 import { recordDig, worldTick } from './history'
 import { deposit, nativeMaterial, unitsFor } from './inventory'
 import { notifyGroundChanged } from './workSites'
@@ -15,8 +15,9 @@ import { pruneStructures } from './structures'
 import { crackBurrows } from './surface'
 import { edgeId, navGraph, routeFor } from './traffic'
 import { spaceportSpot } from './trainArrival'
+import { portSpot, richestMaterial, warehouseGoods } from './depot'
 import { isWitnessed } from './poacherWitness'
-import { arrest, arrive, depart, poacherId, take, currentVisit, type Goods, type Loot } from './poacherLedger'
+import { arrest, arrive, depart, goodsCount, poacherId, take, currentVisit, type Goods, type Loot } from './poacherLedger'
 import type { Pit } from './history'
 
 // D-113: the Star Poacher on a planet, and the prison cart that takes him away. The record about him lives in
@@ -26,7 +27,10 @@ type Store = ReturnType<typeof createRunStore>
 const rules = tuning.poacher
 const dayTicks = 24 * 60 * tuning.clock.ticksPerMinute
 
-export type PoacherPhase = 'seeking' | 'walking' | 'digging' | 'leaving' | 'seized'
+// D-114: 'lurking' waits near the warehouse for the robots to go, 'stealing' takes from it.
+export type PoacherPhase = 'seeking' | 'walking' | 'digging' | 'lurking' | 'stealing' | 'leaving' | 'seized'
+/** The target id while he goes for the warehouse rather than a site in the ground. */
+export const warehouseTarget = 'warehouse'
 export type Captor = 'patrol' | 'player'
 
 export interface PoacherBody {
@@ -54,6 +58,8 @@ export interface PoacherBody {
   aboard: boolean
   /** A Sentinel has recognised him but the Drifter is not around: the catch waits, and he stands still, until it can be seen. Holds that Sentinel's id. */
   pending?: string | null
+  /** The Sentinel that caught him, if one did (patrol, or called). */
+  captorId?: string | null
 }
 
 export interface PrisonCart {
@@ -67,7 +73,27 @@ export interface PrisonCart {
   phase: 'driving' | 'loading' | 'returning'
   phaseTicks: number
   by: Captor
+  /** Called by the player where no Sentinel could walk to him: one rides out on the cart, holds him, and rides back. */
+  sentinel?: boolean
 }
+
+/** A Nut Sentinel the player called: it walks to him, holds him until the cart has him, and walks home again. */
+export interface SentinelDeputy {
+  residentId: string
+  phase: 'coming' | 'holding' | 'going-home'
+  /** Ground points still to walk. */
+  path: Vec3[]
+  /** Where it set out from, on the ground, and exactly where and how it was before: it goes back to that. */
+  home: Vec3
+  origin: Vec3
+  was: ResidentState
+  /** When it next looks for a new way to him (he keeps moving). */
+  replan: number
+  /** It made the catch itself; if someone else caught him first, it just goes home. */
+  caught: boolean
+}
+
+export type CallResult = 'coming' | 'cart' | 'slipped' | 'refused'
 
 const ledgerOf = (store: Store) => registryFor(store).poachers
 
@@ -123,17 +149,70 @@ function chooseSite(world: PlanetWorld, state: RunState, body: PoacherBody): { c
   return null
 }
 
+// ---------------------------------------------------------------- the warehouse (D-114)
+
+/** A way to stand beside the warehouse, when it holds anything; null otherwise. */
+function warehousePath(world: PlanetWorld, state: RunState, body: PoacherBody): Vec3[] | null {
+  const goods = warehouseGoods(state)
+  if (!state.depot || goods.ore + goods.materials === 0) return null
+  const graph = navGraph(world, state.seed)
+  const from = nearestNode(graph, body.position), to = nearestNode(graph, state.depot.warehouse)
+  const route = from >= 0 && to >= 0 ? routeFor(state, graph, from, to) : null
+  return route ? [...route.nodes.map(node => graph.nodes[node].pos), state.depot.warehouse] : null
+}
+
+/** A robot at work near the warehouse would see him: he waits. One parked there with nothing to do does not look. */
+const lookingPhases = ['moving', 'digging', 'collecting', 'hauling', 'unloading', 'working']
+function warehouseWatched(state: RunState) {
+  const at = state.depot?.warehouse
+  if (!at) return false
+  const robots = [...state.robots, ...state.gardeners, ...state.riggers, ...state.builders]
+  return robots.some(robot => lookingPhases.includes(robot.phase) && distance(robot.position, at) <= rules.warehouse.watch)
+}
+
+function stepWarehouse(world: PlanetWorld, store: Store, body: PoacherBody) {
+  const state = store.getState()
+  const goods = warehouseGoods(state)
+  if (goods.ore + goods.materials === 0) return startLeaving(world, store, body)
+  const phaseTicks = body.phaseTicks + 1
+  if (body.phase === 'lurking') {
+    if (!warehouseWatched(state)) return patch(store, { ...body, phase: 'stealing', phaseTicks: 0 })
+    if (phaseTicks > rules.warehouse.patience) return startLeaving(world, store, body)
+    return patch(store, { ...body, phaseTicks })
+  }
+  if (phaseTicks < rules.warehouse.stealTicks) return patch(store, { ...body, phaseTicks })
+  // Ore first, as much as he can carry; then a load of whatever material the warehouse holds most of.
+  const ore = Math.min(Math.max(1, rules.carryLimit - body.taken), state.economy.mineralStock)
+  const richest = richestMaterial(state)
+  const units = richest ? Math.min(rules.warehouse.materialTake, richest.units) : 0
+  store.setState(now => ({
+    economy: { ...now.economy, mineralStock: now.economy.mineralStock - ore },
+    inventory: richest ? { ...now.inventory, [richest.material]: now.inventory[richest.material] - units } : now.inventory,
+  }))
+  const gained: Goods = { ...(ore > 0 ? { ore } : {}), ...(richest && units > 0 ? { [richest.material]: units } : {}) }
+  if (Object.keys(gained).length > 0) ledgerOf(store).setState(ledger => take(ledger, gained))
+  patch(store, { taken: body.taken + ore })
+  return startLeaving(world, store, body)
+}
+
 // ---------------------------------------------------------------- one planet's step
 
 function patch(store: Store, change: Partial<PoacherBody>) {
   store.setState(state => ({ poachers: (state.poachers ?? []).map(body => ({ ...body, ...change })) }))
 }
 
-function clearLine(world: PlanetWorld, a: Vec3, b: Vec3) {
-  for (let i = 1; i < 6; i += 1) {
-    const t = i / 6
-    const mid: Vec3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
-    const lifted = add(mid, scale(unit(mid), 0.04))
+// The line of sight follows the ground's curve at eye height, so a hill or a ridge between them blocks it and the
+// planet's own roundness does not. (A straight chord sinks below the surface past about 0.8 on a planet of radius 2.)
+// The first and last `doorway` of the line are not checked: a Sentinel looks out of its own doorway, and he stands at
+// the rim of the hole he is digging, so the ground right around either of them is not what hides one from the other.
+export function clearLine(world: PlanetWorld, a: Vec3, b: Vec3) {
+  const ra = Math.hypot(...a), rb = Math.hypot(...b), span = distance(a, b)
+  const steps = Math.max(6, Math.ceil(span / 0.1))
+  for (let i = 1; i < steps; i += 1) {
+    const t = i / steps
+    if (Math.min(t, 1 - t) * span < rules.doorway) continue
+    const across = unit([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t])
+    const lifted = scale(across, ra + (rb - ra) * t + rules.eyeHeight)
     if (world.densityAt(lifted[0], lifted[1] + HALF, lifted[2]) < 0) return false
   }
   return true
@@ -142,7 +221,7 @@ function clearLine(world: PlanetWorld, a: Vec3, b: Vec3) {
 // D-113 (patrol, as confirmed): a Nut Sentinel standing or walking on the surface, with open ground between, sees him.
 function spotterOf(world: PlanetWorld, state: RunState, body: PoacherBody): Resident | null {
   for (const resident of state.residents) {
-    if (resident.species !== 'sentinel' || resident.state === 'hiding' || resident.life === 'traveling') continue
+    if (resident.species !== 'sentinel' || resident.state === 'hiding' || resident.life === 'traveling' || resident.onDuty) continue
     if (distance(resident.position, body.position) <= rules.sight && clearLine(world, resident.position, body.position)) return resident
   }
   return null
@@ -159,13 +238,14 @@ function sail(store: Store, how: 'sailed' | 'slipped-away') {
 function startLeaving(world: PlanetWorld, store: Store, body: PoacherBody) {
   const state = store.getState()
   const graph = navGraph(world, state.seed)
-  const depot = spaceportSpot(world, state.seed)
+  const depot = portSpot(world, state)
   const from = nearestNode(graph, body.position), to = nearestNode(graph, depot)
   const route = from >= 0 && to >= 0 ? routeFor(state, graph, from, to) : null
   patch(store, { phase: 'leaving', targetId: null, phaseTicks: 0, path: [...(route ? route.nodes.map(node => graph.nodes[node].pos) : []), depot] })
 }
 
 export function stepPoacher(world: PlanetWorld, store: Store) {
+  if (store.getState().deputy) stepDeputy(world, store)
   const state = store.getState()
   if (!state.poachers?.length) return
   const body = state.poachers[0]
@@ -180,12 +260,17 @@ export function stepPoacher(world: PlanetWorld, store: Store) {
   if (body.pending) {
     if (!watched) return
     patch(store, { pending: null })
-    seizePoacher(world, store, 'patrol', body.pending)
+    // Held by a Sentinel the player called: the catch is the player's, and that Sentinel stays to hold him.
+    const called = store.getState().deputy?.residentId === body.pending
+    if (called) store.setState(now => ({ deputy: now.deputy ? { ...now.deputy, phase: 'holding', caught: true } : null }))
+    seizePoacher(world, store, called ? 'player' : 'patrol', body.pending)
     return
   }
 
-  // Sight: a Sentinel that keeps him in view long enough recognises him and calls the cart.
-  const spotter = spotterOf(world, state, body)
+  // Sight: a Sentinel that keeps him in view long enough recognises him and calls the cart. Only once he has started
+  // digging on this stay: he is caught at it, and his record has something in it (Q14, 2026-11-29).
+  const atIt = body.phase === 'digging' || body.phase === 'stealing' || goodsCount(currentVisit(ledgerOf(store).getState())?.taken ?? {}) > 0
+  const spotter = atIt ? spotterOf(world, state, body) : null
   const spotted = spotter ? body.spotted + 1 : 0
   if (spotter && spotted >= rules.recognizeTicks) {
     if (watched) seizePoacher(world, store, 'patrol', spotter.id)
@@ -198,9 +283,12 @@ export function stepPoacher(world: PlanetWorld, store: Store) {
   if (body.phase === 'seeking') {
     if (body.phaseTicks > 0) return patch(store, { ...base, phaseTicks: body.phaseTicks - 1 })
     if (stay >= rules.maxStayTicks || body.taken >= rules.carryLimit) return startLeaving(world, store, body)
+    // D-114: the ground first, where fewer eyes are on him; with nothing left in it, the warehouse.
     const site = chooseSite(world, state, body)
-    if (!site) return startLeaving(world, store, body)
-    return patch(store, { ...base, phase: 'walking', targetId: site.cluster.id, path: site.path, phaseTicks: 0 })
+    if (site) return patch(store, { ...base, phase: 'walking', targetId: site.cluster.id, path: site.path, phaseTicks: 0 })
+    const toWarehouse = warehousePath(world, state, body)
+    if (toWarehouse) return patch(store, { ...base, phase: 'walking', targetId: warehouseTarget, path: toWarehouse, phaseTicks: 0 })
+    return startLeaving(world, store, body)
   }
 
   if (body.phase === 'walking' || body.phase === 'leaving') {
@@ -209,6 +297,7 @@ export function stepPoacher(world: PlanetWorld, store: Store) {
     const [goal, ...rest] = body.path
     if (!goal) {
       if (body.phase === 'leaving') return sail(store, 'sailed')
+      if (body.targetId === warehouseTarget) return patch(store, { ...base, phase: 'lurking', phaseTicks: 0 })
       return patch(store, { ...base, phase: 'digging', head: Math.hypot(...body.position), phaseTicks: 0 })
     }
     const move = stepToward(world, body.position, goal, rules.speed)
@@ -216,6 +305,7 @@ export function stepPoacher(world: PlanetWorld, store: Store) {
   }
 
   if (body.phase === 'digging') return stepDig(world, store, base)
+  if (body.phase === 'lurking' || body.phase === 'stealing') return stepWarehouse(world, store, base)
 }
 
 function stepDig(world: PlanetWorld, store: Store, body: PoacherBody) {
@@ -238,9 +328,9 @@ function stepDig(world: PlanetWorld, store: Store, body: PoacherBody) {
     const units = unitsFor(edit.removedSamples)
     if (units > 0) gained = { [nativeMaterial(state.seed)]: units }
     pruneStructures(world, store)
+    if (edit.removedSamples > 0) recordDig(store, point, rules.digRadius, poacherId)
     notifyGroundChanged(store, point, edit.reach, world)
     recordDisturbance(store, point, 'robot', edit.removedSamples > 0)
-    if (edit.removedSamples > 0) recordDig(store, point, rules.digRadius, poacherId)
     crackBurrows(world, store, point)
   }
   // D-113: he marks the ore taken without crediting the planet.
@@ -264,7 +354,7 @@ function nodePath(world: PlanetWorld, state: RunState, from: number, to: number)
 // radius, and the captor walks him there. Null when nothing is reachable.
 function planRendezvous(world: PlanetWorld, state: RunState, body: PoacherBody): { nodes: number[]; meet: Vec3 } | null {
   const graph = navGraph(world, state.seed)
-  const depot = nearestNode(graph, spaceportSpot(world, state.seed))
+  const depot = nearestNode(graph, portSpot(world, state))
   if (depot < 0) return null
   const near = nearestNode(graph, body.position)
   const direct = near >= 0 ? nodePath(world, state, depot, near) : null
@@ -284,27 +374,126 @@ function planRendezvous(world: PlanetWorld, state: RunState, body: PoacherBody):
  * same one again, changes nothing. Returns what happened: a cart is on its way, he slipped away because no cart could
  * reach him, or the call was refused.
  */
-export function seizePoacher(world: PlanetWorld, store: Store, by: Captor, callerId?: string): 'cart' | 'slipped' | 'refused' {
+export function seizePoacher(world: PlanetWorld, store: Store, by: Captor, callerId?: string, bringSentinel = false): 'cart' | 'slipped' | 'refused' {
   const state = store.getState()
   const body = state.poachers?.[0]
   if (!body || body.seizedBy || (state.carts ?? []).some(cart => cart.poacherId === body.id)) return 'refused'
   const plan = planRendezvous(world, state, body)
   if (!plan) { sail(store, 'slipped-away'); return 'slipped' }
-  const home = spaceportSpot(world, state.seed)
-  const cart: PrisonCart = { id: 'cart-0', poacherId: body.id, position: home, nodes: plan.nodes, at: 0, home, phase: 'driving', phaseTicks: 0, by }
+  const home = portSpot(world, state)
+  const cart: PrisonCart = { id: 'cart-0', poacherId: body.id, position: home, nodes: plan.nodes, at: 0, home, phase: 'driving', phaseTicks: 0, by, sentinel: bringSentinel }
   const tick = state.habitat.tick
   store.setState({
-    poachers: [{ ...body, phase: 'seized', seizedBy: by, meet: plan.meet, path: [], phaseTicks: 0, aboard: false }],
+    poachers: [{ ...body, phase: 'seized', seizedBy: by, captorId: callerId ?? null, meet: plan.meet, path: [], phaseTicks: 0, aboard: false }],
     carts: [cart],
     residents: callerId ? state.residents.map(resident => resident.id === callerId ? { ...resident, feeling: { name: 'angry', tick } } : resident) : state.residents,
   })
   return 'cart'
 }
 
-/** The Drifter at `feet` can reach him. */
-export const canCatch = (state: Pick<RunState, 'poachers'>, feet: Vec3) => {
+/** The Drifter at `feet` is close enough to call a Sentinel on him and see it happen, and no call or catch is under way. */
+export const canCall = (state: Pick<RunState, 'poachers' | 'deputy'>, feet: Vec3) => {
   const body = state.poachers?.[0]
-  return !!body && !body.seizedBy && !body.aboard && distance(body.position, feet) <= rules.catchReach
+  return !!body && !body.seizedBy && !body.pending && !body.aboard && !state.deputy && distance(body.position, feet) <= rules.callReach
+}
+
+// ---------------------------------------------------------------- a Sentinel the player calls
+
+// A walking resident's position is `surfaceLift` above the ground (the residents' convention); the call works on the ground.
+const lifted = (point: Vec3) => scale(unit(point), Math.hypot(...point) + tuning.residents.surfaceLift)
+const lowered = (point: Vec3) => scale(unit(point), Math.hypot(...point) - tuning.residents.surfaceLift)
+
+function groundRoute(world: PlanetWorld, state: RunState, from: Vec3, to: Vec3): Vec3[] | null {
+  const graph = navGraph(world, state.seed)
+  const a = nearestNode(graph, from), b = nearestNode(graph, to)
+  const route = a >= 0 && b >= 0 ? routeFor(state, graph, a, b) : null
+  return route ? [...route.nodes.map(node => graph.nodes[node].pos), to] : null
+}
+
+/**
+ * The player calls a Nut Sentinel to hold him (2026-11-29; replaces the Drifter's own catch). The nearest Sentinel that
+ * can walk to him comes; where none lives or none can get there, the prison cart brings one. Either way the catch goes
+ * through `seizePoacher`, so the one-gate rule holds.
+ */
+export function callSentinel(world: PlanetWorld, store: Store): CallResult {
+  const state = store.getState()
+  const body = state.poachers?.[0]
+  if (!body || body.seizedBy || body.pending || body.aboard || state.deputy) return 'refused'
+  const sentinels = state.residents
+    .filter(resident => resident.species === 'sentinel' && resident.life !== 'traveling' && !resident.onDuty)
+    .map(resident => ({ resident, start: ground(world, resident.position) }))
+    .sort((a, b) => distance(a.start, body.position) - distance(b.start, body.position) || (a.resident.id < b.resident.id ? -1 : 1))
+  for (const { resident, start } of sentinels) {
+    const path = groundRoute(world, state, start, body.position)
+    if (!path) continue
+    const deputy: SentinelDeputy = {
+      residentId: resident.id, phase: 'coming', path, home: start, origin: resident.position, was: resident.state,
+      replan: state.habitat.tick + rules.deputy.replanTicks, caught: false,
+    }
+    store.setState({
+      deputy,
+      residents: state.residents.map(other => other.id === resident.id ? { ...other, onDuty: true, state: 'moving' as const, path: [], position: lifted(start) } : other),
+    })
+    return 'coming'
+  }
+  return seizePoacher(world, store, 'player', undefined, true)
+}
+
+function stepDeputy(world: PlanetWorld, store: Store) {
+  const state = store.getState()
+  const deputy = state.deputy
+  if (!deputy) return
+  const resident = state.residents.find(candidate => candidate.id === deputy.residentId)
+  if (!resident) return store.setState({ deputy: null })
+  const body = state.poachers?.[0]
+  const at = lowered(resident.position)
+  const put = (position: Vec3, change: Partial<SentinelDeputy>, look: ResidentState = 'moving') => store.setState(now => ({
+    deputy: { ...deputy, ...change },
+    residents: now.residents.map(other => other.id === deputy.residentId ? { ...other, position: lifted(position), state: look } : other),
+  }))
+  const goHome = () => put(at, { phase: 'going-home', path: groundRoute(world, state, at, deputy.home) ?? [deputy.home] })
+
+  // He is gone, loaded, or someone else caught him first: its work is over.
+  if (deputy.phase !== 'going-home' && (!body || body.aboard || (body.seizedBy && !deputy.caught))) return goHome()
+  if (deputy.phase === 'going-home') {
+    const [goal, ...rest] = deputy.path
+    if (!goal) {
+      return store.setState(now => ({
+        deputy: null,
+        residents: now.residents.map(other => other.id === deputy.residentId ? { ...other, onDuty: false, state: deputy.was, position: deputy.origin, path: [] } : other),
+      }))
+    }
+    const move = stepToward(world, at, goal, rules.deputy.speed)
+    return put(move.position, { path: move.arrived ? rest : deputy.path })
+  }
+  if (!body) return
+  if (deputy.phase === 'holding') {
+    // Stays at his side while he is walked to the cart.
+    if (distance(at, body.position) <= rules.deputy.reach) return put(at, {}, 'searching')
+    return put(stepToward(world, at, body.position, rules.deputy.speed).position, {}, 'searching')
+  }
+  // It keeps coming whether or not the Drifter watches, so he cannot simply walk off. The catch itself is a scene:
+  // with the Drifter there it plays now; otherwise it holds him where he stands, like a patrol does, until he comes.
+  if (distance(at, body.position) <= rules.deputy.reach) {
+    if (body.pending) return put(at, {}, 'searching')
+    if (!isWitnessed(store, body.position)) {
+      patch(store, { pending: deputy.residentId })
+      return put(at, { phase: 'holding', path: [] }, 'searching')
+    }
+    const result = seizePoacher(world, store, 'player', deputy.residentId)
+    if (result === 'cart') return put(at, { phase: 'holding', caught: true, path: [] }, 'searching')
+    return goHome()
+  }
+  // He keeps moving, so it looks for a new way to him now and then, and whenever it has walked its way out.
+  const tick = state.habitat.tick
+  let path = deputy.path, replan = deputy.replan
+  if (!path.length || tick >= replan) {
+    path = groundRoute(world, state, at, body.position) ?? [body.position]
+    replan = tick + rules.deputy.replanTicks
+  }
+  const [goal, ...rest] = path
+  const move = stepToward(world, at, goal, rules.deputy.speed)
+  put(move.position, { path: move.arrived ? rest : path, replan })
 }
 
 function stepSeized(world: PlanetWorld, store: Store) {
@@ -355,6 +544,11 @@ function stepCart(world: PlanetWorld, store: Store) {
     return patchCart(store, { phase: 'returning', nodes: [...cart.nodes].reverse(), at: 1, phaseTicks: 0 })
   }
 
+  // D-114: the rover is long; it stops beside him as soon as it is near enough, wherever it is on its way, rather than
+  // driving on to the node under him.
+  if (cart.phase === 'driving' && !body.aboard && distance(cart.position, body.position) <= rules.cart.loadReach) {
+    return patchCart(store, { phase: 'loading', phaseTicks: 0, at: cart.at > 0 ? cart.at - 1 : 0, nodes: cart.nodes.slice(0, Math.max(1, cart.at)) })
+  }
   const lastNode = cart.nodes[cart.nodes.length - 1]
   const goal = cart.at < cart.nodes.length ? graph.nodes[cart.nodes[cart.at]].pos : cart.home
   const move = stepToward(world, cart.position, goal, speed)
@@ -392,7 +586,11 @@ function landable(store: Store) {
   return registry.list.getState().planets
     .map(({ seed }) => ({ seed, state: registry.snapshot(seed) }))
     .filter((entry): entry is { seed: string; state: RunState } => !!entry.state && planetConfig(entry.seed).water === 0)
-    .map(({ seed, state }) => ({ seed, count: undugCount(state) }))
+    // D-114: a planet whose warehouse holds something is worth a visit too, after any with ground left to dig.
+    .map(({ seed, state }) => {
+      const goods = warehouseGoods(state)
+      return { seed, count: undugCount(state) + (goods.ore + goods.materials > 0 ? 0.5 : 0) }
+    })
     .filter(entry => entry.count > 0)
     .sort((a, b) => a.seed < b.seed ? -1 : 1)
 }
@@ -406,7 +604,8 @@ export function richestPlanet(store: Store, exclude: string | null = null) {
 
 function land(store: Store, seed: string, tick: number) {
   const registry = registryFor(store)
-  const spot = spaceportSpot(registry.world(seed), seed)
+  const there = registry.snapshot(seed)
+  const spot = there ? portSpot(registry.world(seed), there) : spaceportSpot(registry.world(seed), seed)
   const body: PoacherBody = {
     id: poacherId, position: spot, phase: 'seeking', targetId: null, path: [], head: 0, phaseTicks: 0, stayTicks: 0, taken: 0,
     spotted: 0, seizedBy: null, skipped: [], meet: null, aboard: false, pending: null,

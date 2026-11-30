@@ -19,7 +19,8 @@ import type { MaterialId } from '../content/materials'
 import type { Patch } from '../systems/patches'
 import type { Mound } from '../systems/water'
 import { emptyNav, type NavState } from '../systems/traffic'
-import type { PoacherBody, PrisonCart } from '../systems/poacher'
+import type { PoacherBody, PrisonCart, SentinelDeputy } from '../systems/poacher'
+import type { Depot } from '../systems/depot'
 
 export type ToolId = 'terrain' | 'detector' | 'scanner' | 'deepScanner' | 'wideDrill' | 'bioSeeder' | 'stabilizer' | 'auto'
 export type AutoRobot = 'miner' | 'gardener' | 'rigger' | 'builder'
@@ -74,6 +75,8 @@ export interface Resident {
   /** Earliest tick for a calm surface resident to stroll or enter a free burrow. */
   nextWander: number
   searchRetries: number
+  /** Called by the player to hold the Star Poacher: its own habits wait while the call moves it. */
+  onDuty?: boolean
 }
 
 // CLS-02: data shape only, not computed in M0.
@@ -159,6 +162,10 @@ export interface RunState {
   // D-113: the Star Poacher's body and the prison cart, only while he is on this planet. His record is kept beside the planets.
   poachers: PoacherBody[]
   carts: PrisonCart[]
+  /** D-114: the station and the warehouse, once the Rigger has started on them. Older saves lack it. */
+  depot?: Depot | null
+  /** A Nut Sentinel the player called to hold him, while it walks there, holds him, and walks home. Older saves lack it. */
+  deputy?: SentinelDeputy | null
   // SUR-10: how long each robot has stayed over one spot of ice.
   heat: Record<string, { direction: Vec3; ticks: number }>
   simTick: number
@@ -218,6 +225,8 @@ export function createInitialRunState(seed: string): RunState {
     gardenerJob: 'plant',
     poachers: [],
     carts: [],
+    deputy: null,
+    depot: null,
     heat: {},
     simTick: 0,
   }

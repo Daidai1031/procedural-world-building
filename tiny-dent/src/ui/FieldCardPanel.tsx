@@ -1,6 +1,6 @@
 import type { FieldCard } from '../systems/fieldVisit'
 
-export function FieldCardPanel({ card, onClose, onAction }: { card: FieldCard; onClose: () => void; onAction?: (id: 'catch-poacher') => void }) {
+export function FieldCardPanel({ card, onClose, onAction }: { card: FieldCard; onClose: () => void; onAction?: (id: 'call-sentinel') => void }) {
   return <aside className="field-card" aria-label={card.title}>
     <p className="kicker">{card.kicker}</p>
     <div className="field-card-title">

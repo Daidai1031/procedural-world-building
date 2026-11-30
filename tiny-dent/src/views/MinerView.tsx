@@ -17,7 +17,7 @@ const DEBRIS_SECONDS = 0.9
 const up = new Vector3(0, 1, 0)
 const scratch = new Object3D()
 const light: Record<RobotPhase, RobotLight> = {
-  idle: 'idle', paused: 'idle', scanning: 'scan', moving: 'move', digging: 'work', collecting: 'collect', stopped: 'blocked',
+  idle: 'idle', paused: 'idle', scanning: 'scan', moving: 'move', digging: 'work', collecting: 'collect', hauling: 'move', unloading: 'collect', stopped: 'blocked',
 }
 
 // AUT-10: the robot, its intended path, and the area it works in. Reads the store every frame instead of

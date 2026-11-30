@@ -3,7 +3,8 @@ import { notifyGroundChanged } from './workSites'
 import { recordDisturbance } from './residents'
 import type { createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
-import { collectExposedResources } from '../tools/collector'
+import { collectExposedResources, creditMinerals, markExposedResources } from '../tools/collector'
+import { warehouseReady } from './depot'
 import { createPlanetField, hashSeed, surfaceOf, type PlanetWorld } from '../world/planet'
 import { randomStream, type ResourceCluster } from '../world/resourceClusters'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
@@ -17,7 +18,8 @@ export type { Vec3 } from './geometry'
 export { isEmptyAt, surfaceRadius } from './geometry'
 type RunStore = ReturnType<typeof createRunStore>
 
-export type RobotPhase = 'idle' | 'scanning' | 'moving' | 'digging' | 'collecting' | 'paused' | 'stopped'
+// D-114: 'hauling' flies a site's ore and material back to the warehouse, 'unloading' puts them in.
+export type RobotPhase = 'idle' | 'scanning' | 'moving' | 'digging' | 'collecting' | 'hauling' | 'unloading' | 'paused' | 'stopped'
 export type StopReason = 'no-targets' | 'blocked'
 export interface WorkArea { center: Vec3; radius: number }
 
@@ -33,6 +35,8 @@ export interface MiningRobotState {
   phaseTicks: number
   stall: number
   resumePhase: RobotPhase | null
+  /** D-114: what it carries back to the warehouse from the site it is working; absent before the warehouse stands. */
+  hold?: { ore: number; material: number }
 }
 
 const HALF = VOXEL_WORLD_SIZE / 2
@@ -91,7 +95,7 @@ export function startRobot(store: RunStore, id: string) {
 }
 
 export function pauseRobot(store: RunStore, id: string) {
-  update(store, id, (robot) => ['scanning', 'moving', 'digging', 'collecting'].includes(robot.phase)
+  update(store, id, (robot) => ['scanning', 'moving', 'digging', 'collecting', 'hauling', 'unloading'].includes(robot.phase)
     ? { ...robot, phase: 'paused', resumePhase: robot.phase } : robot)
 }
 
@@ -104,7 +108,33 @@ function stop(robot: MiningRobotState, reason: StopReason) {
 function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState, collected: ResourceCluster[]) {
   const robot: MiningRobotState = { ...source }
   const area = robot.area
-  if (!area || !['scanning', 'moving', 'digging', 'collecting'].includes(robot.phase)) return robot
+  if (!area || !['scanning', 'moving', 'digging', 'collecting', 'hauling', 'unloading'].includes(robot.phase)) return robot
+  // D-114: a trip to the warehouse with what the last site gave, then back to work.
+  const depot = store.getState().depot
+  const carrying = !!robot.hold && (robot.hold.ore > 0 || robot.hold.material > 0)
+  if (robot.phase === 'hauling' && depot) {
+    robot.phaseTicks += 1
+    const goal = hoverGoal(world.densityAt, unit(depot.warehouse), miner.hoverHeight)
+    if (distance(robot.position, goal) <= miner.arriveDistance) {
+      robot.position = goal
+      robot.phase = 'unloading'
+      robot.phaseTicks = 0
+    } else if (robot.phaseTicks > miner.maxMoveTicks) stop(robot, 'blocked')
+    else robot.position = hoverStep(world.densityAt, robot.position, unit(depot.warehouse), miner.travelSpeed, miner.hoverHeight)
+    return robot
+  }
+  if (robot.phase === 'unloading') {
+    robot.phaseTicks += 1
+    if (robot.phaseTicks < tuning.depot.unloadTicks) return robot
+    const hold = robot.hold ?? { ore: 0, material: 0 }
+    deposit(store, nativeMaterial(store.getState().seed), hold.material)
+    creditMinerals(store, hold.ore)
+    robot.hold = { ore: 0, material: 0 }
+    robot.phase = 'scanning'
+    robot.phaseTicks = 0
+    return robot
+  }
+  const haul = () => { robot.phase = 'hauling'; robot.phaseTicks = 0; robot.targetId = null; return robot }
   const { resourceClusters, collectedIds, detector } = store.getState()
   const done = new Set(collectedIds)
   const inArea = (cluster: ResourceCluster) => distance(cluster.position, area.center) <= area.radius
@@ -143,6 +173,7 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
       .map((cluster) => ({ cluster, away: distance(cluster.position, robot.position) }))
       .sort((a, b) => a.away - b.away || (a.cluster.id < b.cluster.id ? -1 : 1))
     if (candidates.length === 0) {
+      if (carrying && depot) return haul()
       stop(robot, 'no-targets')
       return robot
     }
@@ -156,6 +187,8 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
   if (robot.phase === 'collecting') {
     robot.phaseTicks += 1
     if (robot.phaseTicks >= miner.collectTicks) {
+      // D-114: one site done: what it gave goes back to the warehouse first.
+      if (carrying && depot && warehouseReady(store.getState())) return haul()
       robot.phase = 'scanning'
       robot.phaseTicks = 0
     }
@@ -202,7 +235,9 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
   if (edit.changed) {
     // D-026/D-066: what the Miner removes becomes this planet's native material, which the Builder can fill with.
     store.setState({ planetRemaining: world.planetRemaining })
-    deposit(store, nativeMaterial(store.getState().seed), unitsFor(edit.removedSamples))
+    // D-114: with a warehouse, the material is carried back to it after the site; before one, it is the planet's at once.
+    if (warehouseReady(store.getState())) robot.hold = { ore: robot.hold?.ore ?? 0, material: (robot.hold?.material ?? 0) + unitsFor(edit.removedSamples) }
+    else deposit(store, nativeMaterial(store.getState().seed), unitsFor(edit.removedSamples))
     pruneStructures(world, store)
     if (edit.removedSamples > 0) recordDig(store, next, miner.digRadius, robot.id)
     notifyGroundChanged(store, next, edit.reach, world)
@@ -220,7 +255,10 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
     }
   }
   // AUT-06, D-044: Mineral is the only resource.
-  const found = collectExposedResources(world, store)
+  // D-114: likewise the ore: carried to the warehouse, not credited where it is found.
+  const holding = warehouseReady(store.getState())
+  const found = holding ? markExposedResources(world, store) : collectExposedResources(world, store)
+  if (holding && found.length > 0) robot.hold = { ore: (robot.hold?.ore ?? 0) + found.length, material: robot.hold?.material ?? 0 }
   if (found.length > 0) {
     collected.push(...found)
     robot.collectedMinerals += found.length

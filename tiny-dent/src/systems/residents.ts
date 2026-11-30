@@ -420,6 +420,8 @@ function beginSearch(world: World, state: RunState, resident: Resident, resident
 
 function stepResident(world: World, state: RunState, resident: Resident, residents: Resident[]): Resident {
   if (isAquatic(resident.species)) return world.waterRadius ? stepSwimmer(world as WaterWorld, state, resident) : resident
+  // A Sentinel the player called on the Star Poacher: systems/poacher.ts moves it until it is home again.
+  if (resident.onDuty) return resident
   let r = { ...resident, path: [...resident.path] }
   const tick = state.habitat.tick
   const nature = temperamentOf(r.species)
