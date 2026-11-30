@@ -5,6 +5,9 @@ import { useContractor } from '../state/contractor'
 import { cloudConfigured, findWorld, loadWorld, type WorldCard } from '../systems/cloudSave'
 import { loadRun } from '../state/session'
 import { ReturningDialog } from './WorldDialogs'
+import { CloseX } from './kit/CloseX'
+import { Icon } from './kit/Icon'
+import { ShovelT } from './kit/ShovelT'
 
 type ColorField = Exclude<keyof Appearance, 'expression' | 'badge'>
 const steps: { key: 'name' | keyof Appearance; title: string; hint: string }[] = [
@@ -142,7 +145,7 @@ export function ContractorSetup({ entering = false, departing = false, editing =
     <div className="contractor-stars" aria-hidden="true">
       {stars.map((style, index) => <i key={index} style={{ ...style, height: style.width, '--star-opacity': style.opacity, animationDuration: `${6 + index % 9}s`, animationDelay: `${-(index * 1.73 % 15)}s` } as CSSProperties} />)}
     </div>
-    <div className="contractor-top"><span>Tiny Dent</span><button type="button" onClick={onBack}>{editing ? 'Cancel' : 'Exit'}</button></div>
+    <div className="contractor-top"><span>Tiny Den<ShovelT /></span><CloseX label={editing ? 'Cancel' : 'Exit'} onClick={onBack} /></div>
     <div className="contractor-layout">
       <div className="contractor-preview">
         <div className="contractor-preview-stage" role="slider" tabIndex={0} aria-label="Rotate astronaut" aria-valuemin={0} aria-valuemax={359} aria-valuenow={Math.round((angle % 360 + 360) % 360)} aria-valuetext={`${Math.round((angle % 360 + 360) % 360)} degrees`} aria-describedby="contractor-drag-hint" data-dragging={dragging}
@@ -202,19 +205,19 @@ export function ContractorSetup({ entering = false, departing = false, editing =
         <div className="contractor-step" key={current.key}>
           <TypedMessage title={current.title} hint={current.hint} headingRef={heading} active={!entering} />
           <div className="contractor-response" data-kind={current.key}>
-          {current.key === 'name' && <div className="contractor-name"><label htmlFor="contractor-name">Your name</label><div className="contractor-name-field"><input ref={nameInput} id="contractor-name" value={name} maxLength={24} autoComplete="nickname" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? 'contractor-error' : undefined} onChange={event => { setName(event.target.value); if (error && event.target.value.trim()) setError('') }} /><button className="contractor-reply" type="submit" disabled={checking}>Reply<span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" /></svg></span></button></div>{error && <p id="contractor-error" role="alert">{error}</p>}</div>}
-          {colorKey && <fieldset className="contractor-color"><legend>{colorLabels[colorKey]}</legend><div className="contractor-color-options">{colors.map(([colorName, color]) => <button type="button" className="contractor-swatch" key={color} style={{ backgroundColor: color }} aria-label={`${colorLabels[colorKey]}: ${colorName}`} title={colorName} aria-pressed={appearance[colorKey] === color} onClick={() => { change(colorKey, color); setCustomOpen(false) }}>{appearance[colorKey] === color && <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7" /></svg>}</button>)}<button type="button" className="contractor-more" aria-label="Customize color" aria-expanded={customOpen} aria-controls="contractor-custom-color" data-selected={!colors.some(([, color]) => color === appearance[colorKey])} onClick={() => setCustomOpen(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg></button></div>{customOpen && <label id="contractor-custom-color" className="contractor-custom-color"><span>Customize</span><input type="color" aria-label={`Custom ${colorLabels[colorKey].toLowerCase()} color`} value={appearance[colorKey]} onChange={event => change(colorKey, event.target.value)} /><span>{appearance[colorKey].toUpperCase()}</span></label>}</fieldset>}
+          {current.key === 'name' && <div className="contractor-name"><label htmlFor="contractor-name">Your name</label><div className="contractor-name-field"><input ref={nameInput} id="contractor-name" value={name} maxLength={24} autoComplete="nickname" spellCheck={false} aria-invalid={!!error} aria-describedby={error ? 'contractor-error' : undefined} onChange={event => { setName(event.target.value); if (error && event.target.value.trim()) setError('') }} /><button className="contractor-reply crayon-btn sm" type="submit" disabled={checking}>Reply<Icon name="right" /></button></div>{error && <p id="contractor-error" role="alert">{error}</p>}</div>}
+          {colorKey && <fieldset className="contractor-color"><legend>{colorLabels[colorKey]}</legend><div className="contractor-color-options">{colors.map(([colorName, color]) => <button type="button" className="contractor-swatch" key={color} style={{ backgroundColor: color }} aria-label={`${colorLabels[colorKey]}: ${colorName}`} title={colorName} aria-pressed={appearance[colorKey] === color} onClick={() => { change(colorKey, color); setCustomOpen(false) }}>{appearance[colorKey] === color && <svg className="contractor-swatch-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg>}</button>)}<button type="button" className="contractor-more" aria-label="Customize color" aria-expanded={customOpen} aria-controls="contractor-custom-color" data-selected={!colors.some(([, color]) => color === appearance[colorKey])} onClick={() => setCustomOpen(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></svg></button></div>{customOpen && <label id="contractor-custom-color" className="contractor-custom-color"><span>Customize</span><input type="color" aria-label={`Custom ${colorLabels[colorKey].toLowerCase()} color`} value={appearance[colorKey]} onChange={event => change(colorKey, event.target.value)} /><span>{appearance[colorKey].toUpperCase()}</span></label>}</fieldset>}
           {current.key === 'expression' && <fieldset className="contractor-options"><legend>Expression</legend><div>{expressions.map(([value, label]) => <button type="button" key={value} aria-pressed={appearance.expression === value} onClick={() => change('expression', value)}><OptionIcon kind={value} /><span>{label}</span></button>)}</div></fieldset>}
           {current.key === 'badge' && <fieldset className="contractor-options"><legend>Badge</legend><div>{badges.map(([value, label]) => <button type="button" key={value} aria-pressed={appearance.badge === value} onClick={() => change('badge', value)}><OptionIcon kind={value} /><span>{label}</span></button>)}</div></fieldset>}
-          {current.key !== 'name' && <div className="contractor-actions">{step > first && <button type="button" className="contractor-back" onClick={() => go(step - 1)}>Back</button>}{step === steps.length - 1 ? <button className="contractor-enter" type="submit" disabled={checking}>{editing ? 'Done' : 'Enter world'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M2 12h20m-7-7 7 7-7 7" /></svg></button> : <button className="contractor-reply" type="submit" disabled={checking}>Reply<span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" /></svg></span></button>}</div>}
+          {current.key !== 'name' && <div className="contractor-actions">{step > first && <button type="button" className="contractor-back text-btn soft" onClick={() => go(step - 1)}><Icon name="left" />Back</button>}{step === steps.length - 1 ? <button className="contractor-enter crayon-btn" type="submit" disabled={checking}>{editing ? 'Done' : 'Enter world'}<Icon name="right" /></button> : <button className="contractor-reply crayon-btn sm" type="submit" disabled={checking}>Reply<Icon name="right" /></button>}</div>}
           </div>
         </div>
       </form>
     </div>
-    {!editing && <button type="button" className="contractor-skip" onClick={() => {
+    {!editing && <button type="button" className="contractor-skip text-btn soft" onClick={() => {
       useContractor.getState().save(name.trim() || 'Contractor', appearance, !!name.trim())
       onComplete()
-    }}>Skip</button>}
+    }}>Skip<Icon name="right" /></button>}
     {returning && <ReturningDialog card={returning}
       onContinue={async () => { loadRun(await loadWorld(returning.name), null) }}
       onCancel={() => { setReturning(null); nameInput.current?.focus() }} />}

@@ -7,6 +7,7 @@ import { clayEnvironment } from '../render/models/clayResidents'
 import { useContractor } from '../state/contractor'
 import { qualityProfile, useQuality } from '../state/quality'
 import { CreditsButton } from './AudioCredits'
+import { Icon } from './kit/Icon'
 
 /** How long the Start button must be held before the game opens. */
 const HOLD_MS = 1200
@@ -384,27 +385,18 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
       onKeyUp={event => { if (event.key === 'Enter' || event.key === ' ') release() }}
       onBlur={release}
       onClick={event => { if (event.detail === 0) begin() }}>
+      <span className="opening-start-fill" aria-hidden="true" />
       <span className="opening-start-label">
         <span aria-hidden={holding}>Ready to go</span>
         <span aria-hidden="true">Hold…</span>
       </span>
-      <svg className="opening-shovel" viewBox="0 0 28 28" aria-hidden="true" fill="currentColor">
-        <g className="opening-shovel-tool">
-          <rect x="9" y="1" width="10" height="2.6" rx="1.3" />
-          <rect x="12.9" y="3" width="2.2" height="11" />
-          <path d="M8 14h12v3.4c0 3.6-2.6 6.6-6 7.3-3.4-.7-6-3.7-6-7.3z" />
-        </g>
-        <circle className="opening-shovel-clod" cx="20" cy="22" r="1.5" />
-        <circle className="opening-shovel-clod" cx="23.5" cy="20" r="1.1" />
-      </svg>
     </button>
-    {onVisit && !leaving && <button className="opening-visit" onClick={onVisit} disabled={!shown}>Visit other worlds<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M1 12h22m-7-7 7 7-7 7" /></svg></button>}
+    {onVisit && !leaving && <button className="opening-visit" onClick={onVisit} disabled={!shown}><Icon name="globe" />Visit other worlds</button>}
     </div>
     </div>
     <div className="opening-credit">
       {shown && !leaving && <CreditsButton />}
       <span>Designed by <a href="https://www.daidingrdesigns.com/" target="_blank" rel="noopener noreferrer">Dingran Dai</a></span>
     </div>
-
   </section>
 }
