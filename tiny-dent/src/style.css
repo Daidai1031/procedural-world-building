@@ -1165,6 +1165,7 @@ main[data-guide='tools'] .left-sidebar, main[data-guide='planet'] .right-sidebar
 
 /* Clock: a small paper pill with a rough edge, centered in the header. */
 .world-clock { display: inline-flex; align-items: center; gap: 7px; margin-top: 22px; padding: 5px 14px; border: 0; border-radius: 3px; background: var(--card); font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.app-topbar .world-clock { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 2; margin: 0; grid-column: auto; grid-row: auto; }
 .world-clock::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 3px; filter: url(#rough); pointer-events: none; }
 .world-clock .ui-icon { width: 17px; height: 17px; }
 
@@ -1494,9 +1495,11 @@ kbd::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--
 .visitor-bubble::before { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
 .visitor-bubble::after { bottom: -9px; width: 14px; height: 14px; background: var(--card); border: solid var(--ink); border-width: 0 3px 3px 0; filter: url(#rough); }
 
-/* The top bar has no fill (the author, 2026-11-30): the dark logo and ink icon buttons sit straight on the paper. */
-.app-topbar { background: transparent; color: var(--ink); }
+/* The top bar has no fill (the author, 2026-11-30): the dark logo and ink icon buttons sit straight on the paper.
+   The strip itself does not catch the pointer, so the world behind it stays reachable. */
+.app-topbar { background: none; color: var(--ink); pointer-events: none; }
 .app-topbar::before, .app-topbar::after { display: none; }
+.app-topbar :is(.project-nav, .brand, .save-note) { pointer-events: auto; }
 .app-topbar .brand h1 { color: var(--ink); }
 .app-topbar .opening-title-t svg { color: var(--ink); }
 .project-nav .topbar-icon { background: transparent; color: var(--ink); }
@@ -1517,10 +1520,14 @@ kbd::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--
 .rail-fold:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 900px) { .rail-fold { display: none; } }
 
-/* On the surface the world fills the whole window; the rails, top bar, clock and key hints float over it. */
-main[data-view='surface'] .world-canvas { position: absolute !important; grid-area: auto; inset: 0; width: 100% !important; height: 100% !important; z-index: 0; }
-main[data-view='surface'] footer { position: relative; left: auto; bottom: auto; z-index: 1; }
+/* On the surface and in the system view the world fills the whole window; the header, rails and key hints float over it. */
+main[data-view='surface'] .world-canvas,
+main[data-view='system'] .world-canvas { position: absolute !important; grid-area: auto; inset: 0; width: 100% !important; height: 100% !important; z-index: 0; }
+main[data-view='surface'] footer,
+main[data-view='system'] footer { position: relative; left: auto; bottom: auto; z-index: 1; }
 main[data-view='surface'] .app-topbar { z-index: 1; }
+/* Above the world tags, so a label in the top band cannot cover the title or the clock. The bar itself stays transparent. */
+main[data-view='system'] .app-topbar { z-index: 3; }
 main[data-view='surface'] footer span { color: var(--ink); font-weight: 600; }
 /* The system-view / back-to-orbit key beside the small map wears the planet's stamp colour, so players find it. */
 .rail-nav .rail-icon, .rail-nav .rail-icon:hover { background: var(--stamp); color: var(--stamp-ink); }

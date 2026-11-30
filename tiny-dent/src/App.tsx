@@ -570,6 +570,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <header className="brand">
           <h1>Tiny Den<ShovelT /></h1>
         </header>
+        {!introOpen && <WorldClock registry={registry} />}
         <nav className="project-nav" aria-label="Project navigation">
           {cloudConfigured && !introOpen && <button className="save-world topbar-icon" aria-label="Visit worlds" title="Visit worlds" onClick={() => { if (!introOpen && hasUnsavedChanges()) setLeaving('visit'); else setVisitOpen(true) }}><Icon name="globe" /></button>}
           {!visiting && !introOpen && !surfaceSite && <button type="button" className="topbar-icon" aria-label="Outfit" title="Outfit" onClick={() => setOutfitOpen(true)}><Icon name="shirt" /></button>}
@@ -680,7 +681,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       <SystemWorldList planets={systemWorlds} />
       {!visiting && <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />}
       <SystemCaption planets={systemWorlds} />
-      {!introOpen && <WorldClock registry={registry} />}
       {surfaceSite && encounter && <ResidentEncounter key={encounter} store={useRunStore} world={world} creatureId={encounter} readOnly={!!visiting} onClose={() => setEncounter(null)}
         project={projectRef} speakers={encounterSpeakers} />}
       {surfaceSite && !encounter && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} onAction={catchPoacher} />}

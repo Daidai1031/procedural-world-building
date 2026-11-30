@@ -363,6 +363,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <header className="brand">
           <h1>Tiny Dent</h1>
         </header>
+        {!introOpen && <WorldClock registry={registry} />}
         <nav className="project-nav" aria-label="Project navigation">
           {cloudConfigured && !introOpen && <button className="save-world" onClick={() => { if (!introOpen && hasUnsavedChanges()) setLeaving('visit'); else setVisitOpen(true) }}>Visit worlds</button>}
           {!visiting && !introOpen && !surfaceSite && <button type="button" onClick={() => setOutfitOpen(true)}>Outfit</button>}
@@ -467,7 +468,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />
       <SystemCaption planets={systemWorlds} />
       <SystemReturn />
-      {!introOpen && <WorldClock registry={registry} />}
       {surfaceSite && fieldCard && <FieldCardPanel card={fieldCard} onClose={() => setFieldCard(null)} />}
       {guide && <ResidentGuidePanel kind={guide} seed={seed} store={useRunStore} onClose={() => setGuide(null)} />}
       <footer>{hint.map(([keys, action]) => <span key={keys}><kbd>{keys}</kbd>{action}</span>)}
