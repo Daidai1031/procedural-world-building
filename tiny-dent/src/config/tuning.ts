@@ -280,6 +280,9 @@ export const tuning = {
     // planet under Autopilot, the Rigger's area otherwise), the best `shortlist` judged at every one of `headings`
     // directions; ground leaning more than `maxTilt` (radians) from the radius, or within `clearOfHomes` of a
     // resident's home, is passed over. The warehouse stands `warehouseOffset` behind the robots' (cargo) side.
+    // D-118: the warehouses of docs/warehouse.html are drawn at `warehouseScale` world units per model unit: the page's
+    // U = 0.12 times its K = 1.25, so the Star Poacher (0.15 tall) can squeeze through the small one's back flap.
+    warehouseScale: 0.15,
     stationScale: 0.12, siteSamples: 160, shortlist: 8, headings: 12, maxTilt: 0.35, clearOfHomes: 0.25,
     // Nothing is planted or raised on the station's ground (its pier, cargo side and ramp) or within `warehouseClear`
     // of the warehouse, with `keepClear` to spare, from the moment the ground is chosen (2026-11-29, the author's request).
