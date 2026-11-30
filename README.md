@@ -32,34 +32,19 @@ The sketch reads in three rows, top to bottom:
 
 The strip at the bottom is the planet system: several small worlds, each with its robots and residents, joined by routes.
 
-<details>
-<summary><strong>The ten layers behind the sketch</strong> (implementation table)</summary>
+### What runs underneath
 
-The game has **7 Planet Scale layers** and **3 System Scale layers**. These describe responsibilities, not the order of each simulation tick. Layers 1-9 have implementations, with simplified models for materials, social relationships, ground traffic and local logistics. Layer 10 provides economic accounting; a full global economy remains planned. The homepage's **System atlas** visualizes both scales with expandable implementation details.
+The game is five parts that feed each other:
 
-#### Planet Scale - 7 layers
+| Part | What it does | Code |
+| --- | --- | --- |
+| **Planet** | A seed decides the shape, the material and where the ore is. The ground is a density field; an edit rebuilds only the chunks it touches. | [planet.ts](tiny-dent/src/world/planet.ts), [voxels/](tiny-dent/src/world/voxels/) |
+| **Robots** | The Miner digs ore and carries it to the warehouse. The Leveler cuts high ground and fills low ground. The Rigger raises antennas, the station and the warehouse. The Gardener sows; plants then spread by themselves. | [miner.ts](tiny-dent/src/systems/miner.ts), [builder.ts](tiny-dent/src/systems/builder.ts), [rigger.ts](tiny-dent/src/systems/rigger.ts), [gardener.ts](tiny-dent/src/systems/gardener.ts) |
+| **Residents** | Each resident scores its home: a hole to hide in, robot noise, the plants it likes. That score decides whether it stays, walks somewhere quieter, or leaves the planet. Its walks press footprints into the ground. | [residents.ts](tiny-dent/src/systems/residents.ts), [satisfaction.ts](tiny-dent/src/systems/satisfaction.ts), [footprints.ts](tiny-dent/src/systems/footprints.ts) |
+| **Planets and trains** | Broadcasts find new planets. Trains carry ore, materials and residents between them, and residents can settle elsewhere or go home. | [system.ts](tiny-dent/src/systems/system.ts), [logistics.ts](tiny-dent/src/systems/logistics.ts), [migration.ts](tiny-dent/src/systems/migration.ts) |
+| **Money** | Ore is sold through the warehouse; electricity and manual edits cost credits. All planets share one balance, and the run ends at −₡50. | [economy.ts](tiny-dent/src/systems/economy.ts), [depot.ts](tiny-dent/src/systems/depot.ts) |
 
-| Layer | Current implementation | Technique | Source |
-| --- | --- | --- | --- |
-| 1. Terrain & Geometry | Seeded noise generates a density field. Digging, filling and flattening rebuild only affected chunks; distance-based LOD controls mesh detail. | Noise · Density Field · Marching Cubes | [world/planet.ts](tiny-dent/src/world/planet.ts) · [world/voxels/](tiny-dent/src/world/voxels/) |
-| 2. Materials & Resources | Seeds determine native materials and deposits. Each planet has its own inventory, and imported materials form local habitat patches. This is a native surface plus patches, not a full volumetric material field. | Seeded Distribution · Surface Patches | [content/materials.ts](tiny-dent/src/content/materials.ts) · [systems/inventory.ts](tiny-dent/src/systems/inventory.ts) · [systems/patches.ts](tiny-dent/src/systems/patches.ts) |
-| 3. Vegetation & Infrastructure | Spatial sampling and slope filters choose planting sites; growth rules drive spreading. Antennas support discovery and spaceports serve as route endpoints. | Spatial Sampling · Growth Rules | [systems/placer.ts](tiny-dent/src/systems/placer.ts) · [systems/structures.ts](tiny-dent/src/systems/structures.ts) · [systems/logistics.ts](tiny-dent/src/systems/logistics.ts) |
-| 4. Residents & Habitat | Species preferences combine material, water, disturbance, vegetation and nearby kin into habitat suitability. Comfort, belonging and state machines drive resident responses. | Agent-Based Modeling · Habitat Suitability | [systems/residents.ts](tiny-dent/src/systems/residents.ts) · [systems/habitat.ts](tiny-dent/src/systems/habitat.ts) · [content/species.ts](tiny-dent/src/content/species.ts) |
-| 5. Colonies & Social Graph | Nearby homes of the same species form connected components, yielding colony members and centres. Persistent interpersonal relationships and complex social behaviour are not implemented. | Neighborhood Search · Connected Components | [migration.ts](tiny-dent/src/systems/migration.ts) |
-| 6. Movement & Roads | Budgeted A* searches plan surface routes. Traffic heat accumulates and decays, and a busy edge wears into a road by itself. Heat comes from simulated service trips and from residents walking to new homes, which then start their walks along a close road; flying robots contribute no heat. | A* · Traffic Heatmap · Desire Paths | [graph/surfaceGraph.ts](tiny-dent/src/graph/surfaceGraph.ts) · [systems/traffic.ts](tiny-dent/src/systems/traffic.ts) |
-| 7. Local Logistics | Excavation supplies inventory. Builders prioritize habitat patches, platforms and terrain work, spending the required stock. Local inventory is shared; individual hauling trips are not simulated. | Task Allocation · Resource Accounting | [systems/builder.ts](tiny-dent/src/systems/builder.ts) · [systems/inventory.ts](tiny-dent/src/systems/inventory.ts) |
-
-#### System Scale - 3 layers
-
-| Layer | Current implementation | Technique | Source |
-| --- | --- | --- | --- |
-| 8. Planet Network | Seeds determine planetary positions. Players connect spaceports on visited worlds; distance determines route construction cost and travel time. | Graph Theory · Procedural Layout | [systems/system.ts](tiny-dent/src/systems/system.ts) · [graph/graphCore.ts](tiny-dent/src/graph/graphCore.ts) |
-| 9. Interplanetary Transport & Migration | Dijkstra finds the shortest route by travel time. Cargo and residents move through transit, delivery or return states. Passports preserve identity and travel history; migrants explore, settle, become homesick or return home. | Dijkstra · State Machine | [systems/logistics.ts](tiny-dent/src/systems/logistics.ts) · [systems/creatures.ts](tiny-dent/src/systems/creatures.ts) · [systems/migration.ts](tiny-dent/src/systems/migration.ts) |
-| 10. Economy & Global Simulation | Shared credits, mineral sales, electricity, terrain-editing fees, ports, routes, shipping fees and interplanetary stock flows are implemented. Dynamic supply-and-demand pricing is not. Only the active planet runs local simulation; other planets retain snapshots and receive deliveries. | Stock–Flow Accounting · Rule-Based Simulation | [systems/economy.ts](tiny-dent/src/systems/economy.ts) · [systems/simulation.ts](tiny-dent/src/systems/simulation.ts) · [state/planets.ts](tiny-dent/src/state/planets.ts) |
-
-For example: a migrant dislikes the local material, requests a familiar one, and receives it from another planet. A Builder spends that stock on a habitat patch. Comfort and belonging are recalculated, affecting whether the resident settles or requests a return journey. Another feedback loop connects traffic heat to road wear, lower travel costs and subsequent route choices.
-
-</details>
+Only the planet you are on runs its simulation. The others wait as saved snapshots that can still receive cargo and residents.
 
 ## How it plays
 
@@ -77,115 +62,70 @@ For example: a migrant dislikes the local material, requests a familiar one, and
 
 The planet is a **density field** with one sign rule (negative inside). A seeded sphere-plus-noise function builds it, edits add or subtract from it, and **chunked Marching Cubes** turns it into a mesh. Only chunks an edit touches are rebuilt, and a three-level distance-based LOD with seam snapping keeps far terrain cheap while the full-resolution field stays the source of truth.
 
-Everything else is rules over that field:
-
-| Part | What it does | Technique |
-| --- | --- | --- |
-| Planet | Seeded shape, material, mineral deposits, per-planet variation | density field, noise, seeded RNG |
-| Terrain editing | Dig, add, flatten; affected chunks re-mesh | CSG on a density field, dirty-chunk remesh |
-| Miner | Finds minerals, flies a hover shell, carves tunnels, unloads at the warehouse | path following, density subtraction |
-| Gardener | Plants on flat ground; plants spread by themselves | distributions, slope filtering |
-| Rigger | Raises antennas on high ground, builds the station and warehouse | site scoring, flattest-ground search |
-| Leveler | Cuts high ground and fills low ground with mined soil | cut and fill |
-| Residents | Shelter, peek, tremble, walk, relocate, migrate | disturbance fields, walkable routes, state machines |
-| Look | Voxel-orb robots, contour-line terrain, clay residents, point-cloud atmosphere, one palette file | shaders, particles |
-
 The techniques come from the course lessons in the [guidebook](worldbuilding-guidebook/): noise and erosion, voxels, shaders, distributions, paths, particles, and branching systems. The game does not share code with the guidebook; it ports the ideas.
-
-**Simulation boundary:** [simulation.ts](tiny-dent/src/systems/simulation.ts) advances fixed steps in order: autopilot, electricity, robots, surface changes, vegetation, residents, migration, traffic, water and interplanetary logistics. Only the active planet runs local simulation. Other planets retain snapshots that can receive cargo and residents. Simultaneous evolution of all planets and market-driven dynamic pricing are not implemented.
 
 **Technology stack:** TypeScript, React 19, Three.js / React Three Fiber, Zustand and Vite. Generation and simulation live mainly in `world/`, `graph/` and `systems/`; state lives in `state/`; rendering lives in `render/` and `views/`. The homepage uses HTML / CSS and a Three.js scene sharing the game's models.
 
 ## Design and references
 
-### Design decisions
+### Visual design
 
-The look was chosen before any robot was built. A component board compared visual options for every on-planet element over five rounds, each option a 3D model at game scale. The chosen set uses voxel-orb robots that differ by silhouette, contour-line terrain shaded by height and slope, and a point-cloud atmosphere.
+- **Robots, terrain, atmosphere.** Chosen on a [component board](tiny-dent/docs/component-board.html): five rounds of options, each a 3D model at game scale. Result: voxel-orb robots told apart by silhouette, contour-line terrain, a point-cloud sky, one palette file.
+- **Residents.** Nine procedural body studies first, then five clay residents ([clay field guide](tiny-dent/docs/creatures-clay.html)).
+- **The Drifter.** Built from an original turnaround sheet and rigged at its pivots ([rig viewer](tiny-dent/docs/Drifter%20Rig%20Nodes.html), [online](https://worldbuilding-guidebook.web.app/design/drifter-rig-nodes.html)).
+- **Interface.** Paper and stamps ([UI spec](tiny-dent/docs/tiny-dent-ui-spec/tiny-dent-ui-spec.md)).
 
 ![Component board: five rounds of visual options at game scale](docs/media/week6_design_decision.jpg)
 
-The residents followed the same method: nine body directions generated procedurally, later replaced by five clay residents (see Weeks 11–12).
+<p>
+  <img src="tiny-dent/docs/reference/drifter-turnaround.png" alt="The Quiet Drifter turnaround sheet" width="49%">
+  <a href="tiny-dent/docs/Drifter%20Rig%20Nodes.html"><img src="docs/media/roledesign.webp" alt="Drifter rig viewer: joint hierarchy and rotation controls" width="49%"></a>
+</p>
 
-![Resident design board](docs/media/week8_resident_design.jpg)
+### Sound design
 
-### Drifter character and rig
+Warm, quiet, a little whimsical. The music stays in the background and leaves room for the residents and for silence.
 
-The Drifter rig viewer exposes the character's joint hierarchy, animation clips, local axes and rotation curves. Select a joint to inspect it or adjust its pose.
+- **Music by scene and by planet.**
 
-[![Drifter character rig: joint hierarchy, character preview and rotation controls](docs/media/roledesign.webp)](tiny-dent/docs/Drifter%20Rig%20Nodes.html)
+  | Where | Track |
+  | --- | --- |
+  | Title and setup | Tranquility Base |
+  | Departure | Infinite Perspective |
+  | Travelling in space | Vaporware |
+  | Rock · Metal · Plastic · Fur · Ice planet | KitFit Theme · Tetra · Curious Critters · Lazy Day · Kalimba Relaxation (then Icy Realm) |
 
-[View rig details on the project site](https://worldbuilding-guidebook.web.app/design/drifter-rig-nodes.html) or open the [standalone HTML viewer](tiny-dent/docs/Drifter%20Rig%20Nodes.html) locally.
+  Tracks fade out before the next fades in, and the music dips while a resident is talking.
+- **Residents.** No words. All five species share six short clips for moods (content, curious, happy, greeting, unhappy, sad); each species adds its own body sound: pebble steps, springs, clattering caps, wool, crystal chimes.
+- **Materials.** Digging sounds are synthesized live, one voice per material.
 
-The full record is in the game docs:
-
-- [Design](tiny-dent/docs/design.md): what the game is and why
-- [Specification](tiny-dent/docs/spec.md) and [procedural system](tiny-dent/docs/procedural-system.md)
-- [Decisions](tiny-dent/docs/decisions.md): numbered and dated
-- [Roadmap](tiny-dent/docs/roadmap.md): what is built and what is not
-- [Tuning](tiny-dent/docs/tuning.md) and [content](tiny-dent/docs/content.md)
+Details: [music design](tiny-dent/docs/background-music-design.md), [creature audio](tiny-dent/docs/creature-audio-design.md), [audio credits](tiny-dent/public/audio/CREDITS.md).
 
 ### References
 
-The look and the premise come from a few places: a game that proved planets can be soft, editable toys, a game that reads a star system as a web of worlds, and a book that proved a planet can be small enough to care for.
-
-#### Astroneer
-
-*Astroneer* (System Era Softworks, 2016) is the closest relative. Its planets are volumetric: a terrain tool digs, raises, and flattens a density field, and the chunked surface re-meshes under your hands. Its colour language (saturated, faceted, friendly) shows that an editable planet can still read as a toy. We borrow the premise of small, distinct, fully editable worlds, and the idea of travelling between them.
-
-<p>
-  <img src="tiny-dent/docs/reference/Astroneer_1.png" alt="Astroneer: a base on a faceted, colourful planet" width="49%">
-  <img src="tiny-dent/docs/reference/Astroneer_2.jpg" alt="Astroneer: a planet seen from orbit with a base and launch trails" width="49%">
-</p>
-
-*Images: Astroneer promotional art, © System Era Softworks. Used for reference only.*
-
-Where we diverge: in Astroneer the player does the digging. In Tiny Dent the player’s main verb is *delegating*. Robots follow visible rules, and the interesting part is the planet’s response.
-
-#### Slipways
-
-*Slipways* (Beau Jarrett, Kitfox Games) is the reference for the **planet system**, the System Scale layers. Its map is a graph: planets are nodes, trade routes are edges, and each planet shows what it produces and what it needs. You grow a network by deciding which worlds to connect, and distance, supply and demand decide whether a link pays off. We borrow this reading of a system as a legible web of worlds, and the idea that building a route is itself the main design act.
+| Reference | What we took | Where we differ |
+| --- | --- | --- |
+| *Astroneer* | Small, fully editable volumetric planets that still read as toys | The player mostly delegates to robots instead of digging |
+| *Slipways* | A star system read as a graph of planets and routes | Every node is a planet you can walk on and reshape |
+| *The Little Prince* | A planet small enough to care for, one change visible from space | — |
+| Rock creatures and stones | The residents’ personalities and the faceted ground | — |
 
 <p>
-  <img src="tiny-dent/docs/reference/Slipways.jpg" alt="Slipways: a star map of planets joined by glowing trade routes, each labelled with the goods it produces and consumes" width="80%">
+  <img src="tiny-dent/docs/reference/Astroneer_1.png" alt="Astroneer: a base on a faceted, colourful planet" width="32%">
+  <img src="tiny-dent/docs/reference/Slipways.jpg" alt="Slipways: planets joined by trade routes" width="32%">
+  <img src="tiny-dent/docs/reference/the little prince.jpeg" alt="The Little Prince on his small planet" width="32%">
 </p>
-
-*Image: Slipways screenshot, © Beau Jarrett / Kitfox Games. Used for reference only.*
-
-Where we diverge: Slipways is a turn-based map of abstract planets. In Tiny Dent each node is a planet you can walk on and reshape, and a route carries real cargo and residents between worlds you have edited yourself. The planet network (layer 8), route pathfinding (layer 9) and shared economy (layer 10) are built on this graph reading.
-
-#### *The Little Prince*
-
-Saint-Exupéry’s prince lives on a planet small enough to tend every day: weeding baobabs, sweeping volcanoes, watching one flower. That scale is the emotional target. A planet should be small enough that one change is visible from space and that its inhabitants can be known individually.
 
 <p>
-  <img src="tiny-dent/docs/reference/the little prince.jpeg" alt="The Little Prince standing on his small cratered planet" width="49%">
-  <img src="tiny-dent/docs/reference/planet.jpg" alt="A small, cratered, rocky planet" width="49%">
+  <img src="tiny-dent/docs/reference/character.jpg" alt="A sheet of small rock creatures" width="49%">
+  <img src="tiny-dent/docs/reference/stone.jpg" alt="A sheet of flat-shaded stones" width="49%">
 </p>
 
-*Left: The Little Prince, Starcatcher edition, property of Succession de Antoine de Saint-Exupéry (POMASE), licensed through LPP612 and Medialink, 2024. Right: stock image of a cratered rock planet. Both used for reference only.*
+*Images used for reference only: Astroneer © System Era Softworks; Slipways © Beau Jarrett / Kitfox Games; The Little Prince, Starcatcher edition, © Succession de Antoine de Saint-Exupéry (POMASE), licensed through LPP612 and Medialink, 2024; rock-creature sheet signed “KEDO”; stones are a stock illustration.*
 
-The planet in the game is a pale, cratered body in the same spirit: a single rock you can hold in your head.
+### Game documents
 
-#### Rock creatures and stones
-
-The residents are small rock creatures, and the planet’s surface language is flat-shaded stone. A character sheet of mossy, crystalline, and sleepy rock beings set the tone for their personalities and silhouettes. A sheet of flat-shaded stones set the faceted look of the terrain and boulders.
-
-<p>
-  <img src="tiny-dent/docs/reference/character.jpg" alt="A sheet of small rock creatures with moss, crystals, and seedlings" width="49%">
-  <img src="tiny-dent/docs/reference/stone.jpg" alt="A sheet of flat-shaded grey stones" width="49%">
-</p>
-
-*Left: rock-creature character sheet signed “KEDO.” Right: stock illustration of stones. Both used for reference only.*
-
-#### The Quiet Drifter
-
-The player's traveller started as an original turnaround sheet: an ivory spacesuit, a domed helmet with a dark face inset, ochre cuffs, and a small rose brooch, four heads tall. The sheet also fixes the part breakdown, joint pivots, local axes and material palette, so the character could be built procedurally from primitives and rigged at those pivots.
-
-<p>
-  <img src="tiny-dent/docs/reference/drifter-turnaround.png" alt="The Quiet Drifter turnaround sheet: front, side, back and three-quarter views, exploded parts, rose brooch detail, joint pivots and material palette" width="100%">
-</p>
-
-*The Quiet Drifter turnaround sheet, the design source for the in-game character.*
+[Design](tiny-dent/docs/design.md) · [Specification](tiny-dent/docs/spec.md) · [Procedural system](tiny-dent/docs/procedural-system.md) · [Decisions](tiny-dent/docs/decisions.md) · [Roadmap](tiny-dent/docs/roadmap.md) · [Tuning](tiny-dent/docs/tuning.md) · [Content](tiny-dent/docs/content.md)
 
 ## Development log
 
@@ -250,7 +190,7 @@ Weeks follow the course calendar. Weeks 2–5 were course lessons only; the game
 
 - **Editable planet.** `tiny-dent/` (then *terraforming-1380*) is created: a seeded sphere-plus-noise density field meshed with chunked Marching Cubes. Dig, Add Terrain and Flatten (local radial or global horizontal plane) rebuild only the affected chunks, and a remaining-volume estimate tracks what was added or removed.
 - **Detector.** Scans a local patch, shows nearby terrain wireframe and distance-faded Mineral, Life and Memory signals; exposing a target’s centre collects it.
-- **Component board.** Five rounds of visual options for every on-planet element, each a 3D model at game scale, fix the visual language (see [Design decisions](#design-decisions)).
+- **Component board.** Five rounds of visual options for every on-planet element, each a 3D model at game scale, fix the visual language (see [Visual design](#visual-design)).
 - **Distributions lesson.** Seeded placement, noise masks, slope filters and five independent layers; the Gardener’s planting rules come from here.
 
 ![Week 6 game prototype](docs/media/week5_game.gif)
@@ -315,7 +255,7 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
 
 - **The Quiet Drifter** (D-064). The traveller from the turnaround sheet is built procedurally and rigged at its pivots, with idle, walk, look-around, wave, kneel, sit and drift clips; surface exploration opens in third person behind it.
 - **A multi-planet ecosystem** (D-065 to D-069). Each planet owns a physical inventory of its native material; space trains run on explicit routes on a run-level clock; residents are individuals with passports; Builders lay habitat patches from shipped stock.
-- **Movement makes roads** (D-070, D-075). Traffic heat wears busy edges into roads by itself, and residents then walk along them.
+- **Movement makes roads** (D-070, D-075). Traffic heat wears busy edges into roads by itself, and residents then walk along them. From Week 11 the roads are drawn only as footprints.
 - **Layered space and a Water planet** (D-073, D-074). A layered backdrop behind the planet and finer distant worlds. The Water planet, an ocean with a real volume, was removed again in Week 14 (D-115).
 
 <p>
@@ -443,7 +383,7 @@ Exercise write-ups are indexed in [docs/exercise/](docs/exercise/README.md); set
 
 ## Current state
 
-Implemented: manual terrain editing, four robot roles, Autopilot, site accounting, surface exploration as the Drifter, persistent signal planets with six surface materials, per-planet material inventories and plants, habitat preferences, derived colonies, surface pathfinding and traffic-driven roads, habitat patches, interplanetary cargo and passenger routes, resident passports and migration states, five clay residents with talk and satisfaction, the Star Poacher, stations and the warehouse, music and creature audio. See the ten-layer architecture above for implementation limits; the full global economy remains partial.
+Implemented: manual terrain editing, four robot roles, Autopilot, site accounting, surface exploration as the Drifter, persistent signal planets with six surface materials, per-planet material inventories and plants, habitat preferences, derived colonies, surface pathfinding with footprints where residents walk, habitat patches, interplanetary cargo and passenger routes, resident passports and migration states, five clay residents with talk and satisfaction, the Star Poacher, stations and the warehouse, music and creature audio. Prices do not follow supply and demand yet, and only the active planet simulates.
 
 Not implemented, and marked as such in the [roadmap](tiny-dent/docs/roadmap.md): the end-of-run audit, planet classifications and the Silent / Heard / Erased endings (M5), cosmic ending visuals, and ending audio. Bankruptcy is the only way a run ends today.
 
