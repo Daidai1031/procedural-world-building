@@ -217,7 +217,7 @@ export function ContractorSetup({ entering = false, departing = false, editing =
     {!editing && <button type="button" className="contractor-skip text-btn soft" onClick={() => {
       useContractor.getState().save(name.trim() || 'Contractor', appearance, !!name.trim())
       onComplete()
-    }}>Skip<Icon name="right" /></button>}
+    }}>Skip<svg className="ui-icon" viewBox="0 0 17 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>}
     {returning && <ReturningDialog card={returning}
       onContinue={async () => { loadRun(await loadWorld(returning.name), null) }}
       onCancel={() => { setReturning(null); nameInput.current?.focus() }} />}

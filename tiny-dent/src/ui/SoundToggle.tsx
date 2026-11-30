@@ -7,7 +7,7 @@ import { Icon } from './kit/Icon'
 
 const labels: Record<QualityMode, string> = { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low' }
 
-// The opening and the contractor screen, before the planet landing: the same rough stamp as the close key.
+// The same mute stamp stays mounted through the opening, contractor setup and planet landing.
 export function IntroMute() {
   const [on, setOn] = useState(isSoundOn)
   useEffect(() => {

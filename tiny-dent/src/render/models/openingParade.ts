@@ -417,7 +417,7 @@ export function createOpeningParade(environment: Texture | null = null, appearan
     object, context, residents, robots, actors, planet, hero, terrain, contacts, surfaceY,
     /** Seconds into the opening sequence; leave it unset (or Infinity) for the finished scene. */
     setIntro(time: number) { introTime = time },
-    update(seconds: number, delta: number, still = false, walkingHero = true) {
+    update(seconds: number, delta: number, still = false, walkingHero = true, onSignature?: (kind: 'facet' | 'cairn') => void) {
       const t = still ? 0 : seconds
       // The legs start swinging a moment before touchdown so the landing carries on into the walk instead of snapping to it.
       const airborne = openingDrift(introTime + 0.3).airborne
@@ -426,7 +426,11 @@ export function createOpeningParade(environment: Texture | null = null, appearan
         for (const cue of signatureCues) {
           const { model } = residents.find(r => r.kind === cue.kind)!
           if (cue.at === null) cue.at = seconds + cue.first
-          else if (seconds >= cue.at && !model.action()) { model.play(cue.action); cue.at = seconds + cue.min + cueRandom() * cue.span }
+          else if (seconds >= cue.at && !model.action()) {
+            model.play(cue.action)
+            onSignature?.(cue.kind)
+            cue.at = seconds + cue.min + cueRandom() * cue.span
+          }
         }
       }
       residents.forEach(({ kind, model, node }) => {

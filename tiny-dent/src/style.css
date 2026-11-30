@@ -13,6 +13,7 @@
   --gold: #f0b93a;
   --gold-hover: #f5c352;
   --gold-ink: #2f2a1c;
+  --contractor-edge: max(3.5vw, env(safe-area-inset-right));
   --dash: rgba(53, 54, 50, 0.3);
   --shadow-paper: 4px 6px 0 rgba(53, 54, 50, 0.14);
   --stamp: var(--gold);
@@ -575,7 +576,7 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
 
 
 /* Contractor setup follows the supplied 2172 x 724 reference proportions. */
-.contractor-setup { --contractor-edge: max(3.5vw, env(safe-area-inset-right)); --contractor-header: 10.5dvh; --contractor-gold: #edc652; position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: transparent; color: #f6f1e3; isolation: isolate; font-family: var(--font-ui); }
+.contractor-setup { --contractor-header: 10.5dvh; --contractor-gold: #edc652; position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: transparent; color: #f6f1e3; isolation: isolate; font-family: var(--font-ui); }
 .contractor-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 48% 48%, #1b283133, transparent 75%); }
 .contractor-stars i { position: absolute; border-radius: 50%; background: #e7e4d7; opacity: calc(var(--star-opacity) * 0.7); }
 .contractor-top { height: var(--contractor-header); min-height: 60px; margin: 0 var(--contractor-edge); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f6f1e30b; }
@@ -667,7 +668,8 @@ main[data-view='system'] .right-sidebar { translate: 24px 0; }
   #contractor-error { left: 0; }
 }
 @media (max-width: 760px) {
-  .contractor-setup { --contractor-edge: max(20px, env(safe-area-inset-right)); --contractor-header: 60px; }
+  :root { --contractor-edge: max(20px, env(safe-area-inset-right)); }
+  .contractor-setup { --contractor-header: 60px; }
   .contractor-layout { grid-template-columns: 1fr; gap: 36px; padding: 0 24px 100px; max-width: 560px; margin: 0 auto; }
   .contractor-preview-stage { height: 360px; min-height: 0; }
   .contractor-preview-rotation { margin-top: 0; }
@@ -983,9 +985,13 @@ main[data-visiting][data-view='system'] .left-sidebar { visibility: visible; }
 .close-x.sm { top: 8px; right: 8px; width: 32px; height: 32px; }
 .close-x.sm svg { width: 15px; height: 15px; }
 .close-x:focus-visible { outline: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--gold); }
-/* Before landing, the same stamp as the close key. On the title it shares the credits' right edge, with the same gap above. Beside the exit once the contractor screen is up. */
+/* The title uses its credit edge; setup and landing share the contractor controls' right edge. */
 .intro-mute.close-x { --intro-mute-inset: calc(var(--opening-credit-right, clamp(36px, 6vw, 96px)) - var(--opening-credit-overhang, 0px)); position: fixed; top: var(--intro-mute-inset); right: var(--intro-mute-inset); z-index: 40; }
-body:has(.contractor-setup[data-enter='in']:not([data-departing='true'])) .intro-mute.close-x { top: calc((max(10.5dvh, 60px) - 44px) / 2); right: calc(max(3.5vw, env(safe-area-inset-right)) + 52px); background: var(--gold); color: var(--gold-ink); outline-color: #f6f1e3; transition: top .35s var(--ease), right .35s var(--ease), scale .22s var(--spring), translate .22s var(--spring); }
+body:has(.contractor-setup[data-enter='in']) .intro-mute.close-x { right: var(--contractor-edge); background: #c5c8c6; color: #353632; outline-color: #8d969b; transform-origin: right center; }
+body:has(.opening-title[data-ui='pending']) .intro-mute { visibility: hidden; opacity: 0; pointer-events: none; }
+body:has(.opening-title[data-ui='shown']) .intro-mute { animation: intro-mute-in 700ms var(--ease) both; }
+@keyframes intro-mute-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { body:has(.opening-title[data-ui='shown']) .intro-mute { animation: none; } }
 
 /* 3.5 Everything that can be pressed springs a little. Scale and translate, never transform. */
 :is(.clickable, .crayon-btn, .text-btn, .close-x) { transition: scale .22s var(--spring), translate .22s var(--spring); }
@@ -1011,7 +1017,7 @@ html.shovel-cursor, html.shovel-cursor *, html.shovel-cursor ::backdrop { cursor
 
 /* 5.2 / 5.3 Contractor setup: the night sky and layout stay; only the input, the swatches and the X carry a line. */
 .contractor-top > span { font-weight: 400; letter-spacing: .01em; }
-.contractor-top .close-x { position: static; flex: none; min-width: 0; min-height: 0; width: 44px; height: 44px; padding: 0; background: var(--gold); color: var(--gold-ink); outline-color: #f6f1e3; }
+.contractor-top .close-x { position: fixed; top: calc((max(var(--contractor-header), 60px) - 44px) / 2); right: var(--contractor-edge); flex: none; min-width: 0; min-height: 0; width: 44px; height: 44px; padding: 0; background: var(--gold); color: var(--gold-ink); outline-color: #f6f1e3; }
 .contractor-setup button.close-x:active { transform: none; }
 .contractor-message h1 { font-family: var(--font-title); font-weight: 400; letter-spacing: .01em; }
 .contractor-name-field > input { padding-right: 132px; border: 0; border-radius: 3px; background: rgba(20, 29, 38, .6); box-shadow: none; }
@@ -1026,7 +1032,9 @@ html.shovel-cursor, html.shovel-cursor *, html.shovel-cursor ::backdrop { cursor
 .contractor-setup .text-btn { color: #cbd1d3; font-size: 15px; }
 .contractor-setup .text-btn:hover { color: #f6f1e3; }
 .contractor-back.text-btn { padding: 0 4px; }
-.contractor-skip.text-btn { min-height: 44px; padding: 0 6px; }
+.contractor-skip.text-btn { min-height: 44px; padding: 0; }
+.contractor-skip .ui-icon { width: 12.75px; height: 18px; stroke-width: 2; }
+.contractor-top .close-x, .contractor-skip { transform-origin: right center; }
 .contractor-swatch, .contractor-more { position: relative; border: 0; border-radius: 3px; box-shadow: 0 0 0 1.5px #8d969b; transition: scale .22s var(--spring), box-shadow .16s; }
 .contractor-swatch[aria-pressed='true'] { outline: none; box-shadow: 0 0 0 3px #d9dcd8; }
 .contractor-setup .contractor-swatch > .contractor-swatch-tick { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: #d9dcd8; fill: none; stroke: #141d26; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }

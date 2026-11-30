@@ -4,6 +4,33 @@ import { Box3, Mesh, Quaternion, Raycaster, Vector3 } from 'three'
 import { createOpeningParade, openingArrival, openingIntro, openingCraterLane, openingResidents, openingRobots, openingPlanetRadius, openingRelief, openingRollAxis } from '../src/render/models/openingParade'
 import { createRobot } from '../src/render/models/robots'
 
+test('opening signature cues fire once when their actions start, and stay silent before the title or during exit', () => {
+  const parade = createOpeningParade()
+  const heard: string[] = []
+  const cue = (kind: 'facet' | 'cairn') => {
+    assert.ok(parade.residents.find(r => r.kind === kind)!.model.action(), 'the sound belongs to a running action')
+    heard.push(kind)
+  }
+  const step = (time: number, still = false, walking = true) => {
+    parade.setIntro(time)
+    parade.update(time, 0.05, still, walking, cue)
+  }
+  try {
+    step(openingIntro.ui - 0.1)
+    assert.deepEqual(heard, [])
+    step(openingIntro.ui)
+    step(openingIntro.ui + 1.6)
+    assert.deepEqual(heard, ['facet'])
+    step(openingIntro.ui + 1.65)
+    assert.deepEqual(heard, ['facet'], 'do not repeat the sound on every animation frame')
+    step(openingIntro.ui + 5.6)
+    assert.deepEqual(heard, ['facet', 'cairn'])
+    step(openingIntro.ui + 60, true)
+    step(openingIntro.ui + 120, false, false)
+    assert.deepEqual(heard, ['facet', 'cairn'])
+  } finally { parade.dispose() }
+})
+
 const transforms = (root: ReturnType<typeof createOpeningParade>['object']) => {
   root.updateMatrixWorld(true)
   const values: number[][] = []

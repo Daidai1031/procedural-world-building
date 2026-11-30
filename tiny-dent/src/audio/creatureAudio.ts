@@ -106,6 +106,11 @@ export class CreatureAudio {
     this.play(emotion ? calls[emotion] : this.variant(kind), 0.12)
   }
 
+  signature(kind: ClayKind) {
+    if (!this.active || this.talking || this.voices.size >= 2) return
+    this.play(this.variant(kind), 0.045)
+  }
+
   event(id: string, kind: ClayKind, position: Vec3, emotion?: Emotion) {
     if (!this.active || this.talking || this.voices.size >= 2 || this.spatial(position) < 0.002) return
     const now = performance.now()

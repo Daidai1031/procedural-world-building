@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Color, DirectionalLight, HemisphereLight, Matrix4, Mesh, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Vector3, type ShadowMapType, type ToneMapping } from 'three'
 import { createOpeningParade, openingDrift, openingHeroHeight, openingIntro, openingPlanetRadius, openingStations } from '../render/models/openingParade'
@@ -8,6 +8,7 @@ import { useContractor } from '../state/contractor'
 import { qualityProfile, useQuality } from '../state/quality'
 import { CreditsButton } from './AudioCredits'
 import { Icon } from './kit/Icon'
+import { CreatureAudio } from '../audio/creatureAudio'
 
 /** How long the Start button must be held before the game opens. */
 const HOLD_MS = 1200
@@ -65,6 +66,14 @@ export function titleComposition(aspect: number) {
 
 // The Drifter stands front-right on a small rock planet; residents and robots spread over its arc.
 export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
+  const audio = useMemo(() => new CreatureAudio(), [])
+  const signature = useCallback((kind: 'facet' | 'cairn') => audio.signature(kind), [audio])
+  useEffect(() => {
+    const sync = () => audio.world(!dusk && !document.hidden)
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => { document.removeEventListener('visibilitychange', sync); audio.world(false) }
+  }, [audio, dusk])
   const camera = useThree(state => state.camera)
   const gl = useThree(state => state.gl)
   const size = useThree(state => state.size)
@@ -169,7 +178,8 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     // The eyes follow the pointer once the cast is in; they let go as the night comes on.
     parade.setGaze(dusk || intro < openingIntro.followFrom ? null : pointer.current, camera, size.width / Math.max(1, size.height))
     if (intro >= openingIntro.ui && !useOpeningIntro.getState().shown) useOpeningIntro.setState({ shown: true })
-    parade.update(time.current, dt, reduced.current, !dusk)
+    audio.listener(undefined, dt)
+    parade.update(time.current, dt, reduced.current, !dusk, signature)
     parade.fade(1 - smooth(raw / 0.65))
     parade.context.visible = raw < 0.65
     const aspect = size.width / Math.max(1, size.height)
