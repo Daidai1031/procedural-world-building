@@ -8,7 +8,10 @@ import { createResidentKit, createResidentModel, type ResidentPose } from '../re
 import { clayEnvironment } from '../render/models/clayResidents'
 import { createPilfererModel, createRoverModel, type PilfererGait } from '../render/models/poacher'
 import { temperamentOf } from '../systems/residents'
-import { hashSeed } from '../world/planet'
+import { hashSeed, planetConfig } from '../world/planet'
+import { warehouseTarget } from '../systems/poacher'
+import { warehouseGoods, warehouseSizeOf, warehouseSteal } from '../systems/depot'
+import { warehouseBale } from '../render/models/warehouse'
 
 // D-113/D-114: the Star Poacher (the Ore Pilferer) and the prison cart (the containment rover), as
 // docs/stations-trains.html designs them. Both follow the simulation and add only what is drawn: his gait and actions,
@@ -46,6 +49,22 @@ const mix = (a: Vec3, b: Vec3, k: number): Vec3 => [a[0] + (b[0] - a[0]) * k, a[
 const ease = (t: number) => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)
 /** The loading scene, as shares of `loadTicks`: the hatch opens, he walks to its foot, up the ramp, the hatch shuts. */
 const boarding = { open: 0.2, foot: 0.45, inside: 0.75, shut: 0.95 }
+const seg = (k: number, a: number, b: number) => Math.max(0, Math.min(1, (k - a) / (b - a)))
+
+/**
+ * D-118: his part of docs/warehouse.html's steal.run, `k` 0 to 1 of the steal. At the small one he squeezes 0.62 model
+ * units forward through the flap, squashed to 0.65 and a little lower, and back out holding it (from 47%); at the large
+ * one he pulls the lever with one arm (to 40%), catches what rolls out (62%), and hops.
+ */
+function stealPose(size: 'small' | 'large', k: number) {
+  if (size === 'small') {
+    const inn = ease(seg(k, 0.2, 0.38)), out = ease(seg(k, 0.58, 0.76))
+    return { forward: 0.62 * (inn - out), down: 0.12 * (inn - out), squeeze: inn - out, reach: null, hop: 0, holding: k > 0.47 }
+  }
+  const pull = seg(k, 0.1, 0.35)
+  return { forward: 0, down: 0, squeeze: 0, reach: k < 0.4 ? ease(pull) : null,
+    hop: k > 0.62 && k < 0.75 ? Math.sin(seg(k, 0.62, 0.75) * Math.PI) * 0.1 : 0, holding: k >= 0.62 }
+}
 
 // `headRef` receives where his head is drawn (he leans into his hole while digging), so a scene can be framed on what
 // is on screen rather than on his feet; null while he is not drawn.
@@ -58,8 +77,11 @@ export function PoacherView({ store, headRef }: { store: Store; headRef?: Mutabl
   const rider = useMemo(() => createResidentModel('sentinel', hashSeed('prison-cart:sentinel'), kit), [kit])
   useEffect(() => () => { pilferer.dispose(); rover.dispose(); rider.dispose() }, [pilferer, rover, rider])
   const riderScale = temperamentOf('sentinel').look.scale
+  // D-118: the bale he hugs when he steals material is the planet's.
+  const seed = store(state => state.seed)
+  useEffect(() => { const { bale, kind } = warehouseBale[planetConfig(seed).surface]; pilferer.setBale(bale, kind) }, [pilferer, seed])
   // What he did last frame, so a new take, a catch or a step aboard plays its action once.
-  const was = useRef({ taken: 0, seized: false, aboard: false, rolled: 0, cartAt: null as Vec3 | null })
+  const was = useRef({ taken: 0, seized: false, aboard: false, rolled: 0, cartAt: null as Vec3 | null, carry: 'ore' as 'ore' | 'bale' })
 
   useFrame(({ clock }, dt) => {
     const state = store.getState()
@@ -93,12 +115,15 @@ export function PoacherView({ store, headRef }: { store: Store; headRef?: Mutabl
         if (held && !memory.seized) pilferer.play('startle')
         memory.taken = body.taken
         memory.seized = held
-        const working = body.phase === 'digging' || body.phase === 'stealing'
+        // D-118: at the warehouse he steals as docs/warehouse.html has him (below), not with his pick.
+        const atWarehouse = body.targetId === warehouseTarget && (body.phase === 'stealing' || body.phase === 'lurking') && !!state.depot
+        const working = body.phase === 'digging' || (body.phase === 'stealing' && !atWarehouse)
         if (working && pilferer.action() !== 'grab') pilferer.play('dig', true)
         else if (!working && pilferer.action() === 'dig') pilferer.play('innocent', false)
         if (held && !pilferer.action()) pilferer.play('innocent', true)
 
         let gait: PilfererGait = null
+        let steal: ReturnType<typeof stealPose> | null = null
         if (body.phase === 'walking') gait = 'sneak'
         else if (body.phase === 'leaving') gait = 'walk'
         else if (held && body.meet && !body.aboard) gait = 'sulk'
@@ -122,10 +147,22 @@ export function PoacherView({ store, headRef }: { store: Store; headRef?: Mutabl
         } else {
           // Held, he faces whoever holds him: the called or patrolling Sentinel, or the cart.
           const holder = held ? (state.residents.find(r => r.id === (state.deputy?.residentId ?? body.captorId))?.position ?? wagon?.position ?? null) : null
-          place(spot, body.position, 0, holder)
+          if (atWarehouse && !held) {
+            // D-118: by the warehouse he faces the page's way (the small one's back wall, the large one's lever).
+            const depot = state.depot!, size = warehouseSizeOf(depot), frame = depot.warehouseFrame ?? depot.frame!
+            const face = warehouseSteal[size].face, sx = Math.sin(face), cz = Math.cos(face)
+            const facing = [0, 1, 2].map(i => -frame.along[i] * sx + frame.across[i] * cz)
+            const k = body.phase === 'stealing' ? Math.min(1, body.phaseTicks / tuning.poacher.warehouse.stealTicks) : 0
+            steal = stealPose(size, k)
+            memory.carry = warehouseGoods(state).ore > 0 ? 'ore' : 'bale'
+            const s = tuning.depot.warehouseScale, len = Math.hypot(...body.position) || 1
+            const at = body.position.map((v, i) => v + facing[i] * steal!.forward * s - (body.position[i] / len) * steal!.down * 0.12) as Vec3
+            place(spot, at, 0, at.map((v, i) => v + facing[i]) as Vec3)
+          } else place(spot, body.position, 0, holder)
         }
         // Lurking by the warehouse he plays a rock until the robots go.
-        pilferer.update({ gait, hide: body.phase === 'lurking' ? 1 : 0, holding: body.taken > 0 || held }, seconds, dt)
+        pilferer.update({ gait, hide: body.phase === 'lurking' ? 1 : 0, holding: body.taken > 0 || held || !!steal?.holding,
+          squeeze: steal?.squeeze ?? 0, reach: steal?.reach ?? null, hop: steal?.hop ?? 0, carry: memory.carry }, seconds, dt)
       }
     }
     if (headRef) {

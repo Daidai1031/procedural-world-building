@@ -5,8 +5,9 @@ import type { createRunStore } from '../state/runState'
 import type { PlanetWorld } from '../world/planet'
 import { planetConfig } from '../world/planet'
 import type { Vec3 } from '../systems/geometry'
-import { depotWarehouseFrame, onStationGround, smoothGround, warehouseDisplay, warehouseHover, warehouseSizeOf, type WarehouseSize } from '../systems/depot'
+import { depotWarehouseFrame, onStationGround, smoothGround, warehouseDisplay, warehouseGoods, warehouseHover, warehouseSizeOf, type WarehouseSize } from '../systems/depot'
 import { distance } from '../systems/geometry'
+import { warehouseTarget } from '../systems/poacher'
 import { tuning } from '../config/tuning'
 import { createResidentKit } from '../render/models/residents'
 import { clayEnvironment } from '../render/models/clayResidents'
@@ -101,6 +102,10 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
       if (!unloading && since < leave) k = Math.max(k, 1 + since / leave)
       model.intake(k, clock.elapsedTime)
       model.drops(f)
+      // D-118: the Star Poacher's steal, on his steal's progress: the flap, or the lever, gate and what rolls out.
+      const thief = state.poachers?.find(p => p.targetId === warehouseTarget && p.phase === 'stealing' && !p.seizedBy)
+      const s = thief ? Math.min(1, thief.phaseTicks / tuning.poacher.warehouse.stealTicks) : 0
+      model.steal(s, warehouseGoods(state).ore > 0 ? 'ore' : 'material')
     }
     // The page's expansion: the shed sinks 12% to 45%, the silo rises 40% to 92% (only along y), scaffold and dust.
     if (model && expansion && state.depot) {

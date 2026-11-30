@@ -49,6 +49,15 @@ export interface PilfererPose {
   hide: number
   /** Hugging an ore to its chest. */
   holding: boolean
+  /**
+   * D-118, docs/warehouse.html's steal: `squeeze` 0..1 squashes him to 0.65 of his height (through the small
+   * warehouse's flap); `reach` 0..1, when given, raises his right arm to the large one's lever and pulls it down;
+   * `hop` lifts him (page units); `carry` is what he hugs: the ore, or a bale of the planet's material.
+   */
+  squeeze?: number
+  reach?: number | null
+  hop?: number
+  carry?: 'ore' | 'bale'
 }
 
 export interface PilfererModel {
@@ -59,6 +68,8 @@ export interface PilfererModel {
   play(action: PilfererAction, hold?: boolean): void
   action(): PilfererAction | null
   update(pose: PilfererPose, seconds: number, delta: number): void
+  /** D-118: the colour and finish of the bale he hugs when he steals material (the planet's, docs/warehouse.html). */
+  setBale(color: string, kind: ClayFinish): void
   dispose(): void
 }
 
@@ -104,6 +115,9 @@ export function createPilfererModel(kit: ResidentKit): PilfererModel {
   restPick()
   const oreMat = new MeshStandardMaterial({ color: PO.ore, emissive: '#c98a2b', emissiveIntensity: 0.5, roughness: 0.25 })
   const ore = new Mesh(new OctahedronGeometry(0.12).scale(1, 1.45, 1), oreMat); ore.position.set(0, 0.24, 0.38); ore.visible = false; body.add(ore)
+  // D-118: a bale of material in his arms instead of the ore (docs/warehouse.html's bale, at the ore's place).
+  const bale = new Group(); bale.position.copy(ore.position); bale.visible = false; body.add(bale)
+  let baleParts: Mesh[] = []
   const legs = makeLegs(paint, act, PO.dark, 0.15, 0.17)
   const own: Material[] = [lampMat, oreMat]
 
@@ -165,13 +179,23 @@ export function createPilfererModel(kit: ResidentKit): PilfererModel {
     if (!running) body.rotation.x = moving && pose.gait === 'sneak' ? 0.25 : moving && pose.gait === 'run' ? 0.15 : 0
     // Arms by its sides, or hugging the ore; running swings them.
     hug += ((pose.holding ? 1 : 0) - hug) * Math.min(1, delta * 8)
-    ore.visible = pose.holding || running?.id === 'grab'
+    const hugged = pose.holding || running?.id === 'grab'
+    ore.visible = hugged && pose.carry !== 'bale'
+    bale.visible = hugged && pose.carry === 'bale'
+    if (bale.visible && running?.id === 'grab') bale.scale.setScalar(ore.scale.x)
+    else bale.scale.setScalar(1)
+    // D-118: squeezed through the flap; a hop of glee.
+    const squeeze = pose.squeeze ?? 0
+    body.scale.set(1, 1 - 0.35 * squeeze, 1)
+    if (!running) act.position.y = pose.hop ?? 0
     if (!running || running.id === 'innocent' || running.id === 'startle') arms.forEach(a => {
       const s = a.userData.s as number
       const swing = moving && pose.gait === 'run' && !pose.holding ? Math.sin(phase + (s > 0 ? Math.PI : 0)) * 1.2 : 0
       a.rotation.x = -1.15 * hug + swing
       a.rotation.z = (hug > 0.5 ? -0.45 : 0.22) * s
     })
+    // D-118: the page's lever pull with one arm (its arms[0]).
+    if (pose.reach !== undefined && pose.reach !== null) { arms[0].rotation.x = -2.0 + 0.9 * pose.reach; arms[0].rotation.z = 0.3 }
     if (running) {
       running.t += delta
       const length = actionLength[running.id]
@@ -194,6 +218,15 @@ export function createPilfererModel(kit: ResidentKit): PilfererModel {
 
   return {
     object, head: hat, play, action: () => running?.id ?? null, update,
+    setBale(color, kind) {
+      baleParts.forEach(m => { bale.remove(m); m.geometry.dispose() })
+      // The page's bale (docs/warehouse.html: rounded, a graphite strap round it), at half its size: the ore's in his arms.
+      const w = 0.22, h = 0.16, d = 0.22
+      baleParts = [
+        M(new RoundedBoxGeometry(w, h, d, 3, 0.05).translate(0, 0, 0), color, bale, kind, 0.01),
+        M(new RoundedBoxGeometry(0.03, h + 0.01, d + 0.01, 3, 0.01), '#3b3a37', bale, 'metal', 0.0012),
+      ]
+    },
     dispose() {
       object.traverse(child => { if (child instanceof Mesh) child.geometry.dispose() })
       own.forEach(material => material.dispose())

@@ -285,6 +285,34 @@ export function warehousePoint(world: Pick<PlanetWorld, 'densityAt'>, depot: Dep
 /** Where a Miner hovers over this warehouse to unload. */
 export const warehouseHover = (world: Pick<PlanetWorld, 'densityAt'>, depot: Depot) => warehousePoint(world, depot, warehouseHoverModel[warehouseSizeOf(depot)])
 
+/**
+ * D-118: where the Star Poacher stands to steal from each warehouse, in its model units (docs/warehouse.html's
+ * steal.stand and steal.face; `face` is a turn about up, 0 facing the station). At the small one he goes round to the
+ * back wall by its loose flap, by way of the page's corner `via` (its scene units divided by K); at the large one he
+ * stands by the chute's lever.
+ */
+export const warehouseSteal: Record<WarehouseSize, { stand: [number, number]; face: number; via: [number, number] | null }> = {
+  small: { stand: [-0.43, -1.2 - 0.42], face: 0, via: [-1.7 / 1.25, -1.9 / 1.25] },
+  large: { stand: [0.62, 1.0], face: -2.2, via: null },
+}
+
+/** The ground at a point of the warehouse's model plan (x, z in its model units). */
+export function warehouseGround(world: Pick<PlanetWorld, 'densityAt'>, depot: Depot, x: number, z: number): Vec3 {
+  const frame = depotWarehouseFrame(world, depot), s = rules.warehouseScale
+  return onStationGround(smoothGround(world), frame, -x * s, z * s)
+}
+
+/** Where he stands to steal, the way round to it, and the direction he faces there (in the world). */
+export function warehouseStealSpot(world: Pick<PlanetWorld, 'densityAt'>, depot: Depot) {
+  const plan = warehouseSteal[warehouseSizeOf(depot)], frame = depotWarehouseFrame(world, depot)
+  const stand = warehouseGround(world, depot, plan.stand[0], plan.stand[1])
+  const via = plan.via ? [warehouseGround(world, depot, plan.via[0], plan.via[1])] : []
+  // A turn of `face` about up from the model's +z: x is -along in the world.
+  const sx = Math.sin(plan.face), cz = Math.cos(plan.face)
+  const facing = unit([0, 1, 2].map(i => -frame.along[i] * sx + frame.across[i] * cz) as Vec3)
+  return { stand, via, facing }
+}
+
 /** D-118: how much ore the warehouse can hold: the small one `smallCapacity`, the large one `largeCapacity`. */
 export const warehouseCapacity = (depot: Pick<Depot, 'warehouseSize'>) => warehouseSizeOf(depot) === 'large' ? rules.largeCapacity : rules.smallCapacity
 

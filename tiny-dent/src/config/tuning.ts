@@ -329,7 +329,8 @@ export const tuning = {
     // D-114: with no undug site left he goes to the warehouse. He waits while a working robot is within `watch` of it (up to
     // `patience` ticks, then leaves), takes `stealTicks` to steal, and carries off ore first, then up to
     // `materialTake` units of the material it holds most of.
-    warehouse: { watch: 0.6, patience: 1800, stealTicks: 90, materialTake: 30 },
+    // D-118: `stealTicks` is docs/warehouse.html's 3.6-second steal (was 90).
+    warehouse: { watch: 0.6, patience: 1800, stealTicks: 108, materialTake: 30 },
     // Scene framing on the surface (views/stageFraming.ts): after landing beside him by his marker until the player walks, and while a
     // Sentinel is coming or he is held, the camera frames the actors instead of following. The Drifter shrinks to
     // `drifterScale` and turns to watch; the framing is solved again every `resolveEvery` seconds and eases at `ease`;

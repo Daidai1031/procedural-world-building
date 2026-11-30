@@ -5,7 +5,7 @@ import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
 import { startAutopilot } from '../src/systems/autopilot'
 import { stepSimulation } from '../src/systems/simulation'
-import { clearDepotGround, depotSpots, frameAt, onStationGround, smoothGround, warehouseCapacity, warehouseDisplay, warehouseGoods, warehouseHover, warehouseRoom, warehouseReady, warehouseSizeOf } from '../src/systems/depot'
+import { clearDepotGround, depotSpots, frameAt, onStationGround, smoothGround, warehouseCapacity, warehouseDisplay, warehouseGoods, warehouseHover, warehouseRoom, warehouseStealSpot, warehouseReady, warehouseSizeOf } from '../src/systems/depot'
 import { onDepotGround } from '../src/systems/depotGround'
 import { addStructure, isSowable, stepStructures, surfaceNormal } from '../src/systems/structures'
 import { advanceClock, worldTick } from '../src/systems/history'
@@ -310,5 +310,35 @@ test('D-118: a full large warehouse is never expanded; Miners wait for the freig
   assert.equal(warehouseSizeOf(depot), 'large')
   assert.ok(!store.getState().riggers.some(r => r.job === 'expand'))
   assert.ok(store.getState().economy.mineralStock <= tuning.depot.largeCapacity, 'no Miner puts in more than there is room for')
+})
+
+test('D-118: he steals where docs/warehouse.html has him: behind the small one by its flap, beside the large one lever', () => {
+  for (const size of ['small', 'large'] as const) {
+    const store = createRunStore('depot-thief')
+    const world = registryFor(store).world('depot-thief')
+    store.setState(state => ({
+      collectedIds: state.resourceClusters.map(cluster => cluster.id),
+      depot: { ...depotSpots(world, store.getState()), stationBuilt: true, warehouseBuilt: true, warehouseSize: size, progress: 0, lastPickup: 0 },
+      economy: { ...state.economy, mineralStock: 5 },
+    }))
+    assert.equal(summonPoacher(store, 'depot-thief'), true)
+    setWitness(store, null)
+    const step = () => { advanceClock(store); stepPoacher(world, store) }
+    for (let i = 0; i < 40000 && store.getState().poachers[0]?.phase !== 'stealing'; i += 1) step()
+    const body = store.getState().poachers[0]
+    assert.equal(body.phase, 'stealing', size)
+    const depot = store.getState().depot!, spot = warehouseStealSpot(world, depot), frame = depot.warehouseFrame!
+    // On the ground there as he stands everywhere (the game's own ground, along the radius), so within a little.
+    assert.ok(distance(body.position, spot.stand) < 0.03, `${size}: at the page's stand (${distance(body.position, spot.stand).toFixed(4)} off)`)
+    const d = [0, 1, 2].map(i => body.position[i] - frame.origin[i])
+    const z = (d[0] * frame.across[0] + d[1] * frame.across[1] + d[2] * frame.across[2]) / tuning.depot.warehouseScale
+    const x = -(d[0] * frame.along[0] + d[1] * frame.along[1] + d[2] * frame.along[2]) / tuning.depot.warehouseScale
+    const want = size === 'small' ? [-0.43, -1.62] : [0.62, 1.0]
+    assert.ok(Math.hypot(x - want[0], z - want[1]) < 0.15, `${size}: plan (${x.toFixed(2)}, ${z.toFixed(2)})`)
+    if (size === 'small') assert.ok(z < -1.2, `behind the back wall (z ${z.toFixed(2)})`)
+    else assert.ok(Math.abs(z - 1.0) < 0.15, `by the chute (z ${z.toFixed(2)})`)
+    for (let i = 0; i < tuning.poacher.warehouse.stealTicks - 2; i += 1) step()
+    assert.equal(store.getState().poachers[0].phase, 'stealing', `${size}: the page's 3.6 seconds`)
+  }
 })
 

@@ -113,9 +113,15 @@ export interface WarehouseModel {
   intake(k: number, seconds?: number): void
   /** The three ore lumps falling from the Miner into the hatch or intake: `f` 0 to 1 (the page's unload, 25% to 75%). */
   drops(f: number): void
+  /**
+   * The Star Poacher's steal, `k` 0 to 1 (the page's steal.run): the small one's loose flap lifts and drops back; the
+   * large one's lever is pulled, its gate opens, and an ore (or, stealing material, a bale) rolls out to him.
+   */
+  steal(k: number, what?: 'ore' | 'material'): void
   dispose(): void
 }
 
+const seg01 = (k: number, a: number, b: number) => Math.max(0, Math.min(1, (k - a) / (b - a)))
 const rb = (w: number, h: number, d: number, r = 0.05) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, Math.min(w, h, d) / 2 - 0.002))
 
 export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surface: SurfaceKind, groundY: GroundY = () => 0): WarehouseModel {
@@ -232,6 +238,7 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
       // The pad's corners, where the model meets the ground.
       corners: [[-1.2, ZC - 1.3], [1.2, ZC - 1.3], [-1.2, ZC + 1.3], [1.2, ZC + 1.3]] as [number, number][],
       hover: [0, HY + 1.6, HZ], drop: [0, HY - 0.1, HZ],
+      steal(k: number) { flap.rotation.x = 1.25 * ease(seg01(k, 0.05, 0.2)) * (1 - ease(seg01(k, 0.82, 0.92))) },
       setStock(ore01: number, mat: number) {
         const ore = Math.ceil(ORE_MAX * Math.max(0, Math.min(1, ore01)) - 1e-9)
         oreSlots.forEach((c, i) => { c.visible = i < ore; c.position.z = (c.userData.z0 as number | undefined) ?? c.position.z })
@@ -295,9 +302,21 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
     const sp = plate(g, ...SIGNS.large, 0.62, 0.3); const sa = -0.95; sp.position.set(Math.sin(sa) * (RR + 0.06), 2.45, Math.cos(sa) * (RR + 0.06)); sp.rotation.y = sa
 
     const d = Math.SQRT1_2 * 1.22
+    // What rolls out of the chute to him: an ore, or a bale when he steals material.
+    const drip = gem(g, 0.9); drip.visible = false
+    const dripBale = bale(g, pl.bale, pl.kind, 0.22, 0.16, 0.22); dripBale.visible = false
     return {
       corners: [[-d, -d], [d, -d], [-d, d], [d, d]] as [number, number][],
       hover: [0, Y1 + 1.75, 0], drop: [0, Y1 + 0.4, 0],
+      steal(k: number, what: 'ore' | 'material' = 'ore') {
+        const pull = seg01(k, 0.1, 0.35), back = seg01(k, 0.75, 0.95)
+        lever.rotation.x = -0.4 + 1.1 * ease(pull) - 1.1 * ease(back)
+        gate.rotation.x = 1.1 * ease(seg01(k, 0.2, 0.4)) * (1 - ease(back))
+        const f = seg01(k, 0.38, 0.62), item = what === 'material' ? dripBale : drip
+        drip.visible = false; dripBale.visible = false
+        item.visible = f > 0 && f < 1
+        item.position.set(lerp(0, 0.36, f), lerp(0.42, 0.5, f) + Math.sin(f * Math.PI) * 0.3, lerp(0.7, 0.9, f))
+      },
       setStock(ore01: number, mat: number) {
         const f = Math.max(0, Math.min(1, ore01)), h = 0.05 + (Y1 - Y0 - 0.15) * f
         fillCol.scale.y = h; fill.visible = f > 0
@@ -323,6 +342,7 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
     size,
     setStock: built.setStock,
     intake: built.intake,
+    steal: (k: number, what: 'ore' | 'material' = 'ore') => built.steal(k, what),
     drops(f: number) {
       const { hover, drop } = built
       fall.forEach((m, i) => {

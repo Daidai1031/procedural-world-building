@@ -16,7 +16,7 @@ import { pruneStructures } from './structures'
 import { crackBurrows } from './surface'
 import { edgeId, navGraph, routeFor } from './traffic'
 import { spaceportSpot } from './trainArrival'
-import { portSpot, richestMaterial, warehouseGoods } from './depot'
+import { portSpot, richestMaterial, warehouseGoods, warehouseStealSpot } from './depot'
 import { isWitnessed } from './poacherWitness'
 import { arrest, arrive, depart, goodsCount, poacherId, take, currentVisit, type Goods, type Loot } from './poacherLedger'
 import type { Pit } from './history'
@@ -159,7 +159,9 @@ function warehousePath(world: PlanetWorld, state: RunState, body: PoacherBody): 
   const graph = navGraph(world, state.seed)
   const from = nearestNode(graph, body.position), to = nearestNode(graph, state.depot.warehouse)
   const route = from >= 0 && to >= 0 ? routeFor(state, graph, from, to) : null
-  return route ? [...route.nodes.map(node => graph.nodes[node].pos), state.depot.warehouse] : null
+  // D-118: to where docs/warehouse.html has him steal (round to the small one's back wall, or by the large one's lever).
+  const spot = warehouseStealSpot(world, state.depot)
+  return route ? [...route.nodes.map(node => graph.nodes[node].pos), ...spot.via, spot.stand] : null
 }
 
 /** A robot at work near the warehouse would see him: he waits. One parked there with nothing to do does not look. */
