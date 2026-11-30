@@ -709,10 +709,10 @@ Built 2026-11-18 in one pass (phases 1–3 and the card of phase 4, with placeho
 | POA-05 | He chooses only a resource site that is not in `collectedIds`, has no pit near it, and has a path on the ground graph. | MVP | built; not played |
 | POA-06 | His digging uses the same terrain-edit chain as a Miner's, with the actor id `poacher-0`, so the mesh, pit history, residents' disturbance and the nav graph all change. | MVP | built; not played |
 | POA-07 | A cluster he exposes is marked taken without crediting the planet's stock or sales. His dug material goes to his carried goods, not the planet's inventory. | MVP | built; not played |
-| POA-08 | A Nut Sentinel on his planet that sees him within its range can seize him. A planet without a Sentinel has no patrol catch. | MVP | built; not played (what "patrol" means: confirmed, standing and wandering plus sight) |
-| POA-09 | The player can catch him with a clear prompt, in the existing click and card style. | MVP | built; not played |
+| POA-08 | A Nut Sentinel on his planet that sees him within its range, once he has started digging on this stay, can seize him. Its line of sight follows the ground. A planet without a Sentinel has no patrol catch. | MVP | built; not played (what "patrol" means: confirmed, standing and wandering plus sight; dug first: confirmed 2026-11-29) |
+| POA-09 | The player can call a Nut Sentinel on him from his card ("Call a Sentinel"). The nearest Sentinel that can walk to him comes and holds him; where none can, the cart brings one. The Drifter does not catch him by hand (2026-11-29). | MVP | built; seen in a scripted browser run, not played by a person |
 | POA-10 | Seizing is one gate: a second Sentinel, the player, or a repeat call in the same or a later tick creates no second cart and no second catch. | MVP | built; not played |
-| POA-11 | A seized poacher is taken by a cart that drives the ground graph from the depot spot and leaves with him. The Sentinel returns to what it was doing. A player catch uses the same routine. | MVP | built; not played (player catch calls the cart: confirmed) |
+| POA-11 | A seized poacher is taken by a cart that drives the ground graph from the depot spot and leaves with him. The Sentinel returns to what it was doing. A called Sentinel's catch uses the same routine; the called Sentinel holds him until he is loaded, then walks home and is itself again. | MVP | built; not played (player catch calls the cart: confirmed) |
 | POA-12 | If the cart cannot reach him, the order in brief §7 applies: meet halfway, re-route, then he slips away. Nothing is left stuck and a cart never teleports. | MVP | built; not played |
 | POA-13 | The record is readable from his card in the world, shows where he came from, planets visited, goods taken per planet and what he carries now. | MVP | built; not played (when it can be read: proposed) |
 | POA-14 | After capture: what he took on this planet this stay goes back to it, other goods are confiscated, `arrests` rises, he is taken to outer space, and he later appears on the planet with the most undug resources in the whole world. | Should | built; not played (return and confiscation: confirmed; outer space, then the planet with the most undug resources: confirmed; time in space: proposed) |
@@ -721,6 +721,22 @@ Built 2026-11-18 in one pass (phases 1–3 and the card of phase 4, with placeho
 | POA-17 | The world map is also shown small and live in the side rail, enlarges to the centre of the screen when pressed, and shrinks back. The rail's other buttons are icon-only. The map shows where he is, or was last seen. | MVP | built; not played |
 
 Tests in `tests/poacher.test.ts`: ledger sums and arrest (POA-03), seeded appearance (POA-04), real digging without crediting the planet (POA-05–07), one gate and one cart and the return of goods (POA-10, 11, 14), Sentinel sight (POA-08), the richest planet after a catch, and the save round trip (POA-02). Not tested: POA-12 (an unreachable site), POA-13 in a browser, POA-15 in Manual mode.
+
+### 4.34 Warehouse and station (DEP) — D-114
+
+| ID | Requirement | Priority | Status |
+| --- | --- | --- | --- |
+| DEP-01 | Each planet has one station, on the flattest open ground (the whole planet under Autopilot, the Rigger's area otherwise), level with the ground there, its rail along the flattest direction; the warehouse stands behind its cargo side. Both are marked on the maps. | MVP | built |
+| DEP-02 | In Auto the first working Rigger builds the station, then the warehouse, then returns to its antennas. | MVP | built; not played |
+| DEP-03 | Before the warehouse stands, nothing changes: material is the planet's at once and ore is sold as it is dug. | MVP | built |
+| DEP-04 | Once it stands, a Miner carries each site's ore and material back to it after the site, and unloads there. | MVP | built; not played |
+| DEP-05 | Ore in the warehouse waits for the company's freight, which sells it at a fixed interval of the world clock. | MVP | built; no freight is drawn |
+| DEP-06 | The Star Poacher goes for undug ground first; with none left he goes to a warehouse that holds anything, waits while a robot at work (flying, digging, unloading, building) is near it, but not for one parked there idle, and takes ore first, then a load of the most plentiful material. | MVP | built; not played |
+| DEP-07 | What he takes from the warehouse is returned to it when he is caught on this stay. | MVP | built (POA-14's rule) |
+| DEP-09 | No plant or antenna is sown, spreads or is raised on the station's or the warehouse's ground once it is chosen; what stood there is cleared. | MVP | built |
+| DEP-08 | The station's look follows its planet's material (docs/stations-trains.html); the warehouse has a look of its own. | MVP | stations built (five, seen in the game window); warehouse look not designed |
+
+Tests in `tests/depot.test.ts`: the spots, the build order, nothing changes before the warehouse, a Miner's trip and the freight, a theft from the warehouse (ore first, then material), and waiting while watched with undug ground preferred.
 
 ## 5. Algorithms and rules
 

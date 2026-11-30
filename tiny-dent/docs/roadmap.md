@@ -51,6 +51,19 @@ The journey cutscene is not a camera that rides the train. A passenger train sou
 
 Implemented 2026-11-16: a simple surface platform uses the existing road service's spaceport direction; the atlas and orbital landing markers include Spaceport, subject to the normal terrain check. Passenger records are committed before presentation. Leaving the surface interrupts the animation without undoing delivery; returning does not replay it. Reduced-motion mode skips the step-down. `tests/logistics.test.ts` checks group delivery, interruption, distinct lanes, cargo, cancellations and off-world silence. Build passes. The full suite currently has one resident-model height failure in `tests/visual.test.ts` (Crystal Crown); browser playback and listening still need verification because browser automation was unavailable.
 
+### P14 — Warehouse, station, and the Star Poacher in Auto (D-114)
+
+Recorded and built 2026-11-29. In Auto the robots used to dig everything before he could; now a warehouse holds what they dig and he steals from it once the ground is empty.
+
+- [x] Rigger builds the station, then the warehouse, at the spaceport spot (DEP-01/02).
+- [x] Miners carry each site back to the warehouse; ore waits for the company's freight (DEP-03–05).
+- [x] He prefers undug ground, otherwise the warehouse: waits while watched, takes ore then material (DEP-06/07).
+- [x] His look and the containment rover from `docs/stations-trains.html`, with the ramp and the round window.
+- [x] The five material stations from the same page, on the flattest ground, smaller than the page (0.12 per page unit), marked on the maps (DEP-01/08).
+- [ ] A look for the warehouse (no design yet).
+- [ ] Show the freight calling, and say on the planet board when he steals.
+- [ ] A person's playtest in Auto.
+
 ### P13 — Star Poacher and prison cart (D-113)
 
 Recorded 2026-11-18. Design and the code map are in [poacher-brief.md](poacher-brief.md). Phases 1–3 and the card of phase 4 were built the same day with placeholder shapes; tests and the build pass; no one has watched it in the game window yet.
@@ -62,6 +75,8 @@ Recorded 2026-11-18. Design and the code map are in [poacher-brief.md](poacher-b
 - [x] Phase 2: stealing on one planet: undug and reachable site, real digging, the collector split, leaving; wired into both tick paths (POA-05–07, 15).
 - [x] Phase 3: seizure gate, Sentinel sight check, player catch, the cart and the unreachable handling, goods returned (POA-08–14).
 - [x] Phase 4, part: the record card (click him; the catch button when the Drifter is near).
+- [x] 2026-11-29: the card's action calls a Nut Sentinel (or the cart brings one); a Sentinel recognises him only once he has dug; line of sight follows the ground. Seen in a scripted browser run (PT-008), not played by a person.
+- [x] 2026-11-29: poacher scenes framed by projection (landing, a Sentinel coming and holding him, the cart loading); `tests/stageFraming.test.ts`. Seen in a scripted browser run, not played by a person.
 - [ ] Phase 4, rest: a real look for him and the cart, sound, copy review, a test of the unreachable case (POA-12), a Manual-mode check, and a playtest entry that separates plan from observation.
 
 ### P12 — Simple route opening, arrival places and train design (D-112)

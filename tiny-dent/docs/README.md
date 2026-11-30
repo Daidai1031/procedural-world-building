@@ -38,6 +38,7 @@ The project is a **procedural sandbox where players freely reshape different pla
 | [drifter/board.html](drifter/board.html) | D-064 character board: turnaround and every clip of the Quiet Drifter, built from the game's own model (`npm run board:drifter`); `drifter/the-quiet-drifter.glb` is the same model with baked clips (`npm run export:drifter`) |
 | [component-board.html](component-board.html) | Existing D-027 visual comparison board; resident body still undecided |
 | [poacher-brief.md](poacher-brief.md) | The Star Poacher and prison cart (D-113): what is decided, what is only proposed, the code that can be reused, and four phases. Built, not yet played |
+| [poacher-debug.md](poacher-debug.md) | How to see the Star Poacher in the game window: seeds, the debug handles (`__poacher()`, `__callSentinel()`), and the traps (Autopilot, Escape) |
 | [water-brief.md](water-brief.md) | The Water planet (D-073): what is real about it, who can live there, how land is built in it, what is left out |
 | [system-view-brief.md](system-view-brief.md) | Implementation brief for the D-049 system-view redesign (built 2026-10-21); [system-view-concepts.html](system-view-concepts.html) is its interactive visual reference |
 | [surface-brief.md](surface-brief.md) | The D-060 planet materials: table, rule readings, surface memory and rendering recipes |

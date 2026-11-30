@@ -3,6 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Written 2026-11-18 before any code. Decision: [D-113](decisions.md#d-113--the-star-poacher-and-the-prison-cart). Requirements: spec §4.33 (POA). Roadmap: P13. **Built the same day, phases 1–3 and the card, with placeholder shapes; automated tests pass; not yet seen in the game window.** Code: `systems/poacherLedger.ts`, `systems/poacher.ts`, `views/PoacherView.tsx`, `tests/poacher.test.ts`; starting numbers in `config/tuning.ts` (`poacher`). |
+| **Testing it** | Steps to see him in the game window, and the debug handles: [poacher-debug.md](poacher-debug.md). |
 | **Answers the question** | *What is the smallest version of a recurring thief who digs real ground, is caught by a patrolling metal creature or by the player, and is carried off by a cart, with a record that survives travel?* |
 
 Three labels are used throughout. They are not interchangeable.
@@ -25,7 +26,7 @@ Three labels are used throughout. They are not interchangeable.
 **Two ways he is caught**
 
 1. **Spotted on patrol.** He meets a patrolling metal creature on his way. The creature recognises him and calls a prison cart. The cart drives to the spot, takes him away, and the creature goes back to patrolling.
-2. **Caught by the player.** The player meets him on a planet and catches him with an action in the existing interaction style, with a clear prompt.
+2. **Caught by the player.** The player meets him on a planet and catches him with an action in the existing interaction style, with a clear prompt. *Changed 2026-11-29: the action calls a Nut Sentinel, which comes and holds him (§1a).*
 
 **His record**
 
@@ -51,6 +52,10 @@ The record must come from real game events and keep growing as he moves between 
 The author confirmed four items that §2 had only proposed. They are rules now.
 
 - **Player catch calls the cart (was Q1).** A player catch uses the same cart routine as a patrol catch.
+- **The player calls a Sentinel (2026-11-29).** The card's action is *Call a Sentinel*. The nearest Nut Sentinel that can walk to him comes, holds him for the cart, and walks home. Where none lives or none can get there, the cart brings one: it rides out, steps down to hold him while he is loaded, and rides back. The Drifter never catches him by hand.
+- **Caught at it (Q14, 2026-11-29).** A Sentinel recognises him only once he has started digging on this stay.
+- **The warehouse (D-114, 2026-11-29).** With undug ground left he goes for it (fewer eyes in the field); with none, he steals from the planet's warehouse, ore first, then material, waiting while a robot is near it. This replaces "only what nobody has dug" on a worked planet. His look and the rover are now the page's (`render/models/poacher.ts`).
+- **Scenes are framed (2026-11-29).** Landing beside him, a called Sentinel coming and holding him, and the cart loading him are shot by a camera that keeps him, the Sentinel, the cart and the Drifter in view and none hidden (`views/stageFraming.ts`); the Drifter shrinks and turns to watch; walking hands the camera back. A called Sentinel that reaches him with no Drifter near holds him where he stands until the Drifter comes, as a patrol does.
 - **One poacher per saved world (was Q2).** His id is fixed as `poacher-0`, created the first time he appears.
 - **"Patrolling" in v1 (was Q12).** A Nut Sentinel's existing standing and wandering on the surface, plus a sight check, stands in for a real patrol route. A planet with no Sentinel has no patrol catch; only the player can catch him there. A real beat stays a later feature.
 - **Goods after a catch (was Q8).** What he took on this planet during this stay goes back to this planet. Goods taken on other planets are confiscated and stay on his record as such.
@@ -78,6 +83,7 @@ Each row gives a recommendation. None is a rule yet. Rows Q1, Q2, Q7, Q8 and Q12
 | Q10 | "Where from" | The record's first line reads as real: first seen on planet X at time T, "arrived from beyond the charted system". After that, the previous planet in his visits. | No invented backstory that no event supports. |
 | Q11 | What counts as "metal creature" | **The Nut Sentinel**, the resident whose home surface is metal. Any Sentinel on the planet patrols, wherever it lives. | It is the one species the lore already calls a patroller (its "beat"). |
 | Q12 | **Confirmed.** What counts as "patrolling" in v1 | The Sentinel's existing standing and wandering on the surface, plus a sight check. A planet with no Sentinel has no patrol; only the player can catch him there. | The simulation has no beat today (see §4). A real route is a separate feature. |
+| Q14 | **Confirmed 2026-11-29.** When can a Sentinel recognise him? (raised in PT-008) | **Only once he has started digging on this stay**, so he is caught red-handed and his record has something in it. | With the wider sight measured in PT-008, 4 of 9 patrol catches came about 44 ticks after he landed, before he took anything. Built 2026-11-29. |
 | Q13 | Which planets | All land planets. A planet with an ocean over its ground is skipped. | The ground graph and digging assume land. |
 
 ## 3. Open (not decided; v1 does not guess)
