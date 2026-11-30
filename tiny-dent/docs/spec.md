@@ -715,7 +715,9 @@ Tests in `tests/poacher.test.ts`: ledger sums and arrest (POA-03), seeded appear
 | DEP-09 | No plant or antenna is sown, spreads or is raised on the station's or the warehouse's ground once it is chosen; what stood there is cleared. | MVP | built |
 | DEP-08 | The station's look follows its planet's material (docs/stations-trains.html); the warehouse has a look of its own. | MVP | stations built (five, seen in the game window); warehouse look not designed |
 
-Tests in `tests/depot.test.ts`: the spots, the build order, nothing changes before the warehouse, a Miner's trip and the freight, a theft from the warehouse (ore first, then material), and waiting while watched with undug ground preferred.
+The station footprint is protected from the moment the Rigger reserves the site. Manual tools, crew work, the Star Poacher, and natural terrain changes leave the ground under the pier, cargo side, and ramp in place. Brushes that cross the edge can still change samples outside the footprint.
+
+Tests in `tests/depot.test.ts`: the spots, station terrain protection, the build order, nothing changes before the warehouse, a Miner's trip and the freight, a theft from the warehouse (ore first, then material), and waiting while watched with undug ground preferred.
 
 ## 5. Algorithms and rules
 

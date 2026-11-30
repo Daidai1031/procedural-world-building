@@ -1,3 +1,4 @@
+import { stationTerrainProtection } from '../systems/depotGround'
 import { recordDig, recordFill } from '../systems/history'
 import { notifyGroundChanged } from '../systems/workSites'
 import { recordDisturbance } from '../systems/residents'
@@ -29,7 +30,7 @@ export function useTerrainTool(world: PlanetWorld, store: RunStore, mode: Terrai
   point: { x: number; y: number; z: number }, radius: number, orientation: FlattenOrientation) {
   if (store.getState().economy.bankrupt) return { removedSamples: 0, addedSamples: 0, changed: false, reach: 0 }
   const brush = radius * brushScale(surfaceOf(store.getState().seed))
-  const result = world.edit(mode, point, brush, orientation)
+  const result = world.edit(mode, point, brush, orientation, false, stationTerrainProtection(store.getState().depot))
   if (result.changed) {
     billManualTerrain(store, result.removedSamples + result.addedSamples)
     store.setState({ planetRemaining: world.planetRemaining })

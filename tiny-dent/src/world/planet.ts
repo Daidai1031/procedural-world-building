@@ -200,6 +200,7 @@ export type PlanetChunks = ReturnType<typeof buildPlanet>
 
 type Chunk = PlanetChunks[number] & { version: number; level: number }
 type Point = { x: number; y: number; z: number }
+export type TerrainProtection = (x: number, y: number, z: number) => boolean
 
 function planeFalloff(distance: number, radius: number) {
   const inner = radius * tuning.flatten.innerFraction
@@ -429,7 +430,7 @@ export class PlanetWorld {
 
   // SUR-10: brittle ground breaks further than the brush. A seeded convex chunk comes away beside the cut, and cracks
   // run past it. Returns how much rock left and how far the damage reached from the brush's center.
-  private chip(point: Point, radius: number) {
+  private chip(point: Point, radius: number, protectedSample?: TerrainProtection) {
     const { chip } = tuning.surface
     const random = seededStream(hashSeed(`${this.seed}:chip:${this.chips}`))
     this.chips += 1
@@ -454,7 +455,7 @@ export class PlanetWorld {
       if (inside >= 0) return
       const before = this.density[index]
       const after = Math.fround(Math.max(before, -inside))
-      if (after === before) return
+      if (after === before || protectedSample?.(x, y, z)) return
       this.density[index] = after
       this.scarSample(index, after)
       if (before < 0 && after >= 0) removed += 1
@@ -462,24 +463,24 @@ export class PlanetWorld {
     const reach = radius * chip.crackReach
     this.eachSample(point, reach, (index, x, y, z) => {
       const fade = 1 - Math.hypot(x - point.x, y - point.y, z - point.z) / reach
-      if (fade > this.wear[index * 3]) this.wear[index * 3] = fade
+      if (fade > this.wear[index * 3] && !protectedSample?.(x, y, z)) this.wear[index * 3] = fade
     })
     return { removed, reach: Math.max(reach, radius * chip.offset + size * 1.2) }
   }
 
   // SUR-08: grooming leaves terrain intact. Shearing exposes skin; Leveler combing restores coverage and lays the new hair flat, preserving scars.
-  groom(kind: 'shear' | 'comb', point: Point, radius: number) {
+  groom(kind: 'shear' | 'comb', point: Point, radius: number, protectedSample?: TerrainProtection) {
     let samples = 0
     const channel = kind === 'shear' ? 1 : 2
     const { scar } = tuning.surface.shear
     this.eachSample(point, radius, (index, x, y, z) => {
-      if (Math.hypot(x - point.x, y - point.y, z - point.z) >= radius) return
+      if (Math.hypot(x - point.x, y - point.y, z - point.z) >= radius || protectedSample?.(x, y, z)) return
       this.wear[index * 3 + channel] = 1
       if (kind === 'comb' && this.surface === 'fur') this.wear[index * 3 + 1] = 0
       if (kind === 'shear' && scar > this.wear[index * 3]) this.wear[index * 3] = scar
       samples += 1
     })
-    this.markDirty((chunkIndex) => chunkIsReached(this.resolution, this.chunksPerSide, chunkIndex, CHUNK_BORDER, { ...point, radius }))
+    if (samples > 0) this.markDirty((chunkIndex) => chunkIsReached(this.resolution, this.chunksPerSide, chunkIndex, CHUNK_BORDER, { ...point, radius }))
     return samples
   }
 
@@ -494,7 +495,7 @@ export class PlanetWorld {
 
   // TERR-09, TOOL-02–04: one brush operation; point is in guidebook grid coordinates.
   // cutOnly (D-026) makes Flatten remove rock above the plane without filling below it.
-  edit(mode: TerrainMode, point: Point, radius: number, orientation: FlattenOrientation = 'radial', cutOnly = false) {
+  edit(mode: TerrainMode, point: Point, radius: number, orientation: FlattenOrientation = 'radial', cutOnly = false, protectedSample?: TerrainProtection) {
     const normal = mode === 'flatten' ? flattenNormal(point, orientation) : null
     const searchRadius = mode === 'flatten' && orientation === 'radial' ? Math.SQRT2 * radius : radius
     const scale = (this.resolution - 1) / VOXEL_WORLD_SIZE
@@ -536,7 +537,7 @@ export class PlanetWorld {
             if (mode === 'add') after = Math.min(before, distance - radius)
           }
           after = Math.fround(after)
-          if (after === before) continue
+          if (after === before || protectedSample?.(wx, wy, wz)) continue
           this.density[index] = after
           changed = true
           this.scarSample(index, after)
@@ -551,7 +552,7 @@ export class PlanetWorld {
       this.chipBudget += removedSamples
       if (this.chipBudget >= tuning.surface.chip.everySamples) {
         this.chipBudget = 0
-        const chipped = this.chip(point, radius)
+        const chipped = this.chip(point, radius, protectedSample)
         removedSamples += chipped.removed
         reach = chipped.reach
       }
@@ -572,7 +573,7 @@ export class PlanetWorld {
 
   // SUR-09, D-061: rested chunks heal a step. Elastic ground moves toward its original density; fur regrows. Scar is
   // left alone, so the shape comes back and the mark stays. Returns the ground that moved, in guidebook grid coordinates.
-  settle(seconds: number) {
+  settle(seconds: number, protectedSample?: TerrainProtection) {
     const moved: { x: number; y: number; z: number; radius: number }[] = []
     if (!this.heals || this.resting.size === 0) return moved
     const { settle, regrow } = tuning.surface
@@ -584,7 +585,7 @@ export class PlanetWorld {
     this.settleClock = 0
     const rested = [...this.resting].filter(([, age]) => !this.elastic || age >= settle.restSeconds).map(([key]) => key)
     for (const key of rested) {
-      const region = this.settleChunk(key.split('-').map(Number), step)
+      const region = this.settleChunk(key.split('-').map(Number), step, protectedSample)
       if (!region) { this.resting.delete(key); continue }
       const sphere = { ...region, radius: region.radius + 2 * sampleSpacing(this.resolution) }
       for (const chunkIndex of this.indices) {
@@ -596,17 +597,19 @@ export class PlanetWorld {
   }
 
   // One chunk's own samples. The box around what changed bounds the neighbours that must remesh too.
-  private settleChunk(chunkIndex: number[], seconds: number) {
+  private settleChunk(chunkIndex: number[], seconds: number, protectedSample?: TerrainProtection) {
     const { base, density, wear, resolution, elastic } = this
     const { settle, regrow } = tuning.surface
     const pull = 1 - Math.exp(-seconds * this.profile.elasticity / settle.timeConstant)
     const fade = seconds / regrow.seconds
+    const spacing = sampleSpacing(resolution)
     const [rangeX, rangeY, rangeZ] = chunkIndex.map((index, axis) => chunkAxisRange(resolution, this.chunksPerSide, index, axis))
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
     for (let z = Math.max(0, rangeZ.firstSample); z <= Math.min(resolution - 1, rangeZ.lastSample); z += 1) {
       for (let y = Math.max(0, rangeY.firstSample); y <= Math.min(resolution - 1, rangeY.lastSample); y += 1) {
         for (let x = Math.max(0, rangeX.firstSample); x <= Math.min(resolution - 1, rangeX.lastSample); x += 1) {
           const index = this.index(x, y, z)
+          if (protectedSample?.(x * spacing - VOXEL_WORLD_SIZE / 2, y * spacing, z * spacing - VOXEL_WORLD_SIZE / 2)) continue
           let changed = false
           if (elastic) {
             const before = density[index]
@@ -632,7 +635,6 @@ export class PlanetWorld {
       }
     }
     if (min[0] === Infinity) return null
-    const spacing = sampleSpacing(resolution)
     const center = [0, 1, 2].map(axis => (min[axis] + max[axis]) / 2 * spacing)
     return { x: center[0] - VOXEL_WORLD_SIZE / 2, y: center[1], z: center[2] - VOXEL_WORLD_SIZE / 2,
       radius: Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2 * spacing }

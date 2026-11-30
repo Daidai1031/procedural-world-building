@@ -1,3 +1,4 @@
+import { stationTerrainProtection } from './depotGround'
 import { tuning } from '../config/tuning'
 import type { Resident, ResidentState, RunState, createRunStore } from '../state/runState'
 import { registryFor } from '../state/planets'
@@ -320,7 +321,7 @@ function stepDig(world: PlanetWorld, store: Store, body: PoacherBody) {
   const head = body.head - step
   if (head < 0.3) return give()
   const point = scale(unit(target.position), head)
-  const edit = world.edit('dig', { x: point[0], y: point[1] + HALF, z: point[2] }, rules.digRadius)
+  const edit = world.edit('dig', { x: point[0], y: point[1] + HALF, z: point[2] }, rules.digRadius, 'radial', false, stationTerrainProtection(store.getState().depot))
   let gained: Goods = {}
   if (edit.changed) {
     store.setState({ planetRemaining: world.planetRemaining })

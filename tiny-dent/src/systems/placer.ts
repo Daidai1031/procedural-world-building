@@ -1,3 +1,4 @@
+import { stationTerrainProtection } from './depotGround'
 import { Vector3 } from 'three'
 import type { RunState, createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
@@ -275,8 +276,8 @@ function stepPlacer(spec: PlacerSpec, world: PlanetWorld, store: RunStore, sourc
   if (robot.phaseTicks < rules.workTicks * (crew.work?.[spec.prefix] ?? 1)) return robot
   if (shearing) {
     const { anchor } = robot.site
-    world.groom('shear', { x: anchor[0], y: anchor[1] + HALF, z: anchor[2] }, tuning.surface.shear.radius)
-    recordDisturbance(store, anchor, 'robot', false)
+    const sheared = world.groom('shear', { x: anchor[0], y: anchor[1] + HALF, z: anchor[2] }, tuning.surface.shear.radius, stationTerrainProtection(store.getState().depot))
+    if (sheared > 0) recordDisturbance(store, anchor, 'robot', false)
   } else addStructure(store, robot.site.kind, robot.site.anchor, robot.site.normal, robot.id)
   robot.placed += 1
   robot.site = null

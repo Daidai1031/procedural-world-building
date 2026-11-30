@@ -1,3 +1,4 @@
+import { stationTerrainProtection } from './depotGround'
 import { recordFill } from './history'
 import { notifyGroundChanged } from './workSites'
 import { recordDisturbance } from './residents'
@@ -216,8 +217,10 @@ function buildPatch(world: PlanetWorld, store: RunStore, ground: Vec3, material:
 
 function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind: Exclude<BuilderJob, 'patch'>, ground: Vec3, level: number) {
   const direction = unit(ground)
+  const protectedSample = stationTerrainProtection(store.getState().depot)
   if (combs(world, kind)) {
-    const combed = world.groom('comb', { x: ground[0], y: ground[1] + HALF, z: ground[2] }, rules.flattenRadius)
+    const combed = world.groom('comb', { x: ground[0], y: ground[1] + HALF, z: ground[2] }, rules.flattenRadius, protectedSample)
+    if (combed === 0) return
     store.setState((state) => ({ economy: { ...state.economy, preparedSamples: state.economy.preparedSamples + combed } }))
     notifyGroundChanged(store, ground, rules.flattenRadius, world)
     recordDisturbance(store, ground, 'robot', false)
@@ -225,8 +228,8 @@ function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind
   }
   const targetLevel = kind === 'flatten' ? localSurfaceLevel(world, ground) : level
   const result = kind === 'flatten'
-    ? world.edit('flatten', ((p) => ({ x: p[0], y: p[1] + HALF, z: p[2] }))(scale(direction, targetLevel)), rules.flattenRadius, 'radial', true)
-    : world.edit('add', { x: ground[0], y: ground[1] + HALF, z: ground[2] }, rules.fillRadius)
+    ? world.edit('flatten', ((p) => ({ x: p[0], y: p[1] + HALF, z: p[2] }))(scale(direction, targetLevel)), rules.flattenRadius, 'radial', true, protectedSample)
+    : world.edit('add', { x: ground[0], y: ground[1] + HALF, z: ground[2] }, rules.fillRadius, 'radial', false, protectedSample)
   if (!result.changed) return
   store.setState((state) => ({
     planetRemaining: world.planetRemaining,

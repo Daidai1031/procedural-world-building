@@ -11,7 +11,8 @@ import { addStructure, isSowable, stepStructures, surfaceNormal } from '../src/s
 import { advanceClock } from '../src/systems/history'
 import { stepPoacher, summonPoacher, warehouseTarget } from '../src/systems/poacher'
 import { setWitness } from '../src/systems/poacherWitness'
-import { distance } from '../src/systems/geometry'
+import { distance, HALF } from '../src/systems/geometry'
+import { useTerrainTool } from '../src/tools/terrainTool'
 import { spaceportSpot } from '../src/systems/trainArrival'
 import type { PlanetWorld } from '../src/world/planet'
 
@@ -29,6 +30,25 @@ function until(store: Store, world: PlanetWorld, done: () => boolean, limit = 20
   for (let i = 0; i < limit; i += 1) { if (done()) return i; tick(store, world) }
   throw new Error(`not reached in ${limit} ticks`)
 }
+
+test('a reserved station protects its terrain from manual brushes without blocking edits outside it', () => {
+  const seed = '1380'
+  const store = createRunStore(seed)
+  const world = registryFor(store).world(seed)
+  const spots = depotSpots(world, store.getState())
+  store.setState({ depot: { ...spots, stationBuilt: false, warehouseBuilt: false, progress: 0, lastPickup: 0 } })
+  const { station, frame } = spots
+  const point = { x: station[0], y: station[1] + HALF, z: station[2] }
+  const before = world.densityAt(point.x, point.y, point.z)
+  const economy = store.getState().economy
+  for (const mode of ['dig', 'add', 'flatten'] as const) {
+    assert.equal(useTerrainTool(world, store, mode, point, 0.18, 'radial').changed, false, mode)
+  }
+  assert.deepEqual(store.getState().economy, economy)
+  const edge = onStationGround(world, frame!, 4.3 * tuning.depot.stationScale, 0)
+  assert.ok(useTerrainTool(world, store, 'dig', { x: edge[0], y: edge[1] + HALF, z: edge[2] }, 0.7, 'radial').removedSamples > 0)
+  assert.equal(world.densityAt(point.x, point.y, point.z), before)
+})
 
 test('D-114: the station goes on the flattest open ground, level with it, the warehouse behind the cargo side', () => {
   for (const seed of ['depot-spots', '1380/signal-3']) {

@@ -1,3 +1,4 @@
+import { stationTerrainProtection } from './depotGround'
 import { recordDig } from './history'
 import { notifyGroundChanged } from './workSites'
 import { recordDisturbance } from './residents'
@@ -231,7 +232,7 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
     robot.position[1] - direction[1] * digStep,
     robot.position[2] - direction[2] * digStep,
   ]
-  const edit = world.edit('dig', { x: next[0], y: next[1] + HALF, z: next[2] }, miner.digRadius)
+  const edit = world.edit('dig', { x: next[0], y: next[1] + HALF, z: next[2] }, miner.digRadius, 'radial', false, stationTerrainProtection(depot))
   if (edit.changed) {
     // D-026/D-066: what the Miner removes becomes this planet's native material, which the Builder can fill with.
     store.setState({ planetRemaining: world.planetRemaining })

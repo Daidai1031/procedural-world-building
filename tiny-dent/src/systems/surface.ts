@@ -1,3 +1,4 @@
+import { stationTerrainProtection } from './depotGround'
 import { recordDig, recordFill } from './history'
 import { tuning } from '../config/tuning'
 import type { createRunStore } from '../state/runState'
@@ -14,7 +15,7 @@ const midpoint = (a: Vec3, b: Vec3): Vec3 => [(a[0] + b[0]) / 2, (a[1] + b[1]) /
 // SUR-09: runs every frame on the active planet in every mode, since the ground heals whoever is watching.
 // An inactive planet is frozen (D-040), so its timers simply wait for the player to come back.
 export function stepSurface(world: PlanetWorld, store: RunStore, seconds: number) {
-  const moved = world.settle(seconds)
+  const moved = world.settle(seconds, stationTerrainProtection(store.getState().depot))
   if (moved.length === 0) return
   for (const { x, y, z, radius } of moved) {
     notifyGroundChanged(store, [x, y - HALF, z], radius, world)
@@ -30,11 +31,12 @@ export function stepSurface(world: PlanetWorld, store: RunStore, seconds: number
 export function crackBurrows(world: PlanetWorld, store: RunStore, center: Vec3) {
   const { seed, crack } = { seed: store.getState().seed, crack: tuning.surface.crack }
   if (surfaceOf(seed).brittleness === 0) return
+  const protectedSample = stationTerrainProtection(store.getState().depot)
   for (const burrow of burrowSites(seed)) {
     const middle = midpoint(burrow.mouth, burrow.pocket)
     if (distance(center, middle) > crack.reach || !burrowOpen(world, burrow)) continue
     if (hashSeed(`${seed}:crack:${burrow.id}:${world.chips}`) / 4294967296 >= crack.chance) continue
-    const result = world.edit('add', toGrid(middle), tuning.residents.burrows.tunnelRadius * crack.plug)
+    const result = world.edit('add', toGrid(middle), tuning.residents.burrows.tunnelRadius * crack.plug, 'radial', false, protectedSample)
     if (result.changed) notifyGroundChanged(store, middle, tuning.residents.burrows.tunnelRadius * crack.plug, world)
   }
 }
@@ -44,6 +46,7 @@ export function meltUnderRobots(world: PlanetWorld, store: RunStore) {
   if (world.surface !== 'ice') return
   const rules = tuning.surface.melt
   const state = store.getState()
+  const protectedSample = stationTerrainProtection(state.depot)
   const heat: typeof state.heat = {}
   const sunk = new Map<string, Vec3>()
   for (const robot of [...state.robots, ...state.gardeners, ...state.riggers, ...state.builders]) {
@@ -54,7 +57,7 @@ export function meltUnderRobots(world: PlanetWorld, store: RunStore) {
     heat[robot.id] = { direction: still ? last.direction : direction, ticks }
     if (ticks < rules.afterTicks || ticks % rules.everyTicks !== 0) continue
     const ground = scale(direction, surfaceRadius(world.densityAt, direction))
-    const result = world.edit('dig', toGrid(ground), rules.radius)
+    const result = world.edit('dig', toGrid(ground), rules.radius, 'radial', false, protectedSample)
     if (!result.changed) continue
     recordDig(store, ground, rules.radius, robot.id)
     sunk.set(robot.id, scale(direction, Math.hypot(...hoverGoal(world.densityAt, direction, tuning.miner.hoverHeight))))
