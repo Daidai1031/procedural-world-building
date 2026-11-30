@@ -16,6 +16,7 @@ import { landingQuality } from '../systems/exploration'
 import { unit, type Vec3 } from '../systems/geometry'
 import type { LandTarget } from '../ui/LandHint'
 import { flattenNormal, type FlattenOrientation } from '../world/flattenPlane'
+import { pickWorld, useSystemView } from '../state/systemView'
 
 const discNormal = new Vector3(0, 0, 1)
 
@@ -91,6 +92,8 @@ export function PlanetView({ world, baseRadius, clusters, collectedIds, radius, 
   // A preview left over from the previous tool would otherwise stay on screen until the pointer moves.
   useEffect(() => hidePreview(), [activeTool])
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
+    // In the system view the player's own world can be clicked to focus it, like any other world (then held to return).
+    if (activeTool === 'explore' && event.button === 0 && event.delta <= 5 && useSystemView.getState().phase === 'system') { event.stopPropagation(); pickWorld(world.seed); return }
     if (activeTool === 'explore' || event.button !== 0 || event.delta > 5) return
     event.stopPropagation()
     onTarget({

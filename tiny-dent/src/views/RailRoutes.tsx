@@ -10,6 +10,8 @@ import { tuning } from '../config/tuning'
 import { systemViewFrame } from '../state/systemView'
 import { useRailLayers } from '../state/railLayers'
 import { TrainModel } from './TrainModel'
+import { planetConfig } from '../world/planet'
+import { stampColor } from '../ui/kit/stamp'
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -25,11 +27,13 @@ export function RailRoutes({ layout, store }: { layout: SystemLayout; store: Ret
   const layers = useRailLayers()
   const lines = useMemo(() => routes.filter(route => route.status === 'open' && layout.positions[route.a] && layout.positions[route.b]).map(route => {
     const geometry = new BufferGeometry().setFromPoints([new Vector3(...layout.positions[route.a]).add(lift), new Vector3(...layout.positions[route.b]).add(lift)])
-    const line = new Line(geometry, new LineBasicMaterial({ color: new Color(palette.system.rail), transparent: true, opacity: 0 }))
+    // UI restyle 5.10: an open route is drawn in the stamp colour of the world at its far end.
+    const far = route.a === store.getState().seed ? route.b : route.a
+    const line = new Line(geometry, new LineBasicMaterial({ color: new Color(stampColor[planetConfig(far).surface] ?? palette.system.rail), transparent: true, opacity: 0 }))
     line.frustumCulled = false
     line.raycast = () => {}
     return { id: route.id, line }
-  }), [routes, layout])
+  }), [routes, layout, store])
   useEffect(() => () => lines.forEach(({ line }) => { line.geometry.dispose(); (line.material as LineBasicMaterial).dispose() }), [lines])
   const trains = useRef(new Map<string, Group>())
   const point = useMemo(() => new Vector3(), [])

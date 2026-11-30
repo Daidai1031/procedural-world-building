@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import type { SystemPlanet } from '../systems/system'
 import type { SystemLayout } from '../systems/systemView'
 import type { ProjectSphere } from '../views/ScreenProjector'
@@ -7,6 +7,8 @@ import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import { tuning } from '../config/tuning'
 import { PoacherGlyph } from './PoacherGlyph'
 import { systemViewFrame, useSystemView } from '../state/systemView'
+import { Icon } from './kit/Icon'
+import { stampColor } from './kit/stamp'
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
@@ -41,11 +43,12 @@ export function SystemLabels({ planets, layout, sphereRef, alert = null }: { pla
   return <div className="system-tags" aria-hidden="true">
     {planets.filter(planet => layout.positions[planet.seed]).map(planet => <div key={planet.seed} className="system-tag"
       ref={element => { if (element) tags.current.set(planet.seed, element); else tags.current.delete(planet.seed) }}
-      data-active={planet.active} data-open={hover === planet.seed || focus === planet.seed}>
+      data-active={planet.active} data-open={hover === planet.seed || focus === planet.seed} data-visited={planet.visited}
+      style={{ '--tag-stamp': stampColor[planetConfig(planet.seed).surface] } as CSSProperties}>
       {alert === planet.seed && <i className="poacher-flag" title="The Star Poacher is here, or was last seen here"><PoacherGlyph size={22} /></i>}
-      <strong>{planet.name}</strong>
       {planet.active && <em>YOU ARE HERE</em>}
-      {(hover === planet.seed || focus === planet.seed) && <small>{planet.traits}</small>}
+      <strong><i className="system-tag-swatch" />{planet.name}{!planet.visited && <Icon name="signal" />}</strong>
+      {(hover === planet.seed || focus === planet.seed) && !planet.active && <small>{planet.traits}</small>}
     </div>)}
   </div>
 }
