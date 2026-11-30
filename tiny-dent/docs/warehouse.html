@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>仓库 · 小仓库和它的扩建</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Outfit:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Same paper world as the station, resident and vegetation guides: stage on the left, guide on the right. */
+:root {
+  --paper: #F3F1EB; --card: #FBFAF6; --ink: #353632; --ink-soft: #62635c; --line: #d6d3ca; --accent: #c98a2b;
+  --font-title: 'Audiowide', 'Outfit', ui-sans-serif, sans-serif;
+  --font-display: 'Outfit', 'Noto Sans SC', ui-sans-serif, sans-serif;
+  --font-ui: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.6; }
+.app { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); min-height: 100%; }
+.stage { position: sticky; top: 0; height: 100vh; min-height: 520px; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+header { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 4px; }
+h1 { margin: 0; font-family: var(--font-title); font-weight: 400; font-size: 26px; letter-spacing: -0.01em; line-height: 1.1; }
+h1 small { font-family: var(--font-display); font-size: 15px; font-weight: 500; color: var(--ink-soft); margin-left: 10px; letter-spacing: 0; }
+header p { margin: 0; color: var(--ink-soft); font-size: 13.5px; max-width: 64ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 24px 0; align-items: center; }
+.tabs .lbl { font: 500 12px var(--font-display); color: var(--ink-soft); margin-right: 4px; min-width: 30px; }
+.tab { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: 500 13.5px var(--font-display); cursor: pointer; transition: background .2s var(--ease); }
+.tab.small { padding: 4px 11px; font-size: 12.5px; }
+.tab i { width: 10px; height: 10px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.tab:hover { background: var(--card); }
+.tab[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.tab:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.canvas-wrap { position: relative; flex: 1; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+canvas:active { cursor: grabbing; }
+.phases { position: absolute; left: 24px; right: 24px; top: 12px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
+.phase { font: 500 12px var(--font-display); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(251,250,246,.85); color: var(--ink-soft); }
+.phase.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.controls { position: absolute; left: 24px; right: 24px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
+.controls > * { pointer-events: auto; }
+.btn { border: 1px solid var(--ink); background: var(--card); color: var(--ink); font: 600 13px var(--font-display); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.stock { display: inline-flex; gap: 10px; align-items: center; background: rgba(251,250,246,.9); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font: 500 12.5px var(--font-display); }
+.stock input { width: 84px; accent-color: var(--accent); }
+.stock b { font-weight: 600; min-width: 1ch; display: inline-block; }
+.hint { font-size: 12px; color: var(--ink-soft); background: rgba(243,241,235,.85); padding: 2px 8px; border-radius: 6px; }
+.guide { padding: 26px 28px 48px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+h2 span { font-size: 14px; font-weight: 500; color: var(--ink-soft); margin-left: 8px; }
+h3 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 600; display: flex; align-items: baseline; gap: 8px; }
+h3 .en { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+.lede { margin: 0; color: var(--ink-soft); }
+.rule { margin: 0; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--card); border-radius: 0 10px 10px 0; font-size: 14px; }
+.rule ol, .rule ul { margin: 6px 0 0; padding-left: 20px; }
+.rule strong { font-family: var(--font-display); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; cursor: pointer; transition: border-color .2s var(--ease); }
+.card.on { border: 2px solid var(--accent); padding: 15px 17px; cursor: default; }
+.card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 14px; }
+.card dt { color: var(--ink-soft); font-size: 12.5px; font-weight: 600; padding-top: 2px; white-space: nowrap; font-family: var(--font-display); }
+.card dd { margin: 0; }
+.card .one { margin: 0; font-size: 14.5px; }
+.pro { color: #4f6b45; } .con { color: #8c4a35; }
+.tag { margin-left: auto; font: 600 12px var(--font-display); padding: 1px 9px; border-radius: 6px; background: var(--accent); color: #fff; }
+.note { font-size: 13px; color: var(--ink-soft); margin: 0; }
+code { font-size: 12.5px; background: var(--paper); padding: 0 4px; border-radius: 4px; }
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .stage { position: relative; height: 70vh; border-right: 0; border-bottom: 1px solid var(--line); }
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+  <section class="stage" aria-label="仓库预览">
+    <header>
+      <h1>Tiny Dent<small>仓库 · 小仓库和扩建</small></h1>
+      <p>仓库是公司的设施，每颗星球都一样。Rigger 先在车站货运一侧的后面盖一座小仓库（拱棚）。小仓库装满了，Rigger 回来把它扩建成大仓库（矿仓）。Miner 把矿卸在这里，等公司的货运来取；偷采者地里没矿可挖时，就来这里下手。</p>
+    </header>
+    <div class="tabs" id="designs" role="group" aria-label="看哪一座"><span class="lbl">仓库</span></div>
+    <div class="tabs" id="planets" role="group" aria-label="放在哪颗星球上"><span class="lbl">星球</span></div>
+    <div class="canvas-wrap">
+      <canvas id="c" aria-label="仓库的 3D 预览"></canvas>
+      <div class="phases" id="phases" aria-live="polite"></div>
+      <div class="controls">
+        <button type="button" class="btn" id="unload">Miner 卸货</button>
+        <button type="button" class="btn" id="steal">偷采者来偷</button>
+        <button type="button" class="btn" id="freight">货运取走</button>
+        <button type="button" class="btn" id="expand">Rigger 扩建</button>
+        <span class="stock">矿石 <input type="range" id="ore" min="0" max="6" step="1" value="5" aria-label="矿石数量"><b id="oreN">5</b>
+          材料 <input type="range" id="mat" min="0" max="3" step="1" value="2" aria-label="材料数量"><b id="matN">2</b></span>
+        <button type="button" class="btn" id="view" aria-pressed="false">轨道俯视</button>
+        <button type="button" class="btn" id="ghost" aria-pressed="true">车站位置</button>
+        <span class="hint">拖动旋转 · 滚轮缩放</span>
+      </div>
+    </div>
+  </section>
+  <main class="guide" id="guide"></main>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ================================================================== units
+   One model unit here = one unit of docs/stations-trains.html, drawn in the game at tuning.depot.stationScale = 0.12
+   world units. So the station's pier is 7.8 long here (0.94 in the world), and the warehouse stands
+   warehouseOffset = 0.45 world = 3.75 units behind the station's middle, on its cargo (-z) side. The Miner and the
+   pilferer are drawn at their game sizes, converted the same way. */
+const U = 0.12;
+const OFFSET = 0.45 / U;          // station middle, seen from the warehouse: +z
+const R = 15;                      // a piece of a small planet (radius 1.8 world)
+const gy = (x, z) => Math.sqrt(Math.max(0, R * R - x * x - z * z)) - R;
+
+/* ================================================================== clay helpers (from the station / resident guides) */
+function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash3(x, y, z) { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const l = (a, b, t) => a + (b - a) * t, c = (dx, dy, dz) => hash3(xi + dx, yi + dy, zi + dz);
+  return l(l(l(c(0,0,0), c(1,0,0), u), l(c(0,1,0), c(1,1,0), u), v), l(l(c(0,0,1), c(1,0,1), u), l(c(0,1,1), c(1,1,1), u), v), w) * 2 - 1;
+}
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = t => Math.max(0, Math.min(1, t));
+const seg01 = (k, a, b) => clamp01((k - a) / (b - a));
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const matCache = new Map();
+function paint(color, kind = 'body') {
+  const key = color + kind;
+  if (matCache.has(key)) return matCache.get(key);
+  const metal = kind === 'metal', ice = kind === 'ice', glossy = kind === 'glossy';
+  const m = new THREE.MeshStandardMaterial({ color, roughness: metal ? 0.42 : ice ? 0.3 : glossy ? 0.35 : 0.62, metalness: metal ? 0.18 : 0 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vClay;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvClay = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vClay;
+      float ch(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      vec3 q = vClay * 3.2; vec3 cell = floor(q); vec3 lc = fract(q) - 0.5 - (vec3(ch(cell), ch(cell + 1.7), ch(cell + 3.1)) - 0.5) * 0.4;
+      float d = length(lc);
+      float hgt = sin(d * 120.0) * smoothstep(0.42, 0.12, d) * step(0.55, ch(cell + 9.0)) * 0.0011
+                + (sin(vClay.x * 23.0 + sin(vClay.y * 17.0)) + sin(vClay.z * 19.0 + vClay.y * 11.0)) * 0.0016;
+      vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+      float dhx = dFdx(hgt), dhy = dFdy(hgt);
+      vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+      float det = dot(dpx, r1);
+      normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2));`);
+  };
+  matCache.set(key, m);
+  return m;
+}
+function finish(geo, { lumps = 0.006 } = {}) {
+  geo.deleteAttribute('uv');
+  geo = mergeVertices(geo, 1e-4);
+  if (lumps) {
+    geo.computeVertexNormals();
+    const p = geo.attributes.position, n = geo.attributes.normal, v = new THREE.Vector3(), nn = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); nn.fromBufferAttribute(n, i); v.addScaledVector(nn, vnoise(v.x * 6, v.y * 6, v.z * 6) * lumps); p.setXYZ(i, v.x, v.y, v.z); }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+function pebble(r, sx, sy, sz, seed) {
+  const rnd = mulberry(seed);
+  let geo = mergeVertices(new THREE.IcosahedronGeometry(r, 4).deleteAttribute('normal').deleteAttribute('uv'));
+  const p = geo.attributes.position, v = new THREE.Vector3(), o = rnd() * 10;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = 1 + vnoise(v.x * 3 + o, v.y * 3, v.z * 3) * 0.11; v.multiplyScalar(k); v.y = v.y < -r * 0.55 ? -r * 0.55 + (v.y + r * 0.55) * 0.3 : v.y; p.setXYZ(i, v.x * sx, v.y * sy, v.z * sz); }
+  geo.computeVertexNormals();
+  return finish(geo, { lumps: 0.012 });
+}
+function mesh(geo, material, parent) { const m = new THREE.Mesh(geo, material); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+const rb = (w, h, d, r = 0.05) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, Math.min(w, h, d) / 2 - 0.002));
+const M = (geo, col, parent, kind = 'body', lumps = 0.004) => mesh(finish(geo, { lumps }), paint(col, kind), parent);
+const T_ = (geo, col, parent, kind = 'metal') => M(geo, col, parent, kind, 0.0012);   // company parts: smooth, barely touched
+const glassMat = () => new THREE.MeshStandardMaterial({ color: '#cfe6ee', roughness: 0.12, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
+const doubleSided = (m) => { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; return m; };
+
+// The company's colours: the same as train A and the containment rover (cream, graphite, an amber waistline).
+const C = { body: '#e4e1d8', light: '#ecebe6', frame: '#3b3a37', dark: '#2c2c2b', amber: '#c9892f', inner: '#8f8d86', ore: '#cfa726', hz: '#e0a43a' };
+function hazard(parent, w, x, y, z, h = 0.12, rotY = 0) {
+  const n = Math.max(2, Math.round(w / 0.16)), geoA = [], geoB = [], sw = w / n;
+  for (let i = 0; i < n; i++) (i % 2 ? geoA : geoB).push(new THREE.BoxGeometry(sw, h, 0.02).translate(-w / 2 + sw / 2 + i * sw, 0, 0));
+  for (const [list, col] of [[geoA, C.hz], [geoB, C.dark]]) { const m = M(mergeGeometries(list), col, parent, 'glossy', 0); m.position.set(x, y, z); m.rotation.y = rotY; }
+}
+function plate(parent, title, sub, w, h, { bg = '#fbfaf6', fg = '#353632' } = {}) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * h / w); const k = cv.getContext('2d');
+  k.fillStyle = bg; k.fillRect(0, 0, cv.width, cv.height);
+  k.fillStyle = C.amber; k.fillRect(0, cv.height - 14, cv.width, 14);
+  k.fillStyle = fg; k.textAlign = 'center';
+  k.font = `${Math.round(cv.height * 0.36)}px Audiowide, sans-serif`; k.fillText(title, 256, cv.height * (sub ? 0.5 : 0.62));
+  if (sub) { k.font = `${Math.round(cv.height * 0.15)}px Outfit, sans-serif`; k.fillStyle = '#62635c'; k.fillText(sub, 256, cv.height * 0.76); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+  parent.add(m); return m;
+}
+const oreMat = new THREE.MeshStandardMaterial({ color: C.ore, emissive: '#c98a2b', emissiveIntensity: 0.35, roughness: 0.25 });
+const gemGeo = new THREE.OctahedronGeometry(0.13).scale(1, 1.35, 1);
+function gem(parent, s = 1) { const m = new THREE.Mesh(gemGeo, oreMat); m.scale.setScalar(s); m.castShadow = true; parent.add(m); return m; }
+const lampOn = (col) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0, roughness: 0.3 });
+
+/* ================================================================== planets (the ground changes; the warehouse does not) */
+const PLANETS = {
+  rock: { zh: '岩石', ground: '#bdbab3', kind: 'body', bale: '#a59aac' },
+  metal: { zh: '金属', ground: '#d3d6d9', kind: 'metal', bale: '#9aa0a8' },
+  plastic: { zh: '塑料', ground: '#e29400', kind: 'glossy', bale: '#1a48bd' },
+  fur: { zh: '绒毛', ground: '#ecd3b3', kind: 'body', bale: '#e6c2ad' },
+  ice: { zh: '冰晶', ground: '#a9d7e8', kind: 'ice', bale: '#cfeaf5' },
+};
+
+/* ================================================================== the three designs: text */
+const DESIGNS = {
+  shed: { zh: '小仓库', en: 'Secure Storage', role: 'B · 先盖的那座', sign: ['SECURE STORAGE', 'Nothing leaves without a receipt.'],
+    one: '一座波纹钢拱棚。正面的卷帘门朝着车站，屋脊是一条采光玻璃，顶上开一个投料舱口。Rigger 盖完车站就盖它。',
+    form: '半圆拱顶，二十多道细波纹，再加四道石墨粗肋，两侧各一道琥珀腰线。正面是石墨卷帘门，门下一条警示条，门两边各一列指示灯。屋脊是一整条玻璃，靠后开一个能翻起来的琥珀舱盖。后墙左下角有一块松了的钢板，颜色发灰，还歪着。里面左边码矿箱（两层，每层三个），右边码材料包（一层三个）。门左前方立一块 SECURE STORAGE 的牌子。',
+    unload: '舱盖翻开，Miner 悬停在舱口上方把矿投进去，舱盖再合上。',
+    stock: '门右边六盏琥珀灯表示矿：亮几盏就是装了几成。门左边三盏表示材料，灯的颜色跟着星球变。从轨道上俯视，能透过屋脊的玻璃看到里面的箱子。',
+    full: '六盏矿灯全亮，就是装满了。这时 Rigger 会来把它扩建成大仓库。',
+    poacher: '他绕到后墙，掀起那块松了的钢板，挤进去，抱着一块矿出来，钢板再啪地落回去。公司的牌子上还写着 SECURE STORAGE。',
+    freight: '卷帘门卷起，矿箱一个个滑出来，送往车站。',
+    size: '世界单位约 0.36 宽 × 0.39 深，高 0.21（偷采者高 0.15）' },
+  silo: { zh: '大仓库', en: 'Ore Bank', role: 'A · 扩建以后', sign: ['ORE BANK', 'Deposits welcome.'],
+    one: '一只站在四条腿上的大存钱罐。Miner 从头顶的漏斗投矿，正面一条玻璃窗看得见矿堆有多高。',
+    form: '圆筒仓身，下面是漏斗底和四条石墨支腿，腰上一圈琥珀色。正面竖着一条观察窗，旁边刻六道刻度。顶上是琥珀色进料口，口沿有四盏落点灯。正面下方是出料口、闸门和扳手，接一段通向车站的传送带。右边搭一个小棚架放材料包。',
+    unload: 'Miner 悬停在进料口正上方，落点灯一盏盏亮起来，矿从口里掉进去。',
+    stock: '观察窗里的矿堆往上涨，快满时进料口里也会露出矿尖。从轨道上俯视，是一个圆点加一圈琥珀环。',
+    full: '矿堆涨到观察窗顶就满了，只能等货运来取。大仓库不会再扩建。',
+    poacher: '他不爬，走到漏斗底下拉一下出料口的扳手。闸门一开，一块矿滚进他怀里，他再把闸门推回去。',
+    freight: '出料口打开，矿顺着传送带滑向车站。',
+    size: '世界单位约 0.39 宽 × 0.30 深，高 0.51（偷采者高 0.15，Miner 直径约 0.21）' },
+};
+const ORDER = ['shed', 'silo'];
+const ORE_MAX = 6, MAT_MAX = 3;
+// How much ore each holds, in the page's steps (one lamp of the small one = one step). The game's real numbers are
+// tuning values (smallCapacity, largeCapacity in tuning.depot); the page only shows the ratio, 1 : 2.
+const CAP = { shed: 6, silo: 12 };
+// All three are drawn 1.25x their modelled size, so the pilferer (0.15 world tall) can squeeze through the shed's flap.
+const K = 1.25;
+
+/* ================================================================== scene */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#F3F1EB');
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 300);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.minDistance = 4; controls.maxDistance = 60; controls.enablePan = false; controls.maxPolarAngle = Math.PI * 0.5;
+const VIEWS = { near: { pos: V(9.6, 6.4, 11.2), target: V(0, 2.2, 0.5) }, orbit: { pos: V(3.5, 30, 14), target: V(0, 0, 1.6) } };
+camera.position.copy(VIEWS.near.pos); controls.target.copy(VIEWS.near.target);
+{
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(5, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(vec3(0.114,0.125,0.149), vec3(0.953,0.945,0.922), smoothstep(-0.35, 0.45, h)), 1.); }' })));
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, 0.02).texture;
+  scene.environmentIntensity = 0.5;
+}
+scene.add(new THREE.HemisphereLight('#ffffff', '#b8b5ae', 1.5));
+const sun = new THREE.DirectionalLight('#ffffff', 2.3); sun.position.set(5, 9, 6);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -6, near: 1, far: 30 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02; scene.add(sun);
+
+/* ================================================================== the Miner (D-027 Miner E, at its game size) */
+function buildMiner() {
+  const g = new THREE.Group();
+  const cell = 0.02 / U, box = new THREE.BoxGeometry(cell * 0.96, cell * 0.96, cell * 0.96);
+  const lists = { body: [], band: [], lamp: [], graphite: [] };
+  for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) for (let z = -4; z <= 4; z++) {
+    const d = Math.hypot(x, y, z); if (d > 3.7 || d < 2.6) continue;
+    const eye = x >= 3 && (y === 0 || y === 1) && (z === 0 || z === -1);
+    (eye ? lists.lamp : y === 0 ? lists.band : lists.body).push(box.clone().translate(x * cell, y * cell, z * cell));
+  }
+  for (const [x, z] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) lists.graphite.push(box.clone().translate(x * cell, -4.3 * cell, z * cell));
+  lists.graphite.push(box.clone().scale(0.8, 0.8, 0.8).translate(0, -5.3 * cell, 0), box.clone().scale(0.5, 0.5, 0.5).translate(0, -6.1 * cell, 0));
+  const lamp = new THREE.MeshStandardMaterial({ color: C.amber, emissive: C.amber, emissiveIntensity: 1, roughness: 0.6 });
+  const mats = { body: new THREE.MeshStandardMaterial({ color: '#e4e1d8', roughness: 0.75 }), band: new THREE.MeshStandardMaterial({ color: '#3b3a37', roughness: 0.75 }), lamp, graphite: new THREE.MeshStandardMaterial({ color: '#3b3a37', roughness: 0.75 }) };
+  for (const k in lists) { const m = new THREE.Mesh(mergeGeometries(lists[k]), mats[k]); m.castShadow = true; g.add(m); }
+  const tilt = new THREE.Group(); tilt.rotation.z = 0.28; g.add(tilt);
+  const spin = new THREE.Group(); tilt.add(spin);
+  const rc = 0.013 / U, rr = 0.106 / U, ring = [[], []];
+  for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; ring[i % 6 === 0 ? 1 : 0].push(new THREE.BoxGeometry(rc, rc, rc).translate(Math.cos(a) * rr, 0, Math.sin(a) * rr)); }
+  ring.forEach((l, i) => { const m = new THREE.Mesh(mergeGeometries(l), new THREE.MeshStandardMaterial({ color: i ? '#2c2c2b' : '#3b3a37', roughness: 0.7 })); m.castShadow = true; spin.add(m); });
+  // What it carries home: a few ore lumps tucked under it.
+  const load = new THREE.Group(); load.position.y = -0.62; g.add(load);
+  for (const [x, z, s] of [[0, 0, 0.8], [0.14, 0.1, 0.6], [-0.12, 0.08, 0.55]]) { const o = gem(load, s); o.position.set(x, 0, z); }
+  return { g, spin, lamp, load };
+}
+
+/* ================================================================== the Rigger (D-057, at its game size) */
+function buildRigger() {
+  const g = new THREE.Group();
+  const cell = 0.02 / U, box = new THREE.BoxGeometry(cell * 0.96, cell * 0.96, cell * 0.96);
+  const lists = { body: [], band: [], lamp: [], graphite: [] };
+  for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) for (let z = -4; z <= 4; z++) {
+    const d = Math.hypot(x, y, z); if (d > 3.7 || d < 2.6) continue;
+    const eye = x >= 3 && (y === 0 || y === 1) && (z === 0 || z === -1);
+    (eye ? lists.lamp : y === 0 ? lists.band : lists.body).push(box.clone().translate(x * cell, y * cell, z * cell));
+  }
+  for (const x of [-2, 2]) for (const z of [-4, 4]) lists.graphite.push(box.clone().translate(x * cell, -4.3 * cell, z * cell));
+  lists.graphite.push(box.clone().translate(0, -4.3 * cell, 0));
+  for (let y = 4; y <= 8; y++) lists.graphite.push(box.clone().scale(y === 8 ? 0.7 : 1, y === 8 ? 0.7 : 1, y === 8 ? 0.7 : 1).translate(0, y * cell, 0));
+  const lamp = new THREE.MeshStandardMaterial({ color: C.amber, emissive: C.amber, emissiveIntensity: 1, roughness: 0.6 });
+  const mats = { body: new THREE.MeshStandardMaterial({ color: '#e4e1d8', roughness: 0.75 }), band: new THREE.MeshStandardMaterial({ color: '#6f8794', roughness: 0.75 }), lamp, graphite: new THREE.MeshStandardMaterial({ color: '#3b3a37', roughness: 0.75 }) };
+  for (const k in lists) { const m = new THREE.Mesh(mergeGeometries(lists[k]), mats[k]); m.castShadow = true; g.add(m); }
+  const head = new THREE.Group(); head.position.y = 9 * cell; g.add(head);
+  const hm = new THREE.MeshStandardMaterial({ color: '#e4e1d8', roughness: 0.75 });
+  const parts = [[0, 0, 0.7, lamp], [1, 0.4, 1, hm], [1.7, 0.8, 0.8, hm], [-1, 0.4, 1, hm], [-1.7, 0.8, 0.8, hm]];
+  for (const [x, y, s, m] of parts) { const b = new THREE.Mesh(new THREE.BoxGeometry(cell * s, cell * s, cell * s), m); b.position.set(x * cell, y * cell, 0); b.castShadow = true; head.add(b); }
+  return { g, head, lamp };
+}
+
+/* ================================================================== the pilferer (from docs/stations-trains.html, BUILD.poacher) */
+const PO = { body: '#5d5f6e', dark: '#3a3a44', mask: '#26252b', hat: '#e0b23a', sack: '#b08d5a', wood: '#8c6a45', steel: '#868b92' };
+function makeEye(parent, r, x, y, z, iris) {
+  const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  const lid = new THREE.Group(); g.add(lid);
+  mesh(finish(new THREE.SphereGeometry(r, 38, 26)).scale(1, 1, 0.6), paint('#fff8e9', 'glossy'), lid);
+  const pupil = new THREE.Group(); pupil.position.z = r * 0.42; lid.add(pupil);
+  mesh(finish(new THREE.SphereGeometry(r * 0.62, 32, 22)).scale(1, 1, 0.35), paint(iris, 'glossy'), pupil);
+  mesh(finish(new THREE.SphereGeometry(r * 0.32, 32, 22)).scale(1, 1, 0.45).translate(0, 0, r * 0.12), paint('#272331', 'glossy'), pupil);
+  mesh(finish(new THREE.SphereGeometry(r * 0.17, 22, 16)).translate(-r * 0.18, r * 0.2, r * 0.2), paint('#ffffff', 'glossy'), pupil);
+  return { g, lid, pupil, r };
+}
+function makeLegs(parent, color, spread, len) {
+  return [-1, 1].map(s => {
+    const pivot = new THREE.Group(); pivot.position.set(s * spread, len + 0.02, 0); parent.add(pivot);
+    mesh(finish(new THREE.CapsuleGeometry(0.065, len * 0.75, 3, 29)).translate(0, -len * 0.5, 0), paint(color), pivot);
+    mesh(finish(new THREE.SphereGeometry(0.085, 29, 19)).scale(1.1, 0.6, 1.35).translate(0, -len + 0.01, 0.03), paint(color), pivot);
+    return pivot;
+  });
+}
+function buildPoacher() {
+  const holder = new THREE.Group(); holder.scale.setScalar(0.2 / U);
+  const root = new THREE.Group(); holder.add(root);
+  const body = new THREE.Group(); body.position.y = 0.06; root.add(body);
+  M(pebble(0.34, 1.0, 1.0, 0.95, 41).translate(0, 0.34, 0), PO.body, body);
+  M(new THREE.TorusGeometry(0.315, 0.06, 10, 44).rotateX(Math.PI / 2).translate(0, 0.45, 0.01), PO.mask, body);
+  const eyes = [makeEye(body, 0.1, -0.13, 0.46, 0.31, '#c98a2b'), makeEye(body, 0.1, 0.13, 0.46, 0.31, '#c98a2b')];
+  const hat = new THREE.Group(); hat.position.set(0.02, 0.6, -0.02); hat.rotation.z = -0.16; body.add(hat);
+  M(new THREE.SphereGeometry(0.29, 26, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.78, 1.05), PO.hat, hat, 'glossy');
+  M(new THREE.CylinderGeometry(0.37, 0.37, 0.03, 30).translate(0, 0.01, 0.04), PO.hat, hat, 'glossy');
+  const lampMat = new THREE.MeshStandardMaterial({ color: '#fff4d6', emissive: '#ffd98a', emissiveIntensity: 0.9, roughness: 0.3 });
+  hat.add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.06, 16).rotateX(Math.PI / 2).translate(0, 0.12, 0.29), lampMat));
+  const arms = [-1, 1].map(s => {
+    const p = new THREE.Group(); p.position.set(s * 0.3, 0.38, 0.04); body.add(p);
+    M(new THREE.CapsuleGeometry(0.05, 0.14, 3, 10).translate(0, -0.1, 0), PO.body, p);
+    M(new THREE.SphereGeometry(0.065, 12, 8).translate(0, -0.2, 0), PO.dark, p);
+    p.userData.s = s; return p;
+  });
+  const sack = new THREE.Group(); sack.position.set(0.04, 0.42, -0.32); body.add(sack);
+  M(pebble(0.29, 1, 1.15, 0.9, 7), PO.sack, sack);
+  M(new THREE.TorusGeometry(0.08, 0.025, 6, 16).rotateX(Math.PI / 2).translate(0, 0.32, 0), shade(PO.sack, 0.7), sack);
+  const pick = new THREE.Group(); body.add(pick);
+  M(new THREE.CylinderGeometry(0.02, 0.022, 0.5, 8).translate(0, 0.25, 0), PO.wood, pick);
+  M(new THREE.TorusGeometry(0.15, 0.024, 6, 16, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2).translate(0, 0.5, 0), PO.steel, pick, 'metal');
+  pick.position.set(0.22, 0.4, -0.3); pick.rotation.set(-0.5, 0, -0.5);
+  const ore = gem(body, 0.9); ore.position.set(0, 0.24, 0.38); ore.visible = false;
+  // The rock he plays (D-114: "playing a rock"); in option C he stands on it.
+  const rock = M(pebble(0.3, 1.25, 0.7, 1.1, 77), '#8d8a84', root); rock.visible = false;
+  const legs = makeLegs(root, PO.dark, 0.15, 0.17);
+  return { holder, root, body, eyes, arms, legs, ore, rock, hat, holding: false };
+}
+function poserArms(P, dt) {
+  const hug = P.holding ? 1 : 0;
+  P.arms.forEach(a => { if (a.userData.lock) return; const s = a.userData.s; a.rotation.x += (-1.15 * hug - a.rotation.x) * Math.min(1, dt * 8); a.rotation.z += ((hug ? -0.45 : 0.22) * s - a.rotation.z) * Math.min(1, dt * 8); });
+}
+
+/* ================================================================== shared stock pieces */
+function oreCrate(parent, w = 0.46, h = 0.34, d = 0.46) {
+  // A company crate: cream, graphite bands, an amber lid square (seen from above) and an amber window with ore in it.
+  const g = new THREE.Group(); parent.add(g);
+  T_(rb(w, h, d, 0.05).translate(0, h / 2, 0), C.body, g);
+  for (const y of [0.05, h - 0.05]) T_(rb(w + 0.02, 0.035, d + 0.02, 0.015).translate(0, y, 0), C.frame, g);
+  T_(rb(w * 0.62, 0.02, d * 0.62, 0.008).translate(0, h + 0.005, 0), C.amber, g, 'glossy');
+  T_(rb(w * 0.6, h * 0.5, 0.03, 0.012).translate(0, h / 2, d / 2 + 0.005), C.amber, g, 'glossy');
+  const o = gem(g, 0.7 * Math.min(1, h / 0.34)); o.position.set(0, h / 2, d / 2 + 0.03); o.scale.z *= 0.5;
+  return g;
+}
+function bale(parent, col, kind, w = 0.44, h = 0.32, d = 0.44) {
+  const g = new THREE.Group(); parent.add(g);
+  M(rb(w, h, d, 0.1).translate(0, h / 2, 0), col, g, kind, 0.01);
+  T_(rb(0.06, h + 0.02, d + 0.02, 0.02).translate(0, h / 2, 0), C.frame, g);
+  return g;
+}
+
+/* ================================================================== A · the ore bank (silo) */
+function buildSilo(g, pl) {
+  const S = {};
+  const Y0 = 1.2, Y1 = 2.9, RR = 0.95, GAP = 0.3;
+  T_(new THREE.CylinderGeometry(1.15, 1.22, 0.14, 44).translate(0, 0.07, 0), C.frame, g, 'body');
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; T_(rb(0.15, Y0 + 0.05, 0.15, 0.04).translate(Math.sin(a) * 0.86, (Y0 + 0.05) / 2 + 0.1, Math.cos(a) * 0.86), C.frame, g); }
+  T_(new THREE.CylinderGeometry(RR, 0.2, 0.6, 44).translate(0, Y0 - 0.3, 0), C.body, g);
+  // The barrel, open at the front for its sight glass.
+  doubleSided(T_(new THREE.CylinderGeometry(RR, RR, Y1 - Y0, 56, 1, true, GAP, Math.PI * 2 - GAP * 2).translate(0, (Y0 + Y1) / 2, 0), C.body, g));
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(RR - 0.005, RR - 0.005, Y1 - Y0, 12, 1, true, -GAP, GAP * 2).translate(0, (Y0 + Y1) / 2, 0), glassMat()); g.add(glass);
+  for (const s of [-1, 1]) T_(rb(0.07, Y1 - Y0 + 0.04, 0.07, 0.02).translate(Math.sin(s * GAP) * (RR + 0.01), (Y0 + Y1) / 2, Math.cos(s * GAP) * (RR + 0.01)), C.frame, g);
+  for (let i = 1; i <= 6; i++) { const y = Y0 + 0.05 + (Y1 - Y0 - 0.15) * i / 6, a = GAP + 0.06; const t = T_(rb(0.12, 0.025, 0.03, 0.01), C.frame, g); t.position.set(Math.sin(a) * (RR + 0.02), y, Math.cos(a) * (RR + 0.02)); t.rotation.y = a; }
+  T_(new THREE.CylinderGeometry(RR + 0.02, RR + 0.02, 0.14, 56, 1, true, GAP + 0.04, Math.PI * 2 - GAP * 2 - 0.08).translate(0, 2.05, 0), C.amber, g, 'glossy');
+  for (const y of [Y0 + 0.02, Y1 - 0.02]) T_(new THREE.TorusGeometry(RR + 0.01, 0.035, 8, 56).rotateX(Math.PI / 2).translate(0, y, 0), C.frame, g);
+  // The ore inside: a column that rises with the stock, a lumpy heap on top.
+  S.fill = new THREE.Group(); S.fill.position.y = Y0; g.add(S.fill);
+  S.fillCol = new THREE.Mesh(new THREE.CylinderGeometry(RR - 0.06, RR - 0.06, 1, 40).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#c08f1c', emissive: '#8a5a0c', emissiveIntensity: 0.45, roughness: 0.45 })); S.fill.add(S.fillCol);
+  S.heap = new THREE.Group(); g.add(S.heap);
+  const hrnd = mulberry(5);
+  for (let i = 0; i < 16; i++) { const a = hrnd() * 6.28, r = Math.sqrt(hrnd()) * 0.75; const o = gem(S.heap, 0.8 + hrnd() * 0.6); o.position.set(Math.cos(a) * r, 0.05 + (0.75 - r) * 0.25, Math.sin(a) * r); o.rotation.set(hrnd(), hrnd() * 3, hrnd()); }
+  // Roof and the intake funnel, with four landing lamps for the Miner.
+  T_(new THREE.CylinderGeometry(0.52, RR + 0.03, 0.34, 48).translate(0, Y1 + 0.17, 0), C.body, g);
+  doubleSided(T_(new THREE.CylinderGeometry(0.56, 0.4, 0.26, 40, 1, true).translate(0, Y1 + 0.46, 0), C.amber, g, 'glossy'));
+  T_(new THREE.TorusGeometry(0.56, 0.05, 10, 40).rotateX(Math.PI / 2).translate(0, Y1 + 0.59, 0), C.amber, g, 'glossy');
+  M(new THREE.CircleGeometry(0.41, 32).rotateX(-Math.PI / 2).translate(0, Y1 + 0.35, 0), C.dark, g);
+  S.peek = new THREE.Group(); S.peek.position.y = Y1 + 0.38; g.add(S.peek);
+  for (const [x, z, s] of [[0, 0, 1], [0.17, 0.08, 0.8], [-0.14, 0.12, 0.75], [0.05, -0.17, 0.7]]) { const o = gem(S.peek, s); o.position.set(x, 0.06, z); }
+  S.lamps = [];
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, m = lampOn(C.amber); const l = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), m); l.position.set(Math.cos(a) * 0.66, Y1 + 0.58, Math.sin(a) * 0.66); g.add(l); S.lamps.push(m); }
+  // Discharge chute toward the station, its gate and lever; a short belt to the cargo side.
+  const chute = T_(rb(0.34, 0.26, 0.62, 0.05), C.frame, g); chute.position.set(0, 0.55, 0.3); chute.rotation.x = 0.55;
+  S.gate = new THREE.Group(); S.gate.position.set(0, 0.5, 0.6); g.add(S.gate);
+  T_(rb(0.38, 0.3, 0.05, 0.02).translate(0, -0.15, 0), C.amber, S.gate, 'glossy');
+  hazard(S.gate, 0.36, 0, -0.27, 0.03, 0.05);
+  S.lever = new THREE.Group(); S.lever.position.set(0.24, 0.55, 0.52); g.add(S.lever);
+  T_(new THREE.CylinderGeometry(0.018, 0.018, 0.3, 8).translate(0, 0.15, 0), C.frame, S.lever);
+  T_(new THREE.SphereGeometry(0.05, 12, 8).translate(0, 0.3, 0), C.amber, S.lever, 'glossy');
+  S.lever.rotation.x = -0.4;
+  T_(rb(0.52, 0.08, 1.5, 0.03).translate(0, 0.3, 1.55), C.dark, g, 'body');
+  for (let i = 0; i < 7; i++) T_(new THREE.CylinderGeometry(0.03, 0.03, 0.52, 8).rotateZ(Math.PI / 2).translate(0, 0.35, 0.9 + i * 0.22), C.inner, g);
+  for (const z of [1.0, 2.1]) for (const x of [-0.2, 0.2]) T_(rb(0.06, 0.3, 0.06, 0.02).translate(x, 0.12 + gy(x, z) * 0, z), C.frame, g);
+  // The material shelf, a lean-to on the right.
+  const sh = new THREE.Group(); sh.position.set(1.62, 0, -0.05); g.add(sh);
+  for (const x of [-0.42, 0.42]) for (const z of [-0.5, 0.5]) T_(rb(0.07, 1.12, 0.07, 0.02).translate(x, 0.56, z), C.frame, sh);
+  for (const y of [0.16, 0.62]) T_(rb(0.92, 0.05, 1.08, 0.02).translate(0, y, 0), C.body, sh);
+  const roof = T_(rb(1.06, 0.05, 1.22, 0.02), C.frame, sh); roof.position.set(0, 1.12, 0); roof.rotation.z = -0.22;
+  hazard(sh, 0.9, 0, 0.1, 0.56, 0.06);
+  S.matSlots = [[-0.2, 0.185, -0.24], [-0.2, 0.185, 0.24], [0.18, 0.645, 0]].map(p => { const b = bale(sh, pl.bale, pl.kind, 0.42, 0.34, 0.42); b.position.set(...p); return b; });
+  // Sign: a flat plate on the barrel's front left.
+  const sp = plate(g, ...DESIGNS.silo.sign, 0.62, 0.3); const sa = -0.95; sp.position.set(Math.sin(sa) * (RR + 0.06), 2.45, Math.cos(sa) * (RR + 0.06)); sp.rotation.y = sa;
+  S.level = 0;
+  return Object.assign(S, {
+    hover: V(0, Y1 + 1.75, 0), drop: V(0, Y1 + 0.4, 0),
+    setStock(ore, mat) {
+      S.level = ore; const h = 0.05 + (Y1 - Y0 - 0.15) * ore / CAP.silo;
+      S.fillCol.scale.y = h; S.fill.visible = ore > 0;
+      S.heap.position.y = Y0 + h; S.heap.visible = ore > 0;
+      S.peek.visible = ore >= CAP.silo - 1; S.peek.position.y = Y1 + 0.38 + (ore >= CAP.silo ? 0.04 : -0.04);
+      S.matSlots.forEach((b, i) => b.visible = i < mat);
+    },
+    intake(k) { S.lamps.forEach((m, i) => m.emissiveIntensity = k > i * 0.12 ? 1.2 * (0.6 + 0.4 * Math.sin(T * 9)) : 0); },
+    steal: { stand: [0.62, 1.0], face: -2.2,
+      run(k, P) {
+        const pull = seg01(k, 0.1, 0.35), back = seg01(k, 0.75, 0.95);
+        S.lever.rotation.x = -0.4 + 1.1 * ease(pull) - 1.1 * ease(back);
+        S.gate.rotation.x = 1.1 * ease(seg01(k, 0.2, 0.4)) * (1 - ease(back));
+        P.arms[0].userData.lock = k < 0.4; if (k < 0.4) { P.arms[0].rotation.x = -2.0 + 0.9 * ease(pull); P.arms[0].rotation.z = 0.3; }
+        const f = seg01(k, 0.38, 0.62);
+        if (!S.drip) { S.drip = gem(g, 0.9); }
+        S.drip.visible = f > 0 && f < 1;
+        S.drip.position.set(lerp(0, 0.36, f), lerp(0.42, 0.5, f) + Math.sin(f * Math.PI) * 0.3, lerp(0.7, 0.9, f));
+        if (f >= 1) P.holding = true;
+        if (k > 0.62 && k < 0.75) P.root.position.y = Math.sin(seg01(k, 0.62, 0.75) * Math.PI) * 0.1;
+      } },
+    freight(k) {
+      const open = ease(seg01(k, 0, 0.1)) * (1 - ease(seg01(k, 0.9, 1)));
+      S.gate.rotation.x = 1.1 * open;
+      const left = Math.round(S.startLevel * (1 - seg01(k, 0.1, 0.85)));
+      if (left !== S.level) { S.setStock(left, state.mat); }
+      flow(k, 0.1, 0.85, V(0, 0.38, 0.75).multiplyScalar(K), V(0, 0.4, 2.4).multiplyScalar(K));
+    },
+  });
+}
+
+/* ================================================================== B · the shed (quonset) */
+function buildShed(g, pl) {
+  const S = {};
+  const RR = 1.05, B = 0.14, Z0 = -1.2, Z1 = 1.0, L = Z1 - Z0, ZC = (Z0 + Z1) / 2, RG = 0.2;
+  T_(rb(2.4, B, 2.6, 0.05).translate(0, B / 2, ZC), C.frame, g, 'body');
+  const shell = (a0, len) => doubleSided(T_(new THREE.CylinderGeometry(RR, RR, L, 48, 1, true, a0, len).rotateX(Math.PI / 2).translate(0, B, ZC), C.body, g));
+  shell(Math.PI / 2, Math.PI / 2 - RG); shell(Math.PI + RG, Math.PI / 2 - RG);
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(RR - 0.01, RR - 0.01, L, 8, 1, true, Math.PI - RG, RG * 2).rotateX(Math.PI / 2).translate(0, B, ZC), glassMat()));
+  // Corrugation: fine ribs, and a few heavy graphite ones.
+  const fine = [];
+  for (let z = Z0 + 0.05; z < Z1 - 0.02; z += 0.1) fine.push(new THREE.TorusGeometry(RR + 0.01, 0.012, 4, 40, Math.PI).translate(0, B, z));
+  M(mergeGeometries(fine), shade(C.body, 0.93), g, 'metal', 0);
+  for (const z of [Z0 + 0.02, -0.65, ZC + 0.45, Z1 - 0.02]) T_(new THREE.TorusGeometry(RR + 0.03, 0.035, 8, 44, Math.PI).translate(0, B, z), C.frame, g);
+  // Amber waistline along both sides.
+  for (const s of [-1, 1]) T_(rb(0.04, 0.1, L, 0.02).translate(s * (RR + 0.01), B + 0.28, ZC), C.amber, g, 'glossy');
+  // Front wall with the shutter opening; the back wall with the loose panel.
+  const DW = 0.56, DH = 0.84;
+  const front = new THREE.Shape(); front.moveTo(-RR, 0); front.lineTo(-DW, 0); front.lineTo(-DW, DH); front.lineTo(DW, DH); front.lineTo(DW, 0); front.lineTo(RR, 0); front.absarc(0, 0, RR, 0, Math.PI, false);
+  T_(new THREE.ExtrudeGeometry(front, { depth: 0.08, bevelEnabled: false, curveSegments: 40 }).translate(0, B, Z1 - 0.08), C.light, g);
+  const PW0 = -0.62, PW1 = -0.24, PH = 0.42;
+  const back = new THREE.Shape(); back.moveTo(-RR, 0); back.lineTo(PW0, 0); back.lineTo(PW0, PH); back.lineTo(PW1, PH); back.lineTo(PW1, 0); back.lineTo(RR, 0); back.absarc(0, 0, RR, 0, Math.PI, false);
+  T_(new THREE.ExtrudeGeometry(back, { depth: 0.08, bevelEnabled: false, curveSegments: 40 }).translate(0, B, Z0), C.light, g);
+  S.flap = new THREE.Group(); S.flap.position.set((PW0 + PW1) / 2, B + PH, Z0 - 0.01); g.add(S.flap);
+  const fl = M(rb(PW1 - PW0 + 0.04, PH + 0.02, 0.04, 0.01).translate(0, -PH / 2, 0), '#b9b2a2', S.flap, 'metal', 0.006);
+  fl.rotation.z = 0.06;
+  hazard(S.flap, PW1 - PW0, 0, -PH + 0.05, -0.03, 0.04);
+  T_(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 8).rotateX(Math.PI / 2).translate(0.13, -0.04, -0.02), C.frame, S.flap);
+  // Shutter: slats hanging from a roll box.
+  T_(rb(DW * 2 + 0.16, 0.16, 0.18, 0.04).translate(0, B + DH + 0.05, Z1 + 0.04), C.frame, g);
+  S.shutter = new THREE.Group(); S.shutter.position.set(0, B + DH - 0.02, Z1 - 0.02); g.add(S.shutter);
+  for (let i = 0; i < 8; i++) T_(rb(DW * 2 - 0.02, 0.1, 0.035, 0.015).translate(0, -0.055 - i * 0.104, 0), i % 2 ? C.frame : shade(C.frame, 1.25), S.shutter);
+  hazard(g, DW * 2, 0, B + 0.04, Z1 + 0.03, 0.06);
+  // Gauges: ore lamps right of the door, material lamps left (their colour is the planet's).
+  S.oreLamps = []; S.matLamps = [];
+  for (let i = 0; i < ORE_MAX; i++) { const m = lampOn(C.amber); const l = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), m); l.position.set(0.78, B + 0.1 + i * 0.105, Z1 + 0.02); g.add(l); S.oreLamps.push(m); }
+  for (let i = 0; i < MAT_MAX; i++) { const m = lampOn(pl.bale); const l = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), m); l.position.set(-0.78, B + 0.1 + i * 0.105, Z1 + 0.02); g.add(l); S.matLamps.push(m); }
+  // Roof hatch where the Miner drops.
+  const HZ = -0.55, HY = B + RR;
+  T_(rb(0.62, 0.12, 0.62, 0.04).translate(0, HY + 0.01, HZ), C.frame, g);
+  S.lid = new THREE.Group(); S.lid.position.set(0, HY + 0.08, HZ - 0.31); g.add(S.lid);
+  T_(rb(0.6, 0.05, 0.6, 0.03).translate(0, 0, 0.3), C.amber, S.lid, 'glossy');
+  hazard(S.lid, 0.5, 0, 0.035, 0.3, 0.02, 0); S.lid.children.slice(-2).forEach(m => { m.rotation.x = -Math.PI / 2; m.position.set(0, 0.03, 0.3); });
+  // Inside: floor, ore crates on the left, bales on the right.
+  M(rb(2.0, 0.03, L - 0.1, 0.01).translate(0, B + 0.015, ZC), C.inner, g);
+  S.oreSlots = []; S.matSlots = [];
+  for (const y of [0, 1]) for (const z of [-0.8, -0.3, 0.2]) { const c = oreCrate(g, 0.42, 0.32, 0.42); c.position.set(-0.48, B + 0.03 + y * 0.42, z); S.oreSlots.push(c); }
+  for (const z of [-0.8, -0.3, 0.2]) { const b = bale(g, pl.bale, pl.kind, 0.42, 0.32, 0.42); b.position.set(0.48, B + 0.03, z); S.matSlots.push(b); }
+  // Sign on a post beside the door.
+  for (const x of [-1.62, -0.9]) T_(rb(0.05, 0.9, 0.05, 0.02).translate(x, 0.45 + B, Z1 + 0.5), C.frame, g);
+  const sp = plate(g, ...DESIGNS.shed.sign, 0.86, 0.3); sp.position.set(-1.26, B + 0.78, Z1 + 0.53);
+  S.level = 0;
+  return Object.assign(S, {
+    hover: V(0, HY + 1.6, HZ), drop: V(0, HY - 0.1, HZ),
+    setStock(ore, mat) {
+      S.level = ore;
+      S.oreSlots.forEach((c, i) => { c.visible = i < ore; c.position.z = c.userData.z0 ?? c.position.z; });
+      S.matSlots.forEach((b, i) => b.visible = i < mat);
+      S.oreLamps.forEach((m, i) => m.emissiveIntensity = i < ore ? 1.1 : 0);
+      S.matLamps.forEach((m, i) => m.emissiveIntensity = i < mat ? 0.7 : 0);
+    },
+    intake(k) { S.lid.rotation.x = -1.9 * ease(k < 0.5 ? k * 3 : (1 - k) * 3 > 1 ? 1 : (1 - k) * 3); },
+    steal: { stand: [-0.43, Z0 - 0.42], face: 0, cam: { pos: V(-7.5, 4.2, -7.5), target: V(-0.3, 0.8, -1.0) },
+      run(k, P) {
+        S.flap.rotation.x = 1.25 * ease(seg01(k, 0.05, 0.2)) * (1 - ease(seg01(k, 0.82, 0.92)));
+        const inn = ease(seg01(k, 0.2, 0.38)), out = ease(seg01(k, 0.58, 0.76));
+        P.holder.position.z = this._z0 + (0.62 * inn - 0.62 * out) * K;
+        P.body.scale.set(1, 1 - 0.35 * (inn - out), 1);
+        P.holder.position.y = this._y0 - 0.12 * (inn - out);
+        if (k > 0.47 && !P.holding) { P.holding = true; S.setStock(state.ore - 1, state.mat); }
+      } },
+    freight(k) {
+      S.shutter.scale.y = 1 - 0.92 * ease(seg01(k, 0, 0.15)) * (1 - ease(seg01(k, 0.9, 1)));
+      const n = S.startLevel, t = seg01(k, 0.15, 0.88);
+      S.oreSlots.forEach((c, i) => {
+        if (c.userData.z0 === undefined) c.userData.z0 = c.position.z;
+        if (i >= n) return;
+        const ord = n - 1 - i, kk = clamp01(t * n - ord * 0.85);
+        c.visible = kk < 1; c.position.z = c.userData.z0 + kk * 3.0; c.position.x = -0.48 + 0.48 * ease(kk * 2);
+      });
+      if (k >= 0.99) { S.oreSlots.forEach(c => c.position.set(-0.48, c.position.y, c.userData.z0)); }
+    },
+  });
+}
+
+const BUILDERS = { silo: buildSilo, shed: buildShed };
+
+/* ================================================================== a stream of ore, for the silo's freight */
+let flowGems = [];
+function flow(k, a, b, from, to) {
+  const t = seg01(k, a, b);
+  if (!flowGems.length) for (let i = 0; i < 8; i++) flowGems.push(gem(W, 0.8));
+  flowGems.forEach((m, i) => {
+    const kk = ((t * 6 + i / flowGems.length) % 1);
+    m.visible = t > 0 && t < 1;
+    m.position.lerpVectors(from, to, kk); m.rotation.y = kk * 6 + i;
+  });
+}
+
+/* ================================================================== the station's ghost: where it stands */
+function buildGhost(parent) {
+  const gh = new THREE.Group(); gh.position.z = OFFSET; parent.add(gh);
+  const mat = new THREE.MeshStandardMaterial({ color: '#3b3a37', transparent: true, opacity: 0.14, depthWrite: false });
+  const deck = new THREE.Mesh(new RoundedBoxGeometry(7.8, 0.14, 3.55, 2, 0.05), mat); deck.position.set(0, 0.45, 0.325); gh.add(deck);
+  for (const x of [-3.5, -1.75, 0, 1.75, 3.5]) for (const z of [2.1, -1.45]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.12), mat); p.position.set(x, 0.2, z); gh.add(p); }
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(9, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: C.amber, transparent: true, opacity: 0.5 })); rail.position.set(0, 0.56, 0); gh.add(rail);
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const k = cv.getContext('2d');
+  k.fillStyle = '#62635c'; k.font = '500 44px Outfit, "Noto Sans SC", sans-serif'; k.textAlign = 'center'; k.fillText('车站（示意）· 货运一侧 →', 256, 62);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.49), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  label.rotation.x = -Math.PI / 2; label.position.set(-2.4, 0.55, -1.0); gh.add(label);
+  return gh;
+}
+
+/* ================================================================== build / state */
+const state = { design: 'shed', planet: 'rock', ore: 5, mat: 2, ghost: true };
+let W = null, D = null, G = null, ghost = null, miner = null, rigger = null, P = null, T = 0, queue = [], cur = null;
+function makeDesign(id, pl) {
+  const g = new THREE.Group(); g.scale.setScalar(K); W.add(g);
+  const D = BUILDERS[id](g, pl);
+  D.hover.multiplyScalar(K); D.drop.multiplyScalar(K); D.steal.stand = D.steal.stand.map(v => v * K);
+  return { g, D };
+}
+function build() {
+  if (W) { scene.remove(W); W.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  matCache.forEach(m => m.dispose()); matCache.clear(); flowGems = [];
+  W = new THREE.Group(); scene.add(W);
+  const pl = PLANETS[state.planet];
+  const gm = M(new THREE.SphereGeometry(R, 160, 80).translate(0, -R, 0), pl.ground, W, pl.kind, 0.03); gm.castShadow = false;
+  ({ g: G, D } = makeDesign(state.design, pl));
+  D.setStock(state.ore, state.mat);
+  ghost = buildGhost(W); ghost.visible = state.ghost;
+  miner = buildMiner(); miner.g.visible = false; W.add(miner.g);
+  rigger = buildRigger(); rigger.g.visible = false; W.add(rigger.g);
+  P = buildPoacher(); P.holder.visible = false; W.add(P.holder);
+  queue = []; cur = null; setPhase(null);
+  if (typeof viewBtn !== 'undefined' && stealCam) { stealCam = false; camTo(viewBtn.getAttribute('aria-pressed') === 'true' ? VIEWS.orbit : VIEWS.near); }
+}
+let stealCam = false;
+
+/* ================================================================== little timelines */
+function setPhase(txt) { document.getElementById('phases').innerHTML = txt ? `<span class="phase on">${txt}</span>` : ''; }
+const MINER_FROM = V(-6, 5.5, -3), MINER_TO = V(6, 6, -4);
+const SEQ = {
+  unload() {
+    if (state.ore >= CAP[state.design]) {
+      if (state.design === 'shed') return [{ d: 1.4, label: '小仓库满了：叫 Rigger 来扩建', f() {} }, ...SEQ.expand()];
+      return [{ d: 1.6, label: '大仓库满了：等货运来取', f() {} }];
+    }
+    const H = D.hover, idx = state.ore;
+    const steps = [
+      { d: 2.2, label: 'Miner 飞回仓库', f(k) { miner.g.visible = true; miner.load.visible = true; miner.g.position.lerpVectors(MINER_FROM, H, ease(k)); miner.g.position.y += Math.sin(k * Math.PI) * 0.6; D.intake(k * 0.4); } },
+      { d: 1.6, label: '卸货', f(k) {
+        miner.g.position.copy(H); miner.g.position.y += Math.sin(T * 3) * 0.05; D.intake(0.4 + k * 0.6);
+        const f = seg01(k, 0.25, 0.75); miner.load.visible = f <= 0;
+        if (!this.drops) { this.drops = [0, 1, 2].map(i => gem(W, 0.7)); }
+        this.drops.forEach((m, i) => { const ff = clamp01(f * 1.3 - i * 0.15); m.visible = ff > 0 && ff < 1; m.position.set(D.drop.x + (i - 1) * 0.08, lerp(H.y - 0.6, D.drop.y, ff * ff), D.drop.z); m.rotation.y = ff * 5; });
+        if (k >= 1) { this.drops.forEach(m => W.remove(m)); }
+      }, end() { D.intake(1.2); } },
+    ];
+    if (D.place) steps.push({ d: 2.6, label: '吊车放进空格', f(k) { D.place(k, idx); if (k > 0.66 && state.ore === idx) setOre(idx + 1); } });
+    steps.push({ d: 2.0, label: 'Miner 回去干活', f(k) {
+      if (!D.place && state.ore === idx) setOre(idx + 1);
+      D.intake(1 + k); miner.g.position.lerpVectors(H, MINER_TO, ease(k)); }, end() { miner.g.visible = false; D.intake(5); } });
+    return steps;
+  },
+  steal() {
+    if (state.ore <= 0) return [{ d: 1.6, label: '仓库里没矿：他会转去偷材料（D-114）', f() {} }];
+    const st = D.steal, from = V(-4.2, 0, 3.4), at = V(st.stand[0], 0, st.stand[1]);
+    at.y = gy(at.x, at.z);
+    const walk = (a, b, k) => {
+      P.holder.position.lerpVectors(a, b, k); P.holder.position.y = gy(P.holder.position.x, P.holder.position.z);
+      const dir = Math.atan2(b.x - a.x, b.z - a.z); P.root.rotation.y = dir;
+      P.legs.forEach((l, i) => l.rotation.x = Math.sin(T * 11 + i * Math.PI) * 0.6);
+      P.body.rotation.x = 0.18; P.root.position.y = Math.abs(Math.sin(T * 11)) * 0.04;
+    };
+    const mid = st.stand[1] < -1 ? V(-1.7, 0, -1.9) : null;
+    const steps = [{ d: 0.1, f() { P.holder.visible = true; P.holding = false; P.ore.visible = false; if (st.cam) { stealCam = true; camTo(st.cam); } } }];
+    if (mid) { steps.push({ d: 2.0, label: '偷采者踮着脚过来', f(k) { walk(from, mid, k); } }, { d: 1.2, f(k) { walk(mid, at, k); } }); }
+    else steps.push({ d: 2.8, label: '偷采者踮着脚过来', f(k) { walk(from, at, k); } });
+    steps.push(
+      { d: 0.5, f(k) { P.legs.forEach(l => l.rotation.x = 0); P.body.rotation.x = 0; P.root.rotation.y = lerp(P.root.rotation.y, st.face, ease(k)); } },
+      { d: 3.6, label: '下手', start() { st._z0 = P.holder.position.z; st._y0 = P.holder.position.y; }, f(k) { st.run(k, P); P.ore.visible = P.holding; P.ore.scale.setScalar(P.holding ? 0.9 : 0.01); },
+        end() { st.done?.(); P.arms.forEach(a => a.userData.lock = false); P.body.position.y = 0.06; P.legs.forEach(l => l.position.y = 0.19); P.body.scale.set(1, 1, 1); if (state.ore === D.level) setOre(state.ore - 1); else setOre(D.level); } },
+      { d: 0.8, label: '得手', f(k) { P.root.position.y = Math.sin(k * Math.PI) * 0.15; P.eyes.forEach(e => e.g.scale.setScalar(1 + 0.3 * Math.sin(k * Math.PI))); } },
+      { d: 2.6, label: '溜走', start() { this.a = P.holder.position.clone(); }, f(k) { walk(this.a, V(-4.8, 0, 3.6), k); }, end() { P.holder.visible = false; P.holding = false; if (st.cam) { stealCam = false; } if (st.cam) camTo(viewBtn.getAttribute('aria-pressed') === 'true' ? VIEWS.orbit : VIEWS.near); } },
+    );
+    return steps;
+  },
+  // The small warehouse grows into the large one where it stands: the Rigger hovers over it, the shed folds down into
+  // its pad while the silo rises out of the same ground. What was in the shed is in the silo afterwards.
+  expand() {
+    if (state.design !== 'shed') return [{ d: 1.6, label: '已经是大仓库了', f() {} }];
+    const H = V(0, 6.0, 0.2), FROM = V(7, 7.5, -5), OUT = V(-7, 8, -5);
+    let A = null, scaffold = null, dust = [];
+    return [
+      { d: 2.4, label: 'Rigger 飞来', f(k) { rigger.g.visible = true; rigger.g.position.lerpVectors(FROM, H, ease(k)); rigger.g.position.y += Math.sin(k * Math.PI) * 0.6; rigger.head.rotation.y = T * 0.6; } },
+      { d: 6.0, label: '扩建成大仓库',
+        start() {
+          A = makeDesign('silo', PLANETS[state.planet]); A.g.scale.set(K, 0.001, K); A.D.setStock(state.ore, state.mat);
+          scaffold = new THREE.Group(); W.add(scaffold);
+          for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const m = T_(rb(0.07, 1, 0.07, 0.02).translate(0, 0.5, 0), C.frame, scaffold); m.position.set(Math.cos(a) * 1.75, 0, Math.sin(a) * 1.75); }
+          for (const y of [0.33, 0.66, 1]) { const r = T_(new THREE.TorusGeometry(1.75, 0.025, 6, 48).rotateX(Math.PI / 2), C.amber, scaffold, 'glossy'); r.position.y = y; r.userData.y = y; }
+          scaffold.scale.y = 0.001;
+        },
+        f(k) {
+          rigger.g.position.copy(H); rigger.g.position.y += Math.sin(T * 3) * 0.06; rigger.head.rotation.y = T * 2.4;
+          rigger.lamp.emissiveIntensity = Math.floor(T * 8) % 2 ? 1.4 : 0.2;
+          const up = ease(seg01(k, 0, 0.15)), sink = ease(seg01(k, 0.12, 0.45)), rise = ease(seg01(k, 0.4, 0.92)), down = ease(seg01(k, 0.9, 1));
+          scaffold.scale.y = Math.max(0.001, 3.6 * K * up * (1 - down));
+          G.scale.set(K, Math.max(0.001, K * (1 - sink)), K); G.visible = sink < 1;
+          A.g.scale.set(K, Math.max(0.001, K * rise), K);
+          if (Math.random() < 0.5 && k < 0.92) {
+            const a = Math.random() * 6.28, m = new THREE.Mesh(new THREE.SphereGeometry(0.12 + Math.random() * 0.1, 8, 6), new THREE.MeshStandardMaterial({ color: PLANETS[state.planet].ground, transparent: true, opacity: 0.8 }));
+            m.position.set(Math.cos(a) * 1.6, 0.1, Math.sin(a) * 1.6); W.add(m); dust.push({ m, v: V(Math.cos(a) * 0.6, 0.8 + Math.random() * 0.6, Math.sin(a) * 0.6), life: 1 });
+          }
+          dust = dust.filter(d => { d.life -= 1 / 60; d.m.position.addScaledVector(d.v, 1 / 60); d.m.scale.setScalar(1 + (1 - d.life) * 1.5); d.m.material.opacity = 0.8 * d.life; if (d.life <= 0) { W.remove(d.m); return false; } return true; });
+        },
+        end() { dust.forEach(d => W.remove(d.m)); W.remove(scaffold); W.remove(G); G = A.g; D = A.D; } },
+      { d: 2.2, label: 'Rigger 回去立天线', f(k) { rigger.head.rotation.y = T * 0.6; rigger.lamp.emissiveIntensity = 1; rigger.g.position.lerpVectors(H, OUT, ease(k)); },
+        end() { rigger.g.visible = false; select('design', 'silo'); } },
+    ];
+  },
+  freight() {
+    if (state.ore <= 0) return [{ d: 1.6, label: '没有矿可运', f() {} }];
+    return [{ d: 4.5, label: '公司货运取走全部矿石', start() { D.startLevel = state.ore; }, f(k) { D.freight(k); }, end() { flowGems.forEach(m => m.visible = false); setOre(0); } }];
+  },
+};
+function run(name) { queue.push(...SEQ[name]()); }
+function tick(dt) {
+  if (!cur && queue.length) { cur = { s: queue.shift(), t: 0 }; cur.s.start?.call(cur.s); if (cur.s.label) setPhase(cur.s.label); }
+  if (!cur) return;
+  cur.t += dt;
+  const k = Math.min(1, cur.t / cur.s.d);
+  cur.s.f.call(cur.s, k);
+  if (k >= 1) { cur.s.end?.call(cur.s); cur = null; if (!queue.length) setTimeout(() => { if (!cur && !queue.length) setPhase(null); }, 600); }
+}
+
+/* ================================================================== UI */
+function setOre(n) { state.ore = Math.max(0, Math.min(CAP[state.design], n)); D.setStock(state.ore, state.mat); oreIn.value = state.ore; document.getElementById('oreN').textContent = state.ore; }
+const oreIn = document.getElementById('ore'), matIn = document.getElementById('mat');
+oreIn.oninput = () => { if (cur || queue.length) return; setOre(+oreIn.value); };
+matIn.oninput = () => { state.mat = +matIn.value; document.getElementById('matN').textContent = state.mat; D.setStock(state.ore, state.mat); };
+document.getElementById('unload').onclick = () => run('unload');
+document.getElementById('steal').onclick = () => run('steal');
+document.getElementById('freight').onclick = () => run('freight');
+document.getElementById('expand').onclick = () => run('expand');
+const viewBtn = document.getElementById('view');
+let camTween = null;
+function camTo(v) { camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: v.pos, t1: v.target }; }
+viewBtn.onclick = () => {
+  const on = viewBtn.getAttribute('aria-pressed') !== 'true'; viewBtn.setAttribute('aria-pressed', on);
+  camTo(on ? VIEWS.orbit : VIEWS.near);
+};
+const ghostBtn = document.getElementById('ghost');
+ghostBtn.onclick = () => { state.ghost = !state.ghost; ghostBtn.setAttribute('aria-pressed', state.ghost); ghost.visible = state.ghost; };
+
+function tabs(el, items, key, small) {
+  for (const [id, label, sw] of items) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tab' + (small ? ' small' : ''); b.dataset.id = id;
+    b.innerHTML = (sw ? `<i style="background:${sw}"></i>` : '') + label;
+    b.setAttribute('aria-pressed', state[key] === id);
+    b.onclick = () => select(key, id);
+    el.appendChild(b);
+  }
+}
+function select(key, id) {
+  state[key] = id;
+  document.querySelectorAll(`#${key === 'design' ? 'designs' : 'planets'} .tab`).forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+  if (key === 'design') { oreIn.max = CAP[id]; state.ore = Math.min(state.ore, CAP[id]); oreIn.value = state.ore; document.getElementById('oreN').textContent = state.ore; }
+  build(); if (key === 'design') renderGuide();
+  document.getElementById('expand').style.display = state.design === 'shed' ? '' : 'none';
+}
+tabs(document.getElementById('designs'), ORDER.map(id => [id, DESIGNS[id].zh + ' · ' + DESIGNS[id].role.split(' · ')[0]]), 'design');
+tabs(document.getElementById('planets'), Object.entries(PLANETS).map(([id, p]) => [id, p.zh, p.ground]), 'planet', true);
+
+function renderGuide() {
+  const cards = ORDER.map(id => {
+    const d = DESIGNS[id], on = id === state.design;
+    return `<article class="card${on ? ' on' : ''}" data-id="${id}">
+      <h3>${d.zh}<span class="en">${d.en} · ${d.role}</span></h3>
+      <p class="one">${d.one}</p>
+      ${on ? `<dl>
+        <dt>外形</dt><dd>${d.form}</dd>
+        <dt>卸货</dt><dd>${d.unload}</dd>
+        <dt>库存</dt><dd>${d.stock}</dd>
+        <dt>装满</dt><dd>${d.full}</dd>
+        <dt>偷采者</dt><dd>${d.poacher}</dd>
+        <dt>货运</dt><dd>${d.freight}</dd>
+        <dt>尺寸</dt><dd>${d.size}</dd>
+      </dl>` : ''}
+    </article>`;
+  }).join('');
+  document.getElementById('guide').innerHTML = `
+    <h2>仓库<span>每颗星球都一样</span></h2>
+    <p class="lede">仓库是公司的东西，不是居民用本地材料造的，所以不分材质，五颗星球上用的是同一套。颜色沿用列车 A 和收容车：奶白、石墨，加一道琥珀腰线。脚下的地面和材料包的颜色跟着星球变（上面可以切星球看）。</p>
+    <div class="rule"><strong>它会长大</strong>
+      <ol>
+        <li>Rigger 盖完车站，就在车站货运一侧的后面盖一座<b>小仓库</b>（拱棚）。</li>
+        <li>Miner 每挖完一处，飞回来把矿卸进小仓库，等公司的货运来取。</li>
+        <li>小仓库<b>装满</b>时（六盏矿灯全亮），Rigger 放下手里的天线，飞回来在原地把它<b>扩建成大仓库</b>（矿仓）：拱棚往下收进地基，矿仓从同一块地上升起来，里面的东西一样不少。</li>
+        <li>大仓库能装的矿是小仓库的两倍。装满了就等货运，不会再扩建。</li>
+      </ol></div>
+    ${cards}
+    <div class="rule"><strong>还要你定的</strong>（接入说明里标了【待 daisy 确认】）
+      <ul>
+        <li>小仓库满了、Rigger 还没扩建完的时候，Miner 怎么办？我建议：带着矿停在仓库旁边等，扩建完了再卸。</li>
+        <li>两座的容量：我建议小仓库 12 块矿，大仓库 24 块，先这样，再边玩边调。</li>
+        <li>扩建要不要花钱或材料？我建议先不花，和盖小仓库一样，只花 Rigger 的时间。</li>
+      </ul></div>
+    <p class="note">这一页是设计源文件：外形、颜色、尺寸、动作都以它为准。仓库的地基要按大仓库留：<code>warehouseClear</code> 从 0.12 改成 0.2，这样扩建时不用再清一次地。</p>`;
+  document.querySelectorAll('.card').forEach(c => c.onclick = () => { if (c.dataset.id !== state.design) select('design', c.dataset.id); });
+}
+
+/* ================================================================== loop */
+function resize() { const r = canvas.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(0.05, clock.getDelta()); T += dt;
+  if (camTween) { camTween.t += dt / 1.2; const k = ease(camTween.t); camera.position.lerpVectors(camTween.p0, camTween.p1, k); controls.target.lerpVectors(camTween.t0, camTween.t1, k); if (camTween.t >= 1) camTween = null; }
+  tick(dt);
+  if (miner) { miner.spin.rotation.y = T * 1.2; miner.lamp.emissiveIntensity = 0.6 + 0.4 * Math.sin(T * 4); }
+  if (P && P.holder.visible) poserArms(P, dt);
+  if (P && P.holder.visible) P.eyes.forEach(e => { const b = (T % 3.2) < 0.12; e.lid.scale.y = b ? 0.15 : 1; });
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
+resize(); build(); renderGuide(); frame();
+document.getElementById('expand').style.display = state.design === 'shed' ? '' : 'none';
+window.__wh = { look(p, t) { camTween = null; camera.position.set(...p); controls.target.set(...t); }, state, select, run, setOre, camera, controls, VIEWS, advance(sec) { for (let i = 0; i < sec * 30; i++) { T += 1 / 30; tick(1 / 30); if (P && P.holder.visible) poserArms(P, 1 / 30); } } };
+</script>
+</body>
+</html>
