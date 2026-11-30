@@ -1,5 +1,7 @@
 # Tiny Dent — The Water planet
 
+> Historical archive. D-115 removed the Water planet, the Glassfin, mounds and platforms from the game on 2026-11-30. Nothing in this brief is built any more; do not implement it from here.
+
 | | |
 | --- | --- |
 | **Status** | Written 2026-11-04 before any code, as D-071 required, then built the same day (D-073 records what differs). Requirements: spec §4.28 (WAT). Roadmap: E7. |

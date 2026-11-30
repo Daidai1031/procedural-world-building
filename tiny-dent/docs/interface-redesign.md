@@ -11,7 +11,7 @@ Planned web experiment for [D-079–D-081](decisions.md#d-079--prototype-a-preci
 
 ## Creature fit
 
-Review the overview at normal scale and check actual creature models in the existing views where they are visible. Use the same specimens and framing for both palettes. Include a land resident such as Drillhead and an aquatic resident such as Glassfin where available.
+Review the overview at normal scale and check actual creature models in the existing views where they are visible. Use the same specimens and framing for both palettes. Include a land resident such as Drillhead where available.
 
 | Check | What to look for |
 | --- | --- |

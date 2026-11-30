@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | **Status** | Concept v0.7 — multi-planet procedural sandbox (D-034) |
-| **Last updated** | 2026-11-16 |
+| **Last updated** | 2026-11-30 |
 | **Answers the question** | *What is this game, why does it exist, and how should it feel?* |
 | **Not in this file** | Exact rules, numbers, data formats → [`spec.md`](spec.md). Tunable values → [`tuning.md`](tuning.md). Player-facing text → [`content.md`](content.md). |
 
@@ -144,7 +144,7 @@ What the player can do is shape the ground and the supply lines. What the player
 
 Each stage is designed so the player can *see why*: a stock count that matches what was dug, a manifest that matches what left, a creature whose card says why it stayed, a road whose card says how many trips made it. Dashboards are avoided; causes are shown where the effect is.
 
-Status: the material stock (Phase 1), trains (Phase 2), creature passports with migration (Phase 3), Builder habitat patches (Phase 4) and emergent roads (Phase 5) are built. The land half of ecology expansion (species as data) and the Water planet ([water-brief.md](water-brief.md), roadmap E7) are built; all six phases of D-065 now exist, none has had a long playtest.
+Status: the material stock (Phase 1), trains (Phase 2), creature passports with migration (Phase 3), Builder habitat patches (Phase 4) and emergent roads (Phase 5) are built. The land half of ecology expansion (species as data) is built; none of the phases has had a long playtest. The Water planet was built (D-073) and later removed (D-115).
 
 ---
 
@@ -194,9 +194,9 @@ Resident responses can prompt a player decision. Keep broadcasting an explicit p
 | Native material (D-066) | Choose where robots dig; read the stock | Create material from nothing |
 | Space train (D-067) | Build a route between two spaceports; choose what rides | Make a train skip time or run without cost |
 | Passport (D-068) | Offer a creature a seat; supply what it asks for; let it leave | Force a creature to stay or be happy |
-| Patch (D-069) | Aim a Builder at a place and spend shipped stock | Turn open water into land with soil alone |
+| Patch (D-069) | Aim a Builder at a place and spend shipped stock | Make a patch from stock the planet does not hold |
 | Road (D-070) | Dig, build and leave things where creatures walk | Draw a road; roads are made by use |
-| Ecology (D-071) | Visit planets of other materials | Expect Water before it has its own design |
+| Ecology (D-071) | Visit planets of other materials | Find a creature with no home material |
 
 In this slice Plastic's traveller is the Cairn and Metal's is the Cyclops Sentinel; the brief's "Rubber Duck" and "Drillhead" are roles, not new bodies (D-065).
 
@@ -603,6 +603,7 @@ Tracked in detail in [`decisions.md`](decisions.md#open-questions). Design-level
 
 ## Change log
 
+- **2026-11-30 / D-115:** Removed the Water planet from the status and the §7.8 table.
 - **2026-11-16 / D-108:** Recorded a click on the map that stands the Drifter on that spot, without marked landing sites or a confirm. Built.
 - **2026-11-16 / D-107:** Recorded visits that show whether the owner is home and where, sitting and walking together, a friend list, a photo album, and a world clock that waits until the owner returns. Not built.
 - **2026-11-16 / D-092:** Recorded the surface corner globe: hover to enlarge, rotate to choose another landing. Not built.

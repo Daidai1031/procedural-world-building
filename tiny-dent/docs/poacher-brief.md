@@ -73,7 +73,7 @@ Each row gives a recommendation. None is a rule yet. Rows Q1, Q2, Q7, Q8 and Q12
 | --- | --- | --- | --- |
 | Q1 | **Confirmed.** Player catch also calls the cart? | **Yes, the same cart routine.** | One removal path, one set of tests, and the de-duplication in §6 covers both. This is the item the author asked to have marked for confirmation. |
 | Q2 | **Confirmed.** How many poachers? | **Exactly one per saved world**, id `poacher-0`, created the first time he appears. | "A stable unique id" and "a record that accumulates" are easiest to verify with one. More are a later row, not a rewrite. |
-| Q3 | Appearance chance | A seeded roll once per world day while he is free, at most one on all planets, never on an ocean planet. Start near 1 in 6 per day. | Rare enough to be an event. A seeded roll on the world clock makes it reproducible in tests. |
+| Q3 | Appearance chance | A seeded roll once per world day while he is free, at most one on all planets. Start near 1 in 6 per day. | Rare enough to be an event. A seeded roll on the world clock makes it reproducible in tests. |
 | Q4 | How he moves between planets | **His own small craft, on the world clock.** He is not a train passenger and needs no open route. | Routes are being redesigned (D-112); a thief who needs a purchased route would depend on that. |
 | Q5 | Digging speed | A quarter of the Miner's dig step, no hover; he stands beside the hole, not in it. | He is a person with a spade next to a robot. Tune by playing. |
 | Q6 | When he leaves by himself | After carrying a fixed load, after finding no undug site, or after a stay limit. | A stay must end for the "planets visited" list to grow. |
@@ -84,7 +84,7 @@ Each row gives a recommendation. None is a rule yet. Rows Q1, Q2, Q7, Q8 and Q12
 | Q11 | What counts as "metal creature" | **The Nut Sentinel**, the resident whose home surface is metal. Any Sentinel on the planet patrols, wherever it lives. | It is the one species the lore already calls a patroller (its "beat"). |
 | Q12 | **Confirmed.** What counts as "patrolling" in v1 | The Sentinel's existing standing and wandering on the surface, plus a sight check. A planet with no Sentinel has no patrol; only the player can catch him there. | The simulation has no beat today (see §4). A real route is a separate feature. |
 | Q14 | **Confirmed 2026-11-29.** When can a Sentinel recognise him? (raised in PT-008) | **Only once he has started digging on this stay**, so he is caught red-handed and his record has something in it. | With the wider sight measured in PT-008, 4 of 9 patrol catches came about 44 ticks after he landed, before he took anything. Built 2026-11-29. |
-| Q13 | Which planets | All land planets. A planet with an ocean over its ground is skipped. | The ground graph and digging assume land. |
+| Q13 | Which planets | All planets. | Every planet is land since the Water planet was removed (D-115). |
 
 ## 3. Open (not decided; v1 does not guess)
 

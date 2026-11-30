@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Purpose** | The memory of the project. Every time the design or spec changes, the *reason* goes here, so we can tell later whether a change was a good idea. |
-| **Last updated** | 2026-11-16 |
+| **Last updated** | 2026-11-30 |
 
 ## How to use this file
 
@@ -773,7 +773,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 ## D-071 — Ecology grows by data; Water is its own slice
 
 - **Date:** 2026-11-04
-- **Status:** accepted; the land half (species as data) implemented 2026-11-04; the Water half is split out as D-073.
+- **Status:** accepted; the land half (species as data) implemented 2026-11-04; the Water half was split out as D-073 and removed by D-115.
 - **Decision:** Fur, Jelly, Ice and Rock get species roles and material rules as *profiles*, not new code paths. Water is separate: it needs a continuous volume, swimmers with 3D navigation, a depth requirement and a stable platform for anything built on land. It is not a painted solid sphere and it is not started before the five land slices have been played.
 - **As built (land half):** `content/species.ts` is a table with one row per species: its home surface, its fit on other surfaces (`kin`), five comfort weights that sum to 1 (material fit, stable home, quiet, company, plants), a solitary flag and a line for the card. `systems/migration.ts` reads only this table (no species is named in it), `homeSurface` and `wantedMaterial` derive from it, and a test adds a species at run time to show no code changes. The nine species keep their D-059 characters and their D-060 home surfaces; what is new is how each judges *other* ground: Moss Cap likes plants (the plants weight) and takes soil (rock 0.5), Crystal Crown weighs quiet 0.25 and loses about six times more comfort to noise than a Sentinel (quiet 0.05), a Hermit Shell scores higher alone (solitary), Slab weighs a stable home, a Cairn keeps the shared defaults. Every surface has a native species (fur → Moss Cap, jelly → Periscope, ice → Crystal Crown, rock → Facet, Slab, Hermit, Shard) and a visitor on foreign ground asks for its home surface's material (fibre, gel, ice, soil). A visitor's card gains a "Likes:" line. The earlier global weights in `tuning.migration` were removed.
 - **Not built:** per-material rules beyond species (for example plastic ground refusing plants), which need a decision on how a patch interacts with planting.
@@ -791,7 +791,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 ## D-073 — The Water planet is a condition with a real volume
 
 - **Date:** 2026-11-04
-- **Status:** accepted; implemented 2026-11-04 after the brief was written; automated checks in `tests/water.test.ts` (WAT-T1–T8, WAT-15); the ocean, its swimmers and the system-overview-free orbit view were checked by screenshot, not played for long. Requirements WAT-01–15 in the spec, brief in [water-brief.md](water-brief.md), roadmap E7.
+- **Status:** superseded by D-115 (removed 2026-11-30). Was implemented 2026-11-04 after the brief was written; the brief is kept in [archive/water-brief.md](archive/water-brief.md).
 - **Context:** D-071 required the Water slice to be scoped on its own, with real volumetric swimming, an aquatic habitat and an imported-platform rule, and not to be "a painted solid sphere". The engine's terrain is a single solid density field with a base material per planet; there is no volume field for water.
 - **Decision:**
   - Water is **not a seventh surface**. A Water planet keeps one of the six materials as its seabed, so every land system keeps working unchanged, and adds a **water radius**: a sphere that covers the whole core. "In water" is the real test *inside the water radius and not inside solid*; depth is the distance below that sphere. Digging the seabed deepens the water and building it shallows it.
@@ -1342,3 +1342,19 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
 - **Open:** the station's look per material (`docs/stations-trains.html` has five), the warehouse's look (no design yet), how the station relates to opening a route (D-112, P12), whether the freight is a visible train, and a planet-board line when he steals or when the freight calls.
 - **Supersedes:** D-039's "minerals sell on delivery" once a planet's warehouse stands (until then it holds); D-113's "only what nobody has dug" (he still prefers it).
 - **Affects:** spec §4.33 and §4.34 (DEP), roadmap P14, `systems/depot.ts` (new), `systems/miner.ts`, `systems/placer.ts`, `tools/collector.ts`, `systems/poacher.ts`, `render/models/poacher.ts` (new), `views/PoacherView.tsx`, `tests/depot.test.ts` (new).
+
+## D-115 — The Water planet is removed
+
+- **Date:** 2026-11-30
+- **Status:** accepted (the author's request, 2026-11-30); done the same day. 347 tests pass and the build succeeds.
+- **Context:** the D-087 commit (2026-11-15) set `tuning.water.chance` to 0 without a decision entry, so no ocean has been generated since, and the Glassfin was never one of the five active residents (`tuning.residents.activeKinds`). Saving (D-103) came later, so no save holds an ocean, a mound, a platform or a Glassfin. What was left was code that only a test fixture switched back on, a Builder job, a transport veto and a planet-board line that could never be reached, and documents that still described an ocean in play.
+- **Decision:** remove the Water planet and every design that existed only for it.
+  - **Planets.** `PlanetConfig.water`, the `${seed}:water` draw, the 0.30 core-radius cap, `PlanetWorld.waterRadius` and `PlanetWorld.washAway` are gone; `visibleRadius` is the core radius. With the chance at 0 the cap never applied, so no seeded value moves.
+  - **Glassfin.** The species row, its habitat (`aquatic`), its temperament, its body and the swimmer simulation (territories, depth fit, diving) are gone. `ResidentKind` has nine kinds.
+  - **Mounds and platforms.** `RunState.mounds`, the Builder's `platform` job, the patch's `anchor` flag and the erosion of unanchored ground are gone. A patch (D-069) is a material patch only. `isSuitable` and `isSowable` no longer take the patches.
+  - **Vetoes and messages.** Shipping no longer checks water; the ground graph, footprints, homes and plants no longer test for it; the robots' "everything here is under water" line, the ocean line in the system overview and the planet board's "No native residents live in this ocean" are gone. The Star Poacher's planet list no longer excludes oceans.
+  - **Files.** `systems/water.ts`, `views/WaterView.tsx` and `tests/water.test.ts` are deleted; the brief moves to [archive/water-brief.md](archive/water-brief.md).
+- **Kept on purpose:** `PlanetWorld`'s original-shape field (scar and elastic ground use it); the clay residents' "water nearby" TODO (D-096, an event near a home, not a planet); the brief [Tiny_Dent_Gameplay_Update_Spec.md](Tiny_Dent_Gameplay_Update_Spec.md), which is the author's source text.
+- **Why:** dead code still had to be read, typed and tested around (every seed scan in the tests filtered oceans out), and the documents promised a slice the game no longer has.
+- **Supersedes:** D-073 entirely; the Water half of D-071. Spec WAT-01–15, WAT-T1–T9, ECO-03–06 and PAT-05 are removed; roadmap E7 is closed as removed.
+- **Affects:** `world/planet.ts`, `config/tuning.ts`, `content/residents.ts`, `content/species.ts`, `render/models/residents.ts`, `state/runState.ts`, `systems/` (builder, comms, diaspora, footprints, logistics, migration, patches, placer, poacher, residents, satisfaction, simulation, structures, system, traffic), `graph/surfaceGraph.ts`, `tools/terrainTool.ts`, `views/ResidentsView.tsx`, `views/SystemWorlds.tsx`, `ui/PlanetBoard.tsx`, `App.tsx`, `ArrivalPerfApp.tsx`, the tests that filtered oceans, spec §4.25, §4.27, §4.28, roadmap E6/E7, tuning, design §7.8, README, procedural-system §6a, poacher brief Q3/Q13.

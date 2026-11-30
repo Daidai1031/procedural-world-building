@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Purpose** | The order of work, and what "done" means for each step. |
-| **Last updated** | 2026-11-18 |
+| **Last updated** | 2026-11-30 |
 | **Current focus** | Multi-planet ecosystem E1–E6 (D-065), in order; S1–S6 and Autopilot (D-043) still need a person's playtest |
 
 ## Next up — polish, onboarding and presentation (planned)
@@ -205,27 +205,15 @@ Built 2026-11-04. Tests: `tests/roads.test.ts` (graph, A*, heat and decay, road 
 Land half built 2026-11-04: Fur, Jelly, Ice and Rock species are rows in `content/species.ts`. Tests: `tests/species.test.ts`.
 
 - [x] Species roles and material rules for Fur, Jelly, Ice, Rock as data — ECO-01/02.
-- [x] Water planet: separate decision, brief and acceptance first — ECO-06 (D-073, [water-brief.md](water-brief.md)).
 - [ ] Per-material rules beyond species (for example plastic ground refusing plants) — needs a decision.
 
-### E7 — The Water planet (D-073)
+### E7 — The Water planet (D-073) — removed
 
-Built 2026-11-04. Tests: `tests/water.test.ts`. Seen on screen: an ocean planet from orbit, swimmers at 0.65–0.9 depth. Not watched: a Builder anchoring a mound in a live session, a land creature settling on a platform island, the overview with swimmers.
-
-**Playable when:** an ocean world has Glassfin swimming at several depths, a mound built in it washes away unless a platform anchors it, and a plant, a road and a land creature can live on an anchored island.
-
-- [x] Water radius, planet draw, depth — WAT-01/02.
-- [x] Water drawn over the seabed — WAT-03.
-- [x] Glassfin species and body — WAT-04.
-- [x] Swimming, depth need, noise — WAT-05/06/07.
-- [x] Shipping vetoes and no underwater homes — WAT-08/09.
-- [x] Mounds, erosion, platforms — WAT-10/11.
-- [x] Dry-ground rules for plants, antennas and the ground graph — WAT-12/13.
-- [x] Persistence and overview line — WAT-14/15.
+Built 2026-11-04, switched off with D-087 and removed by D-115 on 2026-11-30. The brief is in [archive/water-brief.md](archive/water-brief.md).
 
 ### E8 — Diaspora (D-091)
 
-Not started. Recorded 2026-11-15. Nothing here is built, and E1–E7 keep their current behaviour until it is.
+Not started. Recorded 2026-11-15. Nothing here is built, and E1–E6 keep their current behaviour until it is.
 
 **Playable when:** a planet with outward above 0 sends its least satisfied locals, Cap Cairns only in threes, a visitor's material and then a cutting follow on their own, and a passenger arrival whistles and, on the surface, shows the step-down.
 
@@ -233,7 +221,6 @@ Not started. Recorded 2026-11-15. Nothing here is built, and E1–E7 keep their 
 - [ ] Departures from satisfaction, with the five manners — DIA-03–05.
 - [ ] Letters, material, cuttings and derived quarters — DIA-06/07.
 - [x] Whistle and surface step-down — DIA-08–10, AUD-06, and P7. Implemented; visual/audio playtest pending.
-- [x] Tests WAT-T1–T9.
 
 ## Current roadmap — D-034–037
 
@@ -517,6 +504,7 @@ Frame rate while remeshing · confusion about the two views · getting trapped f
 
 ## Change log
 
+- **2026-11-30 / D-115:** E7 (the Water planet) removed; the ECO-06 item in E6 with it.
 - **2026-11-16 / D-108:** P11 records a click on the map that stands the Drifter there. P9's globe follows that click. Not started.
 - **2026-11-16 / D-107:** P10 records presence, friends, photos and a world that waits for its owner. Not started.
 - **2026-11-16 / D-092:** P9 records the surface corner globe. Not started.

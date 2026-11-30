@@ -104,7 +104,7 @@ This demonstrates rule-driven consequences without deciding that all mining harm
 
 Same-session persistence across travel is required. Saving across browser reloads, inactive-world simulation, update cadence and whether funds are global or local remain open. Do not promise all planets run continuously before choosing a performance budget.
 
-## 6a. Materials, trains, creatures and roads (D-065–D-073) — built, including the Water planet
+## 6a. Materials, trains, creatures and roads (D-065–D-072) — built
 
 The chain of section 1 gains a second loop that joins planets. Rules link to [spec.md](spec.md) §4.22–4.27 rather than repeat them.
 

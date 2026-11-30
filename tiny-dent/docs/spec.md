@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Status** | Draft v0.6 — resident feedback and persistent planets (D-034–037) |
-| **Last updated** | 2026-11-16 |
+| **Last updated** | 2026-11-30 |
 | **Answers the question** | *What exactly must the game do, and how do we know it does?* |
 | **Sibling files** | Why: [`design.md`](design.md) · Values: [`tuning.md`](tuning.md) · Text: [`content.md`](content.md) · Order of work: [`roadmap.md`](roadmap.md) · Why we chose: [`decisions.md`](decisions.md) |
 
@@ -584,7 +584,6 @@ Phase 4 (E4). Planned.
 | PAT-02 | A Builder patch job takes the stock, all or nothing, only when the patch is verified built; there is no earlier reservation, and a job that cannot be paid for or whose ground has moved costs nothing. | MVP | done |
 | PAT-03 | A patch changes habitat scoring for creatures near it and blends the ground colour, roughness and metalness there inside the terrain shader; it changes no physics. | MVP | done (painted by the terrain shader on the active planet) |
 | PAT-04 | Patches survive planet switches and are re-checked after terrain edits; a patch whose ground is gone is removed and its stock is not refunded. | MVP | done |
-| PAT-05 | Imported soil alone never gives a stable island on open water (applies from Phase 6). | MVP | deferred to Phase 6 |
 | PAT-06 | Plastic on metal makes a Plastic-role habitat; a patch on its own native ground does nothing new. | MVP | done |
 | PAT-07 | The `Habitat Suitability` layer shows the score for the selected creature's species. | MVP | todo (not built) |
 | PAT-08 | Legacy planets with no patches behave as before. | MVP | done |
@@ -602,7 +601,7 @@ Phase 5 (E5). Planned.
 | RDS-11 | A resident on the ground leaves heat as it walks, and starts its walk along a close worn road when that is not a long way round (D-075). | MVP | done |
 | RDS-05 | A road lowers its edge's cost by a fixed factor. | MVP | done |
 | RDS-06 | A terrain edit invalidates only edges within its reach (plus 1.5 node spacings); affected trips reroute within a bounded budget; a road across a cut is marked blocked. | MVP | done |
-| RDS-07 | Flying, underground and swimming agents have their own traversability and do not deposit road heat. | MVP | done (only ground walkers exist so far) |
+| RDS-07 | Flying and underground agents have their own traversability and do not deposit road heat. | MVP | done (only ground walkers exist so far) |
 | RDS-08 | The same inputs produce the same graph, routes and heat. | MVP | done |
 | RDS-09 | Layers `Navigation Nodes`, `Traffic Heat`, `Desire Paths`, `Built Roads` and `Blocked Edges` toggle; node and segment counts are capped. | MVP | done (checked by screenshot) |
 | RDS-10 | A selected road shows trip count, heat against threshold, cost and, after a reroute, why. | MVP | done (card opens from a list, not by clicking in the scene) |
@@ -615,32 +614,10 @@ Phase 6 (E6). Planned.
 | --- | --- | --- | --- |
 | ECO-01 | Fur, Jelly, Ice and Rock each get a species role and material rules as profile data, without new code paths. | Stretch | done (land half, D-071) |
 | ECO-02 | A new material or species is added by data and a test, not by editing the migration code. | Stretch | done (land half, D-071) |
-| ECO-03 | Water is a separate slice: continuous volume, swimmers with 3D navigation, a depth requirement. | Stretch | see §4.28 (D-073) |
-| ECO-04 | Aquatic species never use terrestrial roads. | Stretch | todo |
-| ECO-05 | Land structures on Water need an imported stable platform plus soil. | Stretch | todo |
-| ECO-06 | The Water planet gets its own decision, brief and acceptance before any code. | Stretch | done (D-073, water-brief.md, §4.28, written first) |
 
-### 4.28 Water planet (WAT) — D-073
+### 4.28 Water planet (WAT) — removed (D-115)
 
-Brief: [water-brief.md](water-brief.md). Source: `world/planet.ts`, `systems/water.ts`.
-
-| ID | Requirement | Priority | Status |
-| --- | --- | --- | --- |
-| WAT-01 | A sphere-shaped signal planet is a Water planet when `${seed}:water` < 0.4; the home planet never is. Its core radius is capped at 0.30 and `waterRadius = radius × 6 + relief × 3 + 0.45`. No other seeded value moves. | Stretch | done |
-| WAT-02 | A point is in water when it is inside `waterRadius` and not in solid; depth is `waterRadius − |p|`. Dry planets have no water. | Stretch | done |
-| WAT-03 | The water is drawn as a translucent sphere over the real seabed on the planet and in the system overview; terrain edits show through. | Stretch | done (planet view; a flat ball in the overview; checked by screenshot) |
-| WAT-04 | Glassfin is a species row with a depth need (min 0.35, liked 0.5–1.4), is native to every Water planet and to no other, and has a body that builds from a seed. | Stretch | done |
-| WAT-05 | A swimmer's position is in 3 D, always in water, never inside solid or at the surface, drifting around its territory point. | Stretch | done |
-| WAT-06 | A swimmer's territory must have water at least 0.35 deep; a terrain edit that breaks it makes it move. | Stretch | done |
-| WAT-07 | Disturbance makes a swimmer dive; sustained disturbance makes it take a new territory away from the noise. | Stretch | done |
-| WAT-08 | A swimmer cannot be shipped to a dry planet; a land creature cannot be shipped to a Water planet without an anchored platform. The refusal says why. | Stretch | done |
-| WAT-09 | Ground under water is never a land creature's home. | Stretch | done |
-| WAT-10 | Terrain added on a Water planet is recorded as a mound; an unanchored mound is restored to the original seabed after 2 400 ticks, creating and refunding nothing. | Stretch | done |
-| WAT-11 | The Builder levels nothing on an ocean. A Builder anchors a mound with a platform: 30 structural material (scrap or plastic) and 12 soil, taken together once after a re-check; a job that cannot be paid for costs nothing. A platform is a patch of its material. | Stretch | done |
-| WAT-12 | A plant or an antenna can stand only on dry ground inside an anchored platform; the robots say why when the planet has none. | Stretch | done (the robots say why on an ocean) |
-| WAT-13 | The ground graph has nodes only on dry ground; swimmers leave no heat. | Stretch | done |
-| WAT-14 | Mounds, platforms and swimmers persist across planet switches. | Stretch | done |
-| WAT-15 | The overview names a Water planet and its depth. | Stretch | done |
+The Water planet (D-073), the Glassfin, mounds and platforms were removed on 2026-11-30. WAT-01–15 and WAT-T1–T9 no longer apply; the brief is kept in [archive/water-brief.md](archive/water-brief.md).
 
 ### 4.29 Diaspora and the passenger train (DIA) — D-091
 
@@ -650,7 +627,7 @@ Partly implemented (2026-11-16): DIA-01–05 and AUD-06/DIA-08–10 are built. T
 | --- | --- | --- | --- |
 | DIA-01 | Each planet stores `openness` and `outward`, whole numbers from 0 to 8, default 0, saved with the planet. Openness counts foreign residents present plus inbound reservations. Outward counts locals away plus outbound reservations. | MVP | implemented; diaspora tests pass |
 | DIA-02 | Lowering a cap removes no one. A local resident returning home spends neither cap. Booking reserves both seats; arrival, return and cancel release them. | MVP | implemented; diaspora tests pass |
-| DIA-03 | A logistics check books at most one departure per visited planet. The passenger is the least satisfied local under the travel line who has a destination looking better than home. Tall Slab, Hermit Shell, Periscope, Shard and Glassfin never book. | MVP | implemented; diaspora tests pass |
+| DIA-03 | A logistics check books at most one departure per visited planet. The passenger is the least satisfied local under the travel line who has a destination looking better than home. Tall Slab, Hermit Shell, Periscope and Shard never book. | MVP | implemented; diaspora tests pass |
 | DIA-04 | Cap Cairns book only as three, the three least satisfied under the line, and only when both ends have three free seats. They prefer a destination that already has other species. If no one is there to meet, the three return together and file no material letter. | MVP | implemented; diaspora tests pass |
 | DIA-05 | A Facet Pebble books alone, the loneliest. A Nut Sentinel books alone, the angriest, and skips a destination that already has a Sentinel. A Fluff uses a stricter line and only a quiet, sunny, dry destination. A Crystal Crown uses a looser line and only a destination quieter and shadier than home. | MVP | implemented; diaspora tests pass |
 | DIA-06 | A visitor who outlasts its patience writes home. The origin ships that species' material when stock, route and fee allow; otherwise the letter waits. Enough of that material on the ground, and the origin ships one cutting from a mature signature plant, which stays and then waits out an interval. A destination already of that material skips the material letter. Letters, growth and quarters advance only on the active planet. | MVP | todo |
@@ -705,7 +682,7 @@ Built 2026-11-18 in one pass (phases 1–3 and the card of phase 4, with placeho
 | POA-01 | One character with a stable id (`poacher-0`) exists per saved world. It is not a `Resident`, is not in `RunState.residents`, and never travels as a train passenger. | MVP | built; not played (one per world: confirmed) |
 | POA-02 | His ledger is kept beside the planets, saved and loaded with the run, and tolerates saves that do not have it. Each line is written by the event that caused it, never when the record is opened. | MVP | built; not played |
 | POA-03 | The ledger keeps cumulative history (per visit: planet, arrival, departure, how it ended, goods taken) apart from what he carries now. Totals are derived from the visits. | MVP | built; not played |
-| POA-04 | He can appear on any land planet whatever its material or terrain. Appearing is a seeded roll on the world clock and is not guaranteed. | MVP | built; not played (chance, no ocean planets: proposed) |
+| POA-04 | He can appear on any land planet whatever its material or terrain. Appearing is a seeded roll on the world clock and is not guaranteed. | MVP | built; not played (chance: proposed) |
 | POA-05 | He chooses only a resource site that is not in `collectedIds`, has no pit near it, and has a path on the ground graph. | MVP | built; not played |
 | POA-06 | His digging uses the same terrain-edit chain as a Miner's, with the actor id `poacher-0`, so the mesh, pit history, residents' disturbance and the nav graph all change. | MVP | built; not played |
 | POA-07 | A cluster he exposes is marked taken without crediting the planet's stock or sales. His dug material goes to his carried goods, not the planet's inventory. | MVP | built; not played |
@@ -1019,22 +996,9 @@ Current: cave detection/path strategy, resident body and tuning; account scope; 
 
 **Target scenario (after Phase 5; run end to end by the last test in `tests/roads.test.ts`, with a Cairn, plastic, a metal planet, a patch, scrap for the road and a cut across it):** mine plastic on a Plastic planet → ship plastic and one Cairn to a Metal planet by train → the Cairn dislikes bare metal and asks for a habitat → a Builder spends the delivered plastic on a local patch → the Cairn stays and joins a small colony → trips between spaceport and colony wear a desire path → a Builder upgrades it to a road → the player digs across the road and trips reroute or the edge is marked blocked → passport, stock and colonies are right after switching planets.
 
-### Water acceptance (D-073)
-
-| ID | Check |
-| --- | --- |
-| WAT-T1 (automated, `tests/water.test.ts`) | The draw is stable; the home planet and non-spheres are never water; the radius cap and water radius follow the formula; no other config value of any planet changes; the pinned seeds are unaffected. |
-| WAT-T2 (automated) | A point is in water exactly inside the water radius and outside solid; the seabed is under at least 0.45 of water everywhere on an untouched planet. |
-| WAT-T3 (automated) | Digging the seabed deepens the water there; building it shallows it. |
-| WAT-T4 (automated) | Swimmers span a range of depths, are always in water, and a long run never puts one inside solid. |
-| WAT-T5 (automated) | A swimmer dives under disturbance and moves when its territory is built up too shallow. |
-| WAT-T6 (automated) | A Glassfin cannot be shipped to a dry planet and a land creature cannot be shipped to a bare Water planet; both can once the rules allow it. |
-| WAT-T7 (automated) | An unanchored mound is gone after its time, with the original seabed back and no stock change; an anchored one stays. |
-| WAT-T8 (automated) | A platform costs exactly 30 structural + 12 soil, only when verified; a plant and an antenna stand only on an anchored island; underwater nodes do not exist. |
-| WAT-T9 | The whole story in one run, including a planet switch. Covered in pieces: T6 (vetoes), T7 (erosion) and T8 (platform, dry ground, planet switch); no single run strings them together. |
-
 ## Change log
 
+- **2026-11-30 / D-115:** Removed the Water planet: §4.28 (WAT-01–15, WAT-T1–T9), ECO-03–06 and PAT-05. Glassfin is gone from DIA-03.
 - **2026-11-16 / D-108:** Added click-to-stand (GO-01–04). GLO-02 and GLO-04 no longer pick marked landing sites.
 - **2026-11-16 / D-107:** Added company of other players (SOC-01–07), specified before code.
 - **2026-11-16 / D-092:** Added the surface corner globe (GLO-01–04), specified before code.

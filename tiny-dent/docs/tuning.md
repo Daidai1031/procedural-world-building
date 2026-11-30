@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | **Purpose** | Every number that will change after playtesting, in one place, with its reason and where it lives in code. |
-| **Last updated** | 2026-10-21 |
+| **Last updated** | 2026-11-30 |
 | **Source of truth** | `src/config/tuning.ts`. This file mirrors it and records *why*. If the two differ, fix one of them the same day. |
 
 ## Rules
@@ -69,22 +69,6 @@ Source: `config/tuning.ts` `diaspora`. Initial values, not playtested.
 | `probeSites` | 96 | Bounded seeded surface probes per destination/species per check, plus up to eight known candidates; reused within the check. |
 
 Crystal Crowns require both less disturbance and less sun than at home. Sun is the surface direction dotted with the normalized studio sun (clamped at 0), a hemisphere estimate, not ray-traced shadow or climate. Home returns ignore both caps. Cancelled, returned and delivered manifests free reservations; present visitors and locals still away continue occupying their corresponding limits. No separate reservation counter is saved.
-
-## Water planet (D-073)
-
-Source: `config/tuning.ts` `water`. First guesses; nothing played.
-
-| Value | Now | Meaning |
-| --- | --- | --- |
-| `chance` | 0.4 | Of sphere-shaped signal planets; about 11.6% of all in a scan of 1 000. |
-| `maxRadius` | 0.30 | Core radius cap for an ocean, so the water fits in the 6-unit world. |
-| `margin` | 0.45 | Water over the highest seabed; with relief 0.2 the sea is 0.45–1.65 deep. |
-| `minDepth`, `bestDepth` | 0.35, [0.5, 1.4] | The Glassfin's hard need and the depth it likes. |
-| `surfaceGap`, `seabedGap` | 0.12, 0.1 | How near the surface and seabed a swimmer goes. |
-| `swimSpeed`, `drift` | 0.012, 0.35 | Per tick, and how far it drifts around its territory. |
-| `erodeAfter`, `erodeEvery` | 2 400, 60 ticks | An unanchored mound lasts 80 s, checked once a second or two. |
-| `platformCost`, `platformSoil` | 30, 12 | Structural material (plastic or scrap) and soil per platform. |
-| `dry` | 0.02 | How far above the water counts as dry ground. |
 
 ## Species comfort (D-071)
 
