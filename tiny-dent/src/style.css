@@ -1541,6 +1541,9 @@ main[data-view='surface'] footer span { color: var(--ink); font-weight: 600; }
 .discovery-guide[data-phase='guide'] { z-index: 62; left: 16px; top: 88px; bottom: auto; translate: 0 0; transition: none; max-height: calc(100dvh - 88px); overflow-y: auto; }
 .discovery-guide[data-phase='guide'] button { min-height: 44px; }
 .discovery-guide button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.discovery-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.discovery-header .arrival-progress { margin: 0; }
+.discovery-guide .discovery-skip { flex-shrink: 0; min-width: 44px; padding: 0 4px; font-size: 11px; font-weight: 400; white-space: nowrap; }
 .discovery-veil { position: fixed; inset: 0; z-index: 60; overflow: visible; pointer-events: none; }
 .discovery-target-ring { position: fixed; z-index: 61; border: 3px dashed var(--mustard); border-radius: 12px; pointer-events: none; filter: url(#rough); }
 .discovery-planet-target { position: fixed; z-index: 61; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; visibility: hidden; touch-action: manipulation; }
