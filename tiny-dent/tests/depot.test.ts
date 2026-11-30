@@ -342,3 +342,13 @@ test('D-118: he steals where docs/warehouse.html has him: behind the small one b
   }
 })
 
+test('D-118: the freight still sells all the ore at once, and records how much it took for the warehouse to show', () => {
+  const { store, world } = standing('depot-expand')
+  pauseMiners(store)
+  fill(store, 7)
+  store.setState(now => ({ depot: { ...now.depot!, lastPickup: worldTick(store) - tuning.depot.pickupEvery } }))
+  tick(store, world)
+  assert.equal(store.getState().economy.mineralStock, 0)
+  assert.equal(store.getState().depot!.freightLoad, 7)
+})
+

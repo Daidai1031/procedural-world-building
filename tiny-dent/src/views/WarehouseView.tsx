@@ -5,7 +5,7 @@ import type { createRunStore } from '../state/runState'
 import type { PlanetWorld } from '../world/planet'
 import { planetConfig } from '../world/planet'
 import type { Vec3 } from '../systems/geometry'
-import { depotWarehouseFrame, onStationGround, smoothGround, warehouseDisplay, warehouseGoods, warehouseHover, warehouseSizeOf, type WarehouseSize } from '../systems/depot'
+import { depotWarehouseFrame, onStationGround, smoothGround, warehouseCapacity, warehouseDisplay, warehouseGoods, warehouseHover, warehouseSizeOf, type WarehouseSize } from '../systems/depot'
 import { distance } from '../systems/geometry'
 import { warehouseTarget } from '../systems/poacher'
 import { tuning } from '../config/tuning'
@@ -19,6 +19,8 @@ import { createWarehouseExpansion, createWarehouseModel, expansionPhases, wareho
 // Rigger builds it, it rises out of the ground; while a Rigger expands it, the page's SEQ.expand plays on the
 // expansion's progress: the small one folds down into its pad while the large one rises out of the same ground.
 const approach = 0.6, leave = 2.0
+/** D-118: docs/warehouse.html's freight takes 4.5 seconds. */
+const freightSeconds = 4.5
 
 export function WarehouseView({ world, store }: { world: PlanetWorld; store: ReturnType<typeof createRunStore> }) {
   const seed = store(state => state.seed)
@@ -59,6 +61,21 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
   [site, expanding, size, surface])
   useEffect(() => () => { expansion?.large.dispose(); expansion?.works.dispose() }, [expansion])
 
+  // D-118: the company's freight sells the ore at once (D-114); the warehouse then shows it going, from what it held,
+  // for the page's 4.5 seconds, and only afterwards shows itself empty. Not while an expansion plays.
+  const freight = useRef<{ at: number; ore: number } | null>(null)
+  const seenPickup = useRef<number | null>(null)
+  useEffect(() => {
+    seenPickup.current = store.getState().depot?.lastPickup ?? null
+    return store.subscribe(state => {
+      const depot = state.depot
+      if (!depot) { seenPickup.current = null; return }
+      const called = seenPickup.current !== null && depot.lastPickup !== seenPickup.current
+      if (called && depot.warehouseBuilt && (depot.freightLoad ?? 0) > 0 && !depot.expandPending) freight.current = { at: -1, ore: depot.freightLoad! }
+      seenPickup.current = depot.lastPickup
+    })
+  }, [store])
+
   // What it holds, as docs/warehouse.html shows it: lamps and crates (small), the heap in the sight glass (large), bales.
   // Both stand during an expansion, each showing the same goods against its own capacity.
   useEffect(() => {
@@ -68,6 +85,7 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
     if (!shown.length) return
     let last = ''
     const update = () => {
+      if (freight.current) return
       const state = store.getState()
       const views = shown.map(([, s]) => warehouseDisplay(state, s))
       const key = JSON.stringify(views)
@@ -115,6 +133,18 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
       expansion.large.object.scale.y = Math.max(0.001, rise)
       expansion.works.update(k, Math.min(dt, 0.05))
     } else if (model) { model.object.scale.y = 1; model.object.visible = true }
+    // The freight: the shutter and the crates, or the gate and the belt, on the page's 4.5 seconds.
+    const going = freight.current
+    if (model && going && state.depot) {
+      if (going.at < 0) going.at = clock.elapsedTime
+      const k = Math.min(1, (clock.elapsedTime - going.at) / freightSeconds)
+      model.freight(k, going.ore, warehouseCapacity(state.depot), warehouseDisplay(state).materialSlots)
+      if (k >= 1) {
+        freight.current = null
+        const { ore01, materialSlots } = warehouseDisplay(store.getState())
+        model.setStock(ore01, materialSlots)
+      }
+    }
     if (!rising.current) return
     const share = state.depot?.warehouseBuilt ? 1 : Math.min(1, (state.depot?.progress ?? 0) / tuning.depot.buildTicks)
     rising.current.scale.set(1, Math.max(0.02, share), 1)

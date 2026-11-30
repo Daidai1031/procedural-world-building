@@ -38,6 +38,8 @@ export interface Depot {
   progress: number
   /** World tick of the freight's last call. */
   lastPickup: number
+  /** D-118: how much ore that call took away, so the warehouse can show it going (docs/warehouse.html's freight). */
+  freightLoad?: number
 }
 
 export type DepotJob = 'station' | 'warehouse' | 'expand'
@@ -435,6 +437,6 @@ function build(world: PlanetWorld, store: Store, depot: Depot, job: DepotJob) {
 function pickup(store: Store, depot: Depot) {
   const tick = worldTick(store)
   if (tick - depot.lastPickup < rules.pickupEvery) return
-  store.setState({ depot: { ...depot, lastPickup: tick } })
+  store.setState({ depot: { ...depot, lastPickup: tick, freightLoad: store.getState().economy.mineralStock } })
   sellMinerals(store)
 }

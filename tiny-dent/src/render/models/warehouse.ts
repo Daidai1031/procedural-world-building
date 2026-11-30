@@ -118,6 +118,12 @@ export interface WarehouseModel {
    * large one's lever is pulled, its gate opens, and an ore (or, stealing material, a bale) rolls out to him.
    */
   steal(k: number, what?: 'ore' | 'material'): void
+  /**
+   * The company's freight taking `ore` (of `capacity`) away, `k` 0 to 1 of the page's 4.5 seconds: the small one's
+   * shutter rolls up and its crates slide out toward the station one by one; the large one's gate opens and the ore
+   * runs down the belt while its heap sinks to nothing. `materialSlots` stay as they are.
+   */
+  freight(k: number, ore: number, capacity: number, materialSlots: number): void
   dispose(): void
 }
 
@@ -228,7 +234,7 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
     // Inside: floor, ore crates on the left, bales on the right.
     M(rb(2.0, 0.03, L - 0.1, 0.01).translate(0, B + 0.015, ZC), C.inner, g)
     const oreSlots: Group[] = [], matSlots: Group[] = []
-    for (const y of [0, 1]) for (const z of [-0.8, -0.3, 0.2]) { const c = oreCrate(g, 0.42, 0.32, 0.42); c.position.set(-0.48, B + 0.03 + y * 0.42, z); oreSlots.push(c) }
+    for (const y of [0, 1]) for (const z of [-0.8, -0.3, 0.2]) { const c = oreCrate(g, 0.42, 0.32, 0.42); c.position.set(-0.48, B + 0.03 + y * 0.42, z); c.userData.z0 = z; oreSlots.push(c) }
     for (const z of [-0.8, -0.3, 0.2]) { const b = bale(g, pl.bale, pl.kind, 0.42, 0.32, 0.42); b.position.set(0.48, B + 0.03, z); matSlots.push(b) }
     // Sign on a post beside the door.
     for (const x of [-1.62, -0.9]) T(rb(0.05, 0.9, 0.05, 0.02).translate(x, 0.45 + B, Z1 + 0.5), C.frame, g)
@@ -239,9 +245,20 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
       corners: [[-1.2, ZC - 1.3], [1.2, ZC - 1.3], [-1.2, ZC + 1.3], [1.2, ZC + 1.3]] as [number, number][],
       hover: [0, HY + 1.6, HZ], drop: [0, HY - 0.1, HZ],
       steal(k: number) { flap.rotation.x = 1.25 * ease(seg01(k, 0.05, 0.2)) * (1 - ease(seg01(k, 0.82, 0.92))) },
+      freight(k: number, ore: number, capacity: number, mat: number) {
+        this.setStock(ore / capacity, mat)
+        shutter.scale.y = 1 - 0.92 * ease(seg01(k, 0, 0.15)) * (1 - ease(seg01(k, 0.9, 1)))
+        const n = Math.ceil(ORE_MAX * Math.min(1, ore / capacity) - 1e-9), t = seg01(k, 0.15, 0.88)
+        oreSlots.forEach((c, i) => {
+          if (i >= n) return
+          const ord = n - 1 - i, kk = Math.max(0, Math.min(1, t * n - ord * 0.85))
+          c.visible = kk < 1; c.position.z = (c.userData.z0 as number) + kk * 3.0; c.position.x = -0.48 + 0.48 * ease(kk * 2)
+        })
+      },
       setStock(ore01: number, mat: number) {
         const ore = Math.ceil(ORE_MAX * Math.max(0, Math.min(1, ore01)) - 1e-9)
-        oreSlots.forEach((c, i) => { c.visible = i < ore; c.position.z = (c.userData.z0 as number | undefined) ?? c.position.z })
+        // Back in its place (the page puts the crates back where they were once its freight is over).
+        oreSlots.forEach((c, i) => { c.visible = i < ore; c.position.z = c.userData.z0 as number; c.position.x = -0.48 })
         matSlots.forEach((b, i) => { b.visible = i < mat })
         oreLamps.forEach((m, i) => { m.emissiveIntensity = i < ore ? 1.1 : 0 })
         matLamps.forEach((m, i) => { m.emissiveIntensity = i < mat ? 0.7 : 0 })
@@ -302,12 +319,25 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
     const sp = plate(g, ...SIGNS.large, 0.62, 0.3); const sa = -0.95; sp.position.set(Math.sin(sa) * (RR + 0.06), 2.45, Math.cos(sa) * (RR + 0.06)); sp.rotation.y = sa
 
     const d = Math.SQRT1_2 * 1.22
+    // The page's flow(): eight ore lumps running from the chute down the belt toward the station.
+    const flowGems = Array.from({ length: 8 }, () => { const m = gem(g, 0.8 / 1.25); m.visible = false; return m })
     // What rolls out of the chute to him: an ore, or a bale when he steals material.
     const drip = gem(g, 0.9); drip.visible = false
     const dripBale = bale(g, pl.bale, pl.kind, 0.22, 0.16, 0.22); dripBale.visible = false
     return {
       corners: [[-d, -d], [d, -d], [-d, d], [d, d]] as [number, number][],
       hover: [0, Y1 + 1.75, 0], drop: [0, Y1 + 0.4, 0],
+      freight(k: number, ore: number, capacity: number, mat: number) {
+        const open = ease(seg01(k, 0, 0.1)) * (1 - ease(seg01(k, 0.9, 1)))
+        gate.rotation.x = 1.1 * open
+        this.setStock(Math.round(ore * (1 - seg01(k, 0.1, 0.85))) / capacity, mat)
+        const t = seg01(k, 0.1, 0.85)
+        flowGems.forEach((m, i) => {
+          const kk = (t * 6 + i / flowGems.length) % 1
+          m.visible = t > 0 && t < 1
+          m.position.set(0, lerp(0.38, 0.4, kk), lerp(0.75, 2.4, kk)); m.rotation.y = kk * 6 + i
+        })
+      },
       steal(k: number, what: 'ore' | 'material' = 'ore') {
         const pull = seg01(k, 0.1, 0.35), back = seg01(k, 0.75, 0.95)
         lever.rotation.x = -0.4 + 1.1 * ease(pull) - 1.1 * ease(back)
@@ -343,6 +373,7 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
     setStock: built.setStock,
     intake: built.intake,
     steal: (k: number, what: 'ore' | 'material' = 'ore') => built.steal(k, what),
+    freight: (k: number, ore: number, capacity: number, mat: number) => built.freight(k, ore, capacity, mat),
     drops(f: number) {
       const { hover, drop } = built
       fall.forEach((m, i) => {
