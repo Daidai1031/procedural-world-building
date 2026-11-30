@@ -268,6 +268,21 @@ export function warehouseGoods(state: Pick<RunState, 'depot' | 'economy' | 'inve
   return { ore: state.economy.mineralStock, materials: Object.values(state.inventory).reduce((sum, units) => sum + units, 0) }
 }
 
+/** D-118: how much ore the warehouse can hold: the small one `smallCapacity`, the large one `largeCapacity`. */
+export const warehouseCapacity = (depot: Pick<Depot, 'warehouseSize'>) => warehouseSizeOf(depot) === 'large' ? rules.largeCapacity : rules.smallCapacity
+
+/**
+ * D-118: what the warehouse model shows: how full of ore (0 to 1 of its capacity), and how many of its three bales
+ * (none; up to 33% of `materialShown`; up to 66%; more).
+ */
+export function warehouseDisplay(state: Pick<RunState, 'depot' | 'economy' | 'inventory'>) {
+  const goods = warehouseGoods(state)
+  if (!state.depot) return { ore01: 0, materialSlots: 0 }
+  const share = Math.round(goods.materials / rules.materialShown * 100)
+  const materialSlots = goods.materials <= 0 ? 0 : share <= 33 ? 1 : share <= 66 ? 2 : 3
+  return { ore01: Math.min(1, goods.ore / warehouseCapacity(state.depot)), materialSlots }
+}
+
 /** The material the warehouse holds most of, with the amount; null when it is empty. */
 export function richestMaterial(state: Pick<RunState, 'inventory'>): { material: MaterialId; units: number } | null {
   let best: { material: MaterialId; units: number } | null = null

@@ -5,7 +5,7 @@ import type { createRunStore } from '../state/runState'
 import type { PlanetWorld } from '../world/planet'
 import { planetConfig } from '../world/planet'
 import type { Vec3 } from '../systems/geometry'
-import { depotWarehouseFrame, onStationGround, smoothGround, warehouseSizeOf } from '../systems/depot'
+import { depotWarehouseFrame, onStationGround, smoothGround, warehouseDisplay, warehouseSizeOf } from '../systems/depot'
 import { tuning } from '../config/tuning'
 import { createResidentKit } from '../render/models/residents'
 import { clayEnvironment } from '../render/models/clayResidents'
@@ -50,6 +50,18 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
     return { position: frame.origin as Vec3, rotation, model, kit }
   }, [show, size, world, seed, gl, store])
   useEffect(() => () => { placed?.model.dispose(); placed?.kit.dispose() }, [placed])
+  // What it holds, as docs/warehouse.html shows it: lamps and crates (small), the heap in the sight glass (large), bales.
+  useEffect(() => {
+    if (!placed) return
+    let last = ''
+    const show = () => {
+      const { ore01, materialSlots } = warehouseDisplay(store.getState())
+      const key = `${ore01}:${materialSlots}`
+      if (key !== last) { last = key; placed.model.setStock(ore01, materialSlots) }
+    }
+    show()
+    return store.subscribe(show)
+  }, [placed, store])
 
   if (!placed) return null
   return <group position={placed.position} quaternion={placed.rotation}>

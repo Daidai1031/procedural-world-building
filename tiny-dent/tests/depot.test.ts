@@ -5,13 +5,14 @@ import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
 import { startAutopilot } from '../src/systems/autopilot'
 import { stepSimulation } from '../src/systems/simulation'
-import { clearDepotGround, depotSpots, frameAt, onStationGround, smoothGround, warehouseGoods, warehouseReady, warehouseSizeOf } from '../src/systems/depot'
+import { clearDepotGround, depotSpots, frameAt, onStationGround, smoothGround, warehouseDisplay, warehouseGoods, warehouseReady, warehouseSizeOf } from '../src/systems/depot'
 import { onDepotGround } from '../src/systems/depotGround'
 import { addStructure, isSowable, stepStructures, surfaceNormal } from '../src/systems/structures'
 import { advanceClock } from '../src/systems/history'
 import { stepPoacher, summonPoacher, warehouseTarget } from '../src/systems/poacher'
 import { setWitness } from '../src/systems/poacherWitness'
 import { distance, HALF } from '../src/systems/geometry'
+import { emptyInventory } from '../src/systems/inventory'
 import { useTerrainTool } from '../src/tools/terrainTool'
 import { spaceportSpot } from '../src/systems/trainArrival'
 import type { PlanetWorld } from '../src/world/planet'
@@ -215,3 +216,18 @@ test('D-118: the warehouse is built small, on its own levelled pad, which nothin
   const middle = { x: frame.origin[0], y: frame.origin[1] + HALF, z: frame.origin[2] }
   assert.equal(useTerrainTool(world, store, 'dig', middle, 0.12, 'radial').changed, false)
 })
+
+test('D-118: the warehouse shows its ore against its own capacity, and its materials in three steps', () => {
+  const { smallCapacity, largeCapacity, materialShown } = tuning.depot
+  const at = (size: 'small' | 'large' | undefined, ore: number, materials: number) => {
+    const store = createRunStore('depot-display')
+    store.setState(now => ({ depot: { station: [0, 1, 0], warehouse: [0, 1, 0.1], stationBuilt: true, warehouseBuilt: true, warehouseSize: size, progress: 0, lastPickup: 0 },
+      economy: { ...now.economy, mineralStock: ore }, inventory: { ...emptyInventory(), soil: materials } }))
+    return warehouseDisplay(store.getState())
+  }
+  assert.equal(at('small', smallCapacity / 2, 0).ore01, 0.5)
+  assert.equal(at(undefined, smallCapacity * 2, 0).ore01, 1, 'an older save is small, and full stays full')
+  assert.equal(at('large', smallCapacity, 0).ore01, smallCapacity / largeCapacity)
+  assert.deepEqual([0, 1, 0.33, 0.34, 0.66, 0.67, 2].map(k => at('small', 0, k === 1 ? 1 : Math.round(k * materialShown)).materialSlots), [0, 1, 1, 2, 2, 3, 3])
+})
+
