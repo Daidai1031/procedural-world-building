@@ -11,6 +11,7 @@ import { stepSimulation } from '../src/systems/simulation'
 import { travelTo } from '../src/systems/signal'
 import { edgeCost, edgeInfo, emptyNav, leavesHeat, navGraph, refreshTraffic, roadFactorOf, roadRoute, routeFor, serviceNodes, servicePairs, stepTraffic, edgeId } from '../src/systems/traffic'
 import { planFootprints, shellRadius } from '../src/systems/footprints'
+import { dentWeight, footprintTexture, setFootprintSurface } from '../src/render/footprintSurface'
 import { notifyGroundChanged } from '../src/systems/workSites'
 import { groundPoint } from '../src/systems/structures'
 import { planetConfig } from '../src/world/planet'
@@ -304,26 +305,12 @@ test('footprints are dents in the ground, and a print on top of another deepens 
   assert.ok(piled.every(print => print.depth > single[0].depth))
   for (const print of [...single, ...piled]) {
     const ground = shellRadius(world.densityAt, unit(print.center))
-    const center = Math.hypot(...print.center)
-    assert.ok(center < ground - 0.007, `center ${center.toFixed(4)} should sit below ${ground.toFixed(4)}`)
-    assert.ok(center > ground - 0.04, `center ${center.toFixed(4)} sank through ${ground.toFixed(4)}`)
-    for (const vertex of print.rim) {
-      const at = shellRadius(world.densityAt, unit(vertex))
-      const gap = Math.hypot(...vertex) - at
-      assert.ok(gap > 0 && gap < 0.008, `rim floats by ${gap.toFixed(4)}`)
-    }
-    // What the dent gave up is heaped beside it: higher than the lip, and settling back to the ground at the skirt.
-    const lip = Math.max(...print.rim.map(v => Math.hypot(...v) - shellRadius(world.densityAt, unit(v))))
-    for (const vertex of print.ridge) {
-      const gap = Math.hypot(...vertex) - shellRadius(world.densityAt, unit(vertex))
-      assert.ok(gap > lip && gap < print.depth + 0.004, `ridge ${gap.toFixed(4)} should stand above the lip ${lip.toFixed(4)}`)
-    }
-    for (const vertex of print.skirt) {
-      const gap = Math.hypot(...vertex) - shellRadius(world.densityAt, unit(vertex))
-      assert.ok(gap > 0 && gap < 0.008, `skirt floats by ${gap.toFixed(4)}`)
-    }
-    assert.ok(Math.hypot(...print.floor) > ground, 'the floor is drawn on top of the ground')
+    assert.ok(Math.abs(Math.hypot(...print.center) - ground) < 0.001)
+    assert.ok(print.depth > 0 && print.depth <= 0.012)
+    assert.equal(print.radius, 0.022)
   }
+  const repeated = planFootprints(world, graph, [graph.edges[0]], { a: 5 })
+  assert.ok(repeated.every(print => print.depth > single[0].depth))
 })
 
 test('a print sits on the mesh that is drawn, not on the field the mesh came from', () => {
@@ -342,7 +329,23 @@ test('a print sits on the mesh that is drawn, not on the field the mesh came fro
   }
   const prints = planFootprints(world, graph, graph.edges)
   assert.ok(prints.length > 0)
-  for (const print of prints) for (const vertex of [...print.rim, ...print.ridge, ...print.skirt]) {
-    assert.ok(Math.abs(vertex[1] - plane) < 0.02, `vertex at height ${vertex[1].toFixed(4)} should sit on the mesh at ${plane}, not the field at ${shell}`)
+  for (const print of prints) {
+    assert.ok(Math.abs(print.center[1] - plane) < 0.002, 'dent should follow the drawn mesh')
   }
+})
+
+test('simple surface dents share the ground shading and add at overlapping steps', () => {
+  assert.equal(dentWeight(0, 0.022), 1)
+  assert.equal(dentWeight(0.022, 0.022), 0)
+  assert.ok(dentWeight(0.011, 0.022) > 0)
+  const world = {}
+  const print = { center: [2, 0, 0] as Vec3, radius: 0.022, depth: 0.003, overlaps: 0 }
+  setFootprintSurface(world, [print])
+  const data = () => footprintTexture(world).image.data as Uint8Array
+  const single = Math.max(...data().filter(v => v > 0))
+  setFootprintSurface(world, [print, print])
+  assert.ok(Math.max(...data().filter(v => v > 0)) > single)
+  assert.equal((footprintTexture({}).image.data as Uint8Array).some(v => v > 0), false)
+  setFootprintSurface(world, [])
+  assert.equal(data().some(v => v > 0), false)
 })

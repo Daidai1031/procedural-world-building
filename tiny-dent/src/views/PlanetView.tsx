@@ -3,6 +3,7 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { DoubleSide, Vector3, type Group, type Mesh } from 'three'
 import { createTerrainMaterial, setResourceGlowActive, setTerrainMotion } from '../render/terrainMaterial'
 import { surfaceEnvironment } from '../render/surfaceEnvironment'
+import { footprintTexture } from '../render/footprintSurface'
 import { FurShells } from './FurShells'
 import { surfaces } from '../content/surfaces'
 import { tuning } from '../config/tuning'
@@ -37,7 +38,7 @@ export function PlanetView({ world, baseRadius, clusters, collectedIds, radius, 
   const previewNormal = useRef(new Vector3())
   const gl = useThree(state => state.gl)
   const { surface } = world
-  const material = useMemo(() => createTerrainMaterial(clusters, baseRadius, surface, { env: surfaceEnvironment(gl, surface === 'ice' ? 'ice' : 'space') }), [clusters, baseRadius, surface, gl])
+  const material = useMemo(() => createTerrainMaterial(clusters, baseRadius, surface, { env: surfaceEnvironment(gl, surface === 'ice' ? 'ice' : 'space'), footprints: footprintTexture(world) }), [clusters, baseRadius, surface, gl, world])
   const hair = useMemo(() => surface === 'fur' ? createTerrainMaterial(clusters, baseRadius, surface, { shell: true }) : null, [clusters, baseRadius, surface])
   useEffect(() => () => { material.dispose(); hair?.dispose() }, [material, hair])
   useEffect(() => {

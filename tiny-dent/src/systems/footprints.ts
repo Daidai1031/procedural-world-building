@@ -11,19 +11,11 @@ type Ground = { densityAt: DensityAt; waterRadius?: number; chunks?: readonly { 
 
 const STEP = 0.14
 const FOOT = 0.025
-const ACROSS = 0.013
-const ALONG = 0.026
-/** Just clear of the mesh, so the lip of a dent does not flicker. */
-const RIM_LIFT = 0.003
-/** Closer than this, two prints are the same step piled up. */
-const SAME_STEP = 0.04
-const DENT = 0.008
-const EXTRA = 0.01
-const DENT_CAP = 0.028
-/** The soil a foot pushes aside, as a share of how deep it sank, and how far out it reaches (times the print). */
-const PILE = 0.8
-const RIDGE_AT = 1.55
-const SKIRT_AT = 2.3
+const SAME_STEP = 0.028
+const DENT = 0.003
+const EXTRA = 0.0015
+const DENT_CAP = 0.012
+const RADIUS = 0.022
 
 export const footprintDepth = (overlaps: number) => Math.min(DENT_CAP, DENT + EXTRA * Math.max(0, overlaps))
 
@@ -124,23 +116,15 @@ export function meshRadius(chunks: readonly { mesh: { positions: Float32Array } 
 }
 
 export interface Footprint {
-  /** The bottom of the dent, `depth` under the ground. */
   center: Vec3
-  /** The same spot at ground level. The bottom itself is under the drawn terrain, so a print is drawn with this one, dark. */
-  floor: Vec3
-  /** The lip of the dent, level with the ground. */
-  rim: Vec3[]
-  /** The soil pushed up beside the dent: higher than the ground, most of all along the two flanks. */
-  ridge: Vec3[]
-  /** Where that soil settles back to the ground. */
-  skirt: Vec3[]
+  radius: number
   depth: number
   overlaps: number
 }
 
-interface Stamp { normal: Vec3; side: Vec3; forward: Vec3; shell: number; overlaps: number }
+interface Stamp { normal: Vec3; shell: number; overlaps: number }
 
-export function planFootprints(world: Ground, graph: NavGraph, edges: readonly NavEdge[]): Footprint[] {
+export function planFootprints(world: Ground, graph: NavGraph, edges: readonly NavEdge[], uses: Readonly<Record<string, number>> = {}): Footprint[] {
   const ground = (direction: Vec3) => {
     const field = shellRadius(world.densityAt, direction)
     return field > 0.5 && world.chunks ? meshRadius(world.chunks, direction, field) ?? field : field
@@ -158,7 +142,7 @@ export function planFootprints(world: Ground, graph: NavGraph, edges: readonly N
       const normal = unit(centre.map((value, axis) => value + side[axis] * foot) as Vec3)
       const shell = ground(normal)
       if (shell <= 0.5 || (world.waterRadius && shell <= world.waterRadius)) continue
-      stamps.push({ normal, side, forward: unit(cross(normal, side)), shell, overlaps: 0 })
+      stamps.push({ normal, shell, overlaps: Math.max(0, (uses[edge.id] ?? 1) - 1) })
     }
   }
   const bins = new Map<string, number[]>()
@@ -173,7 +157,7 @@ export function planFootprints(world: Ground, graph: NavGraph, edges: readonly N
         if (distance(at, scale(kept[index].normal, kept[index].shell)) <= SAME_STEP) { host = index; break }
       }
     }
-    if (host >= 0) kept[host].overlaps += 1
+    if (host >= 0) kept[host].overlaps += 1 + stamp.overlaps
     else {
       const list = bins.get(keyAt(at))
       if (list) list.push(kept.length)
@@ -181,24 +165,8 @@ export function planFootprints(world: Ground, graph: NavGraph, edges: readonly N
       kept.push(stamp)
     }
   }
-  return kept.map(stamp => {
-    const depth = footprintDepth(stamp.overlaps)
-    // One ring of eight points around the print, `reach` times its size, each laid on the ground and then raised by `lift`.
-    const ring = (reach: number, lift: (flank: number) => number) => {
-      const points: Vec3[] = []
-      for (let i = 0; i < 8; i += 1) {
-        const angle = i * Math.PI / 4
-        const offset: Vec3 = [0, 1, 2].map(axis =>
-          (stamp.side[axis] * Math.cos(angle) * ACROSS + stamp.forward[axis] * Math.sin(angle) * ALONG) * reach) as Vec3
-        const dir = unit([0, 1, 2].map(axis => stamp.normal[axis] * stamp.shell + offset[axis]) as Vec3)
-        points.push(scale(dir, (ground(dir) || stamp.shell) + lift(Math.abs(Math.cos(angle)))))
-      }
-      return points
-    }
-    const rim = ring(1, () => RIM_LIFT)
-    // The soil that came out of the dent goes beside it, a little more on the two flanks than at heel and toe.
-    const ridge = ring(RIDGE_AT, flank => RIM_LIFT + PILE * depth * (0.5 + 0.5 * flank))
-    const skirt = ring(SKIRT_AT, () => RIM_LIFT)
-    return { center: scale(stamp.normal, stamp.shell - depth), floor: scale(stamp.normal, stamp.shell + RIM_LIFT), rim, ridge, skirt, depth, overlaps: stamp.overlaps }
-  })
+  return kept.map(stamp => ({
+    center: scale(stamp.normal, stamp.shell), radius: RADIUS,
+    depth: footprintDepth(stamp.overlaps), overlaps: stamp.overlaps,
+  }))
 }

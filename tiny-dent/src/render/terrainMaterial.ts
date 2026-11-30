@@ -6,6 +6,7 @@ import { surfaceOfMaterial, surfaces, type SurfaceKind, type SurfaceProfile } fr
 import type { MaterialId } from '../content/materials'
 import type { ResourceCluster } from '../world/resourceClusters'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
+import { dentLimit } from './footprintSurface'
 
 // A collected resource stops glowing: its `w` flag scales the glow to zero without recompiling the shader.
 export function setResourceGlowActive(material: MeshStandardMaterial, active: boolean[]) {
@@ -163,6 +164,7 @@ const shellCut = `
   if (furLeft <= 0.0 || vEdit.y > 0.85 || length(fract(furAt) - (0.3 + 0.4 * furJitter)) > furLeft * 0.75) discard;`
 
 export interface TerrainOptions {
+  footprints?: Texture
   /** The shared environment map; materials that reflect need it. */
   env?: Texture | null
   /** No transmission: the system view draws other worlds this way (SUR-14). */
@@ -210,6 +212,7 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
   })
   const { contour } = tuning.visual
   material.onBeforeCompile = (shader) => {
+    if (options.footprints) shader.uniforms.uFootprints = { value: options.footprints }
     Object.assign(shader.uniforms, {
       uGlowRadius: { value: tuning.glow.radius },
       uGlowAlbedoMix: { value: transmissive ? tuning.surface.clear.glowAlbedoMix : tuning.glow.albedoMix },
@@ -286,7 +289,25 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
         vTerrainPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
         vTerrainNormal = normalize(mat3(modelMatrix) * normal);`)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vTerrainPosition;\nvarying vec3 vTerrainNormal;${declarations}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vTerrainPosition;\nvarying vec3 vTerrainNormal;${declarations}
+        ${options.footprints ? `uniform sampler2D uFootprints;
+        float footprintHeight(vec3 at) {
+          vec3 direction = normalize(at);
+          vec2 uv = vec2(atan(direction.z, direction.x) / 6.28318530718 + 0.5,
+            asin(clamp(direction.y, -1.0, 1.0)) / 3.14159265359 + 0.5);
+          return -texture2D(uFootprints, uv).r * ${dentLimit.toFixed(4)};
+        }` : ''}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        ${options.footprints ? `
+        float dentHeight = footprintHeight(vTerrainPosition);
+        vec2 dentSlope = vec2(footprintHeight(vTerrainPosition + dFdx(vTerrainPosition)) - dentHeight,
+          footprintHeight(vTerrainPosition + dFdy(vTerrainPosition)) - dentHeight);
+        vec3 dentDx = dFdx(-vViewPosition), dentDy = dFdy(-vViewPosition);
+        vec3 dentR1 = cross(dentDy, normal), dentR2 = cross(normal, dentDx);
+        float dentDet = dot(dentDx, dentR1) * faceDirection;
+        vec3 dentGradient = sign(dentDet) * (dentSlope.x * dentR1 + dentSlope.y * dentR2);
+        normal = normalize(max(abs(dentDet), 1e-12) * normal - dentGradient);
+        ` : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         ${shell ? shellCut : ''}
         vec3 terrainNormal = normalize(vTerrainNormal);
@@ -380,6 +401,6 @@ export function createTerrainMaterial(clusters: ResourceCluster[] = [], baseRadi
     }
   }
   material.userData.resources = resources
-  material.customProgramCacheKey = () => `terrain-contour-glow-v6-${kind}-${opaque ? 'opaque' : 'live'}-${shell ? 'shell' : 'hide'}-${count}${patching ? '-patch' : ''}`
+  material.customProgramCacheKey = () => `terrain-contour-glow-v6-${kind}-${opaque ? 'opaque' : 'live'}-${shell ? 'shell' : 'hide'}-${count}${patching ? '-patch' : ''}${options.footprints ? '-dents' : ''}`
   return material
 }
