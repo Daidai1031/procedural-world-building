@@ -7,7 +7,7 @@ import { planetConfig } from '../world/planet'
 import type { Vec3 } from '../systems/geometry'
 import { depotWarehouseFrame, onStationGround, smoothGround, warehouseCapacity, warehouseDisplay, warehouseGoods, warehouseHover, warehouseSizeOf, type WarehouseSize } from '../systems/depot'
 import { distance } from '../systems/geometry'
-import { warehouseTarget } from '../systems/poacher'
+import { warehouseOreTake, warehouseTarget } from '../systems/poacher'
 import { tuning } from '../config/tuning'
 import { createResidentKit } from '../render/models/residents'
 import { clayEnvironment } from '../render/models/clayResidents'
@@ -86,7 +86,13 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
     let last = ''
     const update = () => {
       if (freight.current) return
-      const state = store.getState()
+      let state = store.getState()
+      // D-118: at the small one, what he takes is gone from 47% of his steal, when he has it in his arms (the page's
+      // steal.run); the stock itself changes when the steal ends (D-114).
+      const thief = state.poachers?.find(p => p.targetId === warehouseTarget && p.phase === 'stealing' && !p.seizedBy)
+      if (thief && size === 'small' && thief.phaseTicks / tuning.poacher.warehouse.stealTicks > 0.47) {
+        state = { ...state, economy: { ...state.economy, mineralStock: state.economy.mineralStock - warehouseOreTake(state, thief) } }
+      }
       const views = shown.map(([, s]) => warehouseDisplay(state, s))
       const key = JSON.stringify(views)
       if (key !== last) { last = key; shown.forEach(([m], i) => m.setStock(views[i].ore01, views[i].materialSlots)) }

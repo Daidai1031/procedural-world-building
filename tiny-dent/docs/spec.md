@@ -709,15 +709,17 @@ Tests in `tests/poacher.test.ts`: ledger sums and arrest (POA-03), seeded appear
 | DEP-02 | In Auto the first working Rigger builds the station, then the warehouse, then returns to its antennas. | MVP | built; not played |
 | DEP-03 | Before the warehouse stands, nothing changes: material is the planet's at once and ore is sold as it is dug. | MVP | built |
 | DEP-04 | Once it stands, a Miner carries each site's ore and material back to it after the site, and unloads there. | MVP | built; not played |
-| DEP-05 | Ore in the warehouse waits for the company's freight, which sells it at a fixed interval of the world clock. | MVP | built; no freight is drawn |
+| DEP-05 | Ore in the warehouse waits for the company's freight, which sells it at a fixed interval of the world clock. | MVP | built; the warehouse shows its ore taken away (D-118), no train is drawn |
 | DEP-06 | The Star Poacher goes for undug ground first; with none left he goes to a warehouse that holds anything, waits while a robot at work (flying, digging, unloading, building) is near it, but not for one parked there idle, and takes ore first, then a load of the most plentiful material. | MVP | built; not played |
 | DEP-07 | What he takes from the warehouse is returned to it when he is caught on this stay. | MVP | built (POA-14's rule) |
 | DEP-09 | No plant or antenna is sown, spreads or is raised on the station's or the warehouse's ground once it is chosen; what stood there is cleared. | MVP | built |
-| DEP-08 | The station's look follows its planet's material (docs/stations-trains.html); the warehouse has a look of its own. | MVP | stations built (five, seen in the game window); warehouse look not designed |
+| DEP-08 | The station's look follows its planet's material (docs/stations-trains.html); the warehouse has a look of its own, the same on every planet but for its material bales (docs/warehouse.html: a small quonset shed, and the large ore bank it is expanded into). It shows what it holds, a Miner unloading, the Star Poacher stealing and the freight taking the ore, as the page does. | MVP | built (D-118; stations and both warehouses seen in the game window) |
+| DEP-10 | The Rigger builds the small warehouse on a pad it levels for both sizes, facing the station, tilted with its own ground. When the small one holds its capacity of ore, the first working Rigger expands it in place into the large one (twice the capacity), for nothing but its time; what it holds is unchanged. The large one is never expanded. Saves keep its size and a pending expansion; older saves read small. | MVP | built (D-118); not played |
+| DEP-11 | A Miner unloads only as much ore as there is room for; with ore and no room it waits beside the warehouse, keeping it, until there is room (an expansion, or the freight). | MVP | built (D-118); not played |
 
 The station footprint is protected from the moment the Rigger reserves the site. Manual tools, crew work, the Star Poacher, and natural terrain changes leave the ground under the pier, cargo side, and ramp in place. Brushes that cross the edge can still change samples outside the footprint.
 
-Tests in `tests/depot.test.ts`: the spots, station terrain protection, the build order, nothing changes before the warehouse, a Miner's trip and the freight, a theft from the warehouse (ore first, then material), and waiting while watched with undug ground preferred.
+Tests in `tests/depot.test.ts`: the spots, station terrain protection, the build order, nothing changes before the warehouse, a Miner's trip and the freight, a theft from the warehouse (ore first, then material), and waiting while watched with undug ground preferred. D-118: the small warehouse on its levelled, protected pad and an older save's reading, what the model shows against each capacity, where a Miner unloads, the expansion (only when full, stock unchanged, never for the large one), a Miner waiting with its ore, where he steals at each size, and the freight's recorded load.
 
 ## 5. Algorithms and rules
 

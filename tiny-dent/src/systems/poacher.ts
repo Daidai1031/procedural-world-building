@@ -173,6 +173,10 @@ function warehouseWatched(state: RunState) {
   return robots.some(robot => lookingPhases.includes(robot.phase) && distance(robot.position, at) <= rules.warehouse.watch)
 }
 
+/** How much ore he takes from the warehouse on this steal: as much as he can still carry (at least one), if it is there. */
+export const warehouseOreTake = (state: Pick<RunState, 'economy'>, body: Pick<PoacherBody, 'taken'>) =>
+  Math.min(Math.max(1, rules.carryLimit - body.taken), state.economy.mineralStock)
+
 function stepWarehouse(world: PlanetWorld, store: Store, body: PoacherBody) {
   const state = store.getState()
   const goods = warehouseGoods(state)
@@ -185,7 +189,7 @@ function stepWarehouse(world: PlanetWorld, store: Store, body: PoacherBody) {
   }
   if (phaseTicks < rules.warehouse.stealTicks) return patch(store, { ...body, phaseTicks })
   // Ore first, as much as he can carry; then a load of whatever material the warehouse holds most of.
-  const ore = Math.min(Math.max(1, rules.carryLimit - body.taken), state.economy.mineralStock)
+  const ore = warehouseOreTake(state, body)
   const richest = richestMaterial(state)
   const units = richest ? Math.min(rules.warehouse.materialTake, richest.units) : 0
   store.setState(now => ({

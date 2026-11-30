@@ -60,8 +60,9 @@ Recorded and built 2026-11-29. In Auto the robots used to dig everything before 
 - [x] He prefers undug ground, otherwise the warehouse: waits while watched, takes ore then material (DEP-06/07).
 - [x] His look and the containment rover from `docs/stations-trains.html`, with the ramp and the round window.
 - [x] The five material stations from the same page, on the flattest ground, smaller than the page (0.12 per page unit), marked on the maps (DEP-01/08).
-- [ ] A look for the warehouse (no design yet).
-- [ ] Show the freight calling, and say on the planet board when he steals.
+- [x] A look for the warehouse (D-118, `docs/warehouse.html`): the small shed the Rigger builds first, on a levelled pad, showing its stock, the Miners unloading, his steal and the freight taking the ore.
+- [x] The full small warehouse is expanded by a Rigger into the large one; Miners with no room wait beside it (DEP-10/11).
+- [ ] Show the freight's train calling (the warehouse's side is drawn), and say on the planet board when he steals.
 - [ ] A person's playtest in Auto.
 
 ### P13 — Star Poacher and prison cart (D-113)
