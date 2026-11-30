@@ -70,17 +70,16 @@ The techniques come from the course lessons in the [guidebook](worldbuilding-gui
 
 ### Visual design
 
+<img src="docs/media/week6_design_decision.jpg" alt="Component board: five rounds of visual options at game scale" width="45%" align="right">
+
 - **Robots, terrain, atmosphere.** Chosen on a [component board](tiny-dent/docs/component-board.html): five rounds of options, each a 3D model at game scale. Result: voxel-orb robots told apart by silhouette, contour-line terrain, a point-cloud sky, one palette file.
 - **Residents.** Nine procedural body studies first, then five clay residents ([clay field guide](tiny-dent/docs/creatures-clay.html)).
 - **The Drifter.** Built from an original turnaround sheet and rigged at its pivots ([rig viewer](tiny-dent/docs/Drifter%20Rig%20Nodes.html), [online](https://worldbuilding-guidebook.web.app/design/drifter-rig-nodes.html)).
 - **Interface.** Paper and stamps ([UI spec](tiny-dent/docs/tiny-dent-ui-spec/tiny-dent-ui-spec.md)).
 
-![Component board: five rounds of visual options at game scale](docs/media/week6_design_decision.jpg)
+<br clear="right">
 
-<p>
-  <img src="tiny-dent/docs/reference/drifter-turnaround.png" alt="The Quiet Drifter turnaround sheet" width="49%">
-  <a href="tiny-dent/docs/Drifter%20Rig%20Nodes.html"><img src="docs/media/roledesign.webp" alt="Drifter rig viewer: joint hierarchy and rotation controls" width="49%"></a>
-</p>
+[![Drifter rig viewer: joint hierarchy, character preview and rotation controls](docs/media/roledesign.webp)](tiny-dent/docs/Drifter%20Rig%20Nodes.html)
 
 ### Sound design
 
@@ -111,17 +110,15 @@ Details: [music design](tiny-dent/docs/background-music-design.md), [creature au
 | Rock creatures and stones | The residents’ personalities and the faceted ground | — |
 
 <p>
-  <img src="tiny-dent/docs/reference/Astroneer_1.png" alt="Astroneer: a base on a faceted, colourful planet" width="32%">
-  <img src="tiny-dent/docs/reference/Slipways.jpg" alt="Slipways: planets joined by trade routes" width="32%">
-  <img src="tiny-dent/docs/reference/the little prince.jpeg" alt="The Little Prince on his small planet" width="32%">
+  <img src="docs/media/ref_astroneer.jpg" alt="Astroneer: a base on a faceted, colourful planet" width="49%">
+  <img src="docs/media/ref_slipways.jpg" alt="Slipways: planets joined by trade routes" width="49%">
 </p>
-
 <p>
-  <img src="tiny-dent/docs/reference/character.jpg" alt="A sheet of small rock creatures" width="49%">
-  <img src="tiny-dent/docs/reference/stone.jpg" alt="A sheet of flat-shaded stones" width="49%">
+  <img src="docs/media/ref_little_prince.jpg" alt="The Little Prince on his small planet" width="49%">
+  <img src="docs/media/ref_rock_creatures.jpg" alt="A sheet of small rock creatures" width="49%">
 </p>
 
-*Images used for reference only: Astroneer © System Era Softworks; Slipways © Beau Jarrett / Kitfox Games; The Little Prince, Starcatcher edition, © Succession de Antoine de Saint-Exupéry (POMASE), licensed through LPP612 and Medialink, 2024; rock-creature sheet signed “KEDO”; stones are a stock illustration.*
+*Images used for reference only: Astroneer © System Era Softworks; Slipways © Beau Jarrett / Kitfox Games; The Little Prince, Starcatcher edition, © Succession de Antoine de Saint-Exupéry (POMASE), licensed through LPP612 and Medialink, 2024; rock-creature sheet signed “KEDO”.*
 
 ### Game documents
 
