@@ -286,7 +286,12 @@ export const tuning = {
     stationScale: 0.12, siteSamples: 160, shortlist: 8, headings: 12, maxTilt: 0.35, clearOfHomes: 0.25,
     // Nothing is planted or raised on the station's ground (its pier, cargo side and ramp) or within `warehouseClear`
     // of the warehouse, with `keepClear` to spare, from the moment the ground is chosen (2026-11-29, the author's request).
-    keepClear: 0.05, warehouseClear: 0.12 },
+    // D-118: cleared for the large warehouse from the start (0.2, was 0.12), plus the ground both warehouses stand on
+    // (systems/depotGround.ts), so an expansion never has to clear again.
+    keepClear: 0.05, warehouseClear: 0.2,
+    // D-118: when the Rigger starts on the warehouse it levels its pad: `levelPasses` passes of Flatten, `levelRadius`
+    // world units across, every `levelStep` model units over the ground both sizes stand on.
+    levelRadius: 0.16, levelStep: 0.8, levelPasses: 2 },
   // D-113: the Star Poacher. Every number here is a starting value (proposed in docs/poacher-brief.md), to be tuned by playing.
   poacher: {
     // Per world day, rolled while he has not appeared yet.

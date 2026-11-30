@@ -9,6 +9,7 @@ import type { ClayFinish } from './clayResidents'
 import { ease, finish, mesh, mulberry, shade } from './clayResidents'
 import type { ResidentKit } from './residents'
 import { tuning } from '../../config/tuning'
+import type { WarehouseSize } from '../../systems/depot'
 
 // D-114, D-118: the two warehouses of docs/warehouse.html, ported as they are drawn there: the small one (buildShed,
 // "B", the quonset the Rigger builds first) and the large one (buildSilo, "A", what the small one is expanded into).
@@ -18,7 +19,7 @@ import { tuning } from '../../config/tuning'
 // game's clay (kit.clay), as in render/models/station.ts.
 
 export const warehouseScale = tuning.depot.warehouseScale
-export type WarehouseSize = 'small' | 'large'
+export type { WarehouseSize }
 
 // The company's colours: the same as train A and the containment rover (cream, graphite, an amber waistline).
 const C = { body: '#e4e1d8', light: '#ecebe6', frame: '#3b3a37', dark: '#2c2c2b', amber: '#c9892f', inner: '#8f8d86', ore: '#cfa726', hz: '#e0a43a' }

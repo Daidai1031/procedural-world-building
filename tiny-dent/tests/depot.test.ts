@@ -5,7 +5,7 @@ import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
 import { startAutopilot } from '../src/systems/autopilot'
 import { stepSimulation } from '../src/systems/simulation'
-import { clearDepotGround, depotSpots, frameAt, onStationGround, warehouseGoods, warehouseReady } from '../src/systems/depot'
+import { clearDepotGround, depotSpots, frameAt, onStationGround, smoothGround, warehouseGoods, warehouseReady, warehouseSizeOf } from '../src/systems/depot'
 import { onDepotGround } from '../src/systems/depotGround'
 import { addStructure, isSowable, stepStructures, surfaceNormal } from '../src/systems/structures'
 import { advanceClock } from '../src/systems/history'
@@ -185,4 +185,25 @@ test('D-114: nothing grows on the station\'s ground: what stood there is cleared
   const grown = store.getState().structures.filter(s => s.kind === 'plant')
   assert.ok(grown.length > 1, 'it does spread')
   assert.ok(grown.every(plant => !onDepotGround(store.getState().depot, plant.position, 0)), 'but none onto the station')
+})
+
+test('D-118: the warehouse is built small, on its own levelled pad, which nothing digs afterwards; older saves read small', () => {
+  const { store, world } = setup('depot-build')
+  until(store, world, () => !!store.getState().depot?.warehouseBuilt)
+  const depot = store.getState().depot!
+  assert.equal(warehouseSizeOf(depot), 'small')
+  assert.equal(warehouseSizeOf({}), 'small', 'a save from before D-118')
+  const frame = depot.warehouseFrame!
+  const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  assert.ok(Math.abs(dot(frame.along, frame.up)) < 1e-9 && Math.abs(dot(frame.across, frame.up)) < 1e-9)
+  // The pad of both sizes (docs/warehouse.html, model units) is level to within a pad's thickness.
+  const s = tuning.depot.warehouseScale, ground = smoothGround(world)
+  const heights = [[-1.2, -1.4], [1.2, -1.4], [-0.86, 0.86], [0.86, -0.86], [2.08, -0.59], [2.08, 0.49], [0, 0]].map(([x, z]) => {
+    const p = onStationGround(ground, frame, -x * s, z * s)
+    return dot([0, 1, 2].map(i => p[i] - frame.origin[i]), frame.up)
+  })
+  assert.ok(Math.max(...heights) - Math.min(...heights) < 0.03, `level: ${heights.map(h => h.toFixed(3)).join(' ')}`)
+  // The player's brush leaves it alone.
+  const middle = { x: frame.origin[0], y: frame.origin[1] + HALF, z: frame.origin[2] }
+  assert.equal(useTerrainTool(world, store, 'dig', middle, 0.12, 'radial').changed, false)
 })

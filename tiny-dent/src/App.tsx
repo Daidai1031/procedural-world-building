@@ -42,7 +42,7 @@ import type { SceneStage, StageActor } from './views/stageFraming'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
 import { FieldCardPanel } from './ui/FieldCardPanel'
 import { callSentinel, canCall, summonPoacher } from './systems/poacher'
-import { clearDepotGround, depotSpots } from './systems/depot'
+import { clearDepotGround, depotSpots, levelWarehouseGround } from './systems/depot'
 import { PoacherView } from './views/PoacherView'
 import { PoacherBeacon } from './views/PoacherBeacon'
 import { PoacherMarker } from './ui/PoacherMarker'
@@ -93,6 +93,7 @@ import { PatchesView } from './views/PatchesView'
 import { RoadsView } from './views/RoadsView'
 import { ResidentRunner, ResidentsView } from './views/ResidentsView'
 import { SpaceportView } from './views/SpaceportView'
+import { WarehouseView } from './views/WarehouseView'
 import { disturbanceAt, residentSummary } from './systems/residents'
 import { AtmosphereView } from './views/AtmosphereView'
 import { SurfaceRunner } from './views/SurfaceRunner'
@@ -167,7 +168,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const world = useMemo(() => registry.world(seed), [registry, seed])
   useEffect(() => { if (debug) Object.assign(window, { __world: world, __registry: registry, __travel: (to: string) => travelTo(useRunStore, to), __poacher: (seed?: string) => summonPoacher(useRunStore, seed), __callSentinel: () => callSentinel(world, useRunStore),
     // D-114: stand the station and the warehouse at once, without waiting for the Rigger.
-    __buildDepot: () => { useRunStore.setState({ depot: { ...depotSpots(world, useRunStore.getState()), stationBuilt: true, warehouseBuilt: true, progress: 0, lastPickup: 0 } }); clearDepotGround(useRunStore) } }) }, [debug, world, registry, useRunStore])
+    __buildDepot: () => { const depot = { ...depotSpots(world, useRunStore.getState()), stationBuilt: true, warehouseBuilt: true, warehouseSize: 'small' as const, progress: 0, lastPickup: 0 }; levelWarehouseGround(world, depot); useRunStore.setState({ depot }); clearDepotGround(useRunStore) } }) }, [debug, world, registry, useRunStore])
   const [surfaceSite, setSurfaceSite] = useState<{ direction: Vec3 } | null>(null)
   const [fieldCard, setFieldCard] = useState<FieldCard | null>(null)
   const visitPose = useRef<VisitPose | null>(null)
@@ -621,6 +622,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <PatchesView store={useRunStore} />
         <RoadsView world={world} store={useRunStore} />
         <SpaceportView world={world} store={useRunStore} onSurface={!!surfaceSite} />
+        <WarehouseView world={world} store={useRunStore} />
         <ResidentsView audioActive={!introOpen && phase === 'orbit'} focusCreature={encounter} world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
         <PoacherView store={useRunStore} headRef={poacherHead} />
         <ResidentRunner world={world} store={useRunStore} active={mode === 'manual' && !bankrupt && !introOpen} />

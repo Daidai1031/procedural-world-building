@@ -1,11 +1,12 @@
 import { tuning } from '../config/tuning'
+import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import type { RunState, createRunStore } from '../state/runState'
 import type { PlanetWorld } from '../world/planet'
 import type { MaterialId } from '../content/materials'
 import { sellMinerals } from './economy'
 import { HALF, distance, hoverGoal, hoverStep, sphereDirection, unit, type Vec3 } from './geometry'
 import { groundPoint, surfaceNormal } from './structures'
-import { onDepotGround } from './depotGround'
+import { onDepotGround, stationOnlyProtection } from './depotGround'
 import { worldTick } from './history'
 import { spaceportSpot } from './trainArrival'
 
@@ -25,8 +26,12 @@ export interface Depot {
   warehouse: Vec3
   /** How the station lies. Older saves lack it: it is worked out again from `station`. */
   frame?: StationFrame
+  /** D-118: how the warehouse lies: its own ground's tilt, x still along the rail. Older saves lack it: worked out again. */
+  warehouseFrame?: StationFrame
   stationBuilt: boolean
   warehouseBuilt: boolean
+  /** D-118: the small warehouse (docs/warehouse.html's shed) or the large one it is expanded into. Older saves lack it: small. */
+  warehouseSize?: WarehouseSize
   /** Ticks of building on the part under construction. */
   progress: number
   /** World tick of the freight's last call. */
@@ -34,6 +39,10 @@ export interface Depot {
 }
 
 export type DepotJob = 'station' | 'warehouse'
+export type WarehouseSize = 'small' | 'large'
+
+/** Which warehouse stands (or will): an older save's is the small one. */
+export const warehouseSizeOf = (depot: Pick<Depot, 'warehouseSize'>): WarehouseSize => depot.warehouseSize ?? 'small'
 
 /** The pier's posts, in the station page's units (docs/stations-trains.html): x along the rail, z toward the passengers. */
 const pagePosts: [number, number][] = []
@@ -84,12 +93,66 @@ function unevenness(world: Pick<PlanetWorld, 'densityAt'>, frame: StationFrame, 
 }
 
 /**
+ * D-118: the ground both warehouses stand on, in their model units (docs/warehouse.html: x along the model, which is
+ * -along the rail; z toward the station): from the small one's back corners to the large one's material shelf.
+ */
+const warehousePad = { x0: -1.2, x1: 2.08, z0: -1.4, z1: 1.2 }
+const padGrid = () => {
+  const s = rules.warehouseScale, points: [number, number][] = []
+  for (const a of [0, 0.5, 1]) for (const b of [0, 0.5, 1]) points.push([-(warehousePad.x0 + (warehousePad.x1 - warehousePad.x0) * a) * s, (warehousePad.z0 + (warehousePad.z1 - warehousePad.z0) * b) * s])
+  return points
+}
+
+/**
+ * D-118: the ground read between the voxel samples (trilinear), not from the nearest one: the samples are about 0.1
+ * apart, half the small warehouse's height, so the nearest one would set its pad a step too high or too low.
+ */
+export function smoothGround(world: Pick<PlanetWorld, 'densityAt'>): Pick<PlanetWorld, 'densityAt'> {
+  const scale = (tuning.grid.resolution - 1) / VOXEL_WORLD_SIZE
+  return {
+    densityAt(x, y, z) {
+      const gx = (x + VOXEL_WORLD_SIZE / 2) * scale, gy = y * scale, gz = (z + VOXEL_WORLD_SIZE / 2) * scale
+      const x0 = Math.floor(gx), y0 = Math.floor(gy), z0 = Math.floor(gz), fx = gx - x0, fy = gy - y0, fz = gz - z0
+      const at = (i: number, j: number, k: number) => world.densityAt((x0 + i) / scale - VOXEL_WORLD_SIZE / 2, (y0 + j) / scale, (z0 + k) / scale - VOXEL_WORLD_SIZE / 2)
+      const l = (a: number, b: number, t: number) => a + (b - a) * t
+      return l(l(l(at(0, 0, 0), at(1, 0, 0), fx), l(at(0, 1, 0), at(1, 1, 0), fx), fy), l(l(at(0, 0, 1), at(1, 0, 1), fx), l(at(0, 1, 1), at(1, 1, 1), fx), fy), fz)
+    },
+  }
+}
+
+/**
+ * D-118: the warehouse's own frame, behind the station's cargo side: up is the tilt of the ground it stands on (a plane
+ * through that ground, not the station's up: on a small planet the two differ by 20 degrees or more), along still
+ * follows the rail.
+ */
+export function warehouseFrameAt(field: Pick<PlanetWorld, 'densityAt'>, frame: StationFrame): StationFrame {
+  const world = smoothGround(field)
+  const origin = onStationGround(world, frame, 0, -rules.warehouseOffset)
+  const s = rules.warehouseScale
+  const at = (x: number, z: number) => groundAlong(world, along3(along3(origin, frame.along, -x * s), frame.across, z * s), frame.up)
+  const minus = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+  // Across the pad, then along it, each the mean of two edges: a plane fitted to the ground, not one point's normal.
+  const { x0, x1, z0, z1 } = warehousePad
+  const ex = minus(minus(at(x1, z0), at(x0, z0)), minus(at(x0, z1), at(x1, z1)))
+  const ez = minus(minus(at(x0, z1), at(x0, z0)), minus(at(x1, z0), at(x1, z1)))
+  let up = unit(cross(ex, ez))
+  if (dot(up, frame.up) < 0) up = [-up[0], -up[1], -up[2]]
+  const k = dot(frame.along, up)
+  const along = unit([frame.along[0] - up[0] * k, frame.along[1] - up[1] * k, frame.along[2] - up[2] * k])
+  return { origin, along, across: cross(up, along), up }
+}
+
+/** How far the warehouse's ground departs from a flat pad, in its own frame. */
+const warehouseUnevenness = (world: Pick<PlanetWorld, 'densityAt'>, frame: StationFrame) => unevenness(smoothGround(world), warehouseFrameAt(world, frame), padGrid())
+
+/**
  * The station at `origin`: up is the ground's own normal there, and the rail lies along the flattest of `headings`
  * directions (docs/stations-trains.html: "along the locally flattest direction"). Null where the ground leans more
  * than `maxTilt` from the planet's radius (the side of a donut, a cliff): a train comes down from the sky.
  */
 export function frameAt(world: Pick<PlanetWorld, 'densityAt'>, origin: Vec3, headings: number = rules.headings,
-  posts: readonly (readonly [number, number])[] = footprint()): { frame: StationFrame; spread: number; tilt: number } | null {
+  posts: readonly (readonly [number, number])[] = footprint(),
+  extra?: (frame: StationFrame) => number): { frame: StationFrame; spread: number; tilt: number } | null {
   const up = surfaceNormal(world, origin)
   const tilt = Math.acos(Math.max(-1, Math.min(1, dot(up, unit(origin)))))
   if (tilt > rules.maxTilt) return null
@@ -100,7 +163,7 @@ export function frameAt(world: Pick<PlanetWorld, 'densityAt'>, origin: Vec3, hea
     const a = i / headings * Math.PI
     const along: Vec3 = [0, 1, 2].map(k => east[k] * Math.cos(a) + north[k] * Math.sin(a)) as Vec3
     const frame = { origin, along, across: cross(up, along), up }
-    const spread = unevenness(world, frame, posts)
+    const spread = unevenness(world, frame, posts) + (extra ? extra(frame) : 0)
     if (!best || spread < best.spread) best = { frame, spread, tilt }
   }
   return best
@@ -130,8 +193,9 @@ export function chooseStation(world: Pick<PlanetWorld, 'densityAt'>, state: Pick
     .sort((a, b) => (a.look!.spread + a.look!.tilt * 0.1) - (b.look!.spread + b.look!.tilt * 0.1))
     .slice(0, rules.shortlist)
   let best: { frame: StationFrame; cost: number } | null = null
+  // D-118: each heading is judged by the warehouse's ground too (it stands behind the cargo side, so it turns with it).
   for (const { origin } of shortlist) {
-    const full = frameAt(world, origin)
+    const full = frameAt(world, origin, rules.headings, footprint(), frame => warehouseUnevenness(world, frame))
     if (!full) continue
     const cost = full.spread + full.tilt * 0.1
     if (!best || cost < best.cost) best = { frame: full.frame, cost }
@@ -143,9 +207,35 @@ export function chooseStation(world: Pick<PlanetWorld, 'densityAt'>, state: Pick
 }
 
 /** Where the station and the warehouse stand: the warehouse behind the robots' (cargo) side of the rail. */
-export function depotSpots(world: Pick<PlanetWorld, 'densityAt'>, state: Pick<RunState, 'seed' | 'autopilot' | 'riggers' | 'residents'>): Pick<Depot, 'station' | 'warehouse' | 'frame'> {
+export function depotSpots(world: Pick<PlanetWorld, 'densityAt'>, state: Pick<RunState, 'seed' | 'autopilot' | 'riggers' | 'residents'>): Pick<Depot, 'station' | 'warehouse' | 'frame' | 'warehouseFrame'> {
   const frame = chooseStation(world, state)
-  return { station: frame.origin, warehouse: onStationGround(world, frame, 0, -rules.warehouseOffset), frame }
+  const warehouseFrame = warehouseFrameAt(world, frame)
+  return { station: frame.origin, warehouse: warehouseFrame.origin, frame, warehouseFrame }
+}
+
+/** The warehouse's frame on a planet whose depot has one; an older save's is worked out again from the station's. */
+export function depotWarehouseFrame(world: Pick<PlanetWorld, 'densityAt'>, depot: Depot): StationFrame {
+  if (depot.warehouseFrame) return depot.warehouseFrame
+  return { ...warehouseFrameAt(world, depotFrame(world, depot)), origin: depot.warehouse }
+}
+
+/**
+ * D-118: the warehouse's ground is levelled to a flat pad (docs/warehouse.html stands both on flat ground) when the
+ * Rigger starts on it: a plane through the ground under its middle, across the ground both sizes need, so the
+ * expansion never levels again. The station's own ground is left as it is. Costs nothing and gives no material.
+ */
+export function levelWarehouseGround(world: PlanetWorld, depot: Depot) {
+  const frame = depotWarehouseFrame(world, depot)
+  const s = rules.warehouseScale, radius = rules.levelRadius
+  const keep = stationOnlyProtection(depot)
+  // Every `levelStep` from one edge, and the far edge itself.
+  const steps = (a: number, b: number) => { const n = Math.ceil((b - a) / rules.levelStep); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n) }
+  for (let pass = 0; pass < rules.levelPasses; pass += 1) {
+    for (const x of steps(warehousePad.x0, warehousePad.x1)) for (const z of steps(warehousePad.z0, warehousePad.z1)) {
+      const p = along3(along3(frame.origin, frame.along, -x * s), frame.across, z * s)
+      world.edit('flatten', { x: p[0], y: p[1] + HALF, z: p[2] }, radius, 'radial', false, keep, frame.up)
+    }
+  }
 }
 
 /** The station's frame on a planet whose depot has one; an older save's is worked out again from where it stands. */
@@ -197,7 +287,7 @@ const activeRigger = ['scanning', 'moving', 'working', 'stopped']
 export function stepDepot(world: PlanetWorld, store: Store) {
   let state = store.getState()
   if (!state.depot && state.riggers.length > 0) {
-    store.setState({ depot: { ...depotSpots(world, state), stationBuilt: false, warehouseBuilt: false, progress: 0, lastPickup: worldTick(store) } })
+    store.setState({ depot: { ...depotSpots(world, state), stationBuilt: false, warehouseBuilt: false, warehouseSize: 'small', progress: 0, lastPickup: worldTick(store) } })
     clearDepotGround(store)
     state = store.getState()
   }
@@ -225,6 +315,8 @@ function build(world: PlanetWorld, store: Store, depot: Depot, job: DepotJob) {
   if (distance(builder.position, goal) > tuning.rigger.arriveDistance) {
     return patchRigger({ job, site: null, phase: 'moving', position: hoverStep(world.densityAt, builder.position, unit(spot), tuning.rigger.travelSpeed, tuning.rigger.hoverHeight) })
   }
+  // D-118: the warehouse's pad is levelled as the Rigger starts on it.
+  if (job === 'warehouse' && depot.progress === 0) levelWarehouseGround(world, depot)
   const progress = depot.progress + 1
   if (progress < rules.buildTicks) {
     store.setState({ depot: { ...depot, progress } })

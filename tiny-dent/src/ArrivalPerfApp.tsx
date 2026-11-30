@@ -83,6 +83,7 @@ import { PatchesView } from './views/PatchesView'
 import { RoadsView } from './views/RoadsView'
 import { ResidentRunner, ResidentsView } from './views/ResidentsView'
 import { SpaceportView } from './views/SpaceportView'
+import { WarehouseView } from './views/WarehouseView'
 import { disturbanceAt, residentSummary } from './systems/residents'
 import { AtmosphereView } from './views/AtmosphereView'
 import { SurfaceRunner } from './views/SurfaceRunner'
@@ -413,6 +414,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <PatchesView store={useRunStore} />
         <RoadsView world={world} store={useRunStore} />
         <SpaceportView world={world} store={useRunStore} onSurface={!!surfaceSite} />
+        <WarehouseView world={world} store={useRunStore} />
         <ResidentsView audioActive={!introOpen && phase === 'orbit'} world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
         <ResidentRunner world={world} store={useRunStore} active={mode === 'manual' && !bankrupt && !introOpen} />
         <SignalView store={useRunStore} />

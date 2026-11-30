@@ -494,9 +494,11 @@ export class PlanetWorld {
   }
 
   // TERR-09, TOOL-02–04: one brush operation; point is in guidebook grid coordinates.
-  // cutOnly (D-026) makes Flatten remove rock above the plane without filling below it.
-  edit(mode: TerrainMode, point: Point, radius: number, orientation: FlattenOrientation = 'radial', cutOnly = false, protectedSample?: TerrainProtection) {
-    const normal = mode === 'flatten' ? flattenNormal(point, orientation) : null
+  // cutOnly (D-026) makes Flatten remove rock above the plane without filling below it. `planeNormal` (D-118) tilts a
+  // radial Flatten's plane to a given direction, for the warehouse's pad.
+  edit(mode: TerrainMode, point: Point, radius: number, orientation: FlattenOrientation = 'radial', cutOnly = false, protectedSample?: TerrainProtection,
+    planeNormal?: readonly [number, number, number]) {
+    const normal = mode === 'flatten' ? (planeNormal ? [...planeNormal] : flattenNormal(point, orientation)) : null
     const searchRadius = mode === 'flatten' && orientation === 'radial' ? Math.SQRT2 * radius : radius
     const scale = (this.resolution - 1) / VOXEL_WORLD_SIZE
     const spacing = 1 / scale
