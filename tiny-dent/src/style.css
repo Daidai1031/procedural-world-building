@@ -983,6 +983,9 @@ main[data-visiting][data-view='system'] .left-sidebar { visibility: visible; }
 .close-x.sm { top: 8px; right: 8px; width: 32px; height: 32px; }
 .close-x.sm svg { width: 15px; height: 15px; }
 .close-x:focus-visible { outline: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--gold); }
+/* Before landing, the same stamp as the close key. On the title it shares the credits' right edge, with the same gap above. Beside the exit once the contractor screen is up. */
+.intro-mute.close-x { --intro-mute-inset: calc(var(--opening-credit-right, clamp(36px, 6vw, 96px)) - var(--opening-credit-overhang, 0px)); position: fixed; top: var(--intro-mute-inset); right: var(--intro-mute-inset); z-index: 40; }
+body:has(.contractor-setup[data-enter='in']:not([data-departing='true'])) .intro-mute.close-x { top: calc((max(10.5dvh, 60px) - 44px) / 2); right: calc(max(3.5vw, env(safe-area-inset-right)) + 52px); background: var(--gold); color: var(--gold-ink); outline-color: #f6f1e3; transition: top .35s var(--ease), right .35s var(--ease), scale .22s var(--spring), translate .22s var(--spring); }
 
 /* 3.5 Everything that can be pressed springs a little. Scale and translate, never transform. */
 :is(.clickable, .crayon-btn, .text-btn, .close-x) { transition: scale .22s var(--spring), translate .22s var(--spring); }
@@ -1476,8 +1479,7 @@ kbd::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--
 .opening-credit > span { padding: 3px 10px; border-radius: 3px; background: rgba(251, 250, 246, .88); }
 .opening-credit a { font-weight: 800; }
 .opening-credit a:focus-visible { outline-color: var(--ink); }
-.opening-audio-credits { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 3px; background: rgba(251, 250, 246, .88); color: var(--ink); font: 700 13px var(--font-display); letter-spacing: .02em; transition: scale .22s var(--spring); }
-.opening-audio-credits .ui-icon { width: 16px; height: 16px; }
+.opening-audio-credits { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 3px; background: rgba(251, 250, 246, .88); color: var(--ink); font: 700 13px var(--font-display); letter-spacing: .02em; transition: scale .22s var(--spring); }
 .opening-audio-credits:hover { text-decoration: none; scale: 1.05; }
 .audio-credits { padding: 0 24px 24px; border: 3px solid var(--ink); border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); }
 .audio-credits::backdrop { background: rgba(53, 54, 50, .45); }

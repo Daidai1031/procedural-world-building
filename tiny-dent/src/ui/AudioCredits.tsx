@@ -90,5 +90,5 @@ export function AudioCredits({ onClose }: { onClose: () => void }) {
 }
 export function CreditsButton() {
   const [open, setOpen] = useState(false)
-  return <><button className="opening-audio-credits" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}><Icon name="noise" />Audio credits</button>{open && <AudioCredits onClose={() => setOpen(false)} />}</>
+  return <><button className="opening-audio-credits" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Audio credits</button>{open && <AudioCredits onClose={() => setOpen(false)} />}</>
 }

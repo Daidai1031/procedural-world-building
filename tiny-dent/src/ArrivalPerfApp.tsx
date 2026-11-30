@@ -33,7 +33,7 @@ import { clearFocus, escapeSystem, openSystem, resetSystem, toggleSystem, useSys
 import { showWorkArea } from './render/terrainMaterial'
 import { WorldMap } from './ui/WorldMap'
 import { PixelIcon } from './ui/PixelIcon'
-import { SettingsMenu } from './ui/SoundToggle'
+import { IntroMute, SettingsMenu } from './ui/SoundToggle'
 import { QualityGovernor } from './ui/QualityGovernor'
 import { qualityDpr, useQuality } from './state/quality'
 import { SurfaceCamera } from './views/SurfaceCamera'
@@ -479,6 +479,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
             onLostPointerCapture={() => movement.current.delete(key)} onBlur={() => movement.current.delete(key)}>{label}</button>)}</div>}
       </footer>
     </main>
+    {(introPhase === 'wave' || introPhase === 'reveal' || introPhase === 'customize') && <IntroMute />}
     {(introPhase === 'wave' || introPhase === 'reveal') && <OpeningTitle onReveal={revealIntro} onComplete={customizeIntro} onVisit={cloudConfigured ? () => setVisitOpen(true) : undefined} />}
     {(introPhase === 'reveal' || introPhase === 'customize' || introPhase === 'landing') && <ContractorSetup entering={introPhase === 'reveal'} departing={introPhase === 'landing'} onPreview={setArrivalPreview} onComplete={beginArrival} onBack={() => setIntroPhase('wave')} />}
     {outfitOpen && <ContractorSetup editing onPreview={setArrivalPreview} onComplete={closeOutfit} onBack={cancelOutfit} />}

@@ -7,6 +7,34 @@ import { Icon } from './kit/Icon'
 
 const labels: Record<QualityMode, string> = { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low' }
 
+// The opening and the contractor screen, before the planet landing: the same rough stamp as the close key.
+export function IntroMute() {
+  const [on, setOn] = useState(isSoundOn)
+  useEffect(() => {
+    const sync = () => setOn(isSoundOn())
+    window.addEventListener('tiny-dent:audio-settings', sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('tiny-dent:audio-settings', sync)
+      window.removeEventListener('storage', sync)
+    }
+  }, [])
+  const toggle = () => {
+    const next = !on
+    setSoundOn(next)
+    setOn(next)
+    if (next) unlockSound()
+  }
+  return <button type="button" className="close-x intro-mute" aria-pressed={!on} aria-label={on ? 'Mute' : 'Unmute'} title={on ? 'Mute' : 'Unmute'} onClick={toggle}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4.5 9.5h3L11.5 5.5v13L7.5 14.5h-3z" />
+      {on
+        ? <path d="M15 9.2a3.4 3.4 0 0 1 0 5.6M17.6 6.6a6.6 6.6 0 0 1 0 10.8" />
+        : <path d="M15.2 9.2 20.2 15M20.2 9.2 15.2 15" />}
+    </svg>
+  </button>
+}
+
 // SUR-13: the sound choice is kept between visits. The first press anywhere on the page unlocks audio.
 export function SettingsMenu() {
   const [musicVolume, setMusicVolumeState] = useState(getMusicVolume)

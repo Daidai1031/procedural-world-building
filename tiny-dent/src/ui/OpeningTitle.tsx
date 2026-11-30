@@ -245,7 +245,8 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
         }
         if (Number.isFinite(rightmost)) {
           const canvas = gl.domElement.getBoundingClientRect()
-          credit.current.style.setProperty('--opening-credit-right', `${window.innerWidth - canvas.left - rightmost}px`)
+          // On the root so the mute stamp, outside this title, can share the credits' right edge.
+          document.documentElement.style.setProperty('--opening-credit-right', `${window.innerWidth - canvas.left - rightmost}px`)
         }
       }
     }
@@ -296,7 +297,7 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
       const credits = block.parentElement!.querySelector<HTMLDivElement>('.opening-credit')!
       const creditLink = credits.querySelector('a')!
       const creditMetrics = measure(creditLink, parseFloat(getComputedStyle(creditLink).fontSize))
-      credits.style.setProperty('--opening-credit-overhang', `${creditMetrics.width - creditMetrics.actualBoundingBoxRight}px`)
+      document.documentElement.style.setProperty('--opening-credit-overhang', `${creditMetrics.width - creditMetrics.actualBoundingBoxRight}px`)
       const actions = [...block.querySelectorAll<HTMLButtonElement>('.opening-actions button')]
       block.style.removeProperty('--opening-action-growth')
       block.style.removeProperty('--opening-action-tracking')
