@@ -121,8 +121,8 @@ export function pausePlacer(spec: PlacerSpec, store: RunStore, id: string) {
 // ground, the Rigger the ground farthest from the planet's centre.
 function siteAt(spec: PlacerSpec, world: PlanetWorld, store: RunStore, anchor: Vec3) {
   const normal = surfaceNormal(world, anchor)
-  const { structures, patches, depot } = store.getState()
-  if (!isSowable(world, structures, spec.kind, anchor, normal, patches, depot)) return null
+  const { structures, depot } = store.getState()
+  if (!isSowable(world, structures, spec.kind, anchor, normal, depot)) return null
   return { anchor, normal, score: spec.kind === 'plant' ? -slopeAt(normal, anchor) : Math.hypot(...anchor) }
 }
 
@@ -208,7 +208,7 @@ function stepPlacer(spec: PlacerSpec, world: PlanetWorld, store: RunStore, sourc
   const shearing = isShearing(store.getState(), kind, world.surface)
 
   // AUT-07 for placers: the chosen ground may have been dug, buried or taken since the last tick.
-  if (robot.site && !shearing && !isSowable(world, store.getState().structures, kind, robot.site.anchor, robot.site.normal, store.getState().patches, store.getState().depot)) {
+  if (robot.site && !shearing && !isSowable(world, store.getState().structures, kind, robot.site.anchor, robot.site.normal, store.getState().depot)) {
     robot.site = null
     robot.phase = 'scanning'
     robot.phaseTicks = 0

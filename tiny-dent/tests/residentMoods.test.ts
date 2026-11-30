@@ -17,7 +17,7 @@ function seedOf(kind: string) {
   if (kind === 'rock') return '1380'
   for (let parent = 0; parent < 500; parent += 1) for (let index = 1; index <= 5; index += 1) {
     const seed = `s${parent}/signal-${index}`
-    if (planetConfig(seed).surface === kind && planetConfig(seed).water === 0) return seed
+    if (planetConfig(seed).surface === kind) return seed
   }
   throw new Error(`no ${kind}`)
 }

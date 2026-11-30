@@ -67,9 +67,7 @@ export function planetTraits(seed: string) {
   const relief = config.relief < 0.1 ? 'smooth' : config.relief > 0.17 ? 'rugged' : 'rolling'
   const minerals = config.minerals < 0.8 ? 'mineral-poor' : config.minerals > 1.3 ? 'mineral-rich' : 'some minerals'
   const residents = config.residents < 0.8 ? 'few residents' : config.residents > 1.3 ? 'many residents' : 'some residents'
-  // D-073: an ocean says so and how deep: from the margin over its highest seabed to that plus the whole relief.
-  const sea = config.water > 0 ? `Water world (${surfaceOf(seed).name.toLowerCase()} seabed, ${tuning.water.margin.toFixed(1)}–${(tuning.water.margin + config.relief * 6).toFixed(1)} deep)` : surfaceOf(seed).name
-  return `${sea} · ${size}, ${relief}, ${minerals}, ${residents} · ${residentSpecies[planetSpecies(seed)].name}`
+  return `${surfaceOf(seed).name} · ${size}, ${relief}, ${minerals}, ${residents} · ${residentSpecies[planetSpecies(seed)].name}`
 }
 
 const active = (phase: string) => !['idle', 'paused', 'stopped'].includes(phase)

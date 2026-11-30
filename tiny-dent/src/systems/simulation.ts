@@ -14,7 +14,6 @@ import { stepLogistics } from './logistics'
 import { stepPoacher, stepPoacherWorld } from './poacher'
 import { stepMigration } from './migration'
 import { stepTraffic } from './traffic'
-import { stepWater } from './water'
 import { registryFor } from '../state/planets'
 import { stepSurface } from './surface'
 import { tuning } from '../config/tuning'
@@ -34,7 +33,6 @@ export function stepSimulation(world: PlanetWorld, store: ReturnType<typeof crea
   stepResidents(world, store)
   stepMigration(store)
   stepTraffic(world, store)
-  stepWater(world, store)
   stepPoacher(world, store)
   if (advanceLogistics) { stepLogistics(store); stepPoacherWorld(store) }
   store.setState((state) => ({ simTick: state.simTick + 1 }))

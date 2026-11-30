@@ -5,8 +5,6 @@ import { surfaceVegetation, type VegetationKind } from '../content/vegetation'
 import { randomStream } from '../world/resourceClusters'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import { add, dot, distance, HALF, scale, surfaceRadius, unit, type Vec3 } from './geometry'
-import { standsDry, type WaterWorld } from './water'
-import type { Patch } from './patches'
 import { worldTick } from './history'
 import { onDepotGround } from './depotGround'
 
@@ -62,10 +60,8 @@ function clearance(a: StructureKind, b: StructureKind) {
 }
 
 // Terrain suitability and spacing for a new structure; the caller decides whether the place is inside a work area.
-export function isSuitable(world: Pick<PlanetWorld, 'densityAt'> & Partial<Pick<WaterWorld, 'waterRadius'>>, existing: Structure[], kind: StructureKind,
-  anchor: Vec3, normal: Vec3, patches?: readonly Patch[], depot?: Parameters<typeof onDepotGround>[0]) {
-  // D-073: on an ocean only dry, anchored ground will do.
-  if (!standsDry(world, patches, anchor)) return false
+export function isSuitable(world: Pick<PlanetWorld, 'densityAt'>, existing: Structure[], kind: StructureKind,
+  anchor: Vec3, normal: Vec3, depot?: Parameters<typeof onDepotGround>[0]) {
   // D-114: the station's and the warehouse's ground stay clear.
   if (onDepotGround(depot, anchor)) return false
   const maxSlope = kind === 'plant' ? tuning.gardener.plantMaxSlope : tuning.gardener.antennaMaxSlope
@@ -74,9 +70,9 @@ export function isSuitable(world: Pick<PlanetWorld, 'densityAt'> & Partial<Pick<
 }
 
 // D-063: a robot leaves room between plants; only a plant's own seeds land closer.
-export function isSowable(world: Pick<PlanetWorld, 'densityAt'> & Partial<Pick<WaterWorld, 'waterRadius'>>, existing: Structure[], kind: StructureKind,
-  anchor: Vec3, normal: Vec3, patches?: readonly Patch[], depot?: Parameters<typeof onDepotGround>[0]) {
-  return isSuitable(world, existing, kind, anchor, normal, patches, depot) && (kind !== 'plant'
+export function isSowable(world: Pick<PlanetWorld, 'densityAt'>, existing: Structure[], kind: StructureKind,
+  anchor: Vec3, normal: Vec3, depot?: Parameters<typeof onDepotGround>[0]) {
+  return isSuitable(world, existing, kind, anchor, normal, depot) && (kind !== 'plant'
     || existing.every((other) => other.kind !== 'plant' || distance(other.position, anchor) >= rules.sowSpacing))
 }
 
@@ -135,7 +131,7 @@ export function stepStructures(world: PlanetWorld, store: RunStore) {
       const reach = rules.plantSpacing + random() * (rules.spreadRadius - rules.plantSpacing)
       const anchor = groundPoint(world, unit(add(parent.position, scale(tangent, reach))))
       const normal = surfaceNormal(world, anchor)
-      if (!isSuitable(world, current, 'plant', anchor, normal, undefined, depot)) continue
+      if (!isSuitable(world, current, 'plant', anchor, normal, depot)) continue
       current = [...current, { id: `plant-${store.getState().structureCounter + current.length - before}`,
         kind: 'plant', position: anchor, normal, bornTick: simTick, by: parent.id, bornAt: at, grownAt: [] }]
       plants += 1

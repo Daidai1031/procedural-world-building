@@ -7,7 +7,6 @@ import { planetPosition } from './system'
 import type { CargoLine, Route, Shipment } from './logisticsState'
 import { boardCreature, landCreature } from './creatures'
 import { worldTick } from './history'
-import { isAquatic, whyNotThere } from './water'
 import { announceTrainArrival, passengerStep } from './trainArrival'
 import { portSpot } from './depot'
 import { scale, unit } from './geometry'
@@ -40,7 +39,6 @@ function receive(store: Store, state: RunState, shipment: Shipment) {
   const port = shipment.passengers.length ? portSpot(world, state) : null
   const arrivals = shipment.passengers.filter(creature => !present.has(creature.creatureId)).map((creature, index) => {
     const landed = landCreature(world, state, creature, worldTick(store))
-    if (isAquatic(creature.species)) return landed
     const feet = passengerStep(world, port!, index, shipment.passengers.length, 1)
     return { ...landed, travelGroup: landed.origin === state.seed ? undefined : landed.travelGroup,
       travelAfterTick: logisticsOf(store).getState().tick + tuning.diaspora.cooldownTicks,
@@ -108,9 +106,6 @@ export function shipFrom(store: Store, from: string, to: string, cargo: readonly
   if (new Set(passengerIds).size !== passengerIds.length) return fail('A creature can only take one seat.')
   const seats = passengerIds.map(id => source.residents.find(resident => resident.creatureId === id))
   if (seats.some(seat => !seat)) return fail('That creature is not on this planet.')
-  // D-073: hard needs are vetoes. A swimmer needs water; a land creature needs dry ground on an ocean.
-  const destination = planetState(store, to)
-  for (const seat of seats) { const why = destination && whyNotThere(seat!.species, destination); if (why) return fail(why) }
   if (to === from || !isVisited(store, to)) return fail('That destination cannot receive a train.')
   const routes = openRoutes(store)
   const path = shortestPath(routes.map(route => ({ id: route.id, a: route.a, b: route.b, weight: route.travelTicks })), from, to)

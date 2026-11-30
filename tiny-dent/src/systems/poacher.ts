@@ -2,7 +2,7 @@ import { tuning } from '../config/tuning'
 import type { Resident, ResidentState, RunState, createRunStore } from '../state/runState'
 import { registryFor } from '../state/planets'
 import { findPath, nearestNode } from '../graph/surfaceGraph'
-import { hashSeed, planetConfig, surfaceOf, type PlanetWorld } from '../world/planet'
+import { hashSeed, surfaceOf, type PlanetWorld } from '../world/planet'
 import type { ResourceCluster } from '../world/resourceClusters'
 import { markExposedResources, creditMinerals } from '../tools/collector'
 import { groundRadius } from './exploration'
@@ -585,7 +585,7 @@ function landable(store: Store) {
   const registry = registryFor(store)
   return registry.list.getState().planets
     .map(({ seed }) => ({ seed, state: registry.snapshot(seed) }))
-    .filter((entry): entry is { seed: string; state: RunState } => !!entry.state && planetConfig(entry.seed).water === 0)
+    .filter((entry): entry is { seed: string; state: RunState } => !!entry.state)
     // D-114: a planet whose warehouse holds something is worth a visit too, after any with ground left to dig.
     .map(({ seed, state }) => {
       const goods = warehouseGoods(state)

@@ -3,7 +3,6 @@ import { speciesHabitat } from '../content/species'
 import { materials } from '../content/materials'
 import { surfaces } from '../content/surfaces'
 import { vegetation } from '../content/vegetation'
-import { isAquatic } from './water'
 import { fitOn, surfaceUnder } from './habitat'
 import { neighbourCount, siteTerms } from './migration'
 import type { Terms } from './moods'
@@ -42,9 +41,7 @@ export function satisfactionReasons(state: Site, resident: Resident, others: rea
   if (!resident.home) return [{ tone: 'down', points: 0, of: 100, label: 'Home', text: 'It has no home at the moment, so nothing is counted in its favour.' }]
   const t = siteTerms(state, resident, others)
   const text: Record<keyof Terms, string> = {
-    fit: isAquatic(resident.species)
-      ? `The water over its territory suits it ${Math.round(t.fit * 100)}%.`
-      : t.fit >= 0.99 ? `It stands on its own ground, ${surfaces[surfaceUnder(state, resident.home)].name.toLowerCase()}.`
+    fit: t.fit >= 0.99 ? `It stands on its own ground, ${surfaces[surfaceUnder(state, resident.home)].name.toLowerCase()}.`
         : `It stands on ${surfaces[surfaceUnder(state, resident.home)].name.toLowerCase()}, which suits it ${Math.round(fitOn(resident.species, surfaceUnder(state, resident.home)) * 100)}%.`,
     stable: t.stable >= 1 ? (home[resident.species]?.up ?? 'Its home still stands.') : (home[resident.species]?.down ?? 'Its home is gone or no longer valid.'),
     quiet: t.quiet >= 0.8 ? 'It is quiet around it.' : t.quiet <= 0.34 ? 'Work or digging nearby is loud.' : 'There is some noise nearby.',

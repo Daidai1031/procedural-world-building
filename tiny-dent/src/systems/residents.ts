@@ -7,13 +7,12 @@ import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import type { ResidentKind } from '../content/residents'
 import { speciesHabitat } from '../content/species'
 import { randomStream } from '../world/resourceClusters'
-import { firstTerritory, isAquatic, stepSwimmer, type WaterWorld } from './water'
 import { suits } from './habitat'
 import { roadRoute } from './traffic'
 import { recordPitResidents } from './history'
 
 type Store = ReturnType<typeof createRunStore>
-type World = Pick<PlanetWorld, 'densityAt'> & Partial<Pick<PlanetWorld, 'wearNear' | 'waterRadius'>>
+type World = Pick<PlanetWorld, 'densityAt'> & Partial<Pick<PlanetWorld, 'wearNear'>>
 const rules = tuning.residents
 const STEP = VOXEL_WORLD_SIZE / (tuning.grid.resolution - 1)
 
@@ -23,12 +22,9 @@ export type { Home, Resident, ResidentState } from '../state/runState'
 // 60% matching, 10% for each of the other four active species. Repeated species are allowed among siblings.
 export function planetSpecies(seed: string): ResidentKind {
   const config = planetConfig(seed)
-  // D-073: an ocean's own species, and nobody else's home.
-  if (config.water > 0 && rules.activeKinds.includes('glassfin')) return 'glassfin'
   if (!/\/signal-\d+$/.test(seed)) return 'facet'
-  const land = rules.activeKinds.filter(kind => !speciesHabitat[kind].aquatic)
-  const natives = land.filter(kind => speciesHabitat[kind].home === config.surface)
-  const foreign = land.filter(kind => speciesHabitat[kind].home !== config.surface)
+  const natives = rules.activeKinds.filter(kind => speciesHabitat[kind].home === config.surface)
+  const foreign = rules.activeKinds.filter(kind => speciesHabitat[kind].home !== config.surface)
   const random = randomStream(hashSeed(`${seed}:species`))
   const pool = random() < rules.nativeSpeciesChance && natives.length ? natives : foreign.length ? foreign : natives
   return pool[Math.floor(random() * pool.length)]
@@ -98,8 +94,6 @@ const shaved = (world: World, p: Vec3) => (world.wearNear?.(p[0], p[1] + HALF, p
 export function isValidHome(world: World, candidate: Home, occupied: readonly Home[] = []) {
   const up = unit(candidate)
   if (Math.hypot(...candidate) < 0.5 || shaved(world, candidate)) return false
-  // D-073: ground under water is never a land creature's home.
-  if ((world.waterRadius ?? 0) > 0 && Math.hypot(...candidate) < world.waterRadius! + tuning.water.dry) return false
   for (let depth = STEP / 2; depth <= rules.minSoilDepth + STEP / 4; depth += STEP / 2) {
     if (!solid(world, add(candidate, scale(up, -Math.min(depth, rules.minSoilDepth))))) return false
   }
@@ -233,24 +227,11 @@ function makeResident(seed: string, index: number, home: Home, burrow: Burrow | 
 // RES-01, D-052/D-054: one resident starts inside each open burrow; the rest are scattered on the surface.
 // D-059: a species' `population` scales how many start on the surface.
 export function spawnResidents(seed: string): Resident[] {
-  // The current five bodies are land dwellers; retained ocean mechanics have no active swimmer.
-  if (planetConfig(seed).water > 0 && !rules.activeKinds.includes('glassfin')) return []
   const field = createPlanetField(seed)
   const spacing = VOXEL_WORLD_SIZE / (tuning.grid.resolution - 1)
   // Match PlanetWorld's nearest-sample density reads without constructing and meshing a second world.
   const snap = (value: number, centered: boolean) => Math.round((value + (centered ? HALF : 0)) / spacing) * spacing - (centered ? HALF : 0)
-  const world = { densityAt: (x: number, y: number, z: number) => field(snap(x, true), snap(y, false), snap(z, true)), waterRadius: planetConfig(seed).water }
-  if (world.waterRadius > 0) {
-    // D-073: an ocean's residents are swimmers, each with a territory in water deep enough for it.
-    const count = Math.round(temperamentFor(seed).population * surfaceOf(seed).population
-      * (rules.initialCount[0] + hashSeed(`${seed}:residents:count`) % (rules.initialCount[1] - rules.initialCount[0] + 1)))
-    const territories: Vec3[] = []
-    for (let i = 0; i < count; i += 1) {
-      const point = firstTerritory(world, 'glassfin', `${seed}#resident-${i}`, territories)
-      if (point) territories.push(point)
-    }
-    return territories.map((home, i) => ({ ...makeResident(seed, i, home, null), position: home, peek: null }))
-  }
+  const world = { densityAt: (x: number, y: number, z: number) => field(snap(x, true), snap(y, false), snap(z, true)) }
   const burrows = burrowSites(seed).filter(burrow => burrowOpen(world, burrow))
   const homes = residentHomeSites(world, seed).filter(home => burrows.every(burrow => distance(home, burrow.pocket) >= rules.minHomeSpacing))
   const rolled = Math.round(temperamentFor(seed).population * surfaceOf(seed).population
@@ -419,7 +400,6 @@ function beginSearch(world: World, state: RunState, resident: Resident, resident
 }
 
 function stepResident(world: World, state: RunState, resident: Resident, residents: Resident[]): Resident {
-  if (isAquatic(resident.species)) return world.waterRadius ? stepSwimmer(world as WaterWorld, state, resident) : resident
   // A Sentinel the player called on the Star Poacher: systems/poacher.ts moves it until it is home again.
   if (resident.onDuty) return resident
   let r = { ...resident, path: [...resident.path] }
@@ -503,8 +483,6 @@ export function reconcileResidentsAfterGroundChange(world: World, store: Store, 
   const occupiedFor = (id: string) => current.filter(other => other.id !== id && other.home).map(other => other.home!)
   const seed = store.getState().seed
   const residents = current.map(resident => {
-    // A swimmer re-reads its own water on its own rhythm.
-    if (isAquatic(resident.species)) return resident
     const anchor = resident.home ?? resident.position
     if (distance(anchor, center) > radius + rules.bodyRadius * resident.size) return resident
     if (resident.burrowId) {

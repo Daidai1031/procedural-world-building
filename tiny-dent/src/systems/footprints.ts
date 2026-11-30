@@ -7,7 +7,7 @@ import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 // the one already there is pressed deeper.
 
 type DensityAt = (x: number, y: number, z: number) => number
-type Ground = { densityAt: DensityAt; waterRadius?: number; chunks?: readonly { mesh: { positions: Float32Array } }[] }
+type Ground = { densityAt: DensityAt; chunks?: readonly { mesh: { positions: Float32Array } }[] }
 
 const STEP = 0.14
 const FOOT = 0.025
@@ -141,7 +141,7 @@ export function planFootprints(world: Ground, graph: NavGraph, edges: readonly N
       const foot = step % 2 ? FOOT : -FOOT
       const normal = unit(centre.map((value, axis) => value + side[axis] * foot) as Vec3)
       const shell = ground(normal)
-      if (shell <= 0.5 || (world.waterRadius && shell <= world.waterRadius)) continue
+      if (shell <= 0.5) continue
       stamps.push({ normal, shell, overlaps: Math.max(0, (uses[edge.id] ?? 1) - 1) })
     }
   }

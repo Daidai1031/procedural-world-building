@@ -17,7 +17,6 @@ import { shearPatterns, type GardenerJob, type ShearPattern } from '../content/s
 import type { ResidentKind } from '../content/residents'
 import type { MaterialId } from '../content/materials'
 import type { Patch } from '../systems/patches'
-import type { Mound } from '../systems/water'
 import { emptyNav, type NavState } from '../systems/traffic'
 import type { PoacherBody, PrisonCart, SentinelDeputy } from '../systems/poacher'
 import type { Depot } from '../systems/depot'
@@ -140,8 +139,6 @@ export interface RunState {
   patches: Patch[]
   // D-070: heat, roads and walkers on this planet's ground graph.
   nav: NavState
-  // D-073: ground built up on an ocean that no platform holds yet.
-  mounds: Mound[]
   // D-067: a spaceport is the end of a rail route. Built once per planet.
   spaceport: boolean
   openness: number
@@ -211,7 +208,6 @@ export function createInitialRunState(seed: string): RunState {
     inventory: emptyInventory(),
     patches: [],
     nav: emptyNav(),
-    mounds: [],
     spaceport: false,
     openness: 0,
     outward: 0,

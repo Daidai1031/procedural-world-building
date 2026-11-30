@@ -22,7 +22,7 @@ function seedOf(kind: SurfaceKind, species: string) {
   for (let parent = 0; parent < 800; parent += 1) {
     for (let index = 1; index <= 5; index += 1) {
       const seed = `m${parent}/signal-${index}`
-      if (planetConfig(seed).surface === kind && planetConfig(seed).shape === 'sphere' && planetConfig(seed).water === 0 && planetSpecies(seed) === species) return seed
+      if (planetConfig(seed).surface === kind && planetConfig(seed).shape === 'sphere' && planetSpecies(seed) === species) return seed
     }
   }
   throw new Error(`no ${kind} planet`)

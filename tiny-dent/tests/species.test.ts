@@ -13,13 +13,11 @@ import { planetConfig } from '../src/world/planet'
 import { plantKind } from '../src/systems/structures'
 
 const kinds = Object.keys(residentSpecies) as ResidentKind[]
-// D-073: a swimmer is judged by the water, not a surface; tests/water.test.ts covers it.
-const landKinds = kinds.filter(kind => !speciesHabitat[kind].aquatic)
 function seedOf(kind: SurfaceKind) {
   if (kind === 'rock') return '1380'
   for (let parent = 0; parent < 500; parent += 1) for (let index = 1; index <= 5; index += 1) {
     const seed = `s${parent}/signal-${index}`
-    if (planetConfig(seed).surface === kind && planetConfig(seed).water === 0) return seed
+    if (planetConfig(seed).surface === kind) return seed
   }
   throw new Error(`no ${kind}`)
 }
@@ -50,13 +48,13 @@ test('ECO-01: the table agrees with the surfaces that favour each species, and e
     }
     assert.equal(homeSurface(kind), best, `${kind}: D-060 affinity and the table agree`)
   }
-  for (const surface of surfaceKinds) assert.ok(landKinds.some(kind => homeSurface(kind) === surface), `${surface} has a native species`)
+  for (const surface of surfaceKinds) assert.ok(kinds.some(kind => homeSurface(kind) === surface), `${surface} has a native species`)
   assert.deepEqual(kinds.filter(k => homeSurface(k) === 'fur'), ['moss'])
   assert.deepEqual(kinds.filter(k => homeSurface(k) === 'ice'), ['crystal'])
 })
 
 test('ECO-01: each species scores its own ground far above bare foreign ground, and asks for its own material there', () => {
-  for (const kind of landKinds) {
+  for (const kind of kinds) {
     // D-096: a species that wants company (the Cap Cairn's company weight is 0.3) is judged with two neighbours near.
     const friends = speciesHabitat[kind].solitary ? [] : [at(kind, { creatureId: 'f1', home: [1.05, 0, 0] }), at(kind, { creatureId: 'f2', home: [1.1, 0, 0] })]
     const own = siteScore(states[homeSurface(kind)].getState(), at(kind), friends)
@@ -76,7 +74,7 @@ test('ECO-01: each species scores its own ground far above bare foreign ground, 
 })
 
 test('ECO-01: a patch of a species\' material lifts it on foreign ground, for every material', () => {
-  for (const kind of landKinds) {
+  for (const kind of kinds) {
     const foreign = surfaceKinds.find(s => s !== homeSurface(kind))!
     const store = createRunStore(seedOf(foreign))
     const bare = siteScore(store.getState(), at(kind), [])

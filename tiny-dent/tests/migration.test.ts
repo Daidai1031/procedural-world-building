@@ -18,7 +18,7 @@ function seedOf(kind: SurfaceKind, accept: (seed: string) => boolean = () => tru
   for (let parent = 0; parent < 800; parent += 1) {
     for (let index = 1; index <= 5; index += 1) {
       const seed = `m${parent}/signal-${index}`
-      if (seed !== skip && planetConfig(seed).surface === kind && planetConfig(seed).water === 0 && accept(seed)) return seed
+      if (seed !== skip && planetConfig(seed).surface === kind && accept(seed)) return seed
     }
   }
   throw new Error(`no ${kind} planet`)

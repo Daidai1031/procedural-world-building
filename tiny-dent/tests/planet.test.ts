@@ -334,11 +334,10 @@ test('DET-01/03 seeded targets start embedded and stay hidden until scanned or e
 })
 
 
-test('planet generation excludes water worlds, and jelly is gone (D-087)', () => {
+test('jelly is gone from planet generation (D-087)', () => {
   const seen = new Set<string>()
   for (const seed of ['1380', ...Array.from({ length: 2000 }, (_, i) => `x${i}/signal-1`)]) {
     const config = planetConfig(seed)
-    assert.equal(config.water, 0, seed)
     seen.add(config.surface)
   }
   assert.deepEqual([...seen].sort(), ['fur', 'ice', 'metal', 'plastic', 'rock'])

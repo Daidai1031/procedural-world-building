@@ -44,14 +44,6 @@ export const tuning = {
   },
   // D-075: a worn road multiplies the cost of its edge by `factor` for the planet's material (ice melts, so it helps less).
   roads: { factor: { rock: 0.5, metal: 0.45, plastic: 0.5, fur: 0.6, ice: 0.65 } },
-  // D-073: a sphere-shaped signal planet is an ocean when its own draw falls below `chance`. Its core is then at most `maxRadius`
-  // (a fraction of the voxel world) so the water fits, and the water covers the highest seabed by `margin` world units.
-  // A swimmer needs `minDepth` of water; unanchored mounds wash away after `erodeAfter` ticks (checked every `erodeEvery`);
-  // a platform costs `platformCost` structural material and `platformSoil` soil.
-  water: {
-    chance: 0, maxRadius: 0.3, margin: 0.45, minDepth: 0.35, bestDepth: [0.5, 1.4], surfaceGap: 0.12, seabedGap: 0.1,
-    swimSpeed: 0.012, drift: 0.35, erodeAfter: 2400, erodeEvery: 60, platformCost: 30, platformSoil: 12, dry: 0.02,
-  },
   grid: { resolution: 64 },
   chunk: { size: 16 },
   lod: { maxLevels: 3, fullDetailDistance: 7, bandWidth: 2.5 },
@@ -81,7 +73,7 @@ export const tuning = {
   // PLN-02, D-041: each signal planet draws size, relief and abundance independently; the home planet keeps `home`.
   // Radius and relief are fractions of the voxel world size; abundance multiplies the cluster counts below.
   planets: {
-    home: { radius: 0.34, relief: 0.16, minerals: 1, residents: 1, shape: 'sphere', surface: 'rock', water: 0 },
+    home: { radius: 0.34, relief: 0.16, minerals: 1, residents: 1, shape: 'sphere', surface: 'rock' },
     // D-056/D-058: a wide size range, and relief down to exactly smooth. Only spheres carry relief; the other solids are bare geometry.
     radius: [0.17, 0.38], relief: [0, 0.2], minerals: [0.4, 2], residents: [0.3, 2],
     smoothBelow: 0.04,
@@ -217,8 +209,6 @@ export const tuning = {
     // slowly, dart jumps between random directions.
     temperament: {
       facet: {},
-      // D-073: a swimmer drifts in water; the shared fright rules apply, only its look differs.
-      glassfin: { speed: 1, wander: 1, retreat: 1, quiet: 1, flee: 1, social: 1, look: { scale: 1.2, gait: 1 } },
       moss: { speed: 0.7, wander: 2.5, retreat: 1.3, quiet: 1.4, flee: 1.6, social: 1.3,
         look: { every: [10, 18], out: 5, glance: 0.4, glanceRate: 0.7, glanceStyle: 'sweep', tremble: 0.6, gait: 0.7, plants: 2 } },
       slab: { speed: 0.8, wander: 3, retreat: 1.6, quiet: 2, flee: 1.8, social: 1.5, population: 0.8,

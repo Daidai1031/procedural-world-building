@@ -20,8 +20,6 @@ export interface SpeciesHabitat {
   plantKinds?: readonly VegetationKind[]
   /** One line for the creature's card. */
   likes: string
-  /** D-073: an aquatic species lives in water, not on a surface. `minDepth` is a hard need; `best` is the depth it likes. */
-  aquatic?: { minDepth: number; best: readonly [number, number] }
 }
 
 const w = (fit: number, stable: number, quiet: number, company: number, plants = 0): ComfortWeights => ({ fit, stable, quiet, company, plants })
@@ -46,9 +44,6 @@ export const speciesHabitat: Record<ResidentKind, SpeciesHabitat> = {
   // D-087: jelly is gone, so the Periscope's home is rock; soft fur is the nearest thing to what it had.
   periscope: { home: 'rock', kin: { fur: 0.35, plastic: 0.3 }, weights: w(0.65, 0.1, 0.15, 0.1),
     likes: 'Loose ground it can bury itself in, and some quiet.' },
-  // `home` is not used for a swimmer: its fit comes from the depth of the water, see systems/migration.ts.
-  glassfin: { home: 'rock', weights: w(0.7, 0.1, 0.1, 0.1), aquatic: { minDepth: 0.35, best: [0.5, 1.4] },
-    likes: 'Open water at least a third of a unit deep, best at about one, and a quiet sea.' },
   shard: { home: 'rock', kin: { metal: 0.5, ice: 0.45 }, weights: w(0.65, 0.15, 0.1, 0.1),
     likes: 'Hard ground that rings underfoot, rock, metal or ice.' },
 }

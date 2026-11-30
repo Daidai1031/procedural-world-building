@@ -66,7 +66,7 @@ function capture(world: PlanetWorld, time: number, directions: { id: string; dir
 
 export function buildReplay(settings: Settings) {
   const config: PlanetConfig = { radius: settings.size, relief: settings.shape === 0 ? tuning.planets.home.relief : 0,
-    shape: shapes[settings.shape], surface: surfaceKinds[settings.material], minerals: settings.resources, residents: 1, water: 0 }
+    shape: shapes[settings.shape], surface: surfaceKinds[settings.material], minerals: settings.resources, residents: 1 }
   const world = new PlanetWorld(settings.seed, config)
   const frames: TerrainFrame[] = []
   const reach = Math.max(0.3, settings.size * 1.55)

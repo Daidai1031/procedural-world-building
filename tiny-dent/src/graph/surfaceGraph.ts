@@ -5,7 +5,7 @@ import { distance, scale, surfaceRadius, unit, type Vec3 } from '../systems/geom
 // order depend only on the planet's size; their heights follow the terrain. Edges join near neighbours and carry what a
 // walker needs to price them. No React, no three.js: it is built, refreshed and searched in node tests.
 type DensityAt = (x: number, y: number, z: number) => number
-type World = { densityAt: DensityAt; waterRadius?: number }
+type World = { densityAt: DensityAt }
 
 export interface NavNode { dir: Vec3; pos: Vec3; valid: boolean }
 export interface NavEdge {
@@ -36,9 +36,7 @@ export const nodeCountFor = (baseRadius: number) =>
 
 function placeNode(world: World, node: NavNode) {
   const r = surfaceRadius(world.densityAt, node.dir)
-  // D-073: on an ocean only dry ground can be walked.
-  const wet = world.waterRadius ?? 0
-  node.valid = r > MIN_GROUND && (wet === 0 || r > wet + tuning.water.dry)
+  node.valid = r > MIN_GROUND
   node.pos = scale(node.dir, r)
 }
 

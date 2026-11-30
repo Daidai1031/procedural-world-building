@@ -7,7 +7,6 @@ import { arrivalSpot, disturbanceAt, isValidHome } from './residents'
 import { siteScore } from './migration'
 import { distance, dot, scale, unit, type Vec3 } from './geometry'
 import { logisticsOf, openRoutes, planetState, shipFrom } from './logistics'
-import { whyNotThere } from './water'
 
 type Store = ReturnType<typeof createRunStore>
 const rules = tuning.diaspora
@@ -44,7 +43,6 @@ const byComfort = (a: Resident, b: Resident) => a.comfort - b.comfort || a.creat
 
 // The preview reads a few real surface sites without advancing either world's simulation.
 export function destinationScore(store: Store, source: RunState, destination: RunState, resident: Resident, sites?: Map<string, Vec3[]>) {
-  if (whyNotThere(resident.species, destination)) return null
   if (resident.species === 'sentinel' && destination.residents.some(r => r.species === 'sentinel')) return null
   if (resident.species === 'sentinel' && logisticsOf(store).getState().shipments.some(s => s.status === 'transit'
     && s.to === destination.seed && s.passengers.some(p => p.species === 'sentinel'))) return null

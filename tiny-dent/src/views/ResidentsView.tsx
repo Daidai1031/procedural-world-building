@@ -6,7 +6,6 @@ import { burrowSites, hashSeed, type Burrow, type PlanetWorld } from '../world/p
 import { disturbanceAt, plantCoverAt, stepResidents, temperamentOf, type Temperament } from '../systems/residents'
 import { stepMigration } from '../systems/migration'
 import { stepTraffic } from '../systems/traffic'
-import { isAquatic, stepWater } from '../systems/water'
 import { stepLogistics } from '../systems/logistics'
 import { stepPoacher, stepPoacherWorld } from '../systems/poacher'
 import { tuning } from '../config/tuning'
@@ -39,7 +38,6 @@ export function ResidentRunner({ world, store, active }: { world: PlanetWorld; s
       // D-067/D-068: Manual mode does not run stepSimulation, but trains and visitors still move.
       stepMigration(store)
       stepTraffic(world as PlanetWorld, store)
-      stepWater(world as PlanetWorld, store)
       stepPoacher(world as PlanetWorld, store)
       stepLogistics(store)
       stepPoacherWorld(store)
@@ -190,9 +188,8 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       playTrainWhistle()
       if (!onSurface || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
       const port = portSpot(world as PlanetWorld, store.getState())
-      const batch = { ids: shipment.passengers.filter(p => !isAquatic(p.species)).map(p => p.creatureId), elapsed: 0 }
+      const batch = { ids: shipment.passengers.map(p => p.creatureId), elapsed: 0 }
       shipment.passengers.forEach((passenger, index) => {
-        if (isAquatic(passenger.species)) return
         stepping.current.set(passenger.creatureId, { port, index, count: shipment.passengers.length, batch })
       })
     })
@@ -257,27 +254,6 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       felt.current.set(resident.id, now)
       const nature = temperamentOf(resident.species)
       const node = model.object
-      if (isAquatic(resident.species)) {
-        // D-073: a swimmer is drawn where it is, in three dimensions, facing the way it swims.
-        const shownAt = shown.current[index] ??= new Vector3(...resident.position)
-        const was = shownAt.clone()
-        shownAt.lerp(target.set(...resident.position), Math.min(1, delta * 10))
-        const course = heading.current[index] ??= new Vector3(0, 0, 1)
-        if (was.distanceToSquared(shownAt) > 1e-9) course.copy(shownAt).sub(was).normalize()
-        up.copy(shownAt).normalize()
-        side.crossVectors(up, course)
-        if (side.lengthSq() < 1e-6) side.set(1, 0, 0)
-        side.normalize()
-        facing.crossVectors(course, side).normalize()
-        basis.makeBasis(side, facing, course)
-        node.quaternion.setFromRotationMatrix(basis)
-        node.position.copy(shownAt)
-        node.scale.setScalar(nature.look.scale * resident.size)
-        placesRef?.current.set(resident.id, [shownAt.x, shownAt.y, shownAt.z])
-        setPose(0, 0, 0, 0, 0)
-        model.update(pose, time, delta, nature.look.gait)
-        return
-      }
       const radius = rules.bodyRadius * resident.size
       // D-093: a clay resident carries its own size (0.82–1.18, drawn from its body seed as the HTML does), so the
       // simulation's size is not applied to its drawing a second time.

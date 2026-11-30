@@ -87,7 +87,6 @@ import { PlacerView } from './views/PlacerView'
 import { BuilderView } from './views/BuilderView'
 import { StructuresView } from './views/StructuresView'
 import { PatchesView } from './views/PatchesView'
-import { WaterView } from './views/WaterView'
 import { RoadsView } from './views/RoadsView'
 import { ResidentRunner, ResidentsView } from './views/ResidentsView'
 import { SpaceportView } from './views/SpaceportView'
@@ -611,7 +610,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <StructuresView store={useRunStore} world={world} clearSight={surfaceSite && encounter ? encounterSight : undefined} />
         <PatchesView store={useRunStore} />
         <RoadsView world={world} store={useRunStore} />
-        <WaterView radius={world.waterRadius} />
         <SpaceportView world={world} store={useRunStore} onSurface={!!surfaceSite} />
         <ResidentsView focusCreature={encounter} world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
         <PoacherView store={useRunStore} headRef={poacherHead} />

@@ -6,10 +6,9 @@ import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import { distance, type Vec3 } from './geometry'
 import { coloniesOf } from './migration'
 import { disturbanceAt } from './residents'
-import { isAquatic } from './water'
 
 type Store = ReturnType<typeof createRunStore>
-type World = Pick<PlanetWorld, 'densityAt'> & Partial<Pick<PlanetWorld, 'waterRadius'>>
+type World = Pick<PlanetWorld, 'densityAt'>
 const rules = tuning.traffic
 
 // D-070: what the planet remembers of how it is walked. The graph itself is derived from terrain and is never stored.
@@ -75,8 +74,7 @@ export function serviceNodes(graph: NavGraph, state: RunState): Service[] {
     const ring = Math.sqrt(1 - y * y)
     add('port', [Math.cos(angle) * ring, y, Math.sin(angle) * ring])
   }
-  // Swimmers do not walk, so their colonies send nobody along the ground (RDS-07).
-  for (const colony of coloniesOf(state.residents.filter(r => !isAquatic(r.species)))) add('colony', colony.centre)
+  for (const colony of coloniesOf(state.residents)) add('colony', colony.centre)
   for (const robot of state.robots) if (robot.area && ['scanning', 'moving', 'digging', 'collecting'].includes(robot.phase)) add('mine', robot.area.center)
   for (const patch of state.patches) add('site', patch.centre)
   return out
@@ -106,7 +104,7 @@ export function stepTraffic(world: World, store: Store) {
   const tick = state.habitat.tick
   let nav = state.nav
   const hasHeat = Object.keys(nav.heat).length > 0
-  const walking = state.residents.filter(r => r.state === 'moving' && !isAquatic(r.species))
+  const walking = state.residents.filter(r => r.state === 'moving')
   const busy = nav.trips.length > 0 || hasHeat || walking.length > 0
   if (!busy && tick % rules.spawnEvery !== 0) return
   // Build the graph only when there is somewhere to go (a spaceport, a patch or a mine); other planets cost nothing.

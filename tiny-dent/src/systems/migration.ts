@@ -11,7 +11,6 @@ import { speciesHabitat } from '../content/species'
 import { plantKind } from './structures'
 import { worldTick } from './history'
 import { feelingOf, nextFeeling, type Terms } from './moods'
-import { isAquatic, waterFit } from './water'
 import { wakeBuilders } from './builder'
 
 type Store = ReturnType<typeof createRunStore>
@@ -40,8 +39,7 @@ export function neighbourCount(resident: Resident, others: readonly Resident[]) 
 export function siteTerms(state: Pick<RunState, 'seed' | 'habitat' | 'patches' | 'structures'>, resident: Resident, others: readonly Resident[]): Terms {
   if (!resident.home) return { fit: 0, stable: 0, quiet: 0, company: 0, plants: 0 }
   const { solitary, plantKinds } = speciesHabitat[resident.species]
-  // D-073: a swimmer's fit is the depth of the water over its territory, not a surface.
-  const fit = isAquatic(resident.species) ? waterFit(resident.species, state.seed, resident.home) : fitOn(resident.species, surfaceUnder(state, resident.home))
+  const fit = fitOn(resident.species, surfaceUnder(state, resident.home))
   const stable = resident.homeValid ? 1 : 0
   const quiet = 1 - clamp01(disturbanceAt(state.habitat, resident.home) / tuning.residents.retreatLevel)
   const neighbours = neighbourCount(resident, others)
@@ -93,7 +91,7 @@ export function stepMigration(store: Store) {
       next = { ...next, life, lifeTick: tick }
       if (life === 'settling' || life === 'established' || life === 'homesick') next = withPassport(next, life, state.seed, worldTick(store))
     }
-    const foreign = !isAquatic(resident.species) && surfaceUnder(state, resident.home ?? [0, 0, 0]) !== homeSurface(resident.species)
+    const foreign = surfaceUnder(state, resident.home ?? [0, 0, 0]) !== homeSurface(resident.species)
     const emptyTour = resident.travelGroup && resident.species === 'cairn' && !state.residents.some(r => r.species !== 'cairn')
     next.request = unhappy(next.life) && foreign && !emptyTour ? wantedMaterial(resident.species) : null
     if (next.request && !resident.request && next.home) asking.push(next.home)

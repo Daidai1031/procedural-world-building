@@ -156,8 +156,8 @@ test('D-114: nothing grows on the station\'s ground: what stood there is cleared
   assert.equal(onDepotGround(store.getState().depot, left[0].position), false)
   // No sowing there, but beside it as before.
   const depot = store.getState().depot
-  assert.equal(isSowable(world, [], 'plant', on(0.2, 0.1), surfaceNormal(world, on(0.2, 0.1)), undefined, depot), false)
-  assert.equal(isSowable(world, [], 'antenna', spots.warehouse, surfaceNormal(world, spots.warehouse), undefined, depot), false)
+  assert.equal(isSowable(world, [], 'plant', on(0.2, 0.1), surfaceNormal(world, on(0.2, 0.1)), depot), false)
+  assert.equal(isSowable(world, [], 'antenna', spots.warehouse, surfaceNormal(world, spots.warehouse), depot), false)
   // A mature plant just past the end of the pier spreads for a long time, never onto it.
   const edge = on(0.62, 0.1)
   store.setState({ structures: [{ ...left[0], id: 'plant-edge', position: edge, normal: surfaceNormal(world, edge), bornTick: -100000 }] })

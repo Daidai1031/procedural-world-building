@@ -157,9 +157,7 @@ function PlanetHandbook({ store, registry, onClose }: { store: Store; registry: 
         <h3>Who lives here</h3>
         {isClayKind(species) && <button type="button" className="planet-handbook-guide" onClick={() => setGuide(true)}>Open the resident manual</button>}
         {guide && isClayKind(species) && <ResidentGuidePanel kind={species} seed={seed} store={store} onClose={() => setGuide(false)} />}
-        {planetConfig(seed).water > 0 && !tuning.residents.activeKinds.includes('glassfin')
-          ? <p>No native residents live in this ocean.</p>
-          : <p>{profile.name}. {profile.nature} {speciesHabitat[species].likes}</p>}
+        <p>{profile.name}. {profile.nature} {speciesHabitat[species].likes}</p>
         {visitors.length > 0 && <p>{visitors.length === 1 ? 'One visitor is here' : `${visitors.length} visitors are here`}: {visitors.map(resident => `${residentSpecies[resident.species].name} from ${planetName(resident.origin, registry.homeSeed)}`).join(', ')}.</p>}
       </section>
       <section>

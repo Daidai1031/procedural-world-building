@@ -31,7 +31,7 @@ export function seedOf(kind: SurfaceKind, accept: (seed: string) => boolean = ()
   for (let parent = 0; parent < 500; parent += 1) {
     for (let index = 1; index <= 5; index += 1) {
       const seed = `s${parent}/signal-${index}`
-      if (planetConfig(seed).surface === kind && planetConfig(seed).water === 0 && accept(seed)) return seed
+      if (planetConfig(seed).surface === kind && accept(seed)) return seed
     }
   }
   throw new Error(`no planet of ${kind}`)
@@ -110,7 +110,7 @@ test('SUR-11: material matches remain likely in legacy ecology scenarios', () =>
     let hits = 0, total = 0
     for (let parent = 0; parent < 5000; parent += 1) {
       const seed = `p${parent}/signal-1`
-      if (planetConfig(seed).surface !== kind || planetConfig(seed).water > 0) continue
+      if (planetConfig(seed).surface !== kind) continue
       total += 1
       if (planetSpecies(seed) === species) hits += 1
     }

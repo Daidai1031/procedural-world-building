@@ -187,7 +187,7 @@ test('DIA-04: Cairns need three seats, travel together and return together for f
 test('DIA-03/05: content locals and legacy species stay, and Sentinels refuse another Sentinel', () => {
   const store = network()
   open(store)
-  for (const species of ['slab', 'hermit', 'periscope', 'shard', 'glassfin'] as const) {
+  for (const species of ['slab', 'hermit', 'periscope', 'shard'] as const) {
     locals(store, 1, species)
     stepDepartures(store)
     assert.equal(trains(store).length, 0)

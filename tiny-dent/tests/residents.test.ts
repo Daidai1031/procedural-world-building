@@ -241,19 +241,6 @@ test('each species occurs on matching materials 60% of the time and each other m
   }
 })
 
-test('retired Glassfin cannot spawn even when ocean generation is re-enabled', () => {
-  const chance = tuning.water.chance
-  Object.assign(tuning.water, { chance: 1 })
-  try {
-    const ocean = Array.from({ length: 100 }, (_, i) => `active-ocean-${i}/signal-1`).find(seed => planetConfig(seed).water > 0)
-    assert.ok(ocean, 'the scenario must include an ocean')
-    assert.ok(rules.activeKinds.includes(planetSpecies(ocean)))
-    assert.deepEqual(spawnResidents(ocean), [])
-  } finally {
-    Object.assign(tuning.water, { chance })
-  }
-})
-
 test('D-059: temperaments bend the shared rules in each species\' direction', () => {
   const t = Object.fromEntries((Object.keys(residentSpecies) as ResidentKind[]).map(kind => [kind, temperament(kind)]))
   for (const each of Object.values(t)) {

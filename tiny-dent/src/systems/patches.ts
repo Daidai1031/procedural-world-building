@@ -17,8 +17,6 @@ export interface Patch {
   centre: Vec3
   radius: number
   material: MaterialId
-  /** D-073: a platform, which anchors ground built in open water. */
-  anchor?: boolean
 }
 
 export { surfaceOfMaterial }

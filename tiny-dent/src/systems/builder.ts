@@ -10,15 +10,13 @@ import type { WorkArea } from './miner'
 import { groundPoint, pruneStructures } from './structures'
 import { nativeMaterial, nativeStock, settle, unitsFor, withdraw } from './inventory'
 import { addPatch, hasPatch } from './patches'
-import { buildPlatform, platformDemand, recordMound } from './water'
 import type { MaterialId } from '../content/materials'
 
 type RunStore = ReturnType<typeof createRunStore>
 const rules = tuning.builder
 
 // D-069: 'patch' lays shipped material under a creature that asked for it. It edits no terrain.
-// D-073: 'platform' anchors a mound built in open water, with structural material and soil.
-export type BuilderJob = 'flatten' | 'fill' | 'patch' | 'platform'
+export type BuilderJob = 'flatten' | 'fill' | 'patch'
 export type BuilderPhase = 'idle' | 'scanning' | 'moving' | 'working' | 'paused' | 'stopped'
 export type BuilderStopReason = 'level' | 'no-soil' | 'no-material' | 'blocked'
 
@@ -30,7 +28,7 @@ export interface BuilderState {
   phase: BuilderPhase
   // Seeded reference height retained for stable surveys and autopilot hand-off.
   level: number | null
-  job: { kind: BuilderJob; ground: Vec3; material?: MaterialId; mound?: string } | null
+  job: { kind: BuilderJob; ground: Vec3; material?: MaterialId } | null
   done: number
   surveys: number
   misses: number
@@ -113,9 +111,7 @@ export function measureLevel(world: PlanetWorld, seed: string, robot: Pick<Build
 // Ground the Builder must leave alone: near an antenna, or on the line of a Miner's live tunnel. D-063: plants do not
 // count. Once spread they cover the ground it would work, and they grow back.
 export function isProtected(store: RunStore, ground: Vec3, reach: number) {
-  const { structures, robots, residents, resourceClusters, mounds } = store.getState()
-  // D-073: a mound built in open water waits for its platform; the Builder does not trim it away.
-  if (mounds.some(mound => distance(mound.centre, ground) < mound.radius + reach)) return true
+  const { structures, robots, residents, resourceClusters } = store.getState()
   if (structures.some(({ kind, position }) => kind === 'antenna' && distance(position, ground) < reach + rules.structureMargin)) return true
   if (residents.some(resident => [resident.position, resident.peek].some(point => point && distance(point, ground) < reach + rules.residentMargin))) return true
   return robots.some((miner) => {
@@ -157,8 +153,6 @@ export function localSurfaceLevel(world: PlanetWorld, ground: Vec3) {
 // A fill target must be a local depression, not merely the low side of a naturally sloped area.
 // Flatten is a fallback for a locally prominent obstruction; it no longer cuts every point above one global plane.
 function survey(world: PlanetWorld, store: RunStore, robot: BuilderState, kind: BuilderJob, area: WorkArea) {
-  // D-073: on an ocean the Builder levels nothing: a bump is a mound waiting for a platform, a hole is the sea floor.
-  if (world.waterRadius > 0) return null
   const { seed } = store.getState()
   let best: { ground: Vec3; off: number } | null = null
   const points = areaPoints(world, seed, `${seed}:${robot.id}:survey:${robot.surveys}`, area, rules.candidates)
@@ -220,7 +214,7 @@ function buildPatch(world: PlanetWorld, store: RunStore, ground: Vec3, material:
   return true
 }
 
-function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind: Exclude<BuilderJob, 'patch' | 'platform'>, ground: Vec3, level: number) {
+function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind: Exclude<BuilderJob, 'patch'>, ground: Vec3, level: number) {
   const direction = unit(ground)
   if (combs(world, kind)) {
     const combed = world.groom('comb', { x: ground[0], y: ground[1] + HALF, z: ground[2] }, rules.flattenRadius)
@@ -241,8 +235,6 @@ function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind
   }))
   // D-066: a flatten returns the material it cuts, a fill spends what it adds.
   settle(store, nativeMaterial(store.getState().seed), unitsFor(result.removedSamples), unitsFor(result.addedSamples))
-  // D-073: ground added on an ocean is a mound until a platform anchors it.
-  if (result.addedSamples > 0) recordMound(store, ground, rules.fillRadius)
   // D-082: whatever the Builder adds fills the pits it lands in.
   if (result.addedSamples > 0) recordFill(store, ground, kind === 'flatten' ? rules.flattenRadius : rules.fillRadius, source.id)
   pruneStructures(world, store)
@@ -262,7 +254,7 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
   }
 
   // AUT-07 for the Builder: a Miner may have started a tunnel, or the Gardener planted, where the job was.
-  if (robot.job && robot.job.kind !== 'patch' && robot.job.kind !== 'platform' && !combs(world, robot.job.kind) && isProtected(store, robot.job.ground, reachOf(robot.job.kind))) {
+  if (robot.job && robot.job.kind !== 'patch' && !combs(world, robot.job.kind) && isProtected(store, robot.job.ground, reachOf(robot.job.kind))) {
     robot.job = null
     robot.phase = 'scanning'
     robot.phaseTicks = 0
@@ -280,14 +272,6 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
       robot.phase = 'moving'
       return robot
     }
-    // D-073: a mound built in open water would wash away; a platform holds it, if the stock can pay.
-    const platform = platformDemand(store, area)
-    if (platform?.enough) {
-      robot.misses = 0
-      robot.job = { kind: 'platform', ground: platform.mound.centre, material: platform.material, mound: platform.mound.id }
-      robot.phase = 'moving'
-      return robot
-    }
     if (world.surface === 'fur') {
       const repair = survey(world, store, robot, 'flatten', area)
       robot.surveys += 1
@@ -299,7 +283,7 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
       }
     }
     const canFill = nativeStock(store.getState()) >= rules.fillCost
-    const order = rules.pattern as readonly Exclude<BuilderJob, 'patch' | 'platform'>[]
+    const order = rules.pattern as readonly Exclude<BuilderJob, 'patch'>[]
     let found: { ground: Vec3 } | null = null
     let kind: BuilderJob = order[0]
     let wantedFill = false
@@ -318,7 +302,7 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
     }
     if (!found) {
       robot.misses += 1
-      if (robot.misses >= rules.blockedScans) stop(robot, demand || platform ? 'no-material' : wantedFill ? 'no-soil' : 'level')
+      if (robot.misses >= rules.blockedScans) stop(robot, demand ? 'no-material' : wantedFill ? 'no-soil' : 'level')
       return robot
     }
     robot.misses = 0
@@ -349,13 +333,6 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
   robot.phaseTicks += 1
   const crew: { work?: { builder?: number } } = surfaceOf(store.getState().seed).crew
   if (robot.phaseTicks < rules.workTicks * (crew.work?.builder ?? 1)) return robot
-  if (robot.job.kind === 'platform') {
-    if (buildPlatform(world, store, robot.job.mound!, robot.job.material!)) robot.done += 1
-    robot.job = null
-    robot.phase = 'scanning'
-    robot.phaseTicks = 0
-    return robot
-  }
   if (robot.job.kind === 'patch') {
     if (buildPatch(world, store, robot.job.ground, robot.job.material!)) robot.done += 1
     robot.job = null
@@ -392,35 +369,30 @@ export function stepBuilders(world: PlanetWorld, store: RunStore) {
 }
 
 // Autopilot: survey the whole planet and name the `count` work areas with the largest deviation, largest first. A
-// visitor's request for a patch and a mound waiting for its platform come before any terrain. Areas keep `radius`
+// visitor's request for a patch comes before any terrain. Areas keep `radius`
 // apart from each other and from the `busy` ones, so the partition follows the ground as it is now.
 export function planSectors(world: PlanetWorld, store: RunStore, count: number, radius: number, samples: number, busy: Vec3[]) {
-  const { residents, patches, mounds } = store.getState()
+  const { residents, patches } = store.getState()
   const found: { center: Vec3; urgent: boolean; off: number }[] = []
   if (patches.length < tuning.patches.max) {
     for (const { request, home } of residents) {
       if (request && home && !hasPatch(patches, home, request)) found.push({ center: groundPoint(world, unit(home)), urgent: true, off: 0 })
     }
   }
-  for (const mound of mounds) {
-    if (platformDemand(store, { center: mound.centre, radius: 0 })) found.push({ center: mound.centre, urgent: true, off: 0 })
-  }
-  if (world.waterRadius <= 0) {
-    for (let k = 0; k < samples; k += 1) {
-      const ground = groundPoint(world, sphereDirection(k, samples))
-      if (world.surface === 'fur' && world.wearNear(ground[0], ground[1] + HALF, ground[2], 1) > 0) {
-        found.push({ center: ground, urgent: true, off: world.wearNear(ground[0], ground[1] + HALF, ground[2], 1) })
-        continue
-      }
-      const nearby = localSurfaceLevel(world, ground)
-      const height = Math.hypot(...ground)
-      const fill = nearby - height - rules.minHoleDepth
-      const cut = height - nearby - rules.minBumpHeight
-      if (fill <= 0 && cut <= 0) continue
-      const kind: BuilderJob = fill > cut ? 'fill' : 'flatten'
-      if (isProtected(store, ground, reachOf(kind))) continue
-      found.push({ center: ground, urgent: false, off: Math.max(fill, cut) })
+  for (let k = 0; k < samples; k += 1) {
+    const ground = groundPoint(world, sphereDirection(k, samples))
+    if (world.surface === 'fur' && world.wearNear(ground[0], ground[1] + HALF, ground[2], 1) > 0) {
+      found.push({ center: ground, urgent: true, off: world.wearNear(ground[0], ground[1] + HALF, ground[2], 1) })
+      continue
     }
+    const nearby = localSurfaceLevel(world, ground)
+    const height = Math.hypot(...ground)
+    const fill = nearby - height - rules.minHoleDepth
+    const cut = height - nearby - rules.minBumpHeight
+    if (fill <= 0 && cut <= 0) continue
+    const kind: BuilderJob = fill > cut ? 'fill' : 'flatten'
+    if (isProtected(store, ground, reachOf(kind))) continue
+    found.push({ center: ground, urgent: false, off: Math.max(fill, cut) })
   }
   found.sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.off - a.off)
   const chosen: Vec3[] = []
