@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { tuning } from '../src/config/tuning'
 import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
-import { actorName, advanceClock, formatClock, pitAt, recordDig, recordFill, worldTick } from '../src/systems/history'
+import { actorName, advanceClock, formatClock, pitAt, recordDig, recordFill, recordPitResidents, worldTick } from '../src/systems/history'
 import { addStructure, plantKind, stepStructures } from '../src/systems/structures'
 import { vegetation } from '../src/content/vegetation'
 import { fieldCardFor, groundHit, pitCard } from '../src/systems/fieldVisit'
@@ -46,9 +46,42 @@ test('D-082: nearby digs make one pit with every digger; a fill is recorded once
   assert.equal(pitAt(store.getState().pits, [3, 0, 0]), null)
   const card = pitCard(pit)
   assert.equal(card.title, 'Filled pit')
-  assert.deepEqual(card.facts?.map(fact => fact.label), ['Dug', 'Dug by', 'Cuts', 'Filled'])
+  assert.deepEqual(card.facts?.map(fact => fact.label), ['Dug', 'Dug by', 'Cuts', 'Lived here', 'Filled'])
   assert.equal(card.facts?.[1].value, 'Miner 1, You, from orbit')
-  assert.equal(card.facts?.[3].value, `Leveler 1 · ${formatClock(minute * 3 + 1)}`)
+  assert.equal(card.facts?.[4].value, `Leveler 1 · ${formatClock(minute * 3 + 1)}`)
+})
+
+test('pit history keeps individual residents after they leave and the pit is filled', () => {
+  const store = createRunStore('history-occupants')
+  const original = store.getState().residents[0]
+  const first: Resident = { ...original, creatureId: 'history-occupants:resident-2', species: 'facet',
+    origin: 'history-occupants', home: [1, 0, 0], state: 'peeking' }
+  const second: Resident = { ...first, creatureId: 'elsewhere:resident-2', origin: 'elsewhere', species: 'moss' }
+  const passerby: Resident = { ...first, creatureId: 'passing:resident-3', state: 'moving' }
+  store.setState({ residents: [first, passerby] })
+  recordDig(store, [1, 0, 0], 0.1, 'miner-0')
+  recordPitResidents(store)
+  assert.equal(store.getState().pits[0].residents?.length, 1)
+  store.setState({ residents: [second] })
+  recordPitResidents(store)
+  recordPitResidents(store)
+  store.setState({ residents: [] })
+  recordFill(store, [1, 0, 0], 0.1, 'builder-0')
+  const saved = JSON.parse(JSON.stringify(store.getState().pits[0]))
+  const card = pitCard(saved, 'history-occupants', () => 'KX-500')
+  assert.equal(card.title, 'Filled pit')
+  assert.equal(card.facts?.find(fact => fact.label === 'Lived here')?.value,
+    'Facet Pebble · No. 3, Fluff · No. 3 of KX-500')
+  assert.equal(saved.residents.length, 2)
+})
+
+test('old pit records without resident history remain readable', () => {
+  const store = createRunStore('history-old-pits')
+  store.setState({ residents: [] })
+  recordDig(store, [1, 0, 0], 0.1, 'miner-0')
+  const pit = { ...store.getState().pits[0] }
+  delete pit.residents
+  assert.equal(pitCard(pit).facts?.find(fact => fact.label === 'Lived here')?.value, 'None recorded')
 })
 
 test('D-082: a plant notes who sowed it, when, and when it reached each later stage', () => {

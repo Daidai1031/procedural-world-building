@@ -1,6 +1,6 @@
 import { tuning } from '../config/tuning'
 import { registryFor } from '../state/planets'
-import type { createRunStore } from '../state/runState'
+import type { Resident, createRunStore } from '../state/runState'
 import { distance, type Vec3 } from './geometry'
 import { crewNames } from '../content/crew'
 
@@ -34,6 +34,7 @@ export function actorName(actor: string) {
 }
 
 export interface PitFill { by: string; at: number }
+export type PitResident = Pick<Resident, 'creatureId' | 'species' | 'origin'>
 // A hollow in the ground and its story: who dug it and when, and every hand that filled it since.
 export interface Pit {
   id: string
@@ -44,6 +45,27 @@ export interface Pit {
   lastAt: number
   digs: number
   fills: PitFill[]
+  residents?: PitResident[]
+}
+
+function withResidents(pit: Pit, residents: readonly Resident[]): Pit {
+  const known = new Set(pit.residents?.map(resident => resident.creatureId))
+  const added: PitResident[] = []
+  for (const resident of residents) {
+    if (!resident.home || (resident.state !== 'peeking' && resident.state !== 'hiding')) continue
+    if (known.has(resident.creatureId) || distance(pit.centre, resident.home) > pit.radius + tuning.residents.bodyRadius * resident.size) continue
+    const { creatureId, species, origin } = resident
+    added.push({ creatureId, species, origin })
+    known.add(creatureId)
+  }
+  return added.length ? { ...pit, residents: [...(pit.residents ?? []), ...added] } : pit
+}
+
+// Capture homes before terrain reconciliation can evict their residents.
+export function recordPitResidents(store: RunStore) {
+  const state = store.getState()
+  const pits = state.pits.map(pit => withResidents(pit, state.residents))
+  if (pits.some((pit, index) => pit !== state.pits[index])) store.setState({ pits })
 }
 
 export function recordDig(store: RunStore, centre: Vec3, radius: number, by: string) {
@@ -56,10 +78,10 @@ export function recordDig(store: RunStore, centre: Vec3, radius: number, by: str
       const reach = Math.min(rules.maxRadius, Math.max(pit.radius, distance(pit.centre, centre) + radius))
       const next: Pit = { ...pit, radius: reach, lastAt: at, digs: pit.digs + 1,
         dugBy: pit.dugBy.includes(by) ? pit.dugBy : [...pit.dugBy, by] }
-      return { pits: pits.map((other, index) => index === open ? next : other) }
+      return { pits: pits.map((other, index) => index === open ? withResidents(next, state.residents) : other) }
     }
     const pit: Pit = { id: `pit-${state.pitCounter}`, centre, radius, dugBy: [by], firstAt: at, lastAt: at, digs: 1, fills: [] }
-    return { pits: [...pits, pit].slice(-rules.maxPits), pitCounter: state.pitCounter + 1 }
+    return { pits: [...pits, withResidents(pit, state.residents)].slice(-rules.maxPits), pitCounter: state.pitCounter + 1 }
   })
 }
 

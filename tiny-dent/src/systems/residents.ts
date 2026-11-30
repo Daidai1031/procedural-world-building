@@ -10,6 +10,7 @@ import { randomStream } from '../world/resourceClusters'
 import { firstTerritory, isAquatic, stepSwimmer, type WaterWorld } from './water'
 import { suits } from './habitat'
 import { roadRoute } from './traffic'
+import { recordPitResidents } from './history'
 
 type Store = ReturnType<typeof createRunStore>
 type World = Pick<PlanetWorld, 'densityAt'> & Partial<Pick<PlanetWorld, 'wearNear' | 'waterRadius'>>
@@ -490,10 +491,12 @@ export function stepResidents(world: World, store: Store) {
     residents.push(stepResident(world, next, resident, [...residents, ...state.residents.slice(residents.length + 1)]))
   }
   store.setState({ habitat: next.habitat, residents })
+  recordPitResidents(store)
 }
 
 // D-046: removed support ejects a sunk resident; added terrain carries it outward to the new surface.
 export function reconcileResidentsAfterGroundChange(world: World, store: Store, center: Vec3, radius: number) {
+  recordPitResidents(store)
   const current = store.getState().residents
   const occupiedFor = (id: string) => current.filter(other => other.id !== id && other.home).map(other => other.home!)
   const seed = store.getState().seed

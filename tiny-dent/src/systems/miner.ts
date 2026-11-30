@@ -204,9 +204,9 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
     store.setState({ planetRemaining: world.planetRemaining })
     deposit(store, nativeMaterial(store.getState().seed), unitsFor(edit.removedSamples))
     pruneStructures(world, store)
+    if (edit.removedSamples > 0) recordDig(store, next, miner.digRadius, robot.id)
     notifyGroundChanged(store, next, edit.reach, world)
     recordDisturbance(store, next, 'robot', edit.removedSamples > 0)
-    if (edit.removedSamples > 0) recordDig(store, next, miner.digRadius, robot.id)
     crackBurrows(world, store, next)
   }
   if (isEmptyAt(world, next)) {

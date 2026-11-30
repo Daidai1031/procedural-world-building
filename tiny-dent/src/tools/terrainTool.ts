@@ -36,11 +36,11 @@ export function useTerrainTool(world: PlanetWorld, store: RunStore, mode: Terrai
     store.setState({ planetRemaining: world.planetRemaining })
     // D-073: ground added on an ocean is a mound until a platform anchors it.
     if (result.addedSamples > 0) recordMound(store, [point.x, point.y - HALF, point.z], brush)
+    if (mode === 'dig' && result.removedSamples > 0) recordDig(store, [point.x, point.y - HALF, point.z], brush, 'player')
     notifyGroundChanged(store, [point.x, point.y - HALF, point.z], mode === 'flatten' ? brush * Math.SQRT2 : result.reach, world)
     recordDisturbance(store, [point.x, point.y - HALF, point.z], 'manual', result.removedSamples > 0)
     if (mode === 'dig') crackBurrows(world, store, [point.x, point.y - HALF, point.z])
     // D-082: the ground keeps a record of the operator's hand too.
-    if (mode === 'dig' && result.removedSamples > 0) recordDig(store, [point.x, point.y - HALF, point.z], brush, 'player')
     if (result.addedSamples > 0) recordFill(store, [point.x, point.y - HALF, point.z], brush, 'player')
   }
   return result

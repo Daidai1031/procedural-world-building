@@ -222,7 +222,7 @@ export function poacherCard(ledger: PoacherLedger, body: PoacherBody | null, rea
 }
 
 // D-082: a pit's card reads its record: when it was dug, by whom, and who has filled it since.
-export function pitCard(pit: Pit): FieldCard {
+export function pitCard(pit: Pit, seed?: string, nameOf: (seed: string) => string = id => id): FieldCard {
   const dug = pit.lastAt - pit.firstAt >= tuning.clock.ticksPerMinute
     ? `${formatClock(pit.firstAt)} to ${formatClock(pit.lastAt).split(' · ')[1]}` : formatClock(pit.firstAt)
   return {
@@ -232,6 +232,9 @@ export function pitCard(pit: Pit): FieldCard {
       { label: 'Dug', value: dug },
       { label: 'Dug by', value: pit.dugBy.map(actorName).join(', ') },
       { label: 'Cuts', value: String(pit.digs) },
+      { label: 'Lived here', value: pit.residents?.length ? pit.residents.map(resident =>
+        `${residentSpecies[resident.species].name} · No. ${numberOf(resident.creatureId) ?? '?'}${resident.origin !== seed ? ` of ${nameOf(resident.origin)}` : ''}`
+      ).join(', ') : 'None recorded' },
       ...(pit.fills.length ? pit.fills.map(fill => ({ label: 'Filled', value: `${actorName(fill.by)} · ${formatClock(fill.at)}` }))
         : [{ label: 'Filled', value: 'Never' }]),
     ],
@@ -305,5 +308,5 @@ export function inspectVisit(origin: Vec3, direction: Vec3, input: {
   if (hit) return fieldCardFor(hit, input.seed, input.nameOf, site)
   // Nothing standing there: the ground itself may remember being dug.
   const pit = ground && input.pits ? pitAt(input.pits, ground.point) : null
-  return pit ? pitCard(pit) : null
+  return pit ? pitCard(pit, input.seed, input.nameOf) : null
 }
