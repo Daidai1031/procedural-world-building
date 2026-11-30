@@ -14,6 +14,9 @@ export function ResidentGuidePanel({ kind, seed, store, onClose }: { kind: ClayK
   const dialog = useRef<HTMLDialogElement>(null)
   const residents = store(state => state.residents)
   const here = useMemo(() => variantsHere(seed, residents, kind), [seed, residents, kind])
+  // Shown on the Satisfaction page: how many of this species live here and how satisfied they are on average.
+  const mood = useMemo(() => { const own = residents.filter(resident => resident.species === kind)
+    return { count: own.length, comfort: own.length ? own.reduce((sum, resident) => sum + resident.comfort, 0) / own.length : 0 } }, [residents, kind])
   const [page, setPage] = useState(0)
   const [color, setColor] = useState(1)
 
@@ -29,6 +32,6 @@ export function ResidentGuidePanel({ kind, seed, store, onClose }: { kind: ClayK
     onCancel={event => { event.preventDefault(); onClose() }}
     onClick={event => { if (event.target === dialog.current) onClose() }}
     onKeyDown={event => { if (event.key === 'ArrowRight') turn(1); else if (event.key === 'ArrowLeft') turn(-1) }}>
-    <ResidentManual kind={kind} page={page} setPage={setPage} onClose={onClose} context={{ kind, here, color, setColor }} />
+    <ResidentManual kind={kind} page={page} setPage={setPage} onClose={onClose} context={{ kind, here, color, setColor }} mood={mood} />
   </dialog>, document.body)
 }

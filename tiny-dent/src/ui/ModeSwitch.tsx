@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react'
+import { Icon } from './kit/Icon'
 
 export type PlayMode = 'auto' | 'manual'
 
@@ -44,7 +45,7 @@ export function ModeSwitch({ mode, onChange }: { mode: PlayMode; onChange: (mode
       {options.map((option) => (
         <button key={option.mode} type="button" role="radio" aria-checked={mode === option.mode}
           onClick={(event) => { onChange(option.mode); event.currentTarget.blur() }}>
-          <strong>{option.title}</strong>
+          <strong><Icon name={option.mode === 'auto' ? 'robot' : 'shovel'} />{option.title}</strong>
         </button>
       ))}
     </div>

@@ -19,7 +19,7 @@ import { VisitorGuide } from './ui/VisitorGuide'
 import { OwnerPresence, usePublishPresence } from './ui/OwnerPresence'
 import { LeaveDialog, VisitDialog, useUnsavedWarning } from './ui/WorldDialogs'
 import { SystemLabels } from './ui/SystemLabels'
-import { SystemCaption, SystemReturn, SystemVeil, SystemWorldList } from './ui/SystemCaption'
+import { SystemCaption, SystemVeil, SystemWorldList } from './ui/SystemCaption'
 import { HoldToTravel } from './ui/HoldToTravel'
 import { SystemWorlds } from './views/SystemWorlds'
 import { SystemArcs } from './views/SystemArcs'
@@ -31,7 +31,8 @@ import { useSystemPlanets } from './state/useSystemPlanets'
 import { clearFocus, escapeSystem, openSystem, resetSystem, toggleSystem, useSystemView } from './state/systemView'
 import { showWorkArea } from './render/terrainMaterial'
 import { WorldMap } from './ui/WorldMap'
-import { PixelIcon } from './ui/PixelIcon'
+import { Icon } from './ui/kit/Icon'
+import { ShovelT } from './ui/kit/ShovelT'
 import { SettingsMenu } from './ui/SoundToggle'
 import { QualityGovernor } from './ui/QualityGovernor'
 import { qualityDpr, useQuality } from './state/quality'
@@ -176,6 +177,11 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   // D-097: the natives' manual, opened by the first landing on each planet.
   const [guide, setGuide] = useState<ClayKind | null>(null)
   const [mapOpen, setMapOpen] = useState(false)
+  // Either rail can be folded to about a third of its height, to see more of the world. Presentation only.
+  const [folded, setFolded] = useState({ left: false, right: false })
+  const foldButton = (side: 'left' | 'right', name: string) => <button type="button" className="rail-fold" aria-expanded={!folded[side]}
+    aria-label={folded[side] ? `Show the whole ${name} panel` : `Fold the ${name} panel`} title={folded[side] ? 'Show more' : 'Show less'}
+    onClick={() => setFolded(current => ({ ...current, [side]: !current[side] }))}><Icon name={folded[side] ? 'down' : 'up'} /></button>
   const [encounter, setEncounter] = useState<string | null>(null)
   const [landTarget, setLandTarget] = useState<LandTarget | null>(null)
   const phase = useSystemView(state => state.phase)
@@ -441,7 +447,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const handOver = useCallback(() => {
     if (!startAutopilot(useRunStore, world, useRunStore.getState().autopilot.counts)) return
     showWorkArea(null)
-    setMessage('Autopilot engaged. The crew works the whole planet.')
+    setMessage('')
   }, [useRunStore, world])
 
   // Once the guide is over the crew takes the planet: Auto with Autopilot already ON.
@@ -558,19 +564,19 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   return (
     <>
     <Starfield view={viewMode} />
-    <main inert={guideLocked || bankrupt} aria-hidden={guideLocked || bankrupt || undefined} data-intro={introPhase === 'overview' ? 'overview' : cinematic ? 'wave' : undefined} data-view={viewMode} data-visiting={visiting ? '' : undefined}>
+    <main inert={guideLocked || bankrupt} aria-hidden={guideLocked || bankrupt || undefined} data-intro={introPhase === 'overview' ? 'overview' : cinematic ? 'wave' : undefined} data-view={viewMode} data-surface={world.surface} data-visiting={visiting ? '' : undefined}>
       {introPhase === 'overview' && <div className="arrival-viewport" />}
       <div className="app-topbar">
         <header className="brand">
-          <h1>Tiny Dent</h1>
+          <h1>Tiny Den<ShovelT /></h1>
         </header>
         <nav className="project-nav" aria-label="Project navigation">
-          {cloudConfigured && !introOpen && <button className="save-world" onClick={() => { if (!introOpen && hasUnsavedChanges()) setLeaving('visit'); else setVisitOpen(true) }}>Visit worlds</button>}
-          {!visiting && !introOpen && !surfaceSite && <button type="button" onClick={() => setOutfitOpen(true)}>Outfit</button>}
+          {cloudConfigured && !introOpen && <button className="save-world topbar-icon" aria-label="Visit worlds" title="Visit worlds" onClick={() => { if (!introOpen && hasUnsavedChanges()) setLeaving('visit'); else setVisitOpen(true) }}><Icon name="globe" /></button>}
+          {!visiting && !introOpen && !surfaceSite && <button type="button" className="topbar-icon" aria-label="Outfit" title="Outfit" onClick={() => setOutfitOpen(true)}><Icon name="shirt" /></button>}
           <SettingsMenu />
-          <a href="/" onClick={event => {
+          <a href="/" className="topbar-icon" aria-label={visiting ? 'Leave' : 'Home'} title={visiting ? 'Leave' : 'Home'} onClick={event => {
             if (cloudConfigured && hasUnsavedChanges()) { event.preventDefault(); setLeaving('home') }
-          }}>{visiting ? 'Leave' : 'Home'}</a></nav>
+          }}><Icon name="home" /></a></nav>
         {saveNote && <p className="save-note" role="status" onAnimationEnd={() => setSaveNote('')}>{saveNote}</p>}
       </div>
       <Canvas className="world-canvas" camera={{ position: [0, 0, 8], fov: 42 }} dpr={qualityDpr[quality]}
@@ -634,25 +640,29 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         {debug && perfEnabled() && <PerfProbe />}
       </Canvas>
       {debug && perfEnabled() && <PerfPanel />}
-      <div className="left-sidebar">
+      <div className="left-sidebar" data-folded={folded.left && !visiting}>
         {visiting ? null : <>
+        <span className="rail-tag banner" aria-hidden="true">Crew</span>
+        {foldButton('left', 'crew')}
         <div className="sidebar-controls"><ModeSwitch mode={mode} onChange={selectMode} /></div>
         <section className="panel" tabIndex={0} aria-label={mode === 'auto' ? 'Auto mode controls' : 'Manual mode controls'}>
         {mode === 'auto'
           ? <AutoPanel useRunStore={useRunStore} onMessage={setMessage} onStartAutopilot={handOver} onCancelAutopilot={takeOver} />
           : <ManualPanel useRunStore={useRunStore} tool={manualTool} terrainMode={terrainMode} flattenOrientation={flattenOrientation}
             brush={radius} onBrush={setRadius} onTool={selectTool} detectorCount={detector.center ? scanResults.length : null} />}
-        <p className="action-message" aria-live="polite">{message}</p>
+        <p className="action-message" aria-live="polite" title={message}>{message}</p>
         </section>
         </>}
       </div>
       {visiting && !introOpen && <OwnerPresence owner={visiting} />}
       {visiting && !introOpen && !surfaceSite && <VisitorGuide owner={visiting} />}
-      <div className="right-sidebar">
+      <div className="right-sidebar" data-folded={folded.right}>
+        <span className="rail-tag banner" aria-hidden="true">Planet</span>
+        {foldButton('right', 'planet')}
         <PlanetBoard onResident={visitUnhappyResident} store={useRunStore} registry={registry} active={!introOpen && !bankrupt} nav={<>
           <MiniMap world={world} useRunStore={useRunStore} positionRef={walkerPosition} onOpen={() => { movement.current.clear(); setMapOpen(true) }} />
-          {canPull && <button type="button" className="rail-icon" title="System overview" aria-label="System overview" onClick={() => openSystem()}><span className="rail-ico"><PixelIcon glyph="system" /></span></button>}
-          {surfaceSite && <button type="button" className="rail-icon" title="Return to orbit" aria-label="Return to orbit" onClick={returnToOrbit}><span className="rail-ico"><PixelIcon glyph="orbit" /></span></button>}
+          {canPull && <button type="button" className="rail-icon" title="System overview" aria-label="System overview" onClick={() => openSystem()}><Icon name="orbit" /></button>}
+          {surfaceSite && <button type="button" className="rail-icon" title="Return to orbit" aria-label="Return to orbit" onClick={returnToOrbit}><Icon name="fly" /></button>}
         </>} />
       </div>
       {flights.map((flight) => <CollectChip key={flight.key} flight={flight}
@@ -670,7 +680,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       <SystemWorldList planets={systemWorlds} />
       {!visiting && <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />}
       <SystemCaption planets={systemWorlds} />
-      <SystemReturn />
       {!introOpen && <WorldClock registry={registry} />}
       {surfaceSite && encounter && <ResidentEncounter key={encounter} store={useRunStore} world={world} creatureId={encounter} readOnly={!!visiting} onClose={() => setEncounter(null)}
         project={projectRef} speakers={encounterSpeakers} />}

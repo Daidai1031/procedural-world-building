@@ -4,11 +4,12 @@ import { tuning } from '../config/tuning'
 import { resourceColors } from '../config/resourceColors'
 import { selectFlattenOrientation, selectTerrainMode } from '../tools/terrainTool'
 import type { FlattenOrientation } from '../world/flattenPlane'
+import { Icon, type IconName } from './kit/Icon'
 
-const modeLabels: Record<TerrainMode, { name: string; glyph: string; hint: string }> = {
-  dig: { name: 'Dig', glyph: '▾', hint: 'remove rock' },
-  add: { name: 'Add', glyph: '▴', hint: 'build it back' },
-  flatten: { name: 'Flatten', glyph: '▬', hint: 'make a terrace' },
+const modeLabels: Record<TerrainMode, { name: string; glyph: IconName; hint: string }> = {
+  dig: { name: 'Dig', glyph: 'dig', hint: 'remove rock' },
+  add: { name: 'Add', glyph: 'terrain', hint: 'build it back' },
+  flatten: { name: 'Flatten', glyph: 'flat', hint: 'make a terrace' },
 }
 
 // Manual mode: the player's own tools. The robot keeps its settings while you are here.
@@ -38,7 +39,7 @@ export function ManualPanel({ useRunStore, tool, terrainMode, flattenOrientation
         {terrainModes.map((mode) => (
           <button key={mode} type="button" aria-pressed={terrainMode === mode}
             onClick={(event) => { selectTerrainMode(useRunStore, mode); event.currentTarget.blur() }}>
-            <span aria-hidden="true">{modeLabels[mode].glyph}</span>
+            <Icon name={modeLabels[mode].glyph} />
             <strong>{modeLabels[mode].name}</strong>
             <small>{modeLabels[mode].hint}</small>
           </button>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getVolume, isSoundOn, setSoundOn, setVolume, unlockSound } from '../audio/surfaceAudio'
 import { qualityModes, useQuality, type QualityMode } from '../state/quality'
+import { Icon } from './kit/Icon'
 
 const labels: Record<QualityMode, string> = { auto: 'Auto', high: 'High', medium: 'Medium', low: 'Low' }
 
@@ -40,7 +41,7 @@ export function SettingsMenu() {
     setVolumeState(value)
   }
   return <div className="settings-menu" ref={root}>
-    <button type="button" aria-expanded={open} aria-controls="settings-panel" onClick={() => setOpen(value => !value)}>Settings</button>
+    <button type="button" className="topbar-icon" aria-label="Settings" title="Settings" aria-expanded={open} aria-controls="settings-panel" onClick={() => setOpen(value => !value)}><Icon name="gear" /></button>
     {open && createPortal(<div id="settings-panel" ref={panel} className="settings-panel" role="group" aria-label="Settings" style={{ top: (root.current?.getBoundingClientRect().bottom ?? 60) + 6, right: Math.max(12, window.innerWidth - (root.current?.getBoundingClientRect().right ?? 0)) }}>
       <div className="settings-row"><label htmlFor="sfx-volume">Sound effects</label>
         <div className="settings-volume">
