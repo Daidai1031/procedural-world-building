@@ -19,6 +19,7 @@ import { clayEnvironment } from '../render/models/clayResidents'
 import { isClayKind } from '../content/residentGuide'
 import { onTrainArrival, passengerStep, spaceportSpot, stepDownSeconds } from '../systems/trainArrival'
 import { playTrainWhistle } from '../audio/surfaceAudio'
+import { stepBurrowMotion } from './burrowMotion'
 
 type Store = ReturnType<typeof createRunStore>
 type World = Pick<PlanetWorld, 'densityAt'>
@@ -180,6 +181,7 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
   const models = useRef<(ResidentModel | undefined)[]>([])
   const pending = useRef<{ index: number; id: string; species: ResidentKind }[]>([])
   const shown = useRef<Vector3[]>([])
+  const inTunnel = useRef<boolean[]>([])
   const heading = useRef<Vector3[]>([])
   const glance = useRef<number[]>([])
   // D-096: the tick of the feeling each resident was last seen with, so a change plays its action once.
@@ -187,6 +189,7 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
   useEffect(() => {
     felt.current.clear()
     shown.current = []
+    inTunnel.current = []
     heading.current = []
     glance.current = []
     models.current = []
@@ -294,13 +297,16 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       const previous = shownAt.clone()
       const ease = Math.min(1, delta * 12)
       const mouth = burrow ? walkMouth.set(...burrow.mouth) : null
-      // Down its tunnel: below the mouth and not standing at it.
-      const below = !!mouth && shownAt.length() < mouth.length() - look.walk.near && shownAt.distanceTo(mouth) > look.walk.near
-      if (arrival) shownAt.copy(goal)
-      else if (mouth && spot && below) shownAt.lerp(mouth, ease)
-      else if (mouth && settled && !spot && !below && shownAt.distanceTo(mouth) > look.walk.near) walkOnGround(world, shownAt, mouth, delta, ease)
-      else if (mouth && settled && !spot) shownAt.lerp(goal, ease)
-      else walkOnGround(world, shownAt, goal, delta, ease)
+      const returning = settled && !spot && !listening
+      const tunnel = inTunnel.current[index] ?? (returning || (!!mouth && shownAt.length() < mouth.length() - look.walk.near))
+      if (arrival) { shownAt.copy(goal); inTunnel.current[index] = false }
+      else if (mouth && settled) {
+        inTunnel.current[index] = stepBurrowMotion(shownAt, goal, mouth, tunnel, returning, look.walk.near, ease,
+          destination => walkOnGround(world, shownAt, destination, delta, ease))
+      } else {
+        inTunnel.current[index] = false
+        walkOnGround(world, shownAt, goal, delta, ease)
+      }
       up.copy(shownAt).normalize()
       // Face along the walk while moving and out of the tunnel while in a burrow; otherwise keep a stable heading.
       const travel = previous.sub(shownAt).negate()
