@@ -56,6 +56,14 @@ function capitalMark(capital: number) {
   return hit
 }
 
+function plantMark(count: number) {
+  if (count < 1) return 0
+  if (count < 2) return 1
+  if (count < 4) return 2
+  if (count < 6) return 4
+  return 6 * 2 ** Math.floor(Math.log2(count / 6))
+}
+
 function person(resident: BulletinResident, view: BulletinView) {
   if (resident.origin !== view.seed) return `${residentSpecies[resident.species].name} from ${view.nameOf(resident.origin)}`
   const number = /resident-(\d+)$/.exec(resident.id)
@@ -122,7 +130,7 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
     lines.push(count === 1 ? 'The ground was cut once more.' : `The ground was cut ${count} more times.`)
   }
 
-  if (view.plants !== memory.plants) {
+  if (plantMark(view.plants) > plantMark(memory.plants)) {
     lines.push(view.plants === 1 ? '1 plant is growing.' : `${view.plants} plants are growing.`)
   }
 
@@ -162,7 +170,7 @@ export function takeBulletin(memory: BulletinMemory | null, view: BulletinView):
     memory: {
       seed: view.seed,
       travelNote: view.travelNote,
-      digs, holes, plants: view.plants,
+      digs, holes, plants: Math.max(memory.plants, view.plants),
       capitalMark: Math.max(memory.capitalMark, mark),
       fundsLow,
       unhappy: [...unhappy],

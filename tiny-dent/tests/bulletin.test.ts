@@ -86,10 +86,34 @@ test('funds are spoken at the highest mark just passed, and not again', () => {
   assert.deepEqual(held.lines, [])
 })
 
-test('a change in the plant count is spoken as the new total', () => {
+test('plant totals are announced only at the sparse milestones', () => {
   let memory = opened().memory
-  const grown = takeBulletin(memory, view({ plants: 3 }))
-  assert.deepEqual(grown.lines, ['3 plants are growing.'])
+  const announced: number[] = []
+  for (let plants = 1; plants <= 200; plants++) {
+    const next = takeBulletin(memory, view({ plants }))
+    if (next.lines.length) {
+      assert.deepEqual(next.lines, [plants === 1 ? '1 plant is growing.' : `${plants} plants are growing.`])
+      announced.push(plants)
+    }
+    memory = next.memory
+  }
+  assert.deepEqual(announced, [1, 2, 4, 6, 12, 24, 48, 96, 192])
+})
+
+test('a batch crossing multiple plant milestones announces the actual total once', () => {
+  const grown = takeBulletin(opened().memory, view({ plants: 13 }))
+  assert.deepEqual(grown.lines, ['13 plants are growing.'])
+  assert.deepEqual(takeBulletin(grown.memory, view({ plants: 23 })).lines, [])
+  assert.deepEqual(takeBulletin(grown.memory, view({ plants: 25 })).lines, ['25 plants are growing.'])
+})
+
+test('plant losses and regrowth do not repeat milestones already passed', () => {
+  const initial = takeBulletin(null, view({ plants: 24 })).memory
+  const lost = takeBulletin(initial, view({ plants: 1 }))
+  assert.deepEqual(lost.lines, [])
+  const regrown = takeBulletin(lost.memory, view({ plants: 24 }))
+  assert.deepEqual(regrown.lines, [])
+  assert.deepEqual(takeBulletin(regrown.memory, view({ plants: 48 })).lines, ['48 plants are growing.'])
 })
 
 test('changing planets does not report the ground that was already there', () => {

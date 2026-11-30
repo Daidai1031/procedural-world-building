@@ -35,7 +35,7 @@ export function SystemCaption({ planets }: { planets: SystemPlanet[] }) {
 export function SystemReturn() {
   const phase = useSystemView(state => state.phase)
   const open = phase === 'pulling' || phase === 'system'
-  return <button className="system-return" data-open={open} tabIndex={open ? 0 : -1} onClick={closeSystem}>Return to orbit ↓</button>
+  return <button type="button" className="system-return" data-open={open} tabIndex={open ? 0 : -1} onClick={closeSystem}>Return to orbit ↓</button>
 }
 
 // SYS-14: what the old side list gave screen-reader and keyboard users: every known world, each one a button that focuses it.
