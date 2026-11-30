@@ -36,11 +36,15 @@ export const hasUnsavedChanges = () => {
 export function loadRun(file: SaveFile, visiting: string | null) {
   const store = createRunStore(file.homeSeed)
   const registry = registryFor(store)
-  registry.importPlanets(file.planets, file.known)
-  registry.logistics.setState(file.logistics)
+  const planets = file.planets.map(planet => ({ ...planet, state: planet.state.travelDefaults ? planet.state : {
+    ...planet.state, travelDefaults: 1 as const,
+    openness: planet.state.openness || 4, outward: planet.state.outward || 4,
+  } }))
+  registry.importPlanets(planets, file.known)
+  registry.logistics.setState({ ...file.logistics, autoDispatch: file.logistics.autoDispatch ?? true })
   if (file.poachers) registry.poachers.setState(file.poachers)
   registry.clock.setState({ tick: file.tick })
-  const active = file.planets.find(p => p.seed === file.activeSeed) ?? file.planets[0]
+  const active = planets.find(p => p.seed === file.activeSeed) ?? planets[0]
   store.setState(active.state)
   if (!visiting) useContractor.getState().save(file.name, file.appearance, true)
   useSession.setState(state => ({ store, loaded: state.loaded + 1, visiting, savedTick: visiting ? null : file.tick }))

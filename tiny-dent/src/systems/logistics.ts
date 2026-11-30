@@ -11,6 +11,7 @@ import { announceTrainArrival, passengerStep } from './trainArrival'
 import { portSpot } from './depot'
 import { scale, unit } from './geometry'
 import { stepDepartures } from './diaspora'
+import { stepAutoFreight } from './autoFreight'
 
 type Store = ReturnType<typeof createRunStore>
 export type Outcome<T> = { ok: true; value: T } | { ok: false; reason: string }
@@ -18,6 +19,7 @@ const fail = (reason: string): { ok: false; reason: string } => ({ ok: false, re
 const rules = tuning.logistics
 
 export const logisticsOf = (store: Store) => registryFor(store).logistics
+export const stationReady = (state: Pick<RunState, 'depot'> | undefined) => !!state?.depot?.stationBuilt
 
 // The saved state of any visited planet: the live store for the active one, the frozen snapshot for the rest.
 export function planetState(store: Store, seed: string): RunState | undefined {
@@ -58,14 +60,6 @@ function charge(store: Store, amount: number) {
 }
 const refund = (store: Store, amount: number) => store.setState(state => ({ metrics: { ...state.metrics, capital: state.metrics.capital + amount } }))
 
-export function buildSpaceport(store: Store): Outcome<true> {
-  const state = store.getState()
-  if (state.spaceport) return fail('This planet already has a spaceport.')
-  if (!charge(store, rules.spaceportCost)) return fail(`A spaceport costs ₡${rules.spaceportCost}.`)
-  store.setState({ spaceport: true })
-  return { ok: true, value: true }
-}
-
 export function routeQuote(a: string, b: string) {
   const [ax, ay, az] = planetPosition(a), [bx, by, bz] = planetPosition(b)
   const distance = Math.hypot(ax - bx, ay - by, az - bz)
@@ -74,23 +68,31 @@ export function routeQuote(a: string, b: string) {
 
 const joins = (route: Route, a: string, b: string) => (route.a === a && route.b === b) || (route.a === b && route.b === a)
 
-// LOG-01/02/10: a route joins the active planet to another visited planet, and both ends need a spaceport.
+// A route is activated once by the player; its two physical stations must be finished.
 export function buildRoute(store: Store, other: string): Outcome<Route> {
   const from = store.getState().seed
   const logistics = logisticsOf(store)
   if (other === from) return fail('A route needs two different planets.')
   if (!isVisited(store, other)) return fail('Only a planet you have visited can be a route end.')
-  if (!store.getState().spaceport || !planetState(store, other)?.spaceport) return fail('Both ends need a spaceport.')
-  if (logistics.getState().routes.some(route => route.status === 'open' && joins(route, from, other))) return fail('These planets are already joined.')
+  if (!stationReady(store.getState()) || !stationReady(planetState(store, other))) return fail('Wait for a Rigger to finish both stations.')
+  const matches = logistics.getState().routes.filter(route => joins(route, from, other))
+  if (matches.some(route => route.status === 'open')) return fail('These planets are already joined.')
+  const existing = matches[0]
+  if (existing) {
+    const route: Route = { ...existing, status: 'open' }
+    logistics.setState(state => ({ autoDispatch: true, routes: state.routes.map(r => r.id === route.id ? route : r) }))
+    return { ok: true, value: route }
+  }
   const quote = routeQuote(from, other)
   if (!charge(store, quote.cost)) return fail(`This route costs ₡${quote.cost}.`)
   const state = logistics.getState()
   const route: Route = { id: `route-${state.counter + 1}`, a: from, b: other, cost: quote.cost, capacity: quote.capacity, travelTicks: quote.travelTicks, status: 'open' }
-  logistics.setState({ counter: state.counter + 1, routes: [...state.routes, route] })
+  logistics.setState({ autoDispatch: true, counter: state.counter + 1, routes: [...state.routes, route] })
   return { ok: true, value: route }
 }
 
-export const openRoutes = (store: Store) => logisticsOf(store).getState().routes.filter(route => route.status === 'open')
+export const openRoutes = (store: Store) => logisticsOf(store).getState().routes.filter(route => route.status === 'open'
+  && stationReady(planetState(store, route.a)) && stationReady(planetState(store, route.b)))
 
 // LOG-03/04: cargo leaves the active planet's inventory and the fee leaves the shared account, together or not at all.
 export function ship(store: Store, to: string, cargo: readonly CargoLine[], passengerIds: readonly string[] = [], options: { free?: boolean } = {}): Outcome<Shipment> {
@@ -167,7 +169,10 @@ export function stepLogistics(store: Store) {
   const tick = logistics.getState().tick + 1
   logistics.setState({ tick })
   for (const shipment of logistics.getState().shipments) if (shipment.status === 'transit' && shipment.arriveTick <= tick) settle(store, shipment.id, 'delivered')
-  if (tick % tuning.diaspora.checkEvery === 0) stepDepartures(store)
+  if (logistics.getState().autoDispatch !== false && tick % tuning.diaspora.checkEvery === 0) {
+    stepDepartures(store)
+    stepAutoFreight(store)
+  }
 }
 
 // LOG-09: where a train is, as a point between planet positions. Pure, so it is tested without three.js.

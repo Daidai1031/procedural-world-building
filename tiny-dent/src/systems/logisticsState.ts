@@ -1,5 +1,6 @@
 import type { MaterialId } from '../content/materials'
 import type { Resident } from '../state/runState'
+import type { DiscoveryGuideState } from './discoveryGuide'
 
 // D-067: state that belongs to no single planet. It lives beside the planet registry, not in any RunState.
 export type RouteStatus = 'open' | 'closed'
@@ -28,6 +29,8 @@ export interface Shipment {
   status: ShipmentStatus
 }
 export interface LogisticsState {
+  autoDispatch?: boolean
+  discoveryGuide?: DiscoveryGuideState
   tick: number
   routes: Route[]
   shipments: Shipment[]
@@ -35,4 +38,4 @@ export interface LogisticsState {
   travelNotes: Record<string, string>
 }
 
-export const emptyLogistics = (): LogisticsState => ({ tick: 0, routes: [], shipments: [], counter: 0, travelNotes: {} })
+export const emptyLogistics = (): LogisticsState => ({ autoDispatch: false, tick: 0, routes: [], shipments: [], counter: 0, travelNotes: {} })

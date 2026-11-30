@@ -544,6 +544,8 @@ State at registry level (`LogisticsState`), not in any planet's run state. Phase
 
 **Accepted change, not implemented (2026-11-18, D-112):** route opening requires mutual discovery between the two planets and enough shared credits for a one-time construction fee. Remove personal-visit and purchased-spaceport prerequisites, including the ₡40 spaceport purchase. LOG-01 and LOG-10 below retain the shipped behavior until implementation; their prerequisite clauses are superseded in the design. A one-way signal response does not establish mutual discovery. Station/arrival-place form and the interplanetary train design are pending in roadmap P12; automatic scheduling and simpler species-based belonging remain open proposals.
 
+**Runtime update (2026-11-30, D-116):** both Rigger-built stations are now required; the separate station purchase is removed. One route activation enables automatic resident trips and material-request freight. Pausing returns transit manifests; resuming is free. Default visitor and outward limits are four. Freight waits for both warehouses and counts inbound stock. Reciprocal discovery and full HTML train presentation remain pending. This supersedes the station and automation clauses above.
+
 | ID | Requirement | Priority | Status |
 | --- | --- | --- | --- |
 | LOG-01 | A route joins two distinct, known planets and needs a Spaceport at each end. Discovery arcs are not routes. | MVP | done |

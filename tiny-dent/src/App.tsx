@@ -25,6 +25,7 @@ import { SystemWorlds } from './views/SystemWorlds'
 import { SystemArcs } from './views/SystemArcs'
 import { RailRoutes } from './views/RailRoutes'
 import { LogisticsPanel } from './ui/LogisticsPanel'
+import { DiscoveryGuide } from './ui/DiscoveryGuide'
 import { ActiveReadouts } from './views/ActiveReadouts'
 import { SystemCamera, useSystemLayout } from './views/SystemCamera'
 import { useSystemPlanets } from './state/useSystemPlanets'
@@ -696,6 +697,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
     {(introPhase === 'reveal' || introPhase === 'customize' || introPhase === 'landing') && <ContractorSetup entering={introPhase === 'reveal'} departing={introPhase === 'landing'} onPreview={setArrivalPreview} onComplete={beginArrival} onBack={() => setIntroPhase('wave')} />}
     {outfitOpen && <ContractorSetup editing onPreview={setArrivalPreview} onComplete={closeOutfit} onBack={cancelOutfit} />}
     {arrivalPhase && <ArrivalGuide phase={arrivalPhase} mode={mode} name={useContractor.getState().name || 'Contractor'} onOverview={overviewArrival} onComplete={completeIntro} />}
+    <DiscoveryGuide store={useRunStore} planets={systemWorlds} layout={layout} sphereRef={sphereRef} enabled={!introOpen && !visiting && !bankrupt && !surfaceSite && !mapOpen && !outfitOpen && !leaving && !visitOpen} />
     {leaving && <LeaveDialog onLeave={leaving === 'home' ? leaveWorld : () => { setLeaving(null); setVisitOpen(true) }} onStay={() => setLeaving(null)} />}
     {visitOpen && <VisitDialog ownName={ownName} onClose={() => setVisitOpen(false)} />}
     {bankrupt && <GameOver />}

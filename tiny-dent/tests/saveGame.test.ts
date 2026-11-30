@@ -14,6 +14,24 @@ function played() {
   return { store, registry }
 }
 
+test('old travel defaults migrate on every planet; newly chosen zero limits survive saving', () => {
+  const { store, registry } = played()
+  store.setState({ travelDefaults: undefined, openness: 0, outward: 0 })
+  travelTo(store, 'save-test/other')
+  store.setState({ travelDefaults: undefined, openness: 3, outward: 0 })
+  const file = captureRun(registry, store, 'Ada', defaultAppearance)
+  loadRun(file, 'visitor')
+  const restored = useSession.getState().store
+  assert.equal(restored.getState().openness, 3)
+  assert.equal(restored.getState().outward, 4)
+  assert.equal(registryFor(restored).snapshot('save-test')!.openness, 4)
+  restored.setState({ openness: 0, outward: 0 })
+  const saved = unpack(pack(captureRun(registryFor(restored), restored, 'Ada', defaultAppearance)))
+  loadRun(saved, 'visitor')
+  assert.equal(useSession.getState().store.getState().openness, 0)
+  assert.equal(useSession.getState().store.getState().outward, 0)
+})
+
 test('a world keeps its edits, planets and clock through a save', async () => {
   const { store, registry } = played()
   const world = registry.world('save-test')

@@ -81,13 +81,14 @@ Recorded 2026-11-18. Design and the code map are in [poacher-brief.md](poacher-b
 
 ### P12 — Simple route opening, arrival places and train design (D-112)
 
-Recorded 2026-11-18. Accepted route prerequisites are mutual discovery and enough shared funds. Runtime has not changed; E2 and P7 record the existing implementation.
+Updated 2026-11-30 (D-116): activate a route once after both Rigger-built stations are ready; residents and requested materials then travel automatically. Visitor and outward limits default to four. Pause/resume retains the construction payment. Reciprocal discovery and the full HTML train scenes remain pending.
 
 - [ ] Define how two planets discover each other and store both directions explicitly. A one-way signal response is insufficient.
 - [ ] Let the player open a bidirectional route after mutual discovery and pay its construction fee once. Remove personal-visit and purchased-spaceport prerequisites, including the ₡40 spaceport charge. Decide the route price.
 - [ ] Design the station / stopping / step-down place: its visible form, location on different terrain, support on edited ground, and where passengers wait, board and step down. Provide the arrival function with the route; no separate station purchase.
 - [ ] Design the interplanetary train: silhouette, scale, passenger and cargo arrangement, readability in the system overview, and surface arrival/departure. Review the current train and platform as placeholders for this design task.
-- [ ] Work out automatic travel scheduling to replace visitor/away controls, and simpler belonging rules tied to species personalities. Service intervals, seats, exploration times and the suggested three-wish model remain proposals; no numbers are approved yet.
+- [x] Enable automatic resident travel and demand-based freight after one route activation (D-116). Both stations must be built; freight also needs warehouses.
+- [ ] Import the HTML train and complete waiting, boarding, arrival and departure presentation. Fixed service intervals and simpler belonging remain proposals.
 
 ### P11 — Click the map and stand there (D-108)
 

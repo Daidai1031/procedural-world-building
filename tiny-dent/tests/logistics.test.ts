@@ -1,3 +1,4 @@
+import { finishStation } from './fixtures/station'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { shortestPath } from '../src/graph/graphCore'
@@ -5,7 +6,7 @@ import { tuning } from '../src/config/tuning'
 import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
 import { deposit } from '../src/systems/inventory'
-import { buildRoute, buildSpaceport, cancelShipment, closeRoute, logisticsOf, materialTotal, planetState, routeQuote, ship, shipmentPoint, stepLogistics } from '../src/systems/logistics'
+import { buildRoute, cancelShipment, closeRoute, logisticsOf, materialTotal, planetState, routeQuote, ship, shipmentPoint, stepLogistics } from '../src/systems/logistics'
 import { travelTo } from '../src/systems/signal'
 import { onTrainArrival, passengerStep, spaceportSpot } from '../src/systems/trainArrival'
 import type { Shipment } from '../src/systems/logisticsState'
@@ -17,13 +18,13 @@ type Store = ReturnType<typeof createRunStore>
 function network(extra = false) {
   const store = createRunStore(A)
   store.setState(s => ({ metrics: { ...s.metrics, capital: 10000 } }))
-  buildSpaceport(store)
+  finishStation(store)
   travelTo(store, B)
-  buildSpaceport(store)
+  finishStation(store)
   assert.ok(buildRoute(store, A).ok)
   if (extra) {
     travelTo(store, C)
-    buildSpaceport(store)
+    finishStation(store)
     assert.ok(buildRoute(store, B).ok)
   }
   travelTo(store, A)
@@ -114,12 +115,11 @@ test('LOG-01/10: a route needs two different visited planets, each with a spacep
   store.setState(s => ({ metrics: { ...s.metrics, capital: 1000 } }))
   assert.equal(buildRoute(store, A).ok, false)
   assert.equal(buildRoute(store, B).ok, false, 'B is only a discovery arc target so far')
-  buildSpaceport(store)
+  finishStation(store)
   travelTo(store, B)
   const noPort = buildRoute(store, A)
   assert.equal(noPort.ok, false)
-  buildSpaceport(store)
-  assert.equal(buildSpaceport(store).ok, false, 'one spaceport per planet')
+  finishStation(store)
   assert.equal(buildRoute(store, 'home/signal-3').ok, false, 'never visited')
   assert.equal(buildRoute(store, A).ok, true)
   assert.equal(buildRoute(store, A).ok, false, 'already joined')
@@ -128,16 +128,16 @@ test('LOG-01/10: a route needs two different visited planets, each with a spacep
 test('LOG-02: building charges shared credits once, at the quoted price', () => {
   const store = createRunStore(A)
   store.setState(s => ({ metrics: { ...s.metrics, capital: 500 } }))
-  buildSpaceport(store)
-  assert.equal(store.getState().metrics.capital, 500 - tuning.logistics.spaceportCost)
+  finishStation(store)
+  assert.equal(store.getState().metrics.capital, 500)
   travelTo(store, B)
-  buildSpaceport(store)
+  finishStation(store)
   const before = store.getState().metrics.capital
   const result = buildRoute(store, A)
   assert.ok(result.ok)
   assert.equal(before - store.getState().metrics.capital, routeQuote(B, A).cost)
   const poor = createRunStore(A)
-  assert.equal(buildSpaceport(poor).ok, false, 'no funds, no spaceport')
+  assert.equal(buildRoute(poor, B).ok, false, 'no stations, no route')
   assert.equal(poor.getState().spaceport, false)
 })
 

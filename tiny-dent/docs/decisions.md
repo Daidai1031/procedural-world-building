@@ -1358,3 +1358,57 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
 - **Why:** dead code still had to be read, typed and tested around (every seed scan in the tests filtered oceans out), and the documents promised a slice the game no longer has.
 - **Supersedes:** D-073 entirely; the Water half of D-071. Spec WAT-01–15, WAT-T1–T9, ECO-03–06 and PAT-05 are removed; roadmap E7 is closed as removed.
 - **Affects:** `world/planet.ts`, `config/tuning.ts`, `content/residents.ts`, `content/species.ts`, `render/models/residents.ts`, `state/runState.ts`, `systems/` (builder, comms, diaspora, footprints, logistics, migration, patches, placer, poacher, residents, satisfaction, simulation, structures, system, traffic), `graph/surfaceGraph.ts`, `tools/terrainTool.ts`, `views/ResidentsView.tsx`, `views/SystemWorlds.tsx`, `ui/PlanetBoard.tsx`, `App.tsx`, `ArrivalPerfApp.tsx`, the tests that filtered oceans, spec §4.25, §4.27, §4.28, roadmap E6/E7, tuning, design §7.8, README, procedural-system §6a, poacher brief Q3/Q13.
+
+
+## D-116 ? Activate a route once, then run it automatically
+
+- **Date:** 2026-11-30
+- **Confirmed by the author:** the player enables each route once, like robot Autopilot; both physical stations must be built before trains run; the default visitor limit is four.
+- **Implemented:** route activation reads `depot.stationBuilt` at both ends, rather than the obsolete purchased-spaceport flag. No separate station purchase. Open routes dispatch eligible residents and requested materials on the existing logistics clock. Pause returns in-flight manifests under LOG-06; resume reuses the route and charges no second construction fee.
+- **Implementation defaults:** outward limit also starts at four; existing prices and the 120-tick demand check are retained. Residents still choose better destinations through the existing species rules; no empty scheduled trains are invented. Limits remain editable. Old saves adopt four where the old travel limit was zero; subsequent explicit zero limits persist.
+- **Freight:** both warehouses must be complete. Unfulfilled resident material requests create demand for habitat patches. Local stock and inbound cargo cover demand before new freight is booked. Sources keep material needed by their own residents; connected suppliers are tried by travel time, then seed. Missing stock, money or infrastructure waits for a later check. Warehouse ore sales remain the separate company-pickup system.
+- **Still pending:** reciprocal discovery and unvisited-world infrastructure from D-112; importing the HTML train model and full waiting/boarding/arrival/departure scenes; fixed service intervals and simplified belonging. The existing arrival animation is unchanged. The material-station prerequisite supersedes D-112's automatic stopping place on route purchase.
+- **Validation:** logistics, diaspora, freight, migration, patch, road and save regression tests; production build. Visual playtest is still required.
+
+
+## D-117 ? Guide the first discovery beyond the home world
+
+- **Date:** 2026-11-30
+- **Confirmed by the author:** when the first other planet is discovered and System overview becomes available, begin the second tutorial: open Overview, enable automatic interplanetary transport, select the second planet to read its basic information, then hold to enter it.
+- **Implemented:** four short cards highlight the actual Overview control, Auto dispatch control, target planet label and Hold to travel control. Opening the view, enabling dispatch, focusing the recorded planet and arriving there advance the guide. Releasing a hold early does not finish it. Closing Overview or clearing focus restores the relevant prompt. Skip and completed progress are saved in run-global logistics state, so travel and loading do not restart the tutorial. Owner play only; the first arrival guide and modal/surface views suspend this guide.
+- **Automatic dispatch:** the Overview transport panel offers a real on/off button, available before stations exist. It schedules only enabled routes with completed stations; freight still requires both warehouses. New runs start off; enabling a route also enables dispatch. Old saves without the setting preserve their automatic transport. Switching dispatch off stops new scheduled departures without cancelling shipments already in transit.
+- **Discovery refresh:** signal changes refresh the known-world list while still in orbit, so the guide starts on discovery rather than waiting for Overview to have been opened.
+- **Validation:** tutorial transition and persistence tests, transport-toggle regressions, production build. Browser visual verification was unavailable because the browser host could not connect and native window capture failed on a minimized window.
+
+
+### D-117 presentation update ? 2026-11-30
+
+- The author requested the first guide's hand-drawn style, dimmed nonessential areas, and exclusive interaction with Skip or the current step's target.
+- The discovery guide reuses the rough paper outline, mustard shovel progress marks and shovel gesture. A viewport shade exposes only the active control; the planet information card also stays legible during the travel step, with its controls blocked.
+- Selecting the second world uses a transparent, accessible button projected onto that world's screen circle. This allows the tutorial to block the entire canvas, including other planets, while retaining the requested planet-selection action.
+- Pointer, touch, wheel and keyboard capture prevents unrelated game actions. Tab cycles between the target and Skip; Enter/Space still reach the real hold-to-travel button. Input remains locked during camera transitions, and listeners and focus restore on Skip, completion or suspension.
+- Automated interaction tests cover blocked controls, allowed descendants, press/release keys, focus, Tab and cleanup. Browser visual verification remains pending.
+
+
+### D-117 input correction ? 2026-11-30
+
+- The author reported a stuck cursor and clarified that dimmed areas should still support scrolling; only unrelated activation is blocked.
+- Root cause: the capture listener stopped `pointermove`, preventing the global ShovelCursor from following the mouse. It also stopped release and wheel events, and the transparent SVG blocker intercepted background gestures.
+- Removed the SVG hit-test blocker. The shade remains visual only. Cursor movement, release/cancel, native scrolling, wheel and right-drag camera motion now pass through. Unrelated clicks and control presses remain blocked, as do game shortcuts. Background primary canvas presses do not start hold-to-land. Scroll events realign the spotlight.
+- The regression test now checks cursor movement and release delivery, wheel/touch passthrough, camera dragging, blocked background activation, held Enter/Space, Tab focus and cleanup.
+
+
+### D-117 target-following cards and direct instructions ? 2026-11-30
+
+- The author requested cards that move with the lesson and copy that immediately explains the interface, the required action and the result.
+- Cards now anchor beside the current control instead of alternating between fixed screen positions. Overview and dispatch sit beside their respective sidebars; planet selection sits beside the target planet; travel sits beside the hold control. Placement follows camera motion, page scrolling, viewport resizing and text resizing, choosing another side when needed to avoid the target and planet information. A hand-drawn arrow connects the card to the action. The first guide's paper and shovel styling remains.
+- Copy uses a short interface title, a bold imperative and a brief result: open System overview to see discovered planets/routes; enable Auto dispatch for automatic transport when stations/routes are ready; select the new planet for material/terrain/mineral/resident information; hold to travel and explore. Labels remain in the existing English UI language.
+- Regression tests cover each anchor, following a moving target, narrow viewports, avoiding the information card and arrow geometry. Pointer and scroll behavior from the previous correction is retained. Visual browser verification remains pending.
+
+
+### D-117 eligibility correction ? 2026-11-30
+
+- The author confirmed this guide is only for players who have never visited a second planet. Discovering third or later planets must not start it again.
+- Eligibility reads the registry's visited-planet list, not the number of discovered signal worlds. The first unvisited discovery can start the guide while only the home world has been visited. Visiting any second world hides and completes it immediately, including when the player bypassed the tutorial's selected destination.
+- Older saves with two or more visited worlds do not start the guide. Unfinished saved tutorial progress in those worlds is retired; completed and skipped progress stays completed.
+- Tests cover first discovery, multiple discoveries before travel, second-world arrival, later worlds, old saves and skipped progress.

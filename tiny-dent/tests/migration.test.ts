@@ -1,10 +1,11 @@
+import { finishStation } from './fixtures/station'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { tuning } from '../src/config/tuning'
 import type { SurfaceKind } from '../src/content/surfaces'
 import { createRunStore, type Resident } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
-import { buildRoute, buildSpaceport, cancelShipment, creatureIds, logisticsOf, planetState, routeQuote, ship, stepLogistics } from '../src/systems/logistics'
+import { buildRoute, cancelShipment, creatureIds, logisticsOf, planetState, routeQuote, ship, stepLogistics } from '../src/systems/logistics'
 import { coloniesOf, homeSurface, nextLife, siteScore, wantedMaterial } from '../src/systems/migration'
 import { planetSpecies } from '../src/systems/residents'
 import { stepSimulation } from '../src/systems/simulation'
@@ -32,10 +33,10 @@ const M = seedOf('metal', s => planetSpecies(s) === 'sentinel')
 function network(): Store {
   const store = createRunStore(P1)
   store.setState(s => ({ metrics: { ...s.metrics, capital: 100000 } }))
-  buildSpaceport(store)
+  finishStation(store)
   for (const seed of [P2, M]) {
     travelTo(store, seed)
-    buildSpaceport(store)
+    finishStation(store)
     assert.ok(buildRoute(store, P1).ok, `route ${seed}`)
   }
   travelTo(store, P1)

@@ -68,7 +68,8 @@ export function serviceNodes(graph: NavGraph, state: RunState): Service[] {
     const node = nearestNode(graph, point)
     if (node >= 0 && !out.some(s => s.node === node)) out.push({ kind, node })
   }
-  if (state.spaceport) {
+  if (state.depot?.stationBuilt) add('port', state.depot.station)
+  else if (state.spaceport) {
     const h = hashSeed(`${state.seed}:spaceport`)
     const angle = (h % 6283) / 1000, y = ((h >>> 12) % 1000) / 500 - 1
     const ring = Math.sqrt(1 - y * y)
@@ -108,7 +109,7 @@ export function stepTraffic(world: World, store: Store) {
   const busy = nav.trips.length > 0 || hasHeat || walking.length > 0
   if (!busy && tick % rules.spawnEvery !== 0) return
   // Build the graph only when there is somewhere to go (a spaceport, a patch or a mine); other planets cost nothing.
-  const somewhere = state.spaceport || state.patches.length > 0 || state.robots.some(r => r.area && ['scanning', 'moving', 'digging', 'collecting'].includes(r.phase))
+  const somewhere = state.depot?.stationBuilt || state.spaceport || state.patches.length > 0 || state.robots.some(r => r.area && ['scanning', 'moving', 'digging', 'collecting'].includes(r.phase))
   if (!busy && !hasNavGraph(world) && !somewhere) return
   const graph = navGraph(world, state.seed)
   const roads = new Set(nav.roads)

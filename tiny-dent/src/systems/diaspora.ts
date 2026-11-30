@@ -6,7 +6,7 @@ import { shortestPath } from '../graph/graphCore'
 import { arrivalSpot, disturbanceAt, isValidHome } from './residents'
 import { siteScore } from './migration'
 import { distance, dot, scale, unit, type Vec3 } from './geometry'
-import { logisticsOf, openRoutes, planetState, shipFrom } from './logistics'
+import { logisticsOf, openRoutes, planetState, shipFrom, stationReady } from './logistics'
 
 type Store = ReturnType<typeof createRunStore>
 const rules = tuning.diaspora
@@ -93,7 +93,7 @@ export function stepDepartures(store: Store) {
   const sites = new Map<string, Vec3[]>()
   for (const { seed } of [...registry.list.getState().planets].sort((a, b) => a.seed.localeCompare(b.seed))) {
     const state = planetState(store, seed)
-    if (!state?.spaceport) continue
+    if (!state || !stationReady(state)) continue
     if (returnTour(store, state)) { note(store, seed, 'The three travellers are going home together.'); continue }
     const free = state.outward - travelCounts(store, seed).away
     if (free <= 0) { note(store, seed, 'No outward seats available.'); continue }
@@ -113,7 +113,7 @@ export function stepDepartures(store: Store) {
       for (const target of registry.list.getState().planets) {
         if (target.seed === seed) continue
         const destination = planetState(store, target.seed)
-        if (!destination?.spaceport || destination.openness - travelCounts(store, target.seed).visitors < group.length) continue
+        if (!destination || !stationReady(destination) || destination.openness - travelCounts(store, target.seed).visitors < group.length) continue
         const path = shortestPath(openRoutes(store).map(r => ({ id: r.id, a: r.a, b: r.b, weight: r.travelTicks })), seed, target.seed)
         if (!path) continue
         const scores = group.map(r => destinationScore(store, state, destination, r, sites)).filter(score => score !== null)

@@ -1,8 +1,9 @@
+import { finishStation } from './fixtures/station'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
-import { buildRoute, buildSpaceport, cancelShipment, closeRoute, creatureIds, logisticsOf, planetState, shipFrom, stepLogistics } from '../src/systems/logistics'
+import { buildRoute, cancelShipment, closeRoute, creatureIds, logisticsOf, planetState, shipFrom, stepLogistics } from '../src/systems/logistics'
 import { destinationScore, setTravelCaps, stepDepartures, travelCounts } from '../src/systems/diaspora'
 import { travelTo } from '../src/systems/signal'
 import { tuning } from '../src/config/tuning'
@@ -16,10 +17,10 @@ type Store = ReturnType<typeof createRunStore>
 function network(extra = false) {
   const store = createRunStore(A)
   store.setState(s => ({ metrics: { ...s.metrics, capital: 10000 } }))
-  buildSpaceport(store)
+  finishStation(store)
   for (const seed of extra ? [B, C] : [B]) {
     travelTo(store, seed)
-    buildSpaceport(store)
+    finishStation(store)
     assert.ok(buildRoute(store, A).ok)
     store.setState({ residents: [] })
   }
@@ -42,6 +43,18 @@ function open(store: Store, caps = 8) {
 }
 const trains = (store: Store) => logisticsOf(store).getState().shipments.filter(s => s.status === 'transit')
 const until = (store: Store, tick: number) => { while (logisticsOf(store).getState().tick < tick) stepLogistics(store) }
+
+test('a route automatically carries eligible residents with the new default limits', () => {
+  const store = network()
+  const defaults = createRunStore('defaults').getState()
+  registryFor(store).patchSnapshot(B, () => ({ openness: defaults.openness, outward: defaults.outward }))
+  store.setState({ openness: defaults.openness, outward: defaults.outward })
+  locals(store, 2)
+  until(store, tuning.diaspora.checkEvery)
+  assert.equal(trains(store).length, 1)
+  assert.equal(trains(store)[0].to, B)
+  assert.equal(travelCounts(store, B).visitors, 1)
+})
 
 test('DIA-04: three least satisfied Cairns prefer a world with other species', () => {
   const store = network(true)
@@ -87,11 +100,12 @@ test('DIA-03: identical starting states produce identical bookings', () => {
   assert.deepEqual(book(), book())
 })
 
-test('DIA-01/02: caps start closed, persist, clamp to whole 0–8, and reducing them expels nobody', () => {
+test('DIA-01/02: caps default to four, persist, clamp to whole 0–8, and reducing them expels nobody', () => {
   const store = network()
   locals(store, 2)
-  assert.equal(store.getState().openness, 0)
-  assert.equal(store.getState().outward, 0)
+  const fresh = createRunStore('defaults')
+  assert.equal(fresh.getState().openness, 4)
+  assert.equal(fresh.getState().outward, 4)
   stepDepartures(store)
   assert.equal(trains(store).length, 0)
   open(store)

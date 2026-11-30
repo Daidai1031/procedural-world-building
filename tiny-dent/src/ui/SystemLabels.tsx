@@ -43,7 +43,7 @@ export function SystemLabels({ planets, layout, sphereRef, alert = null }: { pla
   return <div className="system-tags" aria-hidden="true">
     {planets.filter(planet => layout.positions[planet.seed]).map(planet => <div key={planet.seed} className="system-tag"
       ref={element => { if (element) tags.current.set(planet.seed, element); else tags.current.delete(planet.seed) }}
-      data-active={planet.active} data-open={hover === planet.seed || focus === planet.seed} data-visited={planet.visited}
+      data-world-seed={planet.seed} data-active={planet.active} data-open={hover === planet.seed || focus === planet.seed} data-visited={planet.visited}
       style={{ '--tag-stamp': stampColor[planetConfig(planet.seed).surface] } as CSSProperties}>
       {alert === planet.seed && <i className="poacher-flag" title="The Star Poacher is here, or was last seen here"><PoacherGlyph size={22} /></i>}
       {planet.active && <em>YOU ARE HERE</em>}

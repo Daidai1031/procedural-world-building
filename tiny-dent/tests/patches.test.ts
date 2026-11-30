@@ -1,10 +1,11 @@
+import { finishStation } from './fixtures/station'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { tuning } from '../src/config/tuning'
 import type { SurfaceKind } from '../src/content/surfaces'
 import { createRunStore, type Resident } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
-import { buildRoute, buildSpaceport, planetState, routeQuote, ship, stepLogistics } from '../src/systems/logistics'
+import { buildRoute, planetState, routeQuote, ship, stepLogistics } from '../src/systems/logistics'
 import { patchDemand, placeBuilder, startBuilder } from '../src/systems/builder'
 import { siteScore, surfaceUnder } from '../src/systems/migration'
 import { addPatch, patchAt, prunePatches, surfaceOfMaterial } from '../src/systems/patches'
@@ -34,9 +35,9 @@ const M = seedOf('metal', 'sentinel')
 function arrival() {
   const store = createRunStore(P)
   store.setState(s => ({ metrics: { ...s.metrics, capital: 100000 }, inventory: { ...s.inventory, plastic: 60 } }))
-  buildSpaceport(store)
+  finishStation(store)
   travelTo(store, M)
-  buildSpaceport(store)
+  finishStation(store)
   assert.ok(buildRoute(store, P).ok)
   travelTo(store, P)
   const cairn = [...store.getState().residents].sort((a, b) => a.creatureId < b.creatureId ? -1 : 1)[0]

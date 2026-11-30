@@ -1,3 +1,4 @@
+import { finishStation } from './fixtures/station'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { tuning } from '../src/config/tuning'
@@ -221,7 +222,7 @@ test('RDS-T: heat, roads and walkers stay with the planet across a switch', () =
 // The target scenario of the brief, start to finish: plastic and a Cairn ride a train to a metal planet; the Cairn asks for plastic;
 // a Builder lays a patch; walkers between the spaceport and the patch wear a path; it wears into a road by itself; the player cuts across the road and the walkers go around; and everything is still there after a planet switch.
 test('RDS-T: the whole loop, from a shipped Cairn to a road that is cut and walked around', async () => {
-  const { buildRoute, buildSpaceport, routeQuote, ship, stepLogistics } = await import('../src/systems/logistics')
+  const { buildRoute, routeQuote, ship, stepLogistics } = await import('../src/systems/logistics')
   const { planetSpecies } = await import('../src/systems/residents')
   const { deposit } = await import('../src/systems/inventory')
   const find = (kind: 'plastic' | 'metal', species: string) => {
@@ -234,9 +235,9 @@ test('RDS-T: the whole loop, from a shipped Cairn to a road that is cut and walk
   const P = find('plastic', 'cairn'), M = find('metal', 'sentinel')
   const store = createRunStore(P)
   store.setState(s => ({ metrics: { ...s.metrics, capital: 100000 }, inventory: { ...s.inventory, plastic: 60 } }))
-  buildSpaceport(store)
+  finishStation(store)
   travelTo(store, M)
-  buildSpaceport(store)
+  finishStation(store)
   assert.ok(buildRoute(store, P).ok)
   travelTo(store, P)
   const cairn = [...store.getState().residents].sort((a, b) => a.creatureId < b.creatureId ? -1 : 1)[0]

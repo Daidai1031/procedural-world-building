@@ -5,8 +5,8 @@ import type { SystemPlanet } from '../systems/system'
 import { speciesName } from '../systems/migration'
 import { creatureLines } from '../systems/migration'
 import { planetName } from '../state/planets'
-import { buildRoute, buildSpaceport, cancelShipment, closeRoute, planetState, routeQuote, ship } from '../systems/logistics'
-import { materials, materialIds } from '../content/materials'
+import { buildRoute, cancelShipment, closeRoute, planetState, routeQuote, stationReady } from '../systems/logistics'
+import { materials } from '../content/materials'
 import { tuning } from '../config/tuning'
 import { useSystemView } from '../state/systemView'
 import { toggleRailLayer, useRailLayers } from '../state/railLayers'
@@ -19,11 +19,10 @@ import { stampColor } from './kit/stamp'
 export function LogisticsPanel({ useRunStore, planets }: { useRunStore: ReturnType<typeof createRunStore>; planets: SystemPlanet[] }) {
   const phase = useSystemView(state => state.phase)
   const logistics = registryFor(useRunStore).logistics
-  const { routes, shipments, tick } = logistics()
+  const { routes, shipments, tick, autoDispatch } = logistics()
   const layers = useRailLayers()
   const seed = useRunStore(state => state.seed)
-  const port = useRunStore(state => state.spaceport)
-  const inventory = useRunStore(state => state.inventory)
+  const port = useRunStore(state => stationReady(state))
   const capital = useRunStore(state => state.metrics.capital)
   const openness = useRunStore(state => state.openness)
   const outward = useRunStore(state => state.outward)
@@ -31,9 +30,7 @@ export function LogisticsPanel({ useRunStore, planets }: { useRunStore: ReturnTy
   if (phase !== 'system') return null
   const name = (id: string) => planets.find(p => p.seed === id)?.name ?? id
   const others = planets.filter(p => p.visited && !p.active)
-  const open = routes.filter(r => r.status === 'open')
   const reply = (result: { ok: boolean; reason?: string }) => setNote(result.ok ? '' : result.reason ?? '')
-  const stocked = materialIds.filter(id => inventory[id] > 0)
   const transit = shipments.filter(s => s.status === 'transit')
   const counts = travelCounts(useRunStore, seed)
   const caps = Math.max(0, tuning.diaspora.maxCap)
@@ -43,12 +40,17 @@ export function LogisticsPanel({ useRunStore, planets }: { useRunStore: ReturnTy
     <span className="rail-tag banner" aria-hidden="true">Trains</span>
     <div className="lg-body">
     <p className="sr-only">Space trains</p>
+    <button type="button" className="crayon-btn sm" data-discovery-target="dispatch" aria-pressed={autoDispatch !== false}
+      onClick={() => logistics.setState({ autoDispatch: autoDispatch === false })}>
+      <Icon name="train" />{autoDispatch === false ? 'Auto dispatch' : 'Auto dispatch on'}
+    </button>
+    <p className="lg-note">Automatically runs enabled routes once both stations are built.</p>
     <label className="lg-switch"><input type="checkbox" checked={layers.routes} onChange={() => toggleRailLayer('routes')} /><Icon name="map" /><span>Rail routes</span><i aria-hidden="true" /></label>
     <label className="lg-switch"><input type="checkbox" checked={layers.flow} onChange={() => toggleRailLayer('flow')} /><Icon name="train" /><span>Trains</span><i aria-hidden="true" /></label>
     <div className="lg-station"><span className="lg-station-icon"><Icon name="station" /></span>
-      <div><b>{port ? 'Spaceport open' : 'No spaceport'}</b><small>{name(seed)} · ₡{capital.toFixed(0)}</small></div></div>
-    {!port && <button type="button" className="crayon-btn sm" aria-label={`Build spaceport (₡${tuning.logistics.spaceportCost})`} onClick={() => reply(buildSpaceport(useRunStore))}>
-      <Icon name="station" />Build · ₡{tuning.logistics.spaceportCost}</button>}
+      <div><b>{port ? 'Station ready' : 'Station not ready'}</b><small>{name(seed)} · ₡{capital.toFixed(0)}</small></div></div>
+    {!port && <p className="lg-note">Start a Rigger to build the station. Both stations must be ready before trains can run.</p>}
+    {port && <p className="lg-note">Enable a route once. Residents choose their trips; warehouses send requested materials automatically.</p>}
     {port && <>
       <fieldset className="travel-caps" title="Residents choose their own trips. Returning home is always allowed. Counts include booked seats."><legend className="sr-only">Resident travel</legend>
         {([['Visitors', 'openness', openness, counts.visitors, 'visitors'], ['Away', 'outward', outward, counts.away, 'residents away']] as const).map(([label, key, cap, used, noun]) =>
@@ -62,19 +64,15 @@ export function LogisticsPanel({ useRunStore, planets }: { useRunStore: ReturnTy
       {logistics.getState().travelNotes[seed] && <p role="status" className="lg-note">{logistics.getState().travelNotes[seed]}</p>}
     </>}
     {port && others.length > 0 && <ul className="lg-routes">{others.map(p => {
-      const joined = open.find(r => (r.a === p.seed && r.b === seed) || (r.b === p.seed && r.a === seed))
-      const there = planetState(useRunStore, p.seed)?.spaceport
+      const matches = routes.filter(r => (r.a === p.seed && r.b === seed) || (r.b === p.seed && r.a === seed))
+      const joined = matches.find(r => r.status === 'open') ?? matches[0]
+      const there = stationReady(planetState(useRunStore, p.seed))
       return <li key={p.seed} className="logistics-row" style={{ '--row-stamp': stampColor[planetConfig(p.seed).surface] } as CSSProperties}>
-        <i className="lg-swatch" /><span>{p.name}{there ? '' : <small> · no spaceport</small>}</span>
-        {joined ? <><span className="lg-open">Open</span><button type="button" className="text-btn soft" aria-label={`Close route to ${p.name}`} onClick={() => closeRoute(useRunStore, joined.id)}>Close</button></>
-          : <button type="button" className="lg-price" disabled={!there} aria-label={`Open route (₡${routeQuote(seed, p.seed).cost})`} onClick={() => reply(buildRoute(useRunStore, p.seed))}><Icon name="coin" />{routeQuote(seed, p.seed).cost}</button>}
+        <i className="lg-swatch" /><span>{p.name}{there ? '' : <small> · station not ready</small>}</span>
+        {joined?.status === 'open' ? <><span className="lg-open">Autopilot</span><button type="button" className="text-btn soft" aria-label={`Pause route to ${p.name}`} onClick={() => closeRoute(useRunStore, joined.id)}>Pause</button></>
+          : <button type="button" className="lg-price" disabled={!there} aria-label={joined ? `Resume route to ${p.name}` : `Enable route to ${p.name} (₡${routeQuote(seed, p.seed).cost})`} onClick={() => reply(buildRoute(useRunStore, p.seed))}>{joined ? 'Resume' : <>Enable · <Icon name="coin" />{routeQuote(seed, p.seed).cost}</>}</button>}
       </li>
     })}</ul>}
-    {port && open.length > 0 && stocked.map(id => {
-      const lot = Math.min(tuning.logistics.lot, inventory[id])
-      return others.filter(p => planetState(useRunStore, p.seed)?.spaceport).map(p => <button type="button" className="lg-ship" key={id + p.seed} onClick={() => reply(ship(useRunStore, p.seed, [{ material: id, amount: lot }]))}>
-        <Icon name="box" />Ship {lot} {materials[id].name.toLowerCase()} → {p.name}</button>)
-    })}
     {port && <Passengers useRunStore={useRunStore} />}
     {transit.length > 0 && <ul className="lg-transit">{transit.map(s => <li key={s.id}><Icon name="train" />
       <span>{[...s.cargo.map(l => `${l.amount} ${materials[l.material].name.toLowerCase()}`), ...s.passengers.map(p => speciesName(p.species))].join(', ')} → {name(s.to)} · {Math.min(100, Math.round((tick - s.departTick) / (s.arriveTick - s.departTick) * 100))}%</span>

@@ -143,6 +143,7 @@ export interface RunState {
   spaceport: boolean
   openness: number
   outward: number
+  travelDefaults?: 1
   // AUT-15/16: plants and antennas standing on the surface.
   structures: Structure[]
   structureCounter: number
@@ -209,8 +210,9 @@ export function createInitialRunState(seed: string): RunState {
     patches: [],
     nav: emptyNav(),
     spaceport: false,
-    openness: 0,
-    outward: 0,
+    openness: 4,
+    outward: 4,
+    travelDefaults: 1,
     structures: [],
     structureCounter: 0,
     pits: [],
