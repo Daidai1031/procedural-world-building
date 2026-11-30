@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { SurfaceKind } from '../../content/surfaces'
 import type { ClayFinish } from './clayResidents'
-import { ease, finish, mesh, mulberry, shade } from './clayResidents'
+import { ease, finish, lerp, mesh, mulberry, shade } from './clayResidents'
 import type { ResidentKit } from './residents'
 import { tuning } from '../../config/tuning'
 import type { WarehouseSize } from '../../systems/depot'
@@ -46,8 +46,14 @@ export interface WarehouseModel {
   size: WarehouseSize
   /** `ore01`: how full of ore, 0 to 1; `materialSlots`: 0 to 3 bales shown. */
   setStock(ore01: number, materialSlots: number): void
-  /** A Miner unloading, 0 to 1 (the page's intake curve); `seconds` drives the large one's blinking lamps. */
+  /**
+   * A Miner unloading, on the page's intake curve: 0 to 0.4 while it flies in, 0.4 to 1 while it unloads, 1 to 2 while
+   * it leaves (the small one's hatch opens and shuts; the large one's landing lamps light one by one and blink).
+   * `seconds` drives the blinking.
+   */
   intake(k: number, seconds?: number): void
+  /** The three ore lumps falling from the Miner into the hatch or intake: `f` 0 to 1 (the page's unload, 25% to 75%). */
+  drops(f: number): void
   dispose(): void
 }
 
@@ -166,6 +172,7 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
     return {
       // The pad's corners, where the model meets the ground.
       corners: [[-1.2, ZC - 1.3], [1.2, ZC - 1.3], [-1.2, ZC + 1.3], [1.2, ZC + 1.3]] as [number, number][],
+      hover: [0, HY + 1.6, HZ], drop: [0, HY - 0.1, HZ],
       setStock(ore01: number, mat: number) {
         const ore = Math.ceil(ORE_MAX * Math.max(0, Math.min(1, ore01)) - 1e-9)
         oreSlots.forEach((c, i) => { c.visible = i < ore; c.position.z = (c.userData.z0 as number | undefined) ?? c.position.z })
@@ -231,6 +238,7 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
     const d = Math.SQRT1_2 * 1.22
     return {
       corners: [[-d, -d], [d, -d], [-d, d], [d, d]] as [number, number][],
+      hover: [0, Y1 + 1.75, 0], drop: [0, Y1 + 0.4, 0],
       setStock(ore01: number, mat: number) {
         const f = Math.max(0, Math.min(1, ore01)), h = 0.05 + (Y1 - Y0 - 0.15) * f
         fillCol.scale.y = h; fill.visible = f > 0
@@ -244,6 +252,9 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
   }
 
   const built = size === 'small' ? buildShed() : buildSilo()
+  // The page's unload: three lumps fall from below the Miner (0.6 of its scene units, so 0.6 / K here) into the opening.
+  const K = 1.25
+  const fall = [0, 1, 2].map(() => { const m = gem(g, 0.7 / K); m.visible = false; return m })
   // The page's pad is flat; on the planet it stands on the lowest of its corners, so it never hangs in the air.
   g.position.y = Math.min(...built.corners.map(([x, z]) => groundY(x, z))) * warehouseScale
   built.setStock(0, 0)
@@ -253,6 +264,15 @@ export function createWarehouseModel(kit: ResidentKit, size: WarehouseSize, surf
     size,
     setStock: built.setStock,
     intake: built.intake,
+    drops(f: number) {
+      const { hover, drop } = built
+      fall.forEach((m, i) => {
+        const ff = Math.max(0, Math.min(1, f * 1.3 - i * 0.15))
+        m.visible = ff > 0 && ff < 1
+        m.position.set(drop[0] + (i - 1) * 0.08 / K, lerp(hover[1] - 0.6 / K, drop[1], ff * ff), drop[2])
+        m.rotation.y = ff * 5
+      })
+    },
     dispose() {
       object.traverse(child => { if (child instanceof Mesh) child.geometry.dispose() })
       gemGeo.dispose()

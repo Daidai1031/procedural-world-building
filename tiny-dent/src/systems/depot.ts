@@ -268,6 +268,21 @@ export function warehouseGoods(state: Pick<RunState, 'depot' | 'economy' | 'inve
   return { ore: state.economy.mineralStock, materials: Object.values(state.inventory).reduce((sum, units) => sum + units, 0) }
 }
 
+/**
+ * D-118: where a Miner hovers to unload, in the warehouse's model units (docs/warehouse.html's D.hover): over the small
+ * one's roof hatch, over the large one's intake.
+ */
+export const warehouseHoverModel: Record<WarehouseSize, Vec3> = { small: [0, 0.14 + 1.05 + 1.6, -0.55], large: [0, 2.9 + 1.75, 0] }
+
+/** A point given in the warehouse's model units (x along -along, y up, z toward the station), in the world. */
+export function warehousePoint(world: Pick<PlanetWorld, 'densityAt'>, depot: Depot, [x, y, z]: Vec3): Vec3 {
+  const f = depotWarehouseFrame(world, depot), s = rules.warehouseScale
+  return [0, 1, 2].map(i => f.origin[i] - f.along[i] * x * s + f.up[i] * y * s + f.across[i] * z * s) as Vec3
+}
+
+/** Where a Miner hovers over this warehouse to unload. */
+export const warehouseHover = (world: Pick<PlanetWorld, 'densityAt'>, depot: Depot) => warehousePoint(world, depot, warehouseHoverModel[warehouseSizeOf(depot)])
+
 /** D-118: how much ore the warehouse can hold: the small one `smallCapacity`, the large one `largeCapacity`. */
 export const warehouseCapacity = (depot: Pick<Depot, 'warehouseSize'>) => warehouseSizeOf(depot) === 'large' ? rules.largeCapacity : rules.smallCapacity
 

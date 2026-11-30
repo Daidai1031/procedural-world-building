@@ -272,9 +272,9 @@ export const tuning = {
   // a day in 12 real minutes) and starts at `startMinute` on day 1.
   clock: { ticksPerMinute: 15, startMinute: 6 * 60 },
   // D-114: the station and the warehouse, built by the Rigger at the spaceport spot (the station first), each in
-  // `buildTicks`. A Miner unloads for `unloadTicks` after every site.
+  // `buildTicks`. A Miner unloads for `unloadTicks` after every site (D-118: 48, docs/warehouse.html's 1.6 seconds; was 20).
   // The company's freight sells the warehouse's ore every `pickupEvery` world ticks (6 world hours). Proposed values.
-  depot: { warehouseOffset: 0.45, buildTicks: 180, unloadTicks: 20, pickupEvery: 6 * 60 * 15,
+  depot: { warehouseOffset: 0.45, buildTicks: 180, unloadTicks: 48, pickupEvery: 6 * 60 * 15,
     // The station (docs/stations-trains.html) is drawn at `stationScale` world units per page unit (the page's 0.2 made
     // it 1.56 long; at 0.12 it is 0.94). It goes on the flattest open ground among `siteSamples` places (the whole
     // planet under Autopilot, the Rigger's area otherwise), the best `shortlist` judged at every one of `headings`

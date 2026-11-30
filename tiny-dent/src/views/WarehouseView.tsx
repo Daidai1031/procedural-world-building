@@ -5,7 +5,8 @@ import type { createRunStore } from '../state/runState'
 import type { PlanetWorld } from '../world/planet'
 import { planetConfig } from '../world/planet'
 import type { Vec3 } from '../systems/geometry'
-import { depotWarehouseFrame, onStationGround, smoothGround, warehouseDisplay, warehouseSizeOf } from '../systems/depot'
+import { depotWarehouseFrame, onStationGround, smoothGround, warehouseDisplay, warehouseHover, warehouseSizeOf } from '../systems/depot'
+import { distance } from '../systems/geometry'
 import { tuning } from '../config/tuning'
 import { createResidentKit } from '../render/models/residents'
 import { clayEnvironment } from '../render/models/clayResidents'
@@ -14,6 +15,8 @@ import { createWarehouseModel, warehouseScale } from '../render/models/warehouse
 // D-118: the warehouse of docs/warehouse.html behind the station's cargo side: the small one until it is expanded,
 // then the large one. Placed as SpaceportView places the station, but in its own frame (systems/depot.ts): the model's
 // +z toward the station (across), its x along -along (so it is not mirrored), y up from its own ground. While the Rigger builds it, it rises out of the ground.
+const approach = 0.6, leave = 2.0
+
 export function WarehouseView({ world, store }: { world: PlanetWorld; store: ReturnType<typeof createRunStore> }) {
   const seed = store(state => state.seed)
   const built = store(state => !!state.depot?.warehouseBuilt)
@@ -23,7 +26,33 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
   const rising = useRef<Group>(null)
   const { gl } = useThree()
 
-  useFrame(() => {
+  // D-118: a Miner unloading, as docs/warehouse.html's SEQ.unload: the intake curve runs 0 to 0.4 over the last
+  // `approach` world units of its flight, 0.4 to 1 while it unloads (the three lumps fall from 25% to 75%), and 1 to 2
+  // over the `leave` seconds after.
+  const leftAt = useRef(-Infinity)
+  const wasUnloading = useRef(false)
+  useFrame(({ clock }) => {
+    const model = placedRef.current?.model
+    const state = store.getState()
+    if (model && state.depot) {
+      const hover = warehouseHover(world, state.depot)
+      let k = 0, f = 0, unloading = false
+      for (const robot of state.robots) {
+        if (robot.phase === 'unloading') {
+          const t = Math.min(1, robot.phaseTicks / tuning.depot.unloadTicks)
+          unloading = true; k = Math.max(k, 0.4 + 0.6 * t); f = Math.max(f, Math.max(0, Math.min(1, (t - 0.25) / 0.5)))
+        } else if (robot.phase === 'hauling') {
+          const d = distance(robot.position, hover)
+          if (d < approach) k = Math.max(k, 0.4 * (1 - d / approach))
+        }
+      }
+      if (wasUnloading.current && !unloading) leftAt.current = clock.elapsedTime
+      wasUnloading.current = unloading
+      const since = clock.elapsedTime - leftAt.current
+      if (!unloading && since < leave) k = Math.max(k, 1 + since / leave)
+      model.intake(k, clock.elapsedTime)
+      model.drops(f)
+    }
     if (!rising.current) return
     const depot = store.getState().depot
     const share = depot?.warehouseBuilt ? 1 : Math.min(1, (depot?.progress ?? 0) / tuning.depot.buildTicks)
@@ -50,6 +79,8 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
     return { position: frame.origin as Vec3, rotation, model, kit }
   }, [show, size, world, seed, gl, store])
   useEffect(() => () => { placed?.model.dispose(); placed?.kit.dispose() }, [placed])
+  const placedRef = useRef(placed)
+  placedRef.current = placed
   // What it holds, as docs/warehouse.html shows it: lamps and crates (small), the heap in the sight glass (large), bales.
   useEffect(() => {
     if (!placed) return

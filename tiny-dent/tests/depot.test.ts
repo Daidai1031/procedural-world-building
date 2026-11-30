@@ -5,7 +5,7 @@ import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
 import { startAutopilot } from '../src/systems/autopilot'
 import { stepSimulation } from '../src/systems/simulation'
-import { clearDepotGround, depotSpots, frameAt, onStationGround, smoothGround, warehouseDisplay, warehouseGoods, warehouseReady, warehouseSizeOf } from '../src/systems/depot'
+import { clearDepotGround, depotSpots, frameAt, onStationGround, smoothGround, warehouseDisplay, warehouseGoods, warehouseHover, warehouseReady, warehouseSizeOf } from '../src/systems/depot'
 import { onDepotGround } from '../src/systems/depotGround'
 import { addStructure, isSowable, stepStructures, surfaceNormal } from '../src/systems/structures'
 import { advanceClock } from '../src/systems/history'
@@ -229,5 +229,20 @@ test('D-118: the warehouse shows its ore against its own capacity, and its mater
   assert.equal(at(undefined, smallCapacity * 2, 0).ore01, 1, 'an older save is small, and full stays full')
   assert.equal(at('large', smallCapacity, 0).ore01, smallCapacity / largeCapacity)
   assert.deepEqual([0, 1, 0.33, 0.34, 0.66, 0.67, 2].map(k => at('small', 0, k === 1 ? 1 : Math.round(k * materialShown)).materialSlots), [0, 1, 1, 2, 2, 3, 3])
+})
+
+test('D-118: a Miner unloads hovering where docs/warehouse.html puts it, over the small warehouse hatch', () => {
+  const { store, world } = setup('depot-build')
+  until(store, world, () => !!store.getState().depot?.warehouseBuilt)
+  until(store, world, () => store.getState().robots.some(robot => robot.phase === 'unloading'), 40000)
+  const depot = store.getState().depot!
+  const robot = store.getState().robots.find(r => r.phase === 'unloading')!
+  assert.ok(distance(robot.position, warehouseHover(world, depot)) < 1e-9)
+  // 2.79 model units above the pad and 0.55 behind its middle (toward the back wall), at 0.15 world units each.
+  const f = depot.warehouseFrame!, d = [0, 1, 2].map(i => robot.position[i] - f.origin[i])
+  const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  assert.ok(Math.abs(dot(d, f.up) - 2.79 * 0.15) < 1e-9 && Math.abs(dot(d, f.across) + 0.55 * 0.15) < 1e-9)
+  for (let i = 0; i < tuning.depot.unloadTicks - 2; i += 1) tick(store, world)
+  assert.equal(store.getState().robots.find(r => r.id === robot.id)!.phase, 'unloading', 'it stays for the page 1.6 seconds')
 })
 

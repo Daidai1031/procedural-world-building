@@ -5,7 +5,7 @@ import { recordDisturbance } from './residents'
 import type { createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
 import { collectExposedResources, creditMinerals, markExposedResources } from '../tools/collector'
-import { warehouseReady } from './depot'
+import { warehouseHover, warehouseReady } from './depot'
 import { createPlanetField, hashSeed, surfaceOf, type PlanetWorld } from '../world/planet'
 import { randomStream, type ResourceCluster } from '../world/resourceClusters'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
@@ -115,13 +115,20 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
   const carrying = !!robot.hold && (robot.hold.ore > 0 || robot.hold.material > 0)
   if (robot.phase === 'hauling' && depot) {
     robot.phaseTicks += 1
-    const goal = hoverGoal(world.densityAt, unit(depot.warehouse), miner.hoverHeight)
-    if (distance(robot.position, goal) <= miner.arriveDistance) {
-      robot.position = goal
+    // D-118: over the planet at its usual height, then straight to docs/warehouse.html's hover point (the small one's
+    // hatch, the large one's intake), where it unloads.
+    const hover = warehouseHover(world, depot)
+    const goal = hoverGoal(world.densityAt, unit(hover), miner.hoverHeight)
+    const near = distance(robot.position, goal) <= miner.arriveDistance || distance(robot.position, hover) < distance(goal, hover)
+    if (near && distance(robot.position, hover) <= miner.travelSpeed) {
+      robot.position = hover
       robot.phase = 'unloading'
       robot.phaseTicks = 0
     } else if (robot.phaseTicks > miner.maxMoveTicks) stop(robot, 'blocked')
-    else robot.position = hoverStep(world.densityAt, robot.position, unit(depot.warehouse), miner.travelSpeed, miner.hoverHeight)
+    else if (near) {
+      const d = distance(robot.position, hover), k = miner.travelSpeed / d
+      robot.position = robot.position.map((v, i) => v + (hover[i] - v) * k) as Vec3
+    } else robot.position = hoverStep(world.densityAt, robot.position, unit(hover), miner.travelSpeed, miner.hoverHeight)
     return robot
   }
   if (robot.phase === 'unloading') {
