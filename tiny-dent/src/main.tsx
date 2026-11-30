@@ -8,13 +8,11 @@ import { registryFor } from './state/planets'
 import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource-variable/outfit'
 import '@fontsource/audiowide'
+import { AudioCredits } from './ui/AudioCredits'
 import './style.css'
 
 // DBG-01, TECH-04: initialize the one run store before mounting the view.
 const startup = readStartup(window.location.search)
-startSession(startup.seed)
-if (startup.debug) (window as unknown as { __run: unknown }).__run = useSession.getState().store
-if (startup.debug) Object.assign(window, { __session: useSession, __loadRun: loadRun, __capture: captureRun, __registryFor: registryFor })
 // Travelling replaces the seed; remount the app so each planet's views rebuild from its stored world. The title plays once.
 let introPlayed = false
 // Loading a saved world builds a new run store, so the whole app remounts without the title.
@@ -25,4 +23,11 @@ function Root() {
   introPlayed = true
   return <App key={`${loaded}:${seed}`} useRunStore={useRunStore} debug={startup.debug} intro={intro && seed === startup.seed} />
 }
-createRoot(document.getElementById('root')!).render(<><MusicLifecycle /><Root /></>)
+const root = createRoot(document.getElementById('root')!)
+if (new URLSearchParams(location.search).has('audio-credits')) {
+  root.render(<><AudioCredits onClose={() => location.assign(new URL('../#behind', location.href))} /></>)
+} else {
+  startSession(startup.seed)
+  if (startup.debug) Object.assign(window, { __run: useSession.getState().store, __session: useSession, __loadRun: loadRun, __capture: captureRun, __registryFor: registryFor })
+  root.render(<><MusicLifecycle /><Root /></>)
+}

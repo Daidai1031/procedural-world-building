@@ -103,9 +103,9 @@ Third-party music used in DENT is credited below. All asset paths are relative t
 
 ## Modifications
 
-Local filenames have been changed for organization. No other source-file modifications have been reported. Runtime playback may include gain adjustment, fades, crossfades and looping. Document any subsequent edits, excerpts, conversions or remixes here.
+Local filenames have been changed for organization. No other source-file modifications have been reported. Runtime playback may include gain adjustment, fades and looping. Document any subsequent edits, excerpts, conversions or remixes here.
 
-Background-music implementation (2026-11-30): original MP3/OGG files remain unmodified. Playback applies measured static gain, equal-power crossfades, menu tail/head overlap, dialogue ducking, and user volume. A shared output safety compressor protects music/SFX overlap without makeup gain. Measurement and runtime details are in `docs/background-music-implementation.md`; these operations are not source-file edits.
+Background-music implementation (2026-11-30): original MP3/OGG files remain unmodified. Playback applies measured static gain, sequential fade-out and fade-in at scene changes and menu loop boundaries, dialogue ducking, and user volume. A shared output safety compressor protects music/SFX overlap without makeup gain. Measurement and runtime details are in `docs/background-music-implementation.md`; these operations are not source-file edits.
 
 ## Licensing and Verification Notes
 
@@ -116,3 +116,53 @@ The licenses and attribution notices for KitFit Theme, Tetra, Tranquility Base, 
 Implementation verification, 2026-11-30: the Curious Critters OpenGameArt page still lists Matthew Pablo and CC BY 3.0 and refers to his services page. That services page now describes professional services and does not expose the historical attribution wording. The Vaporware source returned HTTP 403 to the verification tool; the Kalimba page returned a dynamic track loader without track details. Existing attribution records are retained; these unavailable details have not been independently verified. Resolve any outstanding creator-specific requirements before public release.
 
 Both reserve OGG files are included in `public/` and therefore copied into production builds even though neither autoplays. Forget Me Not's exact downloaded variant remains unidentified. No assets were moved or deleted by this implementation, and no public release was performed.
+
+## Creature sound effects
+
+Local paths below are relative to `audio/sfx/creatures/`. All offsets are applied during playback.
+
+### Shared resident calls
+
+Creature SFX I (CC0 Sound Packs), by rubberduck. Original pack: [80 CC0 creature SFX](https://opengameart.org/content/80-cc0-creature-sfx). Original filenames match the local basenames.
+
+`shared/cute_01.ogg`, `shared/cute_02.ogg`, `shared/cute_03.ogg`, `shared/cute_04.ogg`, `shared/cute_07.ogg`, `shared/cute_10.ogg`
+
+Source and license verified by matching local SHA-256 digests to the [2D Digital Sound Library](https://2d.digital/sounds) catalog. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+### Cap Cairn
+
+Wood + Metal (CC0 Sound Packs), by rubberduck. Original pack: [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx). Original filenames match the local basenames.
+
+`cairn/keys_01.ogg`, `cairn/keys_04.ogg`, `cairn/keys_05.ogg`
+
+Source and license verified by matching local SHA-256 digests to the [2D Digital Sound Library](https://2d.digital/sounds) catalog. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+### Nut Sentinel
+
+The spring files retain their original basenames from Everyday SFX (CC0 Sound Packs), by rubberduck. Original pack: [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx). The three release files are by [UI SFX](https://uisfx.com). Each original is named `release.ogg`. Glass maps to `release_01.ogg`, Cinematic to `release_02.ogg`, and Dreamy to `release_03.ogg`.
+
+`sentinel/release_01.ogg`, `sentinel/release_02.ogg`, `sentinel/release_03.ogg`, `sentinel/spring_01.ogg`, `sentinel/spring_05.ogg`
+
+Source and license verified by matching local SHA-256 digests to the [2D Digital Sound Library](https://2d.digital/sounds) catalog. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+### Facet Pebble
+
+Stone contacts generated with ElevenLabs Sound Effects.
+
+`facet/pebble_01.mp3`, `facet/pebble_02.wav`, `facet/pebble_03.mp3`
+
+### Fluff
+
+Wool and knitting sounds generated with ElevenLabs Sound Effects.
+
+`moss/knitting_01.wav`, `moss/wool_01.wav`, `moss/wool_02.wav`, `moss/wool_03.wav`
+
+### Crystal Crown
+
+Crystalline resonances generated with ElevenLabs Sound Effects.
+
+`crystal/crystalline_01.mp3`, `crystal/crystalline_02.mp3`, `crystal/crystalline_03.mp3`
+
+### Generated sound distribution rights
+
+The ten Pebble, Wool, Knitting and Crystalline files were generated with [ElevenLabs Sound Effects](https://elevenlabs.io/sound-effects) on the Free plan, as confirmed by the project owner. ElevenLabs describes Free-plan output as limited to non-commercial use with attribution. [ElevenLabs licensing guidance](https://elevenlabs.io/docs/overview/administration/billing)

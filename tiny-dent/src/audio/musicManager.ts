@@ -1,10 +1,14 @@
-import { equalPower, musicTiming, nextTrack, trackGain, trackUrl, type MusicScene, type Track } from './musicTracks'
+import { musicTiming, nextTrack, trackGain, trackUrl, type MusicScene, type Track } from './musicTracks'
 import { audioContext, audioOutput } from './audioBus'
 
 const volumeKey = 'tiny-dent:music-volume'
+const defaultVolume = 0.25
+const mixHeadroom = 0.5
+// FFmpeg measured the first 2.96 seconds of Tranquility Base below −45 dB.
+const menuStart = 2.9
 export function getMusicVolume() {
-  const value = Number(localStorage.getItem(volumeKey) ?? 0.25)
-  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.25
+  const value = Number(localStorage.getItem(volumeKey) ?? defaultVolume)
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : defaultVolume
 }
 type Voice = { track: Track; audio: HTMLAudioElement; source: MediaElementAudioSourceNode; gain: GainNode }
 
@@ -13,6 +17,7 @@ export class MusicManager {
   private context: AudioContext | null = null
   private master: GainNode | null = null
   private duck: GainNode | null = null
+  private previewing = false
   private voices: Voice[] = []
   private scene: MusicScene = 'menu'
   private requested: Track = 'menu'
@@ -24,7 +29,7 @@ export class MusicManager {
   private quietUntil = 0
   private speakers = new Set<symbol>()
   private failed = new Set<Track>()
-  private fade: { from?: Voice; to: Voice; start: number; duration: number } | null = null
+  private fade: { end: number } | { from: Voice; to: Voice; end: number; duration: number; revision: number } | null = null
 
   constructor(private base: string, private createContext = audioContext, private createAudio = () => new Audio()) {}
 
@@ -39,32 +44,47 @@ export class MusicManager {
     void this.pump()
   }
 
-  unlock = () => {
+  unlock = (gesture = false) => {
     if (!this.context) {
       this.context = this.createContext()
       this.master = this.context.createGain()
       this.duck = this.context.createGain()
-      this.duck.gain.value = this.speakers.size ? 0.4 : 1
-      // 6 dB mix headroom, separate from the player's persisted volume.
+      this.duck.gain.value = this.speakers.size ? 0.78 : 1
+      // Reserve headroom before music meets the effects bus.
       this.duck.connect(this.master).connect(this.createContext === audioContext ? audioOutput() : this.context.destination)
       this.syncVolume()
       this.timer = setInterval(() => this.tick(), 50)
     }
-    void this.context.resume().then(() => {
+    const context = this.context
+    const resumed = context.resume()
+    if (gesture || context.state === 'running') {
       this.unlocked = true
       void this.pump()
-    }).catch(() => { /* The next real browser gesture retries suspended audio. */ })
+    } else {
+      void resumed.then(() => {
+        if (this.context !== context || this.unlocked) return
+        this.unlocked = true
+        void this.pump()
+      }).catch(() => { /* A browser gesture can retry suspended audio. */ })
+      return
+    }
+    void resumed.catch(() => { /* A browser gesture can retry suspended audio. */ })
   }
 
   syncVolume = () => {
     if (!this.context || !this.master) return
-    this.ramp(this.master.gain, localStorage.getItem('tiny-dent:sound') === 'off' ? 0 : getMusicVolume() * 0.5, 0.05)
+    this.ramp(this.master.gain, this.previewing ? 0 : musicVolumeGain(), this.previewing ? 0 : 0.05)
+  }
+
+  setPreviewing(active: boolean) {
+    this.previewing = active
+    this.syncVolume()
   }
 
   dialogue() {
     const token = Symbol()
     this.speakers.add(token)
-    if (this.duck) this.ramp(this.duck.gain, 0.4, musicTiming.duck)
+    if (this.duck) this.ramp(this.duck.gain, 0.78, musicTiming.duck)
     return () => {
       this.speakers.delete(token)
       if (!this.speakers.size && this.duck) this.ramp(this.duck.gain, 1, musicTiming.recover)
@@ -102,34 +122,35 @@ export class MusicManager {
     const voice = { track, audio, source, gain }
     this.voices.push(voice)
     try {
+      // Request playback within the gesture. Its promise settles once audio is ready and running.
       await new Promise<void>((resolve, reject) => {
+        let settled = false
         const finish = (error?: Error) => {
+          if (settled) return
+          settled = true
           clearTimeout(timeout)
-          audio.removeEventListener('canplay', ready)
           audio.removeEventListener('error', errorHandler)
           this.cancelLoad = null
           error ? reject(error) : resolve()
         }
-        const ready = () => finish()
         const errorHandler = () => finish(new Error(`Cannot load ${track}`))
         const timeout = setTimeout(() => finish(new Error(`Timed out loading ${track}`)), 20000)
         this.cancelLoad = () => finish(new DOMException('Superseded', 'AbortError'))
-        audio.addEventListener('canplay', ready)
         audio.addEventListener('error', errorHandler)
         audio.preload = 'auto'
         audio.src = trackUrl(this.base, track)
-        audio.load()
+        if (track === 'menu') audio.currentTime = menuStart
+        audio.play().then(() => finish(), finish)
       })
-      // play() must succeed before the outgoing music loses any gain.
-      await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Playback timed out')), 10000)
-        this.cancelLoad = () => { clearTimeout(timeout); reject(new DOMException('Superseded', 'AbortError')) }
-        audio.play().then(resolve, reject).finally(() => clearTimeout(timeout))
-      })
-      this.cancelLoad = null
       if (revision !== this.revision) { this.release(voice); return }
-      const duration = repeat ? musicTiming.natural : track === 'opening' ? musicTiming.depart : current?.track === 'opening' ? musicTiming.arrival : current ? musicTiming.travel : musicTiming.natural
-      this.fade = { from: current, to: voice, start: this.context.currentTime, duration }
+      const duration = !current && this.scene === 'menu' ? musicTiming.intro : repeat ? musicTiming.natural : track === 'opening' ? musicTiming.depart : current?.track === 'opening' ? musicTiming.arrival : current ? musicTiming.travel : musicTiming.natural
+      if (current && !current.audio.ended) {
+        this.ramp(current.gain.gain, 0, duration / 2)
+        this.fade = { from: current, to: voice, end: this.context.currentTime + duration / 2, duration, revision }
+      } else {
+        if (current) this.release(current)
+        this.fadeIn(voice, duration)
+      }
     } catch (error) {
       this.release(voice)
       if (revision === this.revision) {
@@ -146,19 +167,29 @@ export class MusicManager {
     }
   }
 
+  private fadeIn(voice: Voice, duration: number) {
+    this.ramp(voice.gain.gain, trackGain(voice.track), duration)
+    this.fade = { end: this.context!.currentTime + duration }
+  }
+
   private tick() {
     if (!this.context || this.context.state !== 'running') return
     if (this.fade) {
-      const { from, to, start, duration } = this.fade
-      const progress = Math.min(1, (this.context.currentTime - start) / duration)
-      const [outgoing, incoming] = equalPower(progress)
-      if (from) this.ramp(from.gain.gain, trackGain(from.track) * outgoing, 0.05)
-      this.ramp(to.gain.gain, trackGain(to.track) * incoming, 0.05)
-      if (progress === 1) {
-        if (from) this.release(from)
-        this.fade = null
-        void this.pump()
+      const fade = this.fade
+      if (this.context.currentTime < fade.end) return
+      this.fade = null
+      if ('from' in fade) {
+        if (fade.revision === this.revision) {
+          this.release(fade.from)
+          // Playback began at zero gain to confirm readiness. Restore the musical entrance.
+          fade.to.audio.currentTime = fade.to.track === 'menu' ? menuStart : 0
+          this.fadeIn(fade.to, fade.duration / 2)
+          return
+        }
+        this.release(fade.to)
+        this.ramp(fade.from.gain.gain, trackGain(fade.from.track), 0.15)
       }
+      void this.pump()
       return
     }
     if (this.busy) return
@@ -166,7 +197,7 @@ export class MusicManager {
     if (current) {
       const remaining = current.audio.duration - current.audio.currentTime
       if (this.scene === 'menu' && remaining <= musicTiming.natural && current.track === 'menu') {
-        // A second streaming instance overlaps the tail and opening; no hard HTMLAudio loop seam.
+        // Prepare the next pass while the tail is still playing.
         this.requested = 'menu'
         void this.pump(true)
         return
@@ -198,7 +229,10 @@ export class MusicManager {
 }
 
 export const music = new MusicManager(import.meta.env?.BASE_URL ?? '/game/')
+export function musicVolumeGain() {
+  return localStorage.getItem('tiny-dent:sound') === 'off' ? 0 : getMusicVolume() * mixHeadroom
+}
 export function setMusicVolume(value: number) {
-  localStorage.setItem(volumeKey, String(Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.25))
+  localStorage.setItem(volumeKey, String(Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : defaultVolume))
   music.syncVolume()
 }

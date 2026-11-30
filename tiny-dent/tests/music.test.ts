@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { MusicManager, getMusicVolume, setMusicVolume } from '../src/audio/musicManager'
-import { compensationDb, equalPower, nextTrack, sceneMusic, trackPaths, trackUrl } from '../src/audio/musicTracks'
+import { compensationDb, musicTiming, nextTrack, previewTrack, sceneMusic, trackGain, trackPaths, trackUrl } from '../src/audio/musicTracks'
 import measurements from '../src/audio/musicLoudness.json'
 
 class Param {
@@ -31,7 +31,12 @@ class Audio extends EventTarget {
   duration = 100
   currentTime = 0
   paused = true
-  async play() { this.paused = false }
+  play() {
+    return new Promise<void>(resolve => this.addEventListener('canplay', () => {
+      this.paused = false
+      resolve()
+    }, { once: true }))
+  }
   pause() { this.paused = true }
   load() {}
   removeAttribute() { this.src = '' }
@@ -56,6 +61,13 @@ test('all scene mappings, ice alternation, assets and production paths', () => {
   assert.equal(nextTrack('ice', 'icy'), 'ice')
   assert.equal(nextTrack('metal', 'ice'), 'metal')
   const credits = readFileSync('public/audio/CREDITS.md', 'utf8')
+  const creditedMusic = [...credits.matchAll(/^- File: `(music\/[^\s`]+)`$/gm)].map(match => match[1])
+  assert.equal(creditedMusic.length, 11)
+  for (const path of creditedMusic) {
+    const preview = previewTrack(path)
+    assert.ok(preview && Number.isFinite(trackGain(preview)), path)
+    assert.ok(existsSync(`public/audio/${path}`), path)
+  }
   for (const [track, path] of Object.entries(trackPaths)) {
     assert.ok(existsSync(`public/audio/music/${path}`))
     assert.ok(credits.includes(path))
@@ -63,13 +75,12 @@ test('all scene mappings, ice alternation, assets and production paths', () => {
     assert.ok(!path.includes('reserve'))
   }
 })
-test('measured compensation reaches target and respects true peak; crossfade power is constant', () => {
+test('measured compensation reaches target and respects true peak', () => {
   for (const measurement of Object.values(measurements)) {
     assert.ok(Math.abs(compensationDb(measurement.lufs, measurement.truePeakDb) - measurement.gainDb) < 0.001)
     assert.ok(measurement.truePeakDb + measurement.gainDb <= -2)
     assert.ok(Math.abs(measurement.lufs + measurement.gainDb + 23) < 0.01)
   }
-  for (let p = 0; p <= 1; p += 0.01) { const [a, b] = equalPower(p); assert.ok(Math.abs(a * a + b * b - 1) < 1e-10) }
 })
 test('gesture starts once; continuous menu and ready-before-fade; latest rapid request wins', async () => {
   const { manager, audios, ready, advance } = setup()
@@ -80,10 +91,49 @@ test('gesture starts once; continuous menu and ready-before-fade; latest rapid r
     manager.setScene('opening'); assert.equal(audios[0].paused, false)
     manager.setScene('metal'); await flush()
     assert.equal(audios[1].src, '')
-    await ready(); advance(2); manager.setScene('ice'); advance(2); await flush(); await ready(); advance(4)
+    await ready()
+    const obsolete = manager['voices'][1]
+    assert.equal(obsolete.gain.gain.value, 0)
+    manager.setScene('ice'); advance(2); await flush()
+    assert.equal(obsolete.gain.gain.value, 0, 'superseded music must stay silent')
+    assert.equal(obsolete.audio.paused, true)
+    await ready(); advance(2); advance(2)
     assert.equal(manager['voices'].length, 1)
     assert.equal(manager['voices'][0].track, 'ice')
     assert.ok(audios.slice(0, -1).every(audio => audio.paused))
+  } finally { manager.dispose() }
+})
+
+test('incoming music stays silent until the outgoing track is stopped', async () => {
+  const { manager, audios, ready, advance } = setup()
+  try {
+    manager.unlock(); await ready(); advance(musicTiming.intro)
+    const menu = manager['voices'][0]
+    manager.setScene('opening')
+    assert.equal(menu.gain.gain.value, trackGain('menu'), 'wait for incoming playback to be ready')
+    await ready()
+    const opening = manager['voices'][1]
+    assert.equal(opening.gain.gain.value, 0)
+    audios[1].currentTime = 0.8
+    advance(0.9)
+    assert.equal(opening.gain.gain.value, 0)
+    assert.equal(audios[0].paused, false)
+    advance(0.2)
+    assert.equal(audios[0].paused, true)
+    assert.equal(opening.gain.gain.value, trackGain('opening'))
+    assert.equal(audios[1].currentTime, 0)
+  } finally { manager.dispose() }
+})
+test('the floating intro starts menu audio without a gesture when the context is running', async () => {
+  const { manager, audios, ready, advance } = setup()
+  try {
+    manager.unlock()
+    assert.equal(audios.length, 1)
+    assert.equal(audios[0].currentTime, 2.9)
+    await ready()
+    advance(0.8)
+    assert.equal(manager['fade'], null)
+    assert.equal(audios[0].paused, false)
   } finally { manager.dispose() }
 })
 test('unsupported/missing incoming audio retains current; first failure falls back to space', async () => {
@@ -108,22 +158,32 @@ test('overlapping dialogue, mute and independent persisted volume do not restart
     values.set('tiny-dent:volume', '0.8')
     manager.unlock(); await flush(); await ready(); advance(3)
     const a = manager.dialogue(), b = manager.dialogue()
-    assert.equal(manager['duck']!.gain.value, 0.4)
-    a(); assert.equal(manager['duck']!.gain.value, 0.4)
+    assert.equal(manager['duck']!.gain.value, 0.78)
+    a(); assert.equal(manager['duck']!.gain.value, 0.78)
     b(); assert.equal(manager['duck']!.gain.value, 1)
     values.set('tiny-dent:sound', 'off'); manager.syncVolume(); assert.equal(manager['master']!.gain.value, 0)
     values.set('tiny-dent:sound', 'on'); manager.syncVolume(); assert.equal(manager['master']!.gain.value, 0.325)
+    manager.setPreviewing(true)
+    manager.syncVolume()
+    assert.equal(manager['master']!.gain.value, 0)
+    manager.setPreviewing(false)
+    assert.equal(manager['master']!.gain.value, 0.325)
+    assert.equal(audios[0].paused, false)
     assert.equal(values.get('tiny-dent:volume'), '0.8')
     assert.equal(audios.length, 1)
   } finally { manager.dispose() }
 })
-test('menu overlap, natural ice ending/quiet interval and disposal during load', async () => {
+test('menu loop uses a silent handoff, ice ends naturally, and disposal cancels loads', async () => {
   const { manager, audios, ready, advance, context } = setup()
   try {
   manager.unlock(); await flush(); await ready(); advance(3)
-  audios[0].currentTime = 98; advance(0.1); await ready(); advance(3.1)
+  audios[0].currentTime = 98; advance(0.1); await ready()
+  assert.equal(manager['voices'][1].gain.gain.value, 0)
+  advance(1.6)
   assert.equal(manager['voices'].length, 1); assert.equal(audios[0].paused, true)
-  manager.setScene('ice'); await ready(); advance(4.1)
+  assert.equal(audios[1].currentTime, 2.9)
+  advance(1.6)
+  manager.setScene('ice'); await ready(); advance(2.1); advance(2.1)
   audios.at(-1)!.ended = true; advance(1)
   assert.equal(manager['requested'], 'icy')
   assert.ok(manager['quietUntil'] - Date.now() >= 14000)

@@ -1,4 +1,4 @@
-import { useMusic, useDialogueMusic } from './audio/useMusic'
+import { useMusic } from './audio/useMusic'
 import { ContractorSetup } from './ui/ContractorSetup'
 import { ArrivalGuide } from './ui/ArrivalGuide'
 import { ArrivalScene, type ArrivalPhase, type ArrivalPreview } from './views/ArrivalScene'
@@ -180,7 +180,6 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const [landTarget, setLandTarget] = useState<LandTarget | null>(null)
   const phase = useSystemView(state => state.phase)
   useMusic(introPhase, world.surface, phase === 'diving' || phase === 'arriving')
-  useDialogueMusic(introPhase === 'welcome')
   const pulledBack = phase !== 'orbit'
   const viewMode = surfaceSite ? 'surface' : pulledBack && phase !== 'arriving' ? 'system' : 'orbit'
   const systemWorlds = useSystemPlanets(useRunStore)
@@ -614,7 +613,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <PatchesView store={useRunStore} />
         <RoadsView world={world} store={useRunStore} />
         <SpaceportView world={world} store={useRunStore} onSurface={!!surfaceSite} />
-        <ResidentsView focusCreature={encounter} world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
+        <ResidentsView audioActive={!introOpen && phase === 'orbit'} focusCreature={encounter} world={world} store={useRunStore} visitRef={visitPose} placesRef={residentPlaces} onSurface={!!surfaceSite} />
         <PoacherView store={useRunStore} headRef={poacherHead} />
         <ResidentRunner world={world} store={useRunStore} active={mode === 'manual' && !bankrupt && !introOpen} />
         <SignalView store={useRunStore} />

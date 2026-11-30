@@ -37,6 +37,8 @@ function ensureContext() {
   return context
 }
 
+export const unlockedSoundContext = () => context?.state === 'running' ? context : null
+
 export function unlockSound() {
   if (isSoundOn()) void ensureContext().resume()
 }

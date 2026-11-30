@@ -1,3 +1,4 @@
+import { creatureAudio } from '../../audio/creatureAudio'
 import { useEffect, useRef } from 'react'
 import { residentGuide, type ClayKind } from '../../content/residentGuide'
 import { baseLook } from '../../render/models/clayModels'
@@ -49,7 +50,10 @@ export function ManualSlot({ type, kind, color = 1 }: { type: SlotType; kind: Cl
       el.appendChild(canvas)
       mounted = mountSlot(canvas, width, height, kind, items)
       const target = canvas
-      target.addEventListener('pointerdown', () => mounted?.poke())
+      target.addEventListener('pointerdown', () => {
+        mounted?.poke()
+        creatureAudio.preview(kind, items[0]?.loop ?? residentGuide[kind].signature)
+      })
     }
     // The manual is a modal dialog that opens after its children mount, so the first size may be zero: build on resize.
     const observer = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(build) })

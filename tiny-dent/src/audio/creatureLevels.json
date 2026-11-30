@@ -1,0 +1,122 @@
+{
+  "cairn/keys_01.ogg": {
+    "activeRms": -24.23,
+    "peak192k": -1.08,
+    "gainDb": -6.92
+  },
+  "cairn/keys_04.ogg": {
+    "activeRms": -17.57,
+    "peak192k": 0.7,
+    "gainDb": -8.7
+  },
+  "cairn/keys_05.ogg": {
+    "activeRms": -15.66,
+    "peak192k": 4.1,
+    "gainDb": -12.1
+  },
+  "crystal/crystalline_01.mp3": {
+    "activeRms": -32.35,
+    "peak192k": -7.89,
+    "gainDb": 1.89
+  },
+  "crystal/crystalline_02.mp3": {
+    "activeRms": -23.23,
+    "peak192k": -7.13,
+    "gainDb": 0.23
+  },
+  "crystal/crystalline_03.mp3": {
+    "activeRms": -15.89,
+    "peak192k": -2.28,
+    "gainDb": -7.11
+  },
+  "facet/pebble_01.mp3": {
+    "activeRms": -31.18,
+    "peak192k": -1.08,
+    "gainDb": -4.92
+  },
+  "facet/pebble_02.wav": {
+    "activeRms": -32.81,
+    "peak192k": -6.4,
+    "gainDb": 0.4
+  },
+  "facet/pebble_03.mp3": {
+    "activeRms": -29.77,
+    "peak192k": -3.31,
+    "gainDb": -2.69
+  },
+  "moss/knitting_01.wav": {
+    "activeRms": -46.87,
+    "peak192k": -12.98,
+    "gainDb": 3
+  },
+  "moss/wool_01.wav": {
+    "activeRms": -49.09,
+    "peak192k": -25.48,
+    "gainDb": 3
+  },
+  "moss/wool_02.wav": {
+    "activeRms": -45.92,
+    "peak192k": -24.99,
+    "gainDb": 3
+  },
+  "moss/wool_03.wav": {
+    "activeRms": -48.67,
+    "peak192k": -32.07,
+    "gainDb": 3
+  },
+  "sentinel/release_01.ogg": {
+    "activeRms": -20.46,
+    "peak192k": -10.41,
+    "gainDb": -4.54
+  },
+  "sentinel/release_02.ogg": {
+    "activeRms": -20.88,
+    "peak192k": -10.46,
+    "gainDb": -4.12
+  },
+  "sentinel/release_03.ogg": {
+    "activeRms": -19.99,
+    "peak192k": -10.56,
+    "gainDb": -5.01
+  },
+  "sentinel/spring_01.ogg": {
+    "activeRms": -25.48,
+    "peak192k": -0.32,
+    "gainDb": -7.68
+  },
+  "sentinel/spring_05.ogg": {
+    "activeRms": -29.83,
+    "peak192k": -12.77,
+    "gainDb": 1
+  },
+  "shared/cute_01.ogg": {
+    "activeRms": -21.51,
+    "peak192k": -9.15,
+    "gainDb": -1.49
+  },
+  "shared/cute_02.ogg": {
+    "activeRms": -24.03,
+    "peak192k": -12.42,
+    "gainDb": 1.03
+  },
+  "shared/cute_03.ogg": {
+    "activeRms": -28.47,
+    "peak192k": -11.77,
+    "gainDb": 3
+  },
+  "shared/cute_04.ogg": {
+    "activeRms": -17.67,
+    "peak192k": -3.63,
+    "gainDb": -5.33
+  },
+  "shared/cute_07.ogg": {
+    "activeRms": -22.65,
+    "peak192k": -10.18,
+    "gainDb": -0.35
+  },
+  "shared/cute_10.ogg": {
+    "activeRms": -23.74,
+    "peak192k": -12.93,
+    "gainDb": 0.74
+  }
+}

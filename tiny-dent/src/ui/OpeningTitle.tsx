@@ -88,7 +88,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     gl.shadowMap.type = PCFShadowMap
     return createOpeningParade(clayEnvironment(gl), useContractor.getState().appearance)
   }, [gl])
-  const credit = useRef<HTMLParagraphElement | null>(null)
+  const credit = useRef<HTMLDivElement | null>(null)
   const creditProjection = useMemo(() => ({
     point: new Vector3(), matrix: new Matrix4(), viewProjection: new Matrix4(),
     robots: parade.robots.map(robot => {
@@ -220,7 +220,7 @@ export function OpeningGreeting({ dusk = false }: { dusk?: boolean }) {
     }
     hero.model.object.scale.setScalar(mix(hero.scale, 1, handoff))
     if (intro >= openingIntro.ui && !dusk) {
-      credit.current ??= document.querySelector<HTMLParagraphElement>('.opening-credit')
+      credit.current ??= document.querySelector<HTMLDivElement>('.opening-credit')
       if (credit.current) {
         parade.object.updateWorldMatrix(true, true)
         camera.updateMatrixWorld()
@@ -292,9 +292,10 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
       subtitle.style.fontSize = `${size * Math.min(1, width / natural.width)}px`
       const fitted = measure(subtitle, parseFloat(subtitle.style.fontSize))
       subtitle.style.setProperty('--opening-sub-overhang', `${fitted.width - fitted.actualBoundingBoxRight}px`)
-      const creditLink = block.parentElement!.querySelector<HTMLAnchorElement>('.opening-credit a')!
+      const credits = block.parentElement!.querySelector<HTMLDivElement>('.opening-credit')!
+      const creditLink = credits.querySelector('a')!
       const creditMetrics = measure(creditLink, parseFloat(getComputedStyle(creditLink).fontSize))
-      creditLink.parentElement!.style.setProperty('--opening-credit-overhang', `${creditMetrics.width - creditMetrics.actualBoundingBoxRight}px`)
+      credits.style.setProperty('--opening-credit-overhang', `${creditMetrics.width - creditMetrics.actualBoundingBoxRight}px`)
       const actions = [...block.querySelectorAll<HTMLButtonElement>('.opening-actions button')]
       block.style.removeProperty('--opening-action-growth')
       block.style.removeProperty('--opening-action-tracking')
@@ -399,8 +400,11 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
     </button>
     {onVisit && !leaving && <button className="opening-visit" onClick={onVisit} disabled={!shown}>Visit other worlds<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M1 12h22m-7-7 7 7-7 7" /></svg></button>}
     </div>
-    {shown && !leaving && <CreditsButton />}
     </div>
-    <p className="opening-credit">Designed by <a href="https://www.daidingrdesigns.com/" target="_blank" rel="noopener noreferrer">Dingran Dai</a></p>
+    <div className="opening-credit">
+      {shown && !leaving && <CreditsButton />}
+      <span>Designed by <a href="https://www.daidingrdesigns.com/" target="_blank" rel="noopener noreferrer">Dingran Dai</a></span>
+    </div>
+
   </section>
 }

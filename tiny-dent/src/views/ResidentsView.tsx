@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react'
+import { creatureAudio, moodCall } from '../audio/creatureAudio'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Matrix4, Quaternion, Vector3, type Group } from 'three'
 import type { createRunStore } from '../state/runState'
@@ -172,10 +173,11 @@ const setPose = (tuck: number, shut: number, peek: number, shake: number, walk: 
 // RES-08, D-055: calm residents lurk with the crown showing and now and then surface to glance around; hiding sinks
 // further; disturbance nearby stops the peeks and sets the body trembling. Moving and searching stand on the surface.
 // D-059: every planet's residents are its own species, each with its body (render/models/residents.ts) and character.
-export function ResidentsView({ world, store, visitRef, placesRef, onSurface = false, focusCreature }: {
+export function ResidentsView({ audioActive = true, world, store, visitRef, placesRef, onSurface = false, focusCreature }: {
   world: World; store: Store
   visitRef?: MutableRefObject<VisitPose | null>
   placesRef?: MutableRefObject<Map<string, Vec3>>
+  audioActive?: boolean
   focusCreature?: string | null
   onSurface?: boolean
 }) {
@@ -208,6 +210,16 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
   const heading = useRef<Vector3[]>([])
   const glance = useRef<number[]>([])
   // D-096: the tick of the feeling each resident was last seen with, so a change plays its action once.
+  const motion = useRef(new Map<string, boolean>())
+  const audience = useRef(new Map<string, string>())
+  const greeted = useRef(new Set<string>())
+  useEffect(() => {
+    creatureAudio.world(audioActive)
+    motion.current.clear()
+    audience.current.clear()
+    greeted.current.clear()
+    return () => creatureAudio.world(false)
+  }, [seed, audioActive])
   const felt = useRef(new Map<string, number>())
   useEffect(() => {
     felt.current.clear()
@@ -242,6 +254,7 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
     const burrows = burrowSites(seed)
     const time = clock.elapsedTime
     const visit = visitRef?.current
+    creatureAudio.listener(onSurface ? visit?.feet : undefined, delta)
     const crowd = new Map((visit?.shown ? audiencePlaces(list.filter(resident => !resident.onDuty).map((resident) => ({ id: resident.id, position: resident.position })), visit) : []).map((place) => [place.id, place]))
     if (placesRef) placesRef.current.clear()
     list.forEach((resident, index) => {
@@ -315,6 +328,22 @@ export function ResidentsView({ world, store, visitRef, placesRef, onSurface = f
       up.copy(shownAt).normalize()
       // Face along the walk while moving and out of the tunnel while in a burrow; otherwise keep a stable heading.
       const travel = previous.sub(shownAt).negate()
+      if (audioActive && isClayKind(resident.species)) {
+        const id = resident.creatureId
+        const moving = travel.lengthSq() > 1e-6 && (!settled || !!arrival || !!spot)
+        const place: Vec3 = [shownAt.x, shownAt.y, shownAt.z]
+        const mood = was !== undefined && now !== was && resident.feeling ? moodCall(resident.feeling.name) : undefined
+        if (spot?.manner === 'follow' && !greeted.current.has(id) && shownAt.distanceToSquared(goal) < 0.01) {
+          greeted.current.add(id)
+          creatureAudio.event(id, resident.species, place, 'greeting')
+        } else if (spot?.manner === 'watch' && audience.current.get(id) !== 'watch') {
+          creatureAudio.event(id, resident.species, place, 'curious')
+        } else if (mood) creatureAudio.event(id, resident.species, place, mood)
+        else if (moving && !motion.current.get(id)) creatureAudio.event(id, resident.species, place)
+        motion.current.set(id, moving)
+        if (spot) audience.current.set(id, spot.manner)
+        else audience.current.delete(id)
+      }
       const wanted = heading.current[index] ??= new Vector3(1, 0, 0)
       // Followers walk the way he walks, from behind. They do not turn around to face him on the way there.
       // A Sentinel called on the Star Poacher faces him while it holds him.

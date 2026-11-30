@@ -30,7 +30,7 @@ Use actual `SurfaceKind` values. No water planet. Calm Theme, Quiet Village and 
 - DEPART triggers Infinite Perspective and follows the existing cinematic duration.
 - Genuine space travel uses Vaporware; landing selects the surface soundtrack. Camera changes on the same planet, ordinary UI actions, Settings and Credits must not restart or switch music.
 - Ice alternates to Icy Realm after the primary track naturally completes.
-- Preload the incoming track and confirm playback readiness before fading out the outgoing track. Start incoming audio at zero gain. Use equal-power or perceptually smooth crossfades, with adequate mix headroom; avoid audible dips, peaks, abrupt cuts and stale callbacks. If loading fails, retain the current music where appropriate or use Vaporware.
+- Preload the incoming track and confirm playback readiness before fading out the outgoing track. Start incoming audio at zero gain. Fade the outgoing music to silence before fading in the incoming track. Keep the handoff brief, with no added wait between the two fades. Apply the same handoff to the menu loop. If loading fails, retain the current music where appropriate or use Vaporware.
 - Use configurable defaults below. Allow natural gameplay track endings and optional quiet intervals of 15–45 seconds; do not insert silence into required cinematic transitions. Avoid forcing non-loopable tracks into abrupt loops.
 
 | Transition | Initial duration |
@@ -42,7 +42,7 @@ Use actual `SurfaceKind` values. No water planet. Calm Theme, Quiet Village and 
 | Natural fade-out / fade-in after silence | 3 s |
 | Dialogue ducking / recovery | 0.8 s / 2 s |
 
-During resident greetings and dialogue, smoothly reduce music to 40% of its normal gain, then restore it without restarting the track. Handle overlapping dialogue and interrupted transitions.
+During a resident conversation, ease music to 78% over 0.8 seconds and restore over 2 seconds without restarting the track. Greetings and incidental sounds use the normal music level. Handle overlapping dialogue and interrupted transitions.
 
 ## 4. Loudness and mixing
 
@@ -50,7 +50,7 @@ During resident greetings and dialogue, smoothly reduce music to 40% of its norm
 - Initial target: −23 LUFS-I, approximately ±1 LU where feasible; individual normalized true peak ceiling: −2 dBTP. Prioritize headroom over matching the target when they conflict.
 - Apply static per-track gain compensation at runtime; preserve original files and natural dynamics. Do not use peak-only normalization or continuous automatic gain control.
 - Effective gain combines track compensation, optional artistic trim, user volume, transition envelope, dialogue ducking and master mute/volume.
-- Check summed music/SFX and crossfade peaks; use a transparent safety limiter only if needed. Verify perceived consistency through listening as well as measurements.
+- Check summed music and SFX peaks; use a transparent safety limiter only if needed. Verify perceived consistency through listening as well as measurements.
 - Suggested initial controls: music 25%, creature voices 70%, material SFX 50%, UI SFX 60%. Preserve existing preferences and avoid double scaling. Provide independent music and SFX controls.
 - If measurement tools are unavailable, report the limitation rather than inventing measurements.
 

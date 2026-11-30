@@ -1,3 +1,5 @@
+import { creatureAudio, type Emotion } from '../audio/creatureAudio'
+import { isClayKind } from '../content/residentGuide'
 import { useDialogueMusic } from '../audio/useMusic'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { createRunStore } from '../state/runState'
@@ -43,6 +45,17 @@ function useBubbles(project: RefObject<ProjectToScreen | null>, speakers: Speake
   return { you, them }
 }
 
+function ResidentVoice({ id, words, emotion, position }: { id: string; words: string; emotion: Emotion; position: () => Vec3 }) {
+  const place = useRef(position)
+  place.current = position
+  useEffect(() => {
+    creatureAudio.conversation(true)
+    return () => creatureAudio.conversation(false)
+  }, [id])
+  useEffect(() => { creatureAudio.speak(emotion, place.current()) }, [id, words, emotion])
+  return null
+}
+
 export function ResidentEncounter({ store, world, creatureId, readOnly, onClose, project, speakers }: {
   store: ReturnType<typeof createRunStore>; world: PlanetWorld; creatureId: string; readOnly: boolean; onClose: () => void
   project: RefObject<ProjectToScreen | null>; speakers: Speakers
@@ -84,6 +97,8 @@ export function ResidentEncounter({ store, world, creatureId, readOnly, onClose,
   const theySay = reply?.resident ?? (choosingCrew ? "Fewer machines working nearby would give me some quiet." : reason ? encounterWords(reason) : resident.life === 'homesick' ? 'I miss my home planet. This place still feels unfamiliar.' : "Things feel better now. Thank you for coming to check on me.")
   const hint = reply ? null : readOnly ? "Only this world's owner can change the crew." : choosingCrew || help === 'quiet' ? 'Recall one robot of the type you choose. Nearby work stops; existing noise fades over time.' : help === 'home' ? full ? 'The Leveler crew is already full.' : world.surface === 'fur' ? 'Restores bald patches and combs fur without changing the ground or spending fill material. Old scars remain; other home requirements still apply.' : 'Levelers can fill pits and level ground, using stored material. They cannot guarantee a home repair; filling can block burrows, and work makes noise.' : help === 'plants' ? full ? 'The Gardener crew is already full.' : 'One Gardener will start planting near this home. New growth takes time.' : 'This concern needs a suitable home or neighbours; adding a robot will not solve it directly.'
   return <div className="encounter-scene" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose() } }}>
+    {isClayKind(resident.species) && <ResidentVoice id={creatureId} words={theySay} position={() => speakers().them ?? resident.position}
+      emotion={reply ? 'satisfied' : reason?.label === 'Ground' || (!reason && resident.life === 'homesick') ? 'sad' : reason || choosingCrew ? 'dissatisfied' : 'satisfied'} />}
     <div ref={bubbles.you} className="speech speech-you" hidden>
       <p key={youSay}><b>You</b>{youSay}</p>
     </div>

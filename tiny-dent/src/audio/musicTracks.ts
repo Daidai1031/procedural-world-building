@@ -10,7 +10,7 @@ export const trackPaths = {
 } as const
 export type Track = keyof typeof trackPaths
 export type MusicScene = 'menu' | 'opening' | 'space' | SurfaceKind
-export const musicTiming = { depart: 2, arrival: 2.5, travel: 4, natural: 3, duck: 0.8, recover: 2, quietMin: 15, quietMax: 45 }
+export const musicTiming = { intro: 0.8, depart: 2, arrival: 2.5, travel: 4, natural: 3, duck: 0.8, recover: 2, quietMin: 15, quietMax: 45 }
 export function sceneMusic(phase: string, surface: SurfaceKind, traveling = false): MusicScene {
   if (['wave', 'reveal', 'customize'].includes(phase)) return 'menu'
   if (['landing', 'welcome', 'overview'].includes(phase)) return 'opening'
@@ -18,6 +18,10 @@ export function sceneMusic(phase: string, surface: SurfaceKind, traveling = fals
 }
 export const trackUrl = (base: string, track: Track) => `${base}audio/music/${trackPaths[track]}`
 export const compensationDb = (lufs: number, peak: number) => Math.min(-23 - lufs, -2 - peak)
-export const trackGain = (track: Track) => 10 ** (measurements[track].gainDb / 20)
+export const trackGain = (track: keyof typeof measurements) => 10 ** (measurements[track].gainDb / 20)
+export function previewTrack(path: string) {
+  if (path === 'music/reserve/exploration-theme.ogg') return 'reserve-exploration'
+  if (path === 'music/reserve/forget-me-not.ogg') return 'reserve-forget'
+  return (Object.keys(trackPaths) as Track[]).find(track => path === 'music/' + trackPaths[track])
+}
 export const nextTrack = (scene: MusicScene, previous: Track): Track => scene === 'ice' && previous === 'ice' ? 'icy' : scene
-export const equalPower = (progress: number) => [Math.cos(progress * Math.PI / 2), Math.sin(progress * Math.PI / 2)] as const
