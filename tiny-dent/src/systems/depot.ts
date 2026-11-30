@@ -32,13 +32,15 @@ export interface Depot {
   warehouseBuilt: boolean
   /** D-118: the small warehouse (docs/warehouse.html's shed) or the large one it is expanded into. Older saves lack it: small. */
   warehouseSize?: WarehouseSize
+  /** D-118: the small warehouse is full and waits for a Rigger to expand it into the large one. Older saves lack it: no. */
+  expandPending?: boolean
   /** Ticks of building on the part under construction. */
   progress: number
   /** World tick of the freight's last call. */
   lastPickup: number
 }
 
-export type DepotJob = 'station' | 'warehouse'
+export type DepotJob = 'station' | 'warehouse' | 'expand'
 export type WarehouseSize = 'small' | 'large'
 
 /** Which warehouse stands (or will): an older save's is the small one. */
@@ -286,16 +288,34 @@ export const warehouseHover = (world: Pick<PlanetWorld, 'densityAt'>, depot: Dep
 /** D-118: how much ore the warehouse can hold: the small one `smallCapacity`, the large one `largeCapacity`. */
 export const warehouseCapacity = (depot: Pick<Depot, 'warehouseSize'>) => warehouseSizeOf(depot) === 'large' ? rules.largeCapacity : rules.smallCapacity
 
+/** D-118: room left for ore in the warehouse (none before it stands). */
+export function warehouseRoom(state: Pick<RunState, 'depot' | 'economy'>) {
+  if (!state.depot?.warehouseBuilt) return 0
+  return Math.max(0, warehouseCapacity(state.depot) - state.economy.mineralStock)
+}
+
+/**
+ * D-118: where the Rigger hovers while it expands the warehouse: the page's H = (0, 6.0, 0.2), in that page's scene
+ * units (U = 0.12 world units, not multiplied by K), so 0.72 world units up; here in model units.
+ */
+export const expandHoverModel: Vec3 = [0, 6.0 * 0.12 / 0.15, 0.2 * 0.12 / 0.15]
+
+/**
+ * D-118: where a Miner with ore and no room waits: beside the warehouse on the side away from the large one's shelf,
+ * clear of the expansion's scaffold, at its unloading height, one place per Miner.
+ */
+export const warehouseWaitModel = (slot: number): Vec3 => [-3.4, warehouseHoverModel.small[1], ((slot % 3) - 1) * 1.6]
+
 /**
  * D-118: what the warehouse model shows: how full of ore (0 to 1 of its capacity), and how many of its three bales
  * (none; up to 33% of `materialShown`; up to 66%; more).
  */
-export function warehouseDisplay(state: Pick<RunState, 'depot' | 'economy' | 'inventory'>) {
+export function warehouseDisplay(state: Pick<RunState, 'depot' | 'economy' | 'inventory'>, size?: WarehouseSize) {
   const goods = warehouseGoods(state)
   if (!state.depot) return { ore01: 0, materialSlots: 0 }
   const share = Math.round(goods.materials / rules.materialShown * 100)
   const materialSlots = goods.materials <= 0 ? 0 : share <= 33 ? 1 : share <= 66 ? 2 : 3
-  return { ore01: Math.min(1, goods.ore / warehouseCapacity(state.depot)), materialSlots }
+  return { ore01: Math.min(1, goods.ore / warehouseCapacity({ warehouseSize: size ?? warehouseSizeOf(state.depot) })), materialSlots }
 }
 
 /** The material the warehouse holds most of, with the amount; null when it is empty. */
@@ -330,9 +350,18 @@ export function stepDepot(world: PlanetWorld, store: Store) {
     store.setState({ depot })
   }
 
-  const missing: DepotJob | null = !depot.stationBuilt ? 'station' : !depot.warehouseBuilt ? 'warehouse' : null
-  if (missing) build(world, store, depot, missing)
-  else {
+  // D-118: the small warehouse full of ore is to be expanded into the large one; the large one never is.
+  if (depot.warehouseBuilt && warehouseSizeOf(depot) === 'small' && !depot.expandPending && state.economy.mineralStock >= rules.smallCapacity) {
+    depot = { ...depot, expandPending: true, progress: 0 }
+    store.setState({ depot })
+  }
+
+  const missing: DepotJob | null = !depot.stationBuilt ? 'station' : !depot.warehouseBuilt ? 'warehouse' : depot.expandPending ? 'expand' : null
+  if (missing) {
+    build(world, store, depot, missing)
+    // The freight keeps calling while the warehouse is being expanded.
+    if (missing === 'expand') pickup(store, store.getState().depot!)
+  } else {
     // Both stand (built, or stood up some other way while a Rigger was on its way): no Rigger keeps a build job.
     if (state.riggers.some(rigger => rigger.job)) {
       store.setState(now => ({ riggers: now.riggers.map(r => r.job ? { ...r, job: null, phase: 'scanning' as const, phaseTicks: 0, stopReason: null } : r) }))
@@ -346,20 +375,32 @@ function build(world: PlanetWorld, store: Store, depot: Depot, job: DepotJob) {
   const builder = state.riggers.find(rigger => rigger.job) ?? state.riggers.find(rigger => rigger.area && activeRigger.includes(rigger.phase))
   if (!builder || builder.phase === 'paused' || builder.phase === 'idle') return
   const spot = job === 'station' ? depot.station : depot.warehouse
-  const goal = hoverGoal(world.densityAt, unit(spot), tuning.rigger.hoverHeight)
   const patchRigger = (change: Partial<typeof builder>) => store.setState(now => ({ riggers: now.riggers.map(r => r.id === builder.id ? { ...r, ...change } : r) }))
-  if (distance(builder.position, goal) > tuning.rigger.arriveDistance) {
-    return patchRigger({ job, site: null, phase: 'moving', position: hoverStep(world.densityAt, builder.position, unit(spot), tuning.rigger.travelSpeed, tuning.rigger.hoverHeight) })
+  // D-118: an expansion is worked from docs/warehouse.html's H, above the warehouse: over the planet at the usual
+  // height first, then straight there.
+  const over = job === 'expand' ? warehousePoint(world, depot, expandHoverModel) : null
+  const goal = hoverGoal(world.densityAt, unit(over ?? spot), tuning.rigger.hoverHeight)
+  const speed = tuning.rigger.travelSpeed
+  if (over && depot.progress === 0 && distance(builder.position, over) > 1e-9) {
+    const near = distance(builder.position, goal) <= tuning.rigger.arriveDistance || distance(builder.position, over) < distance(goal, over)
+    const d = distance(builder.position, over)
+    const position = !near ? hoverStep(world.densityAt, builder.position, unit(over), speed, tuning.rigger.hoverHeight)
+      : d <= speed ? over : builder.position.map((v, i) => v + (over[i] - v) * speed / d) as Vec3
+    return patchRigger({ job, site: null, phase: 'moving', position })
+  }
+  if (!over && distance(builder.position, goal) > tuning.rigger.arriveDistance) {
+    return patchRigger({ job, site: null, phase: 'moving', position: hoverStep(world.densityAt, builder.position, unit(spot), speed, tuning.rigger.hoverHeight) })
   }
   // D-118: the warehouse's pad is levelled as the Rigger starts on it.
   if (job === 'warehouse' && depot.progress === 0) levelWarehouseGround(world, depot)
   const progress = depot.progress + 1
-  if (progress < rules.buildTicks) {
+  if (progress < (job === 'expand' ? rules.expandTicks : rules.buildTicks)) {
     store.setState({ depot: { ...depot, progress } })
-    return patchRigger({ job, phase: 'working', position: goal })
+    return patchRigger({ job, phase: 'working', position: over ?? goal })
   }
-  store.setState({ depot: { ...depot, progress: 0, ...(job === 'station' ? { stationBuilt: true } : { warehouseBuilt: true }) } })
-  // Station done: straight on to the warehouse. Both done: back to antennas.
+  const done: Partial<Depot> = job === 'station' ? { stationBuilt: true } : job === 'warehouse' ? { warehouseBuilt: true } : { warehouseSize: 'large', expandPending: false }
+  store.setState({ depot: { ...depot, progress: 0, ...done } })
+  // Station done: straight on to the warehouse. Both done (or the expansion): back to antennas.
   patchRigger(job === 'station' ? { job: 'warehouse', phase: 'working' } : { job: null, phase: 'scanning', phaseTicks: 0, stopReason: null })
 }
 

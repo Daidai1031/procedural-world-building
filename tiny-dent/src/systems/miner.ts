@@ -5,7 +5,7 @@ import { recordDisturbance } from './residents'
 import type { createRunStore } from '../state/runState'
 import { tuning } from '../config/tuning'
 import { collectExposedResources, creditMinerals, markExposedResources } from '../tools/collector'
-import { warehouseHover, warehouseReady } from './depot'
+import { warehouseHover, warehousePoint, warehouseReady, warehouseRoom, warehouseWaitModel } from './depot'
 import { createPlanetField, hashSeed, surfaceOf, type PlanetWorld } from '../world/planet'
 import { randomStream, type ResourceCluster } from '../world/resourceClusters'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
@@ -20,7 +20,8 @@ export { isEmptyAt, surfaceRadius } from './geometry'
 type RunStore = ReturnType<typeof createRunStore>
 
 // D-114: 'hauling' flies a site's ore and material back to the warehouse, 'unloading' puts them in.
-export type RobotPhase = 'idle' | 'scanning' | 'moving' | 'digging' | 'collecting' | 'hauling' | 'unloading' | 'paused' | 'stopped'
+// D-118: 'waiting' holds ore beside a warehouse with no room left, until there is.
+export type RobotPhase = 'idle' | 'scanning' | 'moving' | 'digging' | 'collecting' | 'hauling' | 'unloading' | 'waiting' | 'paused' | 'stopped'
 export type StopReason = 'no-targets' | 'blocked'
 export interface WorkArea { center: Vec3; radius: number }
 
@@ -106,23 +107,24 @@ function stop(robot: MiningRobotState, reason: StopReason) {
   robot.targetId = null
 }
 
-function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState, collected: ResourceCluster[]) {
+function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState, collected: ResourceCluster[], slot = 0) {
   const robot: MiningRobotState = { ...source }
   const area = robot.area
-  if (!area || !['scanning', 'moving', 'digging', 'collecting', 'hauling', 'unloading'].includes(robot.phase)) return robot
+  if (!area || !['scanning', 'moving', 'digging', 'collecting', 'hauling', 'unloading', 'waiting'].includes(robot.phase)) return robot
   // D-114: a trip to the warehouse with what the last site gave, then back to work.
   const depot = store.getState().depot
   const carrying = !!robot.hold && (robot.hold.ore > 0 || robot.hold.material > 0)
   if (robot.phase === 'hauling' && depot) {
     robot.phaseTicks += 1
     // D-118: over the planet at its usual height, then straight to docs/warehouse.html's hover point (the small one's
-    // hatch, the large one's intake), where it unloads.
-    const hover = warehouseHover(world, depot)
+    // hatch, the large one's intake), where it unloads. With ore and no room left, to its place beside it, to wait.
+    const wait = (robot.hold?.ore ?? 0) > 0 && warehouseRoom(store.getState()) <= 0
+    const hover = wait ? warehousePoint(world, depot, warehouseWaitModel(slot)) : warehouseHover(world, depot)
     const goal = hoverGoal(world.densityAt, unit(hover), miner.hoverHeight)
     const near = distance(robot.position, goal) <= miner.arriveDistance || distance(robot.position, hover) < distance(goal, hover)
     if (near && distance(robot.position, hover) <= miner.travelSpeed) {
       robot.position = hover
-      robot.phase = 'unloading'
+      robot.phase = wait ? 'waiting' : 'unloading'
       robot.phaseTicks = 0
     } else if (robot.phaseTicks > miner.maxMoveTicks) stop(robot, 'blocked')
     else if (near) {
@@ -131,14 +133,22 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
     } else robot.position = hoverStep(world.densityAt, robot.position, unit(hover), miner.travelSpeed, miner.hoverHeight)
     return robot
   }
+  // D-118: room again (expanded, or the freight came): back over the warehouse to unload.
+  if (robot.phase === 'waiting') {
+    robot.phaseTicks += 1
+    if (depot && warehouseRoom(store.getState()) > 0) { robot.phase = 'hauling'; robot.phaseTicks = 0 }
+    return robot
+  }
   if (robot.phase === 'unloading') {
     robot.phaseTicks += 1
     if (robot.phaseTicks < tuning.depot.unloadTicks) return robot
     const hold = robot.hold ?? { ore: 0, material: 0 }
     deposit(store, nativeMaterial(store.getState().seed), hold.material)
-    creditMinerals(store, hold.ore)
-    robot.hold = { ore: 0, material: 0 }
-    robot.phase = 'scanning'
+    // D-118: only as much ore as there is room for; the rest stays on board, and the Miner waits beside the warehouse.
+    const put = Math.min(hold.ore, warehouseRoom(store.getState()))
+    creditMinerals(store, put)
+    robot.hold = { ore: hold.ore - put, material: 0 }
+    robot.phase = hold.ore > put ? 'hauling' : 'scanning'
     robot.phaseTicks = 0
     return robot
   }
@@ -282,7 +292,7 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
 // AUT-11: one fixed step for every Miner, in stable array order. Returns what this step collected.
 export function stepMiners(world: PlanetWorld, store: RunStore) {
   const collected: ResourceCluster[] = []
-  const robots = store.getState().robots.map((robot) => stepRobot(world, store, robot, collected))
+  const robots = store.getState().robots.map((robot, slot) => stepRobot(world, store, robot, collected, slot))
   store.setState({ robots })
   return collected
 }

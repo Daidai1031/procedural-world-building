@@ -5,10 +5,10 @@ import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
 import { startAutopilot } from '../src/systems/autopilot'
 import { stepSimulation } from '../src/systems/simulation'
-import { clearDepotGround, depotSpots, frameAt, onStationGround, smoothGround, warehouseDisplay, warehouseGoods, warehouseHover, warehouseReady, warehouseSizeOf } from '../src/systems/depot'
+import { clearDepotGround, depotSpots, frameAt, onStationGround, smoothGround, warehouseCapacity, warehouseDisplay, warehouseGoods, warehouseHover, warehouseRoom, warehouseReady, warehouseSizeOf } from '../src/systems/depot'
 import { onDepotGround } from '../src/systems/depotGround'
 import { addStructure, isSowable, stepStructures, surfaceNormal } from '../src/systems/structures'
-import { advanceClock } from '../src/systems/history'
+import { advanceClock, worldTick } from '../src/systems/history'
 import { stepPoacher, summonPoacher, warehouseTarget } from '../src/systems/poacher'
 import { setWitness } from '../src/systems/poacherWitness'
 import { distance, HALF } from '../src/systems/geometry'
@@ -244,5 +244,71 @@ test('D-118: a Miner unloads hovering where docs/warehouse.html puts it, over th
   assert.ok(Math.abs(dot(d, f.up) - 2.79 * 0.15) < 1e-9 && Math.abs(dot(d, f.across) + 0.55 * 0.15) < 1e-9)
   for (let i = 0; i < tuning.depot.unloadTicks - 2; i += 1) tick(store, world)
   assert.equal(store.getState().robots.find(r => r.id === robot.id)!.phase, 'unloading', 'it stays for the page 1.6 seconds')
+})
+
+// D-118, step 5: a warehouse standing, its Miners and Riggers set as each test needs.
+function standing(seed: string) {
+  const { store, world } = setup(seed)
+  until(store, world, () => !!store.getState().depot?.warehouseBuilt)
+  // No freight call in the middle of a test.
+  store.setState(now => ({ depot: { ...now.depot!, lastPickup: worldTick(store) } }))
+  return { store, world }
+}
+const pauseMiners = (store: Store) => store.setState(now => ({ robots: now.robots.map(r => ({ ...r, phase: 'paused' as const })) }))
+const fill = (store: Store, ore: number) => store.setState(now => ({ economy: { ...now.economy, mineralStock: ore } }))
+
+test('D-118: only a full small warehouse calls a Rigger, who expands it into the large one with what it held intact', () => {
+  const { store, world } = standing('depot-expand')
+  pauseMiners(store)
+  fill(store, tuning.depot.smallCapacity - 1)
+  for (let i = 0; i < 60; i += 1) tick(store, world)
+  assert.ok(!store.getState().depot!.expandPending, 'not full: nothing happens')
+  assert.ok(!store.getState().riggers.some(r => r.job === 'expand'))
+  fill(store, tuning.depot.smallCapacity)
+  const inventory = store.getState().inventory
+  tick(store, world)
+  assert.equal(store.getState().depot!.expandPending, true)
+  until(store, world, () => store.getState().riggers.some(r => r.job === 'expand'), 200)
+  assert.equal(warehouseRoom(store.getState()), 0)
+  until(store, world, () => warehouseSizeOf(store.getState().depot!) === 'large')
+  const depot = store.getState().depot!
+  assert.equal(depot.expandPending, false)
+  assert.equal(store.getState().economy.mineralStock, tuning.depot.smallCapacity, 'the ore is all still there')
+  assert.deepEqual(store.getState().inventory, inventory, 'and the materials')
+  assert.equal(warehouseCapacity(depot), tuning.depot.largeCapacity)
+  assert.equal(warehouseRoom(store.getState()), tuning.depot.largeCapacity - tuning.depot.smallCapacity)
+  assert.ok(store.getState().riggers.every(r => !r.job), 'the Rigger goes back to its antennas')
+})
+
+test('D-118: a Miner with ore and no room waits beside the warehouse, keeps it, and unloads once it is expanded', () => {
+  const { store, world } = standing('depot-build')
+  // The Rigger is taken away for a while, so the Miner has to wait.
+  const riggers = store.getState().riggers
+  store.setState({ riggers: [] })
+  fill(store, tuning.depot.smallCapacity)
+  until(store, world, () => store.getState().robots.some(r => r.phase === 'waiting'), 40000)
+  const waiting = store.getState().robots.find(r => r.phase === 'waiting')!
+  const carried = waiting.hold!.ore
+  assert.ok(carried > 0)
+  for (let i = 0; i < 300; i += 1) tick(store, world)
+  const still = store.getState().robots.find(r => r.id === waiting.id)!
+  assert.equal(still.phase, 'waiting')
+  assert.equal(still.hold!.ore, carried, 'it keeps its ore')
+  assert.equal(store.getState().economy.mineralStock, tuning.depot.smallCapacity, 'none is sold or lost')
+  store.setState({ riggers })
+  until(store, world, () => store.getState().economy.mineralStock > tuning.depot.smallCapacity, 40000)
+  assert.equal(warehouseSizeOf(store.getState().depot!), 'large')
+})
+
+test('D-118: a full large warehouse is never expanded; Miners wait for the freight', () => {
+  const { store, world } = standing('depot-build')
+  store.setState(now => ({ depot: { ...now.depot!, warehouseSize: 'large' } }))
+  fill(store, tuning.depot.largeCapacity)
+  for (let i = 0; i < 600; i += 1) tick(store, world)
+  const depot = store.getState().depot!
+  assert.ok(!depot.expandPending)
+  assert.equal(warehouseSizeOf(depot), 'large')
+  assert.ok(!store.getState().riggers.some(r => r.job === 'expand'))
+  assert.ok(store.getState().economy.mineralStock <= tuning.depot.largeCapacity, 'no Miner puts in more than there is room for')
 })
 

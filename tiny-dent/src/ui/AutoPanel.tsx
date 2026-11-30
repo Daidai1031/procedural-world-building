@@ -16,7 +16,7 @@ import { AutopilotLever } from './AutopilotLever'
 
 const phaseText: Record<RobotPhase, string> = {
   idle: 'Ready', scanning: 'Scanning', moving: 'Flying to site',
-  digging: 'Digging', collecting: 'Collecting', hauling: 'To the warehouse', unloading: 'Unloading', paused: 'Paused', stopped: 'Stopped',
+  digging: 'Digging', collecting: 'Collecting', hauling: 'To the warehouse', unloading: 'Unloading', waiting: 'Waiting for room', paused: 'Paused', stopped: 'Stopped',
 }
 const track: { phase: RobotPhase; label: string }[] = [
   { phase: 'scanning', label: 'Scan' }, { phase: 'moving', label: 'Fly' },

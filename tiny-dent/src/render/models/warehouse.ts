@@ -23,13 +23,72 @@ export type { WarehouseSize }
 
 // The company's colours: the same as train A and the containment rover (cream, graphite, an amber waistline).
 const C = { body: '#e4e1d8', light: '#ecebe6', frame: '#3b3a37', dark: '#2c2c2b', amber: '#c9892f', inner: '#8f8d86', ore: '#cfa726', hz: '#e0a43a' }
-/** The planet's material bale (the page's PLANETS[...].bale / kind): the only part that changes from planet to planet. */
-export const warehouseBale: Record<SurfaceKind, { bale: string; kind: ClayFinish }> = {
-  rock: { bale: '#a59aac', kind: 'body' },
-  metal: { bale: '#9aa0a8', kind: 'metal' },
-  plastic: { bale: '#1a48bd', kind: 'glossy' },
-  fur: { bale: '#e6c2ad', kind: 'body' },
-  ice: { bale: '#cfeaf5', kind: 'ice' },
+/**
+ * The planet's material bale (the page's PLANETS[...].bale / kind): the only part that changes from planet to planet.
+ * `ground` is the page's ground colour, which the expansion's dust takes.
+ */
+export const warehouseBale: Record<SurfaceKind, { bale: string; kind: ClayFinish; ground: string }> = {
+  rock: { bale: '#a59aac', kind: 'body', ground: '#bdbab3' },
+  metal: { bale: '#9aa0a8', kind: 'metal', ground: '#d3d6d9' },
+  plastic: { bale: '#1a48bd', kind: 'glossy', ground: '#e29400' },
+  fur: { bale: '#e6c2ad', kind: 'body', ground: '#ecd3b3' },
+  ice: { bale: '#cfeaf5', kind: 'ice', ground: '#a9d7e8' },
+}
+
+/**
+ * D-118: the expansion of docs/warehouse.html (SEQ.expand, its 6-second middle part), around the small one while it
+ * folds down and the large one rises: eight graphite scaffold posts and three amber rings that rise (0 to 15%) and are
+ * taken down (90 to 100%), and dust the colour of the ground. Built in the page's scene units (U = 0.12 world units),
+ * as the page builds it there, not in the warehouses' K-scaled ones.
+ */
+export interface WarehouseExpansion {
+  object: Group
+  /** `k`, 0 to 1, how far the expansion is; `dt` the seconds since the last frame (for the dust). */
+  update(k: number, dt: number): void
+  dispose(): void
+}
+export const expansionPhases = (k: number) => {
+  const seg = (a: number, b: number) => Math.max(0, Math.min(1, (k - a) / (b - a)))
+  return { up: ease(seg(0, 0.15)), sink: ease(seg(0.12, 0.45)), rise: ease(seg(0.4, 0.92)), down: ease(seg(0.9, 1)) }
+}
+
+export function createWarehouseExpansion(kit: ResidentKit, surface: SurfaceKind): WarehouseExpansion {
+  const U = 0.12, K = 1.25
+  const object = new Group(); object.scale.setScalar(U)
+  const scaffold = new Group(); object.add(scaffold)
+  const T: Make = (geo, color, parent, kind = 'metal') => mesh(finish(geo, { lumps: 0.0012 }), kit.clay(color, kind), parent)
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const m = T(rb(0.07, 1, 0.07, 0.02).translate(0, 0.5, 0), C.frame, scaffold); m.position.set(Math.cos(a) * 1.75, 0, Math.sin(a) * 1.75) }
+  for (const y of [0.33, 0.66, 1]) { const r = T(new TorusGeometry(1.75, 0.025, 6, 48).rotateX(Math.PI / 2), C.amber, scaffold, 'glossy'); r.position.y = y }
+  scaffold.scale.y = 0.001
+  const dustGeo = new SphereGeometry(1, 8, 6)
+  const ground = warehouseBale[surface].ground
+  let dust: { m: Mesh; v: [number, number, number]; life: number }[] = []
+  const free: Mesh[] = []
+  return {
+    object,
+    update(k, dt) {
+      const { up, down } = expansionPhases(k)
+      scaffold.scale.y = Math.max(0.001, 3.6 * K * up * (1 - down))
+      // The page adds a puff on half its frames (at 60 a second) until 92%; each lives a second.
+      if (k > 0 && k < 0.92 && Math.random() < 30 * dt) {
+        const a = Math.random() * 6.28, r = 0.12 + Math.random() * 0.1
+        const m = free.pop() ?? new Mesh(dustGeo, new MeshStandardMaterial({ color: ground, transparent: true, opacity: 0.8 }))
+        m.position.set(Math.cos(a) * 1.6, 0.1, Math.sin(a) * 1.6); m.userData.r = r; m.scale.setScalar(r); m.visible = true; object.add(m)
+        dust.push({ m, v: [Math.cos(a) * 0.6, 0.8 + Math.random() * 0.6, Math.sin(a) * 0.6], life: 1 })
+      }
+      dust = dust.filter(d => {
+        d.life -= dt; d.m.position.x += d.v[0] * dt; d.m.position.y += d.v[1] * dt; d.m.position.z += d.v[2] * dt
+        d.m.scale.setScalar(d.m.userData.r * (1 + (1 - d.life) * 1.5)); (d.m.material as MeshStandardMaterial).opacity = 0.8 * d.life
+        if (d.life <= 0) { d.m.visible = false; free.push(d.m); return false }
+        return true
+      })
+    },
+    dispose() {
+      scaffold.traverse(child => { if (child instanceof Mesh) child.geometry.dispose() })
+      for (const m of [...free, ...dust.map(d => d.m)]) (m.material as Material).dispose()
+      dustGeo.dispose()
+    },
+  }
 }
 const SIGNS: Record<WarehouseSize, [string, string]> = {
   small: ['SECURE STORAGE', 'Nothing leaves without a receipt.'],

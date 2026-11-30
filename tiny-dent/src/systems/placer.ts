@@ -33,7 +33,7 @@ export interface PlacerState {
   /** D-060: the next cut of the shearing pattern. */
   step: number
   /** D-114: a Rigger building the station or the warehouse (systems/depot.ts moves it); its own work waits. */
-  job?: 'station' | 'warehouse' | null
+  job?: 'station' | 'warehouse' | 'expand' | null
 }
 
 export interface PlacerSpec {

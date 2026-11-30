@@ -295,7 +295,10 @@ export const tuning = {
     // D-118 (confirmed by the author, to be tuned by playing): the small warehouse holds `smallCapacity` ore, the large
     // one `largeCapacity` (1 : 2, as docs/warehouse.html's CAP). Its bales show the materials in three steps of
     // `materialShown` units; that number only changes what is drawn.
-    smallCapacity: 12, largeCapacity: 24, materialShown: 200 },
+    smallCapacity: 12, largeCapacity: 24, materialShown: 200,
+    // D-118: a Rigger expands the full small warehouse into the large one in `expandTicks` (docs/warehouse.html's
+    // 6 seconds), for nothing but its time (confirmed by the author).
+    expandTicks: 180 },
   // D-113: the Star Poacher. Every number here is a starting value (proposed in docs/poacher-brief.md), to be tuned by playing.
   poacher: {
     // Per world day, rolled while he has not appeared yet.
