@@ -291,8 +291,14 @@ export function stepDepot(world: PlanetWorld, store: Store) {
     clearDepotGround(store)
     state = store.getState()
   }
-  const depot = state.depot
+  let depot = state.depot
   if (!depot) return
+  // D-118: a save from before the warehouse had its own frame gets one; if it already stands, its pad is levelled now.
+  if (!depot.warehouseFrame) {
+    depot = { ...depot, warehouseFrame: depotWarehouseFrame(world, depot) }
+    if (depot.warehouseBuilt || depot.progress > 0) levelWarehouseGround(world, depot)
+    store.setState({ depot })
+  }
 
   const missing: DepotJob | null = !depot.stationBuilt ? 'station' : !depot.warehouseBuilt ? 'warehouse' : null
   if (missing) build(world, store, depot, missing)

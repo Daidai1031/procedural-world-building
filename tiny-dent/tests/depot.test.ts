@@ -203,6 +203,14 @@ test('D-118: the warehouse is built small, on its own levelled pad, which nothin
     return dot([0, 1, 2].map(i => p[i] - frame.origin[i]), frame.up)
   })
   assert.ok(Math.max(...heights) - Math.min(...heights) < 0.03, `level: ${heights.map(h => h.toFixed(3)).join(' ')}`)
+  // A save from before D-118 (no frame of its own, ground not levelled) gets both the next time the depot steps.
+  const { store: old, world: oldWorld } = setup('depot-old-save')
+  until(old, oldWorld, () => !!old.getState().depot?.stationBuilt)
+  const { warehouseFrame: _frame, warehouseSize: _size, ...before } = old.getState().depot!
+  old.setState({ depot: { ...before, warehouseBuilt: true, progress: 0 } })
+  tick(old, oldWorld)
+  assert.ok(old.getState().depot!.warehouseFrame, 'the old save gets its frame')
+  assert.equal(warehouseSizeOf(old.getState().depot!), 'small')
   // The player's brush leaves it alone.
   const middle = { x: frame.origin[0], y: frame.origin[1] + HALF, z: frame.origin[2] }
   assert.equal(useTerrainTool(world, store, 'dig', middle, 0.12, 'radial').changed, false)
