@@ -1,0 +1,19 @@
+/* D-127: the B04 sequence reuses the frame, banners and title of B01-B03; these are its own parts. */
+/* One planet's canvas: a fixed square, moved and scaled from the page by the layout. */
+.pl-slot { position: absolute; width: 46cqw; aspect-ratio: 1; will-change: transform, filter, opacity; }
+.pl-slot > div { position: absolute !important; inset: 0; }
+.pl-title { position: absolute; left: 1.6cqw; top: 1.4cqw; margin: 0; }
+/* Under each planet: its episode title and the real seed, material and shape; the planet in the middle adds its crew and numbers. */
+.pl-caption { position: absolute; translate: -50% 0; display: grid; justify-items: center; gap: 0.35cqw; width: 20cqw; text-align: center; transition: opacity 0.2s; }
+.pl-caption .pg-banner { font-size: 0.9cqw; }
+.pl-id { font: 300 0.8cqw var(--font-ui); color: var(--ink-soft); }
+.pl-caption[data-featured] { width: 34cqw; }
+.pl-caption[data-featured] .pg-banner { font-size: 1.25cqw; background: var(--gold); color: var(--gold-ink); }
+.pl-caption[data-featured] .pl-id { font-size: 1cqw; color: var(--ink); }
+.pl-detail { display: grid; justify-items: center; gap: 0.35cqw; }
+.pl-crew, .pl-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3cqw; }
+.pl-crew span, .pl-stats span { padding: 0.1cqw 0.5cqw; border: 0.15cqw dashed var(--dash); border-radius: 0.4cqw; font: 300 0.85cqw/1.4 var(--font-ui); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.pl-crew span[data-main], .pl-stats span[data-main] { border: 0.15cqw solid var(--ink); background: var(--ink); color: var(--card); font-weight: 500; }
+.pl-stats b { font-weight: 600; }
+.pl-clock { font: 300 0.9cqw var(--font-ui); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.pl-clock b { font-weight: 600; color: var(--ink); }
