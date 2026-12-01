@@ -7,7 +7,10 @@ import type { PlanetWorld } from '../world/planet'
 // Level-of-detail work always gets at least this much of a frame, so digging cannot starve it for good.
 const lodFloorMs = 1.5
 
-export function RemeshScheduler({ world, onRemesh, freezeLod = false }: { world: PlanetWorld; onRemesh: () => void; freezeLod?: boolean }) {
+// `lodFrom`: where the camera is in the planet's own frame, when the planet is drawn turned (B02, D-122).
+export function RemeshScheduler({ world, onRemesh, freezeLod = false, lodFrom }: {
+  world: PlanetWorld; onRemesh: () => void; freezeLod?: boolean; lodFrom?: () => { x: number; y: number; z: number }
+}) {
   const { camera } = useThree()
   const level = useQuality(state => state.level)
   useEffect(() => {
@@ -22,7 +25,7 @@ export function RemeshScheduler({ world, onRemesh, freezeLod = false }: { world:
     const remeshed = world.remeshDirty(budget)
     const left = Math.max(lodFloorMs, budget - (performance.now() - started))
     // Keep the existing terrain during the arrival pull-back; intermediate LODs only live for a few frames.
-    const lodChanged = !freezeLod && world.setLodCamera(camera.position, left)
+    const lodChanged = !freezeLod && world.setLodCamera(lodFrom?.() ?? camera.position, left)
     if (remeshed || lodChanged) onRemesh()
   })
   return null

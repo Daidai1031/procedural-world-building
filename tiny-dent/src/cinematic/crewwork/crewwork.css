@@ -1,0 +1,36 @@
+/* D-122: the B02 sequence reuses B01's frame, cards, banners and code panel (planetgen.css); these are its own parts. */
+.cw-card > .pg-banner { border-left: 0.45cqw solid var(--band); }
+.cw-builds { font: 300 0.85cqw var(--font-ui); color: var(--ink-soft); }
+/* The robot's loop: a row of steps that opens on its own turn; the current step is solid ink, the loop arrow closes it. */
+.cw-steps { display: none; flex-wrap: wrap; align-items: center; gap: 0.3cqw; margin: 0.15cqw 0 0; padding: 0; list-style: none; }
+.cw-steps[data-open] { display: flex; }
+.cw-steps li { padding: 0.1cqw 0.45cqw; border: 0.15cqw dashed var(--dash); border-radius: 0.4cqw; font: 300 0.8cqw/1.4 var(--font-ui); color: var(--ink-soft); transition: background 0.25s, color 0.25s; }
+.cw-steps li:not(:last-child):not(.cw-loop)::after { content: ''; }
+.cw-steps li[data-on] { border: 0.15cqw solid var(--ink); background: var(--ink); color: var(--card); font-weight: 500; }
+.cw-steps .cw-loop { border: none; padding: 0 0.2cqw; font-size: 1.1cqw; color: var(--ink); }
+/* The chosen point's label, placed over it each frame. */
+.cw-tag { position: absolute; translate: -50% calc(-100% - 1.4cqw); padding: 0.15cqw 0.6cqw; background: var(--gold); color: var(--gold-ink); font: 500 0.9cqw/1.4 var(--font-ui);
+  font-variant-numeric: tabular-nums; white-space: nowrap; border-radius: 0.3cqw; box-shadow: 0.2cqw 0.3cqw 0 rgba(53, 54, 50, 0.18); opacity: 0; pointer-events: none; }
+.cw-tag:empty { display: none; }
+.cw-note { bottom: 2.4cqw; }
+/* D-125: the resident's card, after the game's field card: comfort, then "Why this much", one row per term. */
+.rs-card { opacity: 1; gap: 0.45cqw; }
+.rs-bar { height: 0.45cqw; border: 0.12cqw solid var(--ink); border-radius: 1cqw; overflow: hidden; }
+.rs-bar i { display: block; height: 100%; background: var(--gold); transition: width 0.3s; }
+.rs-why { margin: 0.4cqw 0 0; font: 400 0.9cqw var(--font-title); letter-spacing: 0.02em; }
+.rs-reasons { display: grid; gap: 0.3cqw; margin: 0; padding: 0; list-style: none; }
+.rs-reasons li { display: grid; grid-template-columns: 3.2cqw 1fr; gap: 0.5cqw; align-items: baseline; padding: 0.25cqw 0.4cqw; border-radius: 0.3cqw;
+  font: 300 0.82cqw/1.35 var(--font-ui); color: var(--ink-soft); transition: opacity 0.35s, background 0.35s; }
+.rs-reasons li b { font-weight: 600; color: var(--ink); }
+.rs-reasons li[data-lit] { background: rgba(240, 185, 58, 0.28); outline: 0.15cqw dashed var(--gold); }
+.rs-reasons li[data-dim] { opacity: 0.38; }
+.rs-points { font: 600 0.9cqw var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink); }
+.rs-reasons li[data-tone='down'] .rs-points { color: #a5452f; }
+.rs-peek { margin: 0.2cqw 0 0; font: 300 0.85cqw var(--font-ui); color: var(--ink-soft); }
+.rs-peek b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rs-was { margin-left: 0.4cqw; font-size: 0.75cqw; color: #9a978d; }
+.rs-card { margin-top: 1.2cqw; }
+/* D-126: its home against the free place, by the rule it moves by. */
+.rs-weigh { margin: 0.2cqw 0 0; font: 300 0.85cqw var(--font-ui); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.rs-weigh b { font-weight: 600; color: var(--ink); }
+.rs-go { margin-left: 0.4cqw; padding: 0 0.35cqw; border-radius: 0.3cqw; background: var(--gold); color: var(--gold-ink); font-weight: 500; }
