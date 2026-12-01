@@ -1,0 +1,79 @@
+{
+  "id": "a01-08-station",
+  "title": "A01-08 - surface station: train arrives, passengers alight and board",
+  "episode": "home-arrival",
+  "duration": 12.5,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "script"
+  },
+  "script": {
+    "camera": {
+      "from": {
+        "position": [
+          -0.2131870574348354,
+          -2.499905428840373,
+          1.605042343480208
+        ],
+        "lookAt": [
+          0.6447179943349256,
+          -1.7790911448726368,
+          0.9086044853937868
+        ],
+        "fov": 42
+      },
+      "to": {
+        "position": [
+          -0.09809010247032957,
+          -2.339994045563709,
+          1.5628399684707097
+        ],
+        "lookAt": [
+          0.6447179943349256,
+          -1.7790911448726368,
+          0.9086044853937868
+        ],
+        "fov": 42
+      },
+      "ease": "sine.inOut",
+      "up": [
+        0.47400464197717934,
+        -0.817929833162894,
+        0.3260527371549058
+      ]
+    },
+    "sim": {
+      "from": 18000,
+      "to": 18375,
+      "ease": "none"
+    },
+    "drifter": {
+      "visible": false,
+      "place": "space",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        0,
+        0,
+        0
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.7,
+      "exposure": 1
+    },
+    "follow": null,
+    "actors": [],
+    "stationVisit": true
+  }
+}
