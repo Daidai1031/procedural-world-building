@@ -37,6 +37,8 @@ import { ShovelT } from './ui/kit/ShovelT'
 import { IntroMute, SettingsMenu } from './ui/SoundToggle'
 import { QualityGovernor } from './ui/QualityGovernor'
 import { qualityDpr, useQuality } from './state/quality'
+import { useRecordFrame, useRecordFrameDocument, useRecordFrameKeys } from './state/recordFrame'
+import { RecordInfo } from './ui/RecordInfo'
 import { SurfaceCamera } from './views/SurfaceCamera'
 import type { SceneStage, StageActor } from './views/stageFraming'
 import { inspectVisit, type FieldCard, type VisitPose } from './systems/fieldVisit'
@@ -118,6 +120,11 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const quality = useQuality(state => state.level)
   const [outfitOpen, setOutfitOpen] = useState(false)
   const introOpen = introPhase !== 'done' || outfitOpen
+  // D-120: only the scene, in a 16:9 frame, for screen recording. Never during the opening, where its dialogs lead on.
+  useRecordFrameKeys()
+  const recordSize = useRecordFrame(state => state.size)
+  const recording = useRecordFrame(state => state.on) && !introOpen
+  useRecordFrameDocument(recording, recordSize)
   const cinematic = introOpen && introPhase !== 'guide'
   // The guide step asks the player to use the real controls, so only the earlier intro phases lock the page.
   const guideLocked = introOpen && introPhase !== 'guide'
@@ -566,7 +573,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   return (
     <>
     <Starfield view={viewMode} />
-    <main inert={guideLocked || bankrupt} aria-hidden={guideLocked || bankrupt || undefined} data-intro={introPhase === 'overview' ? 'overview' : cinematic ? 'wave' : undefined} data-view={viewMode} data-surface={world.surface} data-visiting={visiting ? '' : undefined}>
+    <main inert={guideLocked || bankrupt} aria-hidden={guideLocked || bankrupt || undefined} data-intro={introPhase === 'overview' ? 'overview' : cinematic ? 'wave' : undefined} data-view={viewMode} data-surface={world.surface} data-visiting={visiting ? '' : undefined} data-record={recording ? '' : undefined}>
       {introPhase === 'overview' && <div className="arrival-viewport" />}
       <div className="app-topbar">
         <header className="brand">
@@ -582,7 +589,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
           }}><Icon name="home" /></a></nav>
         {saveNote && <p className="save-note" role="status" onAnimationEnd={() => setSaveNote('')}>{saveNote}</p>}
       </div>
-      <Canvas className="world-canvas" camera={{ position: [0, 0, 8], fov: 42 }} dpr={qualityDpr[quality]}
+      <Canvas className="world-canvas" camera={{ position: [0, 0, 8], fov: 42 }} dpr={recording ? Math.min(2, window.devicePixelRatio || 1) : qualityDpr[quality]}
         onPointerMissed={event => { if (event.button === 0) clearFocus() }}
         fallback={<p className="fallback">This game needs a browser with WebGL2 enabled.</p>}>
         {introPhase === 'wave' || introPhase === 'reveal' ? <OpeningGreeting dusk={introPhase === 'reveal'} /> : <>
@@ -643,6 +650,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         </>}
         {debug && perfEnabled() && <PerfProbe />}
       </Canvas>
+      {recording && <div className="record-frame" aria-hidden="true" />}
+      {recording && <RecordInfo canMove={!surfaceSite && !cinematic && !pulledBack} />}
       {debug && perfEnabled() && <PerfPanel />}
       <div className="left-sidebar" data-folded={folded.left && !visiting}>
         {visiting ? null : <>

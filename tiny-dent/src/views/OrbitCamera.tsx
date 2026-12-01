@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { ORBIT_DISTANCE } from '../systems/systemView'
 import { systemViewFrame, useSystemView } from '../state/systemView'
+import { cameraMoveAt, stopCameraMove, useCameraMove } from '../state/cameraMove'
 
 // VIEW-01: right drag orbits the camera. The planet itself never auto-rotates.
 // D-049: the angles are shared with SystemCamera. In orbit view this component places the camera; while the
@@ -34,6 +35,8 @@ export function OrbitCamera({ onWheel }: { onWheel: (direction: number) => void 
     const pointerDown = (event: PointerEvent) => {
       if (event.button !== 2) return
       event.preventDefault()
+      // A hand on the camera ends a scripted move at once.
+      stopCameraMove()
       dragging = true
       lastX = event.clientX
       lastY = event.clientY
@@ -77,6 +80,22 @@ export function OrbitCamera({ onWheel }: { onWheel: (direction: number) => void 
       canvas.style.cursor = ''
     }
   }, [camera, gl, onWheel])
+
+  // D-120: a scripted move (the recording rail's buttons) turns the same angles, timed by the clock, not the frame rate.
+  useFrame(() => {
+    const move = useCameraMove.getState().move
+    if (!move || useSystemView.getState().phase !== 'orbit') return
+    const at = cameraMoveAt(move, (performance.now() - move.startedAt) / 1000)
+    systemViewFrame.azimuth = at.azimuth
+    systemViewFrame.polar = at.polar
+    camera.position.set(
+      ORBIT_DISTANCE * Math.sin(at.polar) * Math.sin(at.azimuth),
+      ORBIT_DISTANCE * Math.cos(at.polar),
+      ORBIT_DISTANCE * Math.sin(at.polar) * Math.cos(at.azimuth),
+    )
+    camera.lookAt(0, 0, 0)
+    if (at.done) stopCameraMove()
+  })
 
   return null
 }
