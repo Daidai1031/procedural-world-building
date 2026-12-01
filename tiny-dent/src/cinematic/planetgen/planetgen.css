@@ -1,0 +1,65 @@
+/* D-121: the B01 planet-generation sequence. A 16:9 frame over a live 3D planet; its UI follows the game's hand-drawn
+   look (paper cards, rough ink outlines, brush banners, dashed chips, the gold highlight) in the game's two faces:
+   Black Ops One (--font-title) for the title and banners, Bricolage Grotesque (--font-ui) for everything else, and
+   JetBrains Mono for code. <code> takes the browser's own monospace unless its font is set on it directly, and on this
+   Windows machine that fell back to a CJK serif face. */
+.pg { --pg-mono: 'JetBrains Mono Variable', ui-monospace, monospace; }
+.pg { position: fixed; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 10px; color: var(--ink); font-family: var(--font-ui); }
+.pg[data-clean] { padding: 0; grid-template-rows: minmax(0, 1fr); }
+.pg-controls { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; background: #2c2b29; color: #f3efe6; font: 13px var(--font-ui); }
+.pg-controls button { padding: 3px 10px; border: 1px solid #6b6963; border-radius: 4px; background: #3a3936; color: inherit; font: inherit; cursor: pointer; }
+.pg-controls button:disabled { opacity: 0.4; cursor: default; }
+.pg-controls input[type='range'] { flex: 1 1 200px; }
+.pg-time { font-variant-numeric: tabular-nums; }
+.pg-hint { margin-left: auto; color: #a8a49a; font-size: 12px; }
+.pg-stage { min-height: 0; container-type: size; display: grid; place-items: center; }
+.pg-frame { position: relative; width: min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size; }
+.pg-canvas { position: absolute; inset: 0; }
+.pg-canvas > div { position: absolute !important; inset: 0; }
+.pg-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font: 300 1.6cqw var(--font-ui); }
+.pg-overlay { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.6s; }
+.pg-overlay[data-fade] { opacity: 0; }
+
+/* Brush banner, as the game's .banner */
+.pg-banner { display: inline-block; width: max-content; padding: 0.2cqw 0.9cqw 0.15cqw; background: var(--ink); color: var(--card); font: 400 1.05cqw/1.5 var(--font-title); letter-spacing: 0.03em;
+  clip-path: polygon(0 8%, 4% 0, 30% 6%, 58% 0, 100% 5%, 97% 50%, 100% 96%, 70% 100%, 40% 94%, 6% 100%, 2% 60%); }
+
+/* Left: the variables, centred on the frame's middle line like the planet and the code. */
+.pg-left { position: absolute; left: 1.4cqw; top: 50%; translate: 0 -50%; width: 24.5cqw; display: grid; }
+.pg-title { display: flex; align-items: center; gap: 0.8cqw; max-width: none; margin: 0 0 0 0.6cqw; font: 400 1.8cqw/1.1 var(--font-title); letter-spacing: 0; white-space: nowrap; }
+.pg-title .pg-banner { font-size: 1.3cqw; }
+.pg-seed { margin: 0.5cqw 0 0.3cqw 0.6cqw; font: 300 1.05cqw var(--font-ui); color: var(--ink-soft); }
+/* A row's height opens from nothing; the padding inside the clip leaves room for its banner and the gold outline. */
+.pg-row-wrap { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.5s var(--ease), opacity 0.5s var(--ease); }
+.pg-row-wrap[data-shown] { grid-template-rows: 1fr; opacity: 1; }
+.pg-row-clip { min-height: 0; overflow: hidden; }
+.pg-row-pad { padding: 1.25cqw 0.6cqw 0.2cqw; }
+.pg-seed b { font-weight: 500; color: var(--ink); }
+.pg-row { position: relative; display: grid; gap: 0.35cqw; padding: 1cqw 1cqw 0.65cqw; background: var(--card); border-radius: 0.3cqw; box-shadow: 0.3cqw 0.45cqw 0 rgba(53, 54, 50, 0.14); opacity: 0.5; transition: opacity 0.45s var(--ease); }
+.pg-row::after { content: ''; position: absolute; inset: 0; border: 0.2cqw solid var(--ink); border-radius: inherit; filter: url(#rough); pointer-events: none; }
+.pg-row[data-active] { opacity: 1; }
+.pg-row[data-active]::before { content: ''; position: absolute; inset: -0.5cqw; border: 0.22cqw dashed var(--gold); border-radius: 0.5cqw; }
+.pg-row > .pg-banner { position: absolute; z-index: 1; top: -1cqw; left: 1cqw; }
+.pg-row[data-active] > .pg-banner { background: var(--gold); color: var(--gold-ink); }
+.pg-value { font: 300 1.25cqw/1.1 var(--font-ui); font-variant-numeric: tabular-nums; }
+.pg-slider { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.8cqw; font: 300 0.85cqw var(--font-ui); color: var(--ink-soft); }
+.pg-track { position: relative; height: 0.25cqw; background: var(--ink); border-radius: 1cqw; }
+.pg-track i { position: absolute; top: 50%; width: 1.3cqw; height: 1.3cqw; translate: -50% -50%; border: 0.2cqw solid var(--ink); border-radius: 50%; background: var(--gold); }
+.pg-options { display: flex; flex-wrap: nowrap; gap: 0.3cqw; }
+.pg-options span { padding: 0.1cqw 0.45cqw; border: 0.15cqw dashed var(--dash); border-radius: 0.4cqw; font: 300 0.8cqw/1.4 var(--font-ui); color: var(--ink-soft); }
+.pg-options span[data-on] { border: 0.15cqw solid var(--ink); background: var(--ink); color: var(--card); font-weight: 500; }
+
+/* Right: the code that does it. Key lines large and dark; context small and pale; the rest folded away. */
+.pg-code { position: absolute; right: 1.4cqw; top: 50%; translate: 0 -50%; width: 28.5cqw; display: grid; gap: 1.2cqw; padding: 1.9cqw 1.5cqw 1.4cqw; background: var(--card); border-radius: 0.3cqw;
+  box-shadow: 0.3cqw 0.45cqw 0 rgba(53, 54, 50, 0.14); animation: pg-in 0.5s var(--ease) both; }
+.pg-code::after { content: ''; position: absolute; inset: 0; border: 0.2cqw solid var(--ink); border-radius: inherit; filter: url(#rough); pointer-events: none; }
+.pg-code > .pg-banner { position: absolute; z-index: 1; top: -1cqw; left: 1.2cqw; background: var(--gold); color: var(--gold-ink); }
+.pg-code figure { margin: 0; }
+.pg-code figcaption { margin-bottom: 0.3cqw; font: 300 0.75cqw var(--font-ui); color: #a9a69c; }
+.pg-code pre { margin: 0; font-family: var(--pg-mono); font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pg-code code { display: block; font-family: var(--pg-mono); font-variant-ligatures: none; font-size: 0.72cqw; font-weight: 300; line-height: 1.5; color: #b3b0a6; }
+.pg-code code[data-key] { margin: 0.15cqw 0; font-size: 0.98cqw; line-height: 1.45; font-weight: 600; color: var(--ink); }
+.pg-code .pg-gap { color: #c8c5bb; letter-spacing: 0.2em; }
+
+.pg-cut { position: absolute; left: 50%; bottom: 3cqw; translate: -50% 0; display: flex; align-items: center; gap: 0.7cqw; margin: 0; font: 300 1.05cqw var(--font-ui); }
+@keyframes pg-in { from { opacity: 0; translate: 0 calc(-50% + 0.8cqw); } }
