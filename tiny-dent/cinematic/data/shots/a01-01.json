@@ -1,7 +1,7 @@
 {
   "id": "a01-01",
   "title": "A01-01 — Drifter close-up, attention turns right",
-  "episode": "rock-miners",
+  "episode": "home-arrival",
   "duration": 2.2,
   "owners": {
     "camera": "script",
@@ -14,35 +14,63 @@
     "camera": {
       "from": {
         "position": [
-          2.831,
-          1.15,
-          10.567
+          2.74,
+          1.11,
+          10.53
         ],
         "lookAt": [
           2.23,
-          1.15,
+          1.11,
           10.319
         ],
         "fov": 42
       },
       "to": {
         "position": [
-          2.828,
-          1.15,
-          10.578
+          2.747,
+          1.213,
+          11.044
         ],
         "lookAt": [
-          2.227,
-          1.15,
-          10.33
+          2.417,
+          1.102,
+          10.171
         ],
-        "fov": 42
+        "fov": 45
       },
-      "ease": "sine.inOut"
+      "ease": "sine.inOut",
+      "start": 1.1,
+      "seconds": 3.2,
+      "velocity": {
+        "from": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "lookAt": [
+            0,
+            0,
+            0
+          ]
+        },
+        "to": {
+          "position": [
+            0.1265,
+            0.3768,
+            -0.1359
+          ],
+          "lookAt": [
+            -0.027,
+            0.0216,
+            -0.1087
+          ]
+        }
+      }
     },
     "sim": {
-      "from": 0,
-      "to": 0,
+      "from": 56,
+      "to": 56,
       "ease": "none"
     },
     "drifter": {

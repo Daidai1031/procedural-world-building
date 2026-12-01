@@ -24,6 +24,9 @@
 .cin-shots li { display: flex; align-items: stretch; gap: 2px; border-radius: 4px; }
 .cin-shots li[data-selected] { background: #4b4842; box-shadow: inset 2px 0 var(--cin-accent); }
 .cin .cin-shot { flex: 1; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; text-align: left; background: none; border: 0; padding: 6px; }
+.cin-pick { align-self: center; margin: 0 0 0 4px; accent-color: var(--cin-accent); }
+.cin-picked { display: flex; align-items: center; gap: 6px; margin: 0; padding: 6px 10px; color: var(--cin-dim); border-bottom: 1px solid var(--cin-line); }
+.cin-picked button { margin-left: auto; }
 .cin .cin-remove { background: none; border: 0; color: var(--cin-dim); }
 .cin-index, .cin-dur { color: var(--cin-dim); font-variant-numeric: tabular-nums; }
 .cin-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -31,6 +34,9 @@
 /* Letterboxed 16:9: the largest frame that fits the stage. */
 .cin-frame { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc((100dvh - 164px) * 16 / 9)); outline: 1px solid var(--cin-line); background: transparent; }
 .cin-frame canvas { display: block; }
+.cin-preparing { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 14px; background: rgb(20 20 18 / .94); color: #eee9dd; }
+.cin-preparing p { margin: 0; }
+.cin-preparing progress { width: min(320px, 70vw); accent-color: var(--cin-accent); }
 .cin-inspector { grid-area: inspector; border-left: 1px solid var(--cin-line); padding-bottom: 24px; }
 .cin-section { padding: 10px 12px; border-bottom: 1px solid var(--cin-line); display: grid; gap: 5px; }
 .cin-section header { display: flex; align-items: center; gap: 6px; }

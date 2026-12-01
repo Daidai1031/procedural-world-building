@@ -1,0 +1,205 @@
+{
+  "id": "a01-02",
+  "title": "A01-02 — pull back, the planet appears, the crew follows",
+  "episode": "home-arrival",
+  "duration": 2.1,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "camera": {
+      "from": {
+        "position": [
+          2.74,
+          1.11,
+          10.53
+        ],
+        "lookAt": [
+          2.23,
+          1.11,
+          10.319
+        ],
+        "fov": 42
+      },
+      "to": {
+        "position": [
+          2.747,
+          1.213,
+          11.044
+        ],
+        "lookAt": [
+          2.417,
+          1.102,
+          10.171
+        ],
+        "fov": 45
+      },
+      "ease": "sine.inOut",
+      "start": -1.1,
+      "seconds": 3.2,
+      "velocity": {
+        "from": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "lookAt": [
+            0,
+            0,
+            0
+          ]
+        },
+        "to": {
+          "position": [
+            0.1265,
+            0.3768,
+            -0.1359
+          ],
+          "lookAt": [
+            -0.027,
+            0.0216,
+            -0.1087
+          ]
+        }
+      }
+    },
+    "sim": {
+      "from": 56,
+      "to": 56,
+      "ease": "none"
+    },
+    "drifter": {
+      "visible": true,
+      "place": "space",
+      "from": [
+        2.212,
+        0.886,
+        10.378
+      ],
+      "to": [
+        2.212,
+        0.889,
+        10.378
+      ],
+      "clip": "drift",
+      "ease": "sine.inOut",
+      "face": [
+        2.744,
+        1.15,
+        10.854
+      ],
+      "turn": {
+        "at": -1.3,
+        "seconds": 4.2,
+        "toward": [
+          0,
+          0,
+          0
+        ]
+      },
+      "clipStart": 2.2
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "actors": [
+      {
+        "id": "leveler",
+        "role": "builder",
+        "from": [
+          0.69,
+          0.812,
+          11.764
+        ],
+        "to": [
+          1.843,
+          0.85,
+          10.458
+        ],
+        "at": 0.695,
+        "seconds": 0.905,
+        "ease": "power3.out",
+        "face": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "rigger",
+        "role": "rigger",
+        "from": [
+          0.697,
+          1.236,
+          11.684
+        ],
+        "to": [
+          1.85,
+          1.274,
+          10.378
+        ],
+        "at": 0.865,
+        "seconds": 0.835,
+        "ease": "power3.out",
+        "face": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "miner",
+        "role": "miner",
+        "from": [
+          -0.766,
+          1.334,
+          11.775
+        ],
+        "to": [
+          0.875,
+          1.372,
+          10.15
+        ],
+        "at": 0.916,
+        "seconds": 0.884,
+        "ease": "power3.out",
+        "face": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "gardener",
+        "role": "gardener",
+        "from": [
+          -0.612,
+          0.802,
+          11.77
+        ],
+        "to": [
+          1.03,
+          0.841,
+          10.145
+        ],
+        "at": 1.005,
+        "seconds": 0.895,
+        "ease": "power3.out",
+        "face": [
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  }
+}

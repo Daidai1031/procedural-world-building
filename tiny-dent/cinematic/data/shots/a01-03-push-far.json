@@ -1,0 +1,236 @@
+{
+  "id": "a01-03-push-far",
+  "title": "A01-03 (one take, crew close behind) — the crew follows close behind him, staggered",
+  "episode": "home-arrival",
+  "duration": 1.9,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "camera": {
+      "from": {
+        "position": [
+          2.747,
+          1.213,
+          11.044
+        ],
+        "lookAt": [
+          2.417,
+          1.102,
+          10.171
+        ],
+        "fov": 45
+      },
+      "to": {
+        "position": [
+          1.263,
+          2.543,
+          4.397
+        ],
+        "lookAt": [
+          0.684,
+          2.426,
+          3.786
+        ],
+        "fov": 42
+      },
+      "ease": "sine.inOut",
+      "start": 0,
+      "seconds": 1.9,
+      "velocity": {
+        "from": {
+          "position": [
+            0.1265,
+            0.3768,
+            -0.1359
+          ],
+          "lookAt": [
+            -0.027,
+            0.0216,
+            -0.1087
+          ]
+        },
+        "to": {
+          "position": [
+            -0.0467,
+            0.1961,
+            -0.021
+          ],
+          "lookAt": [
+            -0.1169,
+            0.0396,
+            -0.0665
+          ]
+        }
+      }
+    },
+    "sim": {
+      "from": 56,
+      "to": 113,
+      "ease": "none"
+    },
+    "drifter": {
+      "visible": true,
+      "place": "space",
+      "from": [
+        2.212,
+        0.889,
+        10.378
+      ],
+      "to": [
+        -0.004,
+        2.073,
+        3.709
+      ],
+      "clip": "drift",
+      "ease": "smootherstep",
+      "face": [
+        2.744,
+        1.15,
+        10.854
+      ],
+      "turn": {
+        "at": -3.4,
+        "seconds": 4.2,
+        "toward": [
+          0,
+          0,
+          0
+        ]
+      },
+      "clipStart": 4.3,
+      "turns": [
+        {
+          "at": 0.7,
+          "seconds": 1.2,
+          "toward": [
+            38.298,
+            2.073,
+            -28.43
+          ]
+        }
+      ]
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "actors": [
+      {
+        "id": "leveler",
+        "role": "builder",
+        "from": [
+          -0.369,
+          -0.039,
+          0.08
+        ],
+        "to": [
+          -0.884,
+          0.313,
+          -0.1
+        ],
+        "at": 0,
+        "seconds": 1.9,
+        "ease": "sine.inOut",
+        "face": [
+          0.595,
+          1.039,
+          1.807
+        ],
+        "trail": 0.02,
+        "clockStart": 2.1
+      },
+      {
+        "id": "rigger",
+        "role": "rigger",
+        "from": [
+          -0.362,
+          0.385,
+          0
+        ],
+        "to": [
+          -1.63,
+          0.655,
+          -0.301
+        ],
+        "at": 0,
+        "seconds": 1.9,
+        "ease": "sine.inOut",
+        "face": [
+          0.595,
+          1.039,
+          1.807
+        ],
+        "trail": 0.04,
+        "clockStart": 2.1
+      },
+      {
+        "id": "miner",
+        "role": "miner",
+        "from": [
+          -1.337,
+          0.483,
+          -0.228
+        ],
+        "to": [
+          -2.026,
+          0.086,
+          -0.245
+        ],
+        "at": 0,
+        "seconds": 1.9,
+        "ease": "sine.inOut",
+        "face": [
+          0.595,
+          1.039,
+          1.807
+        ],
+        "trail": 0.06,
+        "clockStart": 2.1
+      },
+      {
+        "id": "gardener",
+        "role": "gardener",
+        "from": [
+          -1.182,
+          -0.048,
+          -0.233
+        ],
+        "to": [
+          -1.075,
+          -0.244,
+          -0.265
+        ],
+        "at": 0,
+        "seconds": 1.9,
+        "ease": "sine.inOut",
+        "face": [
+          0.595,
+          1.039,
+          1.807
+        ],
+        "trail": 0.08,
+        "clockStart": 2.1
+      }
+    ],
+    "residentTime": 0,
+    "residentReveal": {
+      "ids": [
+        "resident-2",
+        "resident-6",
+        "resident-10"
+      ],
+      "at": 1.05,
+      "stagger": 0.15,
+      "rise": 0.45,
+      "lift": 0.055
+    }
+  }
+}

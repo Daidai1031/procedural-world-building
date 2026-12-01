@@ -173,13 +173,14 @@ const setPose = (tuck: number, shut: number, peek: number, shake: number, walk: 
 // RES-08, D-055: calm residents lurk with the crown showing and now and then surface to glance around; hiding sinks
 // further; disturbance nearby stops the peeks and sets the body trembling. Moving and searching stand on the surface.
 // D-059: every planet's residents are its own species, each with its body (render/models/residents.ts) and character.
-export function ResidentsView({ audioActive = true, world, store, visitRef, placesRef, onSurface = false, focusCreature }: {
+export function ResidentsView({ audioActive = true, world, store, visitRef, placesRef, onSurface = false, focusCreature, presentation }: {
   world: World; store: Store
   visitRef?: MutableRefObject<VisitPose | null>
   placesRef?: MutableRefObject<Map<string, Vec3>>
   audioActive?: boolean
   focusCreature?: string | null
   onSurface?: boolean
+  presentation?: () => { time: number; resident: (id: string) => { out: number; lift: number; yaw: number; weight?: number } | undefined }
 }) {
   const group = useRef<Group>(null)
   const seed = store(state => state.seed)
@@ -253,7 +254,8 @@ export function ResidentsView({ audioActive = true, world, store, visitRef, plac
       }
     }
     const burrows = burrowSites(seed)
-    const time = clock.elapsedTime
+    const directed = presentation?.()
+    const time = directed?.time ?? clock.elapsedTime
     const visit = visitRef?.current
     creatureAudio.listener(onSurface ? visit?.feet : undefined, delta)
     const crowd = new Map((visit?.shown ? audiencePlaces(list.filter(resident => !resident.onDuty).map((resident) => ({ id: resident.id, position: resident.position })), visit) : []).map((place) => [place.id, place]))
@@ -273,13 +275,15 @@ export function ResidentsView({ audioActive = true, world, store, visitRef, plac
       // simulation's size is not applied to its drawing a second time.
       const scale = nature.look.scale * (isClayKind(resident.species) ? 1 : resident.size)
       const listening = resident.creatureId === focusCreature
-      const settled = resident.state === 'peeking' || resident.state === 'hiding'
+      const reveal = directed?.resident(resident.id)
+      const settled = !!reveal || resident.state === 'peeking' || resident.state === 'hiding'
       const burrow = resident.burrowId ? burrows.find(item => item.id === resident.burrowId) : undefined
       const level = settled ? disturbanceAt(habitat, resident.home ?? resident.position) : 0
       const fear = Math.min(1, Math.max(0, (level - rules.quietLevel) / (nature.retreatLevel - rules.quietLevel)))
       const plantCover = Math.min(1, plantCoverAt(structures, resident.home ?? resident.position) * nature.look.plants)
-      const out = resident.state === 'peeking' && fear === 0
+      const naturalOut = resident.state === 'peeking' && fear === 0
         ? exposure(resident.id, time, burrow ? look.climb : look.rise, plantCover, nature.look) : 0
+      const out = reveal ? naturalOut + (reveal.out - naturalOut) * (reveal.weight ?? 1) : naturalOut
       // Depths of the model origin below the ground, in model units: lurking shows the crown but keeps the eyes under
       // (a periscope's stalk eye is meant to show), hiding shuts the eyes and shows less crown, peeking clears the eyes.
       const crown = -model.top * (1 - nature.look.crown)
@@ -304,7 +308,7 @@ export function ResidentsView({ audioActive = true, world, store, visitRef, plac
       } else if (settled && burrow) {
         goal = mix(burrow.mouth, burrow.pocket, 0.82 + (tunnelExit(burrow, peek * scale) - 0.82) * out)
       } else if (settled && resident.home) {
-        const depth = resident.state === 'hiding' ? hidden : lurk + (peek - lurk) * out
+        const depth = !reveal && resident.state === 'hiding' ? hidden : lurk + (peek - lurk) * out
         goal = target.set(...resident.home)
         goal.setLength(drawnGround(world, resident.home) + depth * scale)
       } else {
@@ -318,7 +322,7 @@ export function ResidentsView({ audioActive = true, world, store, visitRef, plac
       const mouth = burrow ? walkMouth.set(...burrow.mouth) : null
       const returning = settled && !spot && !listening
       const tunnel = inTunnel.current[index] ?? (returning || (!!mouth && shownAt.length() < mouth.length() - look.walk.near))
-      if (arrival) { shownAt.copy(goal); inTunnel.current[index] = false }
+      if (reveal || arrival) { shownAt.copy(goal); inTunnel.current[index] = false }
       else if (mouth && settled) {
         inTunnel.current[index] = stepBurrowMotion(shownAt, goal, mouth, tunnel, returning, look.walk.near, ease,
           destination => walkOnGround(world, shownAt, destination, delta, ease))
@@ -372,11 +376,12 @@ export function ResidentsView({ audioActive = true, world, store, visitRef, plac
       const looking = arrival || listening || spot?.manner === 'follow' ? 0 : resident.state === 'searching' ? 1 : out
       const seen = glance.current[index] ?? 0
       const yaw = looking * nature.look.glance * glanceAt(nature.look.glanceStyle, resident.id, index, time, nature.look.glanceRate)
-      glance.current[index] = seen + (yaw - seen) * Math.min(1, delta * 10)
+      glance.current[index] = reveal?.yaw ?? (directed ? yaw : seen + (yaw - seen) * Math.min(1, delta * 10))
       node.quaternion.multiply(turn.setFromAxisAngle(localUp, glance.current[index]))
-      const bob = !arrival && resident.state === 'searching' ? Math.abs(Math.sin(time * 3 + index)) * 0.02 : 0
+      const bob = !reveal && !arrival && resident.state === 'searching' ? Math.abs(Math.sin(time * 3 + index)) * 0.02 : 0
       node.position.copy(shownAt).addScaledVector(up, bob)
-      if (fear > 0 && !spot) {
+      if (reveal) node.position.addScaledVector(up, reveal.lift)
+      if (!reveal && fear > 0 && !spot) {
         const wave = time * Math.PI * 2 * look.tremble.rate + index
         const shake = fear * nature.look.tremble * radius
         node.position.addScaledVector(side, Math.sin(wave) * shake).addScaledVector(facing, Math.sin(wave * 1.37 + index) * shake * 0.6)
@@ -384,12 +389,13 @@ export function ResidentsView({ audioActive = true, world, store, visitRef, plac
       }
       node.scale.setScalar(scale)
       placesRef?.current.set(resident.id, [shownAt.x, shownAt.y, shownAt.z])
-      if (listening) setPose(0, 0, travel.length() > 0.0015 ? 0 : 1, 0, travel.length() > 0.0015 ? 1 : 0)
+      if (reveal) setPose(1, 0, out, 0, 0)
+      else if (listening) setPose(0, 0, travel.length() > 0.0015 ? 0 : 1, 0, travel.length() > 0.0015 ? 1 : 0)
       else if (arrival) setPose(0, 0, 0, 0, 1)
       else if (spot) setPose(0, 0, travel.length() > 0.0015 ? 0 : 1, 0, travel.length() > 0.0015 ? 1 : 0)
       else if (resident.state === 'moving') setPose(0, 0, 0, 0, 1)
       else if (resident.state === 'searching') setPose(0, 0, 1, 0.25, 0)
-      else setPose(1, resident.state === 'hiding' ? 1 : 0, out, fear, 0)
+      else setPose(1, !reveal && resident.state === 'hiding' ? 1 : 0, out, reveal ? 0 : fear, 0)
       model.update(pose, time, delta, nature.look.gait)
       if (arrival && arrival.batch.elapsed >= stepDownSeconds) stepping.current.delete(resident.creatureId)
     })

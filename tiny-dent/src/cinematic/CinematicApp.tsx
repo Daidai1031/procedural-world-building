@@ -4,11 +4,13 @@ import { PerspectiveCamera } from 'three'
 import { Starfield } from '../ui/Starfield'
 import { CinematicScene, bakeStep, simFor, type SceneHandle } from './Scene'
 import { Inspector } from './ui/Inspector'
-import { episodeOf, orderedShots, selectShot, selectedShot, setTime, useCinematic } from './state'
+import { episodeOf, orderedShots, play, playlist, selectShot, selectedShot, setTime, useCinematic } from './state'
 import { saveData, canSaveFiles } from './data'
 import { canExport, exportVideo } from './exporter'
 import { defaultOwners, validateOwners, type Episode, type Shot } from './model'
 import { theatreStudio } from './studio'
+import { preparePlayback } from './preload'
+import { preparePreview } from './sim/preview'
 
 const next = (id: string, taken: string[]) => { let n = 2; while (taken.includes(`${id}-${n}`)) n += 1; return `${id}-${n}` }
 
@@ -18,9 +20,33 @@ export function CinematicApp() {
   const episode = useCinematic(state => episodeOf(state, selectedShot(state)))
   const clean = useCinematic(state => state.clean)
   const exporting = useCinematic(state => state.exporting)
+  const preparing = useCinematic(state => state.preparing)
+  const playing = useCinematic(state => state.playing)
   const handle = useMemo<SceneHandle>(() => ({ rig: null, shotCamera: new PerspectiveCamera(35, 16 / 9, 0.01, 60), editCamera: new PerspectiveCamera(45, 16 / 9, 0.01, 200) }), [])
   const glRef = useRef<HTMLCanvasElement | null>(null)
   useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { __cinematicHandle: handle }) }, [handle])
+  useEffect(() => {
+    if (!preparing) return
+    if (!playing) { useCinematic.setState({ preparing: null }); return }
+    const state = useCinematic.getState(), current = selectedShot(state)
+    if (!state.data || !current) return
+    let stopped = false
+    const cancelled = () => stopped || !useCinematic.getState().playing
+    const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    const shots = (state.sequence ? playlist(state) : [current]).filter(shot => shot.episode === current.episode)
+    const preview = preparePreview(shots, state.data.episodes)
+    void preparePlayback({
+      episodes: preview.episodes, bake: preview.step, frame, cancelled,
+      progress: (done, total) => { if (!cancelled()) useCinematic.setState({ preparing: { done, total } }) },
+      ready: async () => {
+        while (!cancelled() && handle.prepare?.episode !== current.episode) await frame()
+        if (!cancelled()) await handle.prepare!.run()
+      },
+    }).then(ready => { if (ready && !cancelled()) useCinematic.setState({ preparing: null }) })
+      .catch(error => { if (!cancelled()) useCinematic.setState({ playing: false, preparing: null,
+        note: `Preparation failed: ${error instanceof Error ? error.message : error}` }) })
+    return () => { stopped = true }
+  }, [!!preparing, playing, shot?.id, handle])
 
   // The render loop. frameloop="never" lets this one loop own both clocks: the shot time `t`, and the render clock that
   // the game's views animate by (it only moves forwards, so scrubbing back never gives them a negative frame time).
@@ -33,22 +59,28 @@ export function CinematicApp() {
       const delta = Math.min(0.1, (now - last) / 1000)
       last = now
       const current = selectedShot(state)
-      if (state.playing && current) {
+      if (state.playing && !state.preparing && current) {
         let t = state.t + delta
         if (t >= current.duration) {
-          const order = state.data ? orderedShots(state.data) : []
-          const at = order.findIndex(s => s.id === current.id)
-          if (state.sequence && at >= 0 && at < order.length - 1) { selectShot(order[at + 1].id); useCinematic.setState({ playing: true }); t = 0 }
-          else t = state.sequence ? current.duration : 0
-          if (state.sequence && at === order.length - 1) useCinematic.setState({ playing: false })
+          // In sequence the playlist plays through once and stops on its last frame; otherwise the shot loops.
+          const order = playlist(state)
+          const at = state.sequence ? order.findIndex(s => s.id === current.id) : -1
+          if (at >= 0 && at < order.length - 1) {
+            const next = order[at + 1]
+            selectShot(next.id)
+            useCinematic.setState({ playing: true, preparing: next.episode !== current.episode ? { done: 0, total: 1 } : null })
+            t -= current.duration
+          }
+          else if (at >= 0) { t = current.duration; useCinematic.setState({ playing: false }) }
+          else t = 0
         }
         setTime(t)
       }
-      clock += delta
+      clock += state.preparing ? 0 : delta
       advance(clock)
       // Spare time fills the episode's snapshots, so later jumps restore instead of replaying.
       const ep = episodeOf(state, current)
-      if (ep) {
+      if (ep && !state.preparing && !state.playing) {
         const baked = bakeStep(ep, state.playing ? 3 : 12)
         if (baked !== state.sim.baked) useCinematic.setState({ sim: { ...useCinematic.getState().sim, baked } })
       }
@@ -61,8 +93,8 @@ export function CinematicApp() {
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if ((event.target as HTMLElement).closest('input, select, textarea')) return
-      if (event.code === 'Space') { event.preventDefault(); useCinematic.setState(s => ({ playing: !s.playing })) }
-      if (event.code === 'Home') setTime(0)
+      if (event.code === 'Space') { event.preventDefault(); if (useCinematic.getState().playing) useCinematic.setState({ playing: false }); else play() }
+      if (event.code === 'Home') play(true)
       if (event.code === 'Escape' && useCinematic.getState().clean) leaveClean()
     }
     window.addEventListener('keydown', key)
@@ -75,10 +107,11 @@ export function CinematicApp() {
     if (clean || exporting) studio.ui.hide(); else studio.ui.restore()
   }, [clean, exporting])
 
-  async function runExport(all: boolean) {
+  async function runExport(sequence: boolean) {
     const state = useCinematic.getState()
     if (!state.data || !shot) return
-    const list = all ? orderedShots(state.data) : [shot]
+    const list = sequence ? playlist(state) : [shot]
+    const all = sequence && list.length === state.data.shots.length
     const { width, height, fps } = state.data.project.export
     const counts = list.map(s => Math.round(s.duration * fps))
     const frames = counts.reduce((a, b) => a + b, 0)
@@ -107,7 +140,8 @@ export function CinematicApp() {
       })
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
-      link.download = `${all ? 'tiny-dent-cinematic' : shot.id}-${width}x${height}-${fps}fps.mp4`
+      const name = all ? 'tiny-dent-cinematic' : list.length > 1 ? `${list[0].id}_to_${list[list.length - 1].id}` : list[0].id
+      link.download = `${name}-${width}x${height}-${fps}fps.mp4`
       link.click()
       useCinematic.setState({ note: `Exported ${frames} frames` })
     } catch (error) {
@@ -124,11 +158,16 @@ export function CinematicApp() {
     {!clean && <ShotList />}
     <div className="cin-stage">
       <div className="cin-frame" style={exporting && exportSize ? { width: exportSize.width, height: exportSize.height } : undefined}>
-        <Canvas frameloop="never" dpr={exporting ? 1 : Math.min(2, window.devicePixelRatio)} camera={handle.shotCamera}
+        <Canvas frameloop="never" dpr={exporting ? 1 : Math.min(1.5, window.devicePixelRatio)} camera={handle.shotCamera}
           gl={{ preserveDrawingBuffer: true }} onCreated={({ gl }) => { glRef.current = gl.domElement }}
           fallback={<p className="fallback">Cinematic Mode needs a browser with WebGL2 enabled.</p>}>
           {shot && episode && <CinematicScene key={episode.id} shot={shot} episode={episode} exportMode={!!exporting} handle={handle} />}
         </Canvas>
+        {preparing && <div className="cin-preparing" role="status" aria-live="polite">
+          <p>Preparing simulation, terrain and materials…</p>
+          <progress value={preparing.done} max={preparing.total} />
+          <button type="button" onClick={() => useCinematic.setState({ playing: false, preparing: null })}>Cancel</button>
+        </div>}
       </div>
     </div>
     {!clean && <Inspector handle={handle} onEpisode={replaceEpisode} />}
@@ -161,16 +200,23 @@ async function save() {
   useCinematic.setState({ note, dirty: note.startsWith('Save failed') })
 }
 
-function Toolbar({ onExport }: { onExport: (all: boolean) => void }) {
-  const { playing, sequence, view, dirty, note, t } = useCinematic()
+function Toolbar({ onExport }: { onExport: (sequence: boolean) => void }) {
+  const { playing, sequence, view, dirty, note, t, picked, data } = useCinematic()
   const shot = useCinematic(selectedShot)
+  const list = data ? playlist(useCinematic.getState()) : []
+  const at = shot ? list.findIndex(s => s.id === shot.id) : -1
+  const before = list.slice(0, Math.max(0, at)).reduce((sum, s) => sum + s.duration, 0)
+  const total = list.reduce((sum, s) => sum + s.duration, 0)
+  const listName = picked.length ? `${list.length} ticked` : 'all shots'
   return <header className="cin-toolbar">
     <strong>Tiny Dent · Cinematic</strong>
     <div className="cin-group">
-      <button type="button" onClick={() => useCinematic.setState({ playing: !playing })} title="Space">{playing ? 'Pause' : 'Play'}</button>
-      <button type="button" onClick={() => { setTime(0); useCinematic.setState({ playing: true }) }} title="Home">Replay</button>
-      <label className="cin-check"><input type="checkbox" checked={sequence} onChange={e => useCinematic.setState({ sequence: e.target.checked })} />Play all shots</label>
-      <span className="cin-time">{t.toFixed(2)} / {shot?.duration.toFixed(2) ?? '–'} s</span>
+      <button type="button" onClick={() => playing ? useCinematic.setState({ playing: false }) : play()} title="Space">{playing ? 'Pause' : 'Play'}</button>
+      <button type="button" onClick={() => play(true)} title="Home">Replay</button>
+      <label className="cin-check" title="Tick shots in the list to choose them; with none ticked, every shot plays">
+        <input type="checkbox" checked={sequence} onChange={e => useCinematic.setState({ sequence: e.target.checked })} />Play in sequence ({listName})</label>
+      <span className="cin-time">{t.toFixed(2)} / {shot?.duration.toFixed(2) ?? '–'} s
+        {sequence && at >= 0 ? ` · ${at + 1}/${list.length} · ${(before + t).toFixed(2)} / ${total.toFixed(2)} s` : ''}</span>
     </div>
     <div className="cin-group">
       <button type="button" data-on={view === 'final' || undefined} onClick={() => useCinematic.setState({ view: 'final' })}>Final camera</button>
@@ -180,7 +226,7 @@ function Toolbar({ onExport }: { onExport: (all: boolean) => void }) {
       <button type="button" onClick={save} title={canSaveFiles ? 'Write cinematic/data' : 'Keep a copy in this browser'}>{dirty ? 'Save*' : 'Save'}</button>
       <button type="button" onClick={enterClean} title="No interface, 16:9, full screen; Esc to leave">Clean view</button>
       <button type="button" disabled={!canExport()} onClick={() => onExport(false)} title={canExport() ? 'Frame by frame MP4 of this shot' : 'Needs WebCodecs (Chrome)'}>Export shot</button>
-      <button type="button" disabled={!canExport()} onClick={() => onExport(true)}>Export all</button>
+      <button type="button" disabled={!canExport()} onClick={() => onExport(true)} title={`One MP4 of ${listName}, in order`}>Export sequence</button>
     </div>
     <span className="cin-note" role="status">{note}</span>
   </header>
@@ -189,6 +235,8 @@ function Toolbar({ onExport }: { onExport: (all: boolean) => void }) {
 function ShotList() {
   const data = useCinematic(state => state.data)
   const shotId = useCinematic(state => state.shotId)
+  const picked = useCinematic(state => state.picked)
+  const pick = (id: string, on: boolean) => useCinematic.setState(state => ({ picked: on ? [...state.picked, id] : state.picked.filter(x => x !== id) }))
   const [dragged, setDragged] = useState<string | null>(null)
   if (!data) return null
   const shots = orderedShots(data)
@@ -203,6 +251,7 @@ function ShotList() {
   }
   const remove = (id: string) => {
     setOrder(data.project.order.filter(x => x !== id), { shots: data.shots.filter(s => s.id !== id) })
+    pick(id, false)
     if (shotId === id) useCinematic.setState({ shotId: data.project.order.find(x => x !== id) ?? null })
   }
   const drop = (target: string) => {
@@ -216,8 +265,10 @@ function ShotList() {
       <button type="button" onClick={() => add(null)}>New</button>
       <button type="button" disabled={!shotId} onClick={() => add(data.shots.find(s => s.id === shotId) ?? null)}>Duplicate</button>
     </header>
+    {picked.length > 0 && <p className="cin-picked">{picked.length} ticked for the sequence <button type="button" onClick={() => useCinematic.setState({ picked: [] })}>Clear</button></p>}
     <ol>{shots.map((s, index) => <li key={s.id} draggable data-selected={s.id === shotId || undefined}
       onDragStart={() => setDragged(s.id)} onDragOver={e => e.preventDefault()} onDrop={() => drop(s.id)} onDragEnd={() => setDragged(null)}>
+      <input type="checkbox" className="cin-pick" checked={picked.includes(s.id)} onChange={e => pick(s.id, e.target.checked)} aria-label={`Play ${s.title} in the sequence`} />
       <button type="button" className="cin-shot" onClick={() => selectShot(s.id)}>
         <span className="cin-index">{String(index + 1).padStart(2, '0')}</span>
         <span className="cin-title">{s.title}</span>

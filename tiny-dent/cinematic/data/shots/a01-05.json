@@ -1,0 +1,427 @@
+{
+  "id": "a01-05",
+  "title": "A01-05 — the crew takes off and fans out to four landing spots; he watches them go",
+  "episode": "home-arrival",
+  "duration": 1.4,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "camera": {
+      "from": {
+        "position": [
+          1.303,
+          2.575,
+          4.607
+        ],
+        "lookAt": [
+          0.61,
+          2.426,
+          3.916
+        ],
+        "fov": 42
+      },
+      "to": {
+        "position": [
+          0.946,
+          2.481,
+          4.423
+        ],
+        "lookAt": [
+          0.636,
+          2.328,
+          3.801
+        ],
+        "fov": 45
+      },
+      "ease": "sine.inOut",
+      "start": 0,
+      "seconds": 1.4,
+      "velocity": {
+        "from": {
+          "position": [
+            0.0139,
+            -0.0443,
+            0.1973
+          ],
+          "lookAt": [
+            0.0506,
+            -0.0937,
+            0.0913
+          ]
+        },
+        "to": {
+          "position": [
+            -0.0705,
+            0.0361,
+            -0.1948
+          ],
+          "lookAt": [
+            -0.0243,
+            -0.0078,
+            -0.1623
+          ]
+        }
+      }
+    },
+    "sim": {
+      "from": 161,
+      "to": 203,
+      "ease": "none"
+    },
+    "drifter": {
+      "visible": true,
+      "place": "space",
+      "from": [
+        -0.004,
+        2.073,
+        3.709
+      ],
+      "to": [
+        -0.004,
+        2.073,
+        3.709
+      ],
+      "clip": "drift",
+      "ease": "none",
+      "face": [
+        2.744,
+        1.15,
+        10.854
+      ],
+      "turn": {
+        "at": -6.9,
+        "seconds": 4.2,
+        "toward": [
+          0,
+          0,
+          0
+        ]
+      },
+      "clipStart": 7.8,
+      "turns": [
+        {
+          "at": -2.8,
+          "seconds": 1.2,
+          "toward": [
+            38.298,
+            2.073,
+            -28.43
+          ]
+        },
+        {
+          "at": -1.5,
+          "seconds": 3.6,
+          "toward": [
+            -1.4032,
+            2.2731,
+            3.4949
+          ]
+        },
+        {
+          "at": 0,
+          "seconds": 1.2,
+          "toward": [
+            45.311,
+            2.073,
+            -17.422
+          ]
+        }
+      ],
+      "gestures": []
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "actors": [
+      {
+        "id": "leveler",
+        "role": "builder",
+        "from": [
+          -0.888,
+          2.386,
+          3.6091
+        ],
+        "to": [
+          0.004,
+          1.184,
+          1.872
+        ],
+        "at": 0.05,
+        "seconds": 1.3,
+        "ease": "power2.inOut",
+        "face": [
+          -0.004,
+          2.233,
+          3.709
+        ],
+        "clockStart": 5.6,
+        "lights": [
+          {
+            "at": -1,
+            "state": "move"
+          }
+        ],
+        "moves": [
+          {
+            "kind": "hop",
+            "at": -1.05,
+            "seconds": 0.3,
+            "amount": 0.03
+          },
+          {
+            "kind": "lean",
+            "at": -0.2,
+            "seconds": 0.3,
+            "amount": 0.35
+          },
+          {
+            "kind": "lean",
+            "at": 1,
+            "seconds": 0.35,
+            "amount": -0.35
+          }
+        ],
+        "turn": {
+          "at": 0,
+          "seconds": 0.3,
+          "toward": [
+            0.004,
+            1.184,
+            1.872
+          ]
+        },
+        "via": [
+          -0.442,
+          3.185,
+          2.741
+        ],
+        "land": {
+          "at": 1,
+          "seconds": 0.4
+        }
+      },
+      {
+        "id": "rigger",
+        "role": "rigger",
+        "from": [
+          -1.6338,
+          2.7279,
+          3.4086
+        ],
+        "to": [
+          -0.75,
+          0.262,
+          1.925
+        ],
+        "at": 0.25,
+        "seconds": 1.1,
+        "ease": "power2.inOut",
+        "face": [
+          -0.004,
+          2.233,
+          3.709
+        ],
+        "clockStart": 5.6,
+        "lights": [
+          {
+            "at": -1,
+            "state": "move"
+          }
+        ],
+        "moves": [
+          {
+            "kind": "hop",
+            "at": -0.81,
+            "seconds": 0.3,
+            "amount": 0.03
+          },
+          {
+            "kind": "lean",
+            "at": -0.1,
+            "seconds": 0.3,
+            "amount": 0.35
+          },
+          {
+            "kind": "lean",
+            "at": 1,
+            "seconds": 0.35,
+            "amount": -0.35
+          }
+        ],
+        "turn": {
+          "at": 0.2,
+          "seconds": 0.3,
+          "toward": [
+            -0.75,
+            0.262,
+            1.925
+          ]
+        },
+        "via": [
+          -1.192,
+          0.895,
+          2.667
+        ],
+        "land": {
+          "at": 1,
+          "seconds": 0.4
+        }
+      },
+      {
+        "id": "miner",
+        "role": "miner",
+        "from": [
+          -2.0293,
+          2.1586,
+          3.466
+        ],
+        "to": [
+          -1.08,
+          1.343,
+          1.362
+        ],
+        "at": 0.35,
+        "seconds": 1,
+        "ease": "power2.inOut",
+        "face": [
+          -0.004,
+          2.233,
+          3.709
+        ],
+        "clockStart": 5.6,
+        "lights": [
+          {
+            "at": -1,
+            "state": "move"
+          }
+        ],
+        "moves": [
+          {
+            "kind": "hop",
+            "at": -0.69,
+            "seconds": 0.3,
+            "amount": 0.03
+          },
+          {
+            "kind": "lean",
+            "at": -0.05,
+            "seconds": 0.3,
+            "amount": 0.35
+          },
+          {
+            "kind": "lean",
+            "at": 1,
+            "seconds": 0.35,
+            "amount": -0.35
+          }
+        ],
+        "turn": {
+          "at": 0.3,
+          "seconds": 0.3,
+          "toward": [
+            -1.08,
+            1.343,
+            1.362
+          ]
+        },
+        "via": [
+          -1.555,
+          0.751,
+          2.414
+        ],
+        "land": {
+          "at": 1,
+          "seconds": 0.4
+        }
+      },
+      {
+        "id": "gardener",
+        "role": "gardener",
+        "from": [
+          -1.0774,
+          1.8282,
+          3.4487
+        ],
+        "to": [
+          0.39,
+          1.952,
+          1.128
+        ],
+        "at": 0.15,
+        "seconds": 1.2,
+        "ease": "power2.inOut",
+        "face": [
+          -0.004,
+          2.233,
+          3.709
+        ],
+        "clockStart": 5.6,
+        "lights": [
+          {
+            "at": -1,
+            "state": "move"
+          }
+        ],
+        "moves": [
+          {
+            "kind": "hop",
+            "at": -0.93,
+            "seconds": 0.3,
+            "amount": 0.03
+          },
+          {
+            "kind": "lean",
+            "at": -0.15,
+            "seconds": 0.3,
+            "amount": 0.35
+          },
+          {
+            "kind": "lean",
+            "at": 1,
+            "seconds": 0.35,
+            "amount": -0.35
+          }
+        ],
+        "turn": {
+          "at": 0.1,
+          "seconds": 0.3,
+          "toward": [
+            0.39,
+            1.952,
+            1.128
+          ]
+        },
+        "via": [
+          -0.344,
+          0.89,
+          2.288
+        ],
+        "land": {
+          "at": 1,
+          "seconds": 0.4
+        }
+      }
+    ],
+    "residentTime": 3.5,
+    "residentReveal": {
+      "ids": [
+        "resident-2",
+        "resident-6",
+        "resident-10"
+      ],
+      "at": -2.45,
+      "stagger": 0.15,
+      "rise": 0.45,
+      "lift": 0.055
+    }
+  }
+}
