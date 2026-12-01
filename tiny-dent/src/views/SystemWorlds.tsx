@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { BoxGeometry, Color, CylinderGeometry, IcosahedronGeometry, MeshBasicMaterial, TetrahedronGeometry, TorusGeometry, type Group, type Mesh, type MeshStandardMaterial, type Texture } from 'three'
 import type { PlanetRegistry } from '../state/planets'
@@ -9,6 +9,8 @@ import { surfaceEnvironment } from '../render/surfaceEnvironment'
 import type { SurfaceKind } from '../content/surfaces'
 import { useWorldGeometry } from '../render/worldMesh'
 import { planetConfig } from '../world/planet'
+import type { PlanetWorld } from '../world/planet'
+import type { RunState } from '../state/runState'
 import { VOXEL_WORLD_SIZE } from '../world/voxels/voxelMath.js'
 import { palette } from '../config/palette'
 import { tuning } from '../config/tuning'
@@ -24,8 +26,9 @@ const appearance = () => smoothstep(tuning.system.fade.otherWorlds[0], tuning.sy
 
 // A visited world keeps the active planet's terrain material, with two extra uniforms: how far it has faded
 // into the paper background, and a small lift toward white while it is hovered.
-function createWorldMaterial(baseRadius: number, surface: SurfaceKind, env: Texture) {
+function createWorldMaterial(baseRadius: number, surface: SurfaceKind, env: Texture, distant = false) {
   const material = createTerrainMaterial([], baseRadius, surface, { env, opaque: true })
+  if (distant && 'transmission' in material) material.transmission = 0
   const uniforms = { uFade: { value: 0 }, uLift: { value: 0 }, uPaper: { value: new Color(palette.background).convertLinearToSRGB() } }
   const terrain = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {
@@ -67,19 +70,23 @@ interface WorldProps {
 }
 
 // Another world's real terrain: its own edited chunk meshes (SYS-02), refreshed only when they change (SYS-04).
-function VisitedWorld({ planet, position, registry }: WorldProps) {
-  const world = useMemo(() => registry.world(planet.seed), [registry, planet.seed])
+export function VisitedWorld({ planet, position, registry, world: suppliedWorld, source, children, reveal, distant = false }: WorldProps & {
+  world?: PlanetWorld; source?: () => RunState | undefined; children?: ReactNode; reveal?: () => number; distant?: boolean
+}) {
+  const world = useMemo(() => suppliedWorld ?? registry.world(planet.seed), [suppliedWorld, registry, planet.seed])
   const group = useRef<Group>(null)
   const mesh = useRef<Mesh>(null)
+  const details = useRef<Group>(null)
   const baseRadius = planetConfig(planet.seed).radius * VOXEL_WORLD_SIZE
   const gl = useThree(state => state.gl)
-  const { material, uniforms } = useMemo(() => createWorldMaterial(baseRadius, world.surface, surfaceEnvironment(gl, world.surface === 'ice' ? 'ice' : 'space')), [baseRadius, world.surface, gl])
+  const { material, uniforms } = useMemo(() => createWorldMaterial(baseRadius, world.surface, surfaceEnvironment(gl, world.surface === 'ice' ? 'ice' : 'space'), distant), [baseRadius, world.surface, gl, distant])
   useEffect(() => () => material.dispose(), [material])
   useWorldGeometry(world, mesh)
 
   useFrame(() => {
-    const fade = appearance()
+    const fade = reveal ? reveal() : appearance()
     if (group.current) group.current.visible = fade > 0.001
+    if (details.current) details.current.visible = !reveal || fade > 0.98
     const { hover, focus } = useSystemView.getState()
     uniforms.uFade.value = fade
     uniforms.uLift.value = hover === planet.seed || focus === planet.seed ? 0.12 : 0
@@ -90,19 +97,22 @@ function VisitedWorld({ planet, position, registry }: WorldProps) {
       onPointerOver={event => { if (!reachable()) return; event.stopPropagation(); setHover(planet.seed); gl.domElement.style.cursor = 'pointer' }}
       onPointerOut={() => { setHover(null); gl.domElement.style.cursor = '' }}
       onClick={event => { if (!reachable() || event.delta > 5 || event.button !== 0) return; event.stopPropagation(); pickWorld(planet.seed) }} />
-    <PlanetReadouts seed={planet.seed} source={() => registry.snapshot(planet.seed)} live={false} />
+    <group ref={details}>
+      <PlanetReadouts seed={planet.seed} source={source ?? (() => registry.snapshot(planet.seed))} live={false} />
+      {children}
+    </group>
   </group>
 }
 
 // A planet only known from a signal has no terrain yet, so it is an outline at its real radius until it is visited (SYS-07).
-function SignalWorld({ planet, position }: WorldProps) {
+export function SignalWorld({ planet, position, reveal }: WorldProps & { reveal?: () => number }) {
   const group = useRef<Group>(null)
   const material = useMemo(() => new MeshBasicMaterial({ color: palette.system.wire, wireframe: true, transparent: true, opacity: 0 }), [])
   useEffect(() => () => material.dispose(), [material])
   const gl = useThree(state => state.gl)
 
   useFrame(() => {
-    const fade = appearance()
+    const fade = reveal ? reveal() : appearance()
     if (group.current) group.current.visible = fade > 0.001
     const { hover, focus } = useSystemView.getState()
     material.opacity = fade

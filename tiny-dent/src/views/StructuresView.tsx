@@ -172,8 +172,9 @@ interface Apron { stage: number; geometry: BufferGeometry; fresh: boolean }
 // While `clearSight` gives points to keep in view (the two speakers of a conversation, head and feet) and the two
 // speakers' feet, any plant or antenna between the camera and those points, or standing between the speakers, is left
 // out until it no longer is.
-export function StructuresView({ store, world, clearSight }: {
+export function StructuresView({ store, world, clearSight, plantDensity = 1 }: {
   store: ReturnType<typeof createRunStore>; world: PlanetWorld
+  plantDensity?: number
   clearSight?: () => { points: Vec3[]; speakers: [Vec3, Vec3] | null } | null
 }) {
   const gl = useThree((state) => state.gl)
@@ -291,6 +292,7 @@ export function StructuresView({ store, world, clearSight }: {
     let apronBudget = REFIT_APRONS
     let apronsChanged = false
     for (const structure of structures) {
+      if (structure.kind === 'plant' && (hashSeed(structure.id) % 1000) / 1000 >= plantDensity) continue
       normal.set(...structure.normal)
       turn.setFromUnitVectors(up, normal)
       if (structure.kind === 'plant' && plantCount < MAX_PLANTS) {

@@ -1,0 +1,194 @@
+{
+  "id": "a01-07-system",
+  "title": "A01-07 - reveal the developing system with a gentle orbit",
+  "episode": "home-arrival",
+  "duration": 7.5,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "script"
+  },
+  "script": {
+    "camera": {
+      "from": {
+        "position": [
+          -3.6139676912699183,
+          3.8,
+          6.084343639741035
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 45
+      },
+      "to": {
+        "position": [
+          23.647,
+          6.86,
+          18.454
+        ],
+        "lookAt": [
+          5.942094210252274,
+          -0.43,
+          3.4456515240297847
+        ],
+        "fov": 45
+      },
+      "ease": "none",
+      "start": 0,
+      "seconds": 7.5,
+      "velocity": {
+        "from": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "lookAt": [
+            0,
+            0,
+            0
+          ]
+        },
+        "to": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "lookAt": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "sim": {
+      "from": 7200,
+      "to": 18000,
+      "ease": "none"
+    },
+    "drifter": {
+      "frame": {
+        "x": -0.42,
+        "y": 0.24,
+        "depth": 3.5,
+        "seconds": 2.8,
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "from": {
+          "x": -0.40910197544967386,
+          "y": 0.5504700045772749,
+          "depth": 2.4010248884750647
+        },
+        "depthArc": {
+          "at": 1.7,
+          "seconds": 3.1,
+          "depth": 4.2
+        },
+        "minDepth": 1,
+        "uprightPitch": 0.16,
+        "finish": {
+          "at": 4.6,
+          "seconds": 1.8,
+          "x": -0.24,
+          "y": 0.06,
+          "depth": 1.65
+        },
+        "wander": {
+          "at": 0,
+          "seconds": 7.5
+        },
+        "faceCamera": {
+          "at": 2.6,
+          "seconds": 1.3
+        }
+      },
+      "visible": true,
+      "place": "space",
+      "from": [
+        -0.004,
+        2.073,
+        3.709
+      ],
+      "to": [
+        -0.004,
+        2.073,
+        3.709
+      ],
+      "clip": "drift",
+      "ease": "none",
+      "face": [
+        2.744,
+        1.15,
+        10.854
+      ],
+      "turn": {
+        "at": -16.3,
+        "seconds": 4.2,
+        "toward": [
+          0,
+          0,
+          0
+        ]
+      },
+      "clipStart": 17.2,
+      "turns": [
+        {
+          "at": -12.2,
+          "seconds": 1.2,
+          "toward": [
+            38.298,
+            2.073,
+            -28.43
+          ]
+        },
+        {
+          "at": -10.899999999999999,
+          "seconds": 3.6,
+          "toward": [
+            -1.4032,
+            2.2731,
+            3.4949
+          ]
+        },
+        {
+          "at": -9.399999999999999,
+          "seconds": 1.2,
+          "toward": [
+            45.311,
+            2.073,
+            -17.422
+          ]
+        }
+      ],
+      "gestures": [],
+      "avoidPlanets": {
+        "seed": "1380",
+        "clearance": 0.6,
+        "influence": 0.3
+      }
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "actors": [],
+    "systemOverview": {
+      "at": 0.5,
+      "seconds": 7,
+      "developmentFrom": 7200
+    }
+  }
+}

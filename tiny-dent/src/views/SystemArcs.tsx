@@ -40,7 +40,10 @@ function marker(size: number) {
 
 // SYS-10: a dashed arc joins each planet to the planets its signals found, an idle dot drifts along it, and a
 // broadcast on the active planet sends a bright pulse along the arcs that start there. Descriptive only.
-export function SystemArcs({ planets, layout, store }: { planets: SystemPlanet[]; layout: SystemLayout; store: ReturnType<typeof createRunStore> }) {
+export function SystemArcs({ planets, layout, store, reveal, time }: {
+  planets: SystemPlanet[]; layout: SystemLayout; store: ReturnType<typeof createRunStore>;
+  reveal?: (seed: string) => number; time?: () => number
+}) {
   const activeSeed = planets.find(({ active }) => active)?.seed
   const key = planets.map(({ seed }) => seed).join()
   const arcs = useMemo(() => systemArcs(planets).filter(({ from, to }) => layout.positions[from] && layout.positions[to]).map(arc => {
@@ -60,25 +63,27 @@ export function SystemArcs({ planets, layout, store }: { planets: SystemPlanet[]
   const point = useMemo(() => new Vector3(), [])
 
   useFrame(({ clock }) => {
-    const fade = smoothstep(tuning.system.fade.marks[0], tuning.system.fade.marks[1], systemViewFrame.pull)
+    const baseFade = smoothstep(tuning.system.fade.marks[0], tuning.system.fade.marks[1], systemViewFrame.pull)
+    const seconds = time ? time() : clock.elapsedTime
     const count = store.getState().signal.broadcastCount
     const broadcast = count !== seen.current
     seen.current = count
     arcs.forEach((arc, index) => {
+      const fade = reveal ? Math.min(reveal(arc.from), reveal(arc.to)) : baseFade
       const shown = fade > 0.001
       arc.line.visible = arc.idle.visible = shown
       if (!shown) { arc.pulse.visible = false; return }
       // The arc draws in from its parent toward the child as the camera pulls back.
       arc.line.geometry.setDrawRange(0, Math.max(2, Math.round(POINTS * fade)))
-      if (broadcast && arc.from === activeSeed && systemViewFrame.pull > 0.5) arc.pulseStart = clock.elapsedTime
-      const along = (clock.elapsedTime - arc.pulseStart) / tuning.signal.pulseSeconds
+      if (broadcast && arc.from === activeSeed && systemViewFrame.pull > 0.5) arc.pulseStart = seconds
+      const along = (seconds - arc.pulseStart) / tuning.signal.pulseSeconds
       const pulsing = arc.pulseStart >= 0 && along >= 0 && along < 1
       arc.pulse.visible = pulsing
       ;(arc.line.material as LineDashedMaterial).opacity = tuning.system.arcOpacity * fade
       ;(arc.line.material as LineDashedMaterial).color.copy(base).lerp(lamp, pulsing ? Math.sin(along * Math.PI) : 0)
       if (pulsing) arc.pulse.geometry.getAttribute('position').setXYZ(0, ...arc.curve.getPoint(along).toArray() as [number, number, number])
       ;(arc.pulse.geometry.getAttribute('position') as BufferAttribute).needsUpdate = true
-      arc.curve.getPoint((clock.elapsedTime * 0.06 + index * 0.37) % 1, point)
+      arc.curve.getPoint((seconds * 0.06 + index * 0.37) % 1, point)
       ;(arc.idle.geometry.getAttribute('position') as BufferAttribute).setXYZ(0, point.x, point.y, point.z).needsUpdate = true
       ;(arc.idle.material as PointsMaterial).opacity = fade * 0.9
     })
