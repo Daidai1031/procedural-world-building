@@ -224,6 +224,9 @@ function flattenChunkIsReached(resolution: number, chunksPerSide: number, chunkI
 // TERR-01, TERR-04: edits live in one sample grid; meshes are derived from it.
 /** Sparse differences from the generated planet: [gap since the last index, value] pairs. Wear is 0..255. */
 export interface WorldEdits { density: number[]; wear: number[]; excavated: number; chips: number }
+export interface WorldPlaybackFrame {
+  density: Float32Array; wear: Uint32Array; chunks: Chunk[]; solidCount: number; edits: number; excavated: number; chips: number
+}
 /** D-119: PlanetWorld.captureSim's exact copy of the simulated ground. */
 export interface WorldSimState {
   density: Float32Array; wear: Float32Array; solidCount: number; excavated: number; edits: number; chips: number
@@ -335,9 +338,32 @@ export class PlanetWorld {
       edits: this.edits, chips: this.chips, chipBudget: this.chipBudget, settleClock: this.settleClock, resting: [...this.resting] }
   }
 
+  capturePlayback(): WorldPlaybackFrame {
+    const edits = this.exportEdits()
+    return { density: new Float32Array(edits.density), wear: new Uint32Array(edits.wear), chunks: this.chunks.slice(),
+      solidCount: this.solidCount, edits: this.edits, excavated: this.excavated, chips: this.chips }
+  }
+
+  presentPlayback(frame: WorldPlaybackFrame) {
+    this.density.set(this.base)
+    this.wear.fill(0)
+    let index = 0
+    for (let i = 0; i < frame.density.length; i += 2) { index += frame.density[i]; this.density[index] = frame.density[i + 1] }
+    index = 0
+    for (let i = 0; i < frame.wear.length; i += 2) { index += frame.wear[i]; this.wear[index] = frame.wear[i + 1] / 255 }
+    this.chunks.splice(0, this.chunks.length, ...frame.chunks)
+    this.solidCount = frame.solidCount
+    this.edits = frame.edits; this.excavated = frame.excavated; this.chips = frame.chips
+    this.dirty.clear()
+    this.lodCache.clear(); this.warmedLod.clear(); this.lodLevels = null; this.pendingLodLevels = null
+  }
+
   // Puts a captured state back into this same world and queues every chunk for a rebuild. `resting` keeps its order,
   // because settling walks it in order; the rebuild goes straight to `dirty` so it does not touch `resting`.
   restoreSim(state: WorldSimState) {
+    // Ground that is the same as the snapshot keeps its meshes: nothing to rebuild, and the level-of-detail cache stays.
+    const sameGround = this.density.length === state.density.length && this.wear.length === state.wear.length
+      && this.density.every((value, i) => value === state.density[i]) && this.wear.every((value, i) => value === state.wear[i])
     this.density.set(state.density)
     this.wear.set(state.wear)
     this.solidCount = state.solidCount
@@ -348,7 +374,9 @@ export class PlanetWorld {
     this.settleClock = state.settleClock
     this.resting.clear()
     for (const [key, age] of state.resting) this.resting.set(key, age)
+    if (sameGround) return
     this.lodCache.clear()
+    this.warmedLod.clear()
     this.lodLevels = null
     this.pendingLodLevels = null
     for (const chunkIndex of this.indices) this.dirty.add(chunkIndex.join('-'))
@@ -365,6 +393,17 @@ export class PlanetWorld {
 
   get dirtyChunkCount() {
     return this.dirty.size
+  }
+
+  /** Cinematic playback keeps one complete mesh resolution while the ground is changing. */
+  useFullDetail() { return this.usePlaybackDetail(0) }
+
+  usePlaybackDetail(level: number) {
+    if (this.lodLevels?.every(value => value === level)) return false
+    this.lodLevels = Array(this.chunksPerSide ** 2).fill(level)
+    this.pendingLodLevels = null
+    this.applyLod()
+    return true
   }
 
   get lodCounts() {
@@ -393,6 +432,28 @@ export class PlanetWorld {
     this.lodLevels = levels
     this.pendingLodLevels = null
     this.applyLod()
+    return true
+  }
+
+  private readonly warmedLod = new Set<string>()
+  /**
+   * D-119: builds what the terrain would need for a camera at `camera` without showing it, so moving the camera there
+   * later costs little. Returns true when that view is ready (or was already), false when the budget ran out first.
+   */
+  warmLod(camera: { x: number; y: number; z: number }, timeBudgetMs: number) {
+    if (this.dirty.size > 0) return false
+    const levels = columnLevels(camera, LOD_MAX_LEVELS)
+    const key = levels.join('')
+    if (this.warmedLod.has(key)) return true
+    const started = performance.now()
+    for (const [chunkX, chunkY, chunkZ] of this.indices) {
+      const chunkKey = `${chunkX}-${chunkY}-${chunkZ}-${levels[chunkZ * this.chunksPerSide + chunkX]}`
+      if (this.lodCache.has(chunkKey)) continue
+      this.lodCache.set(chunkKey, buildLodChunk(this.densityAt, [chunkX, chunkY, chunkZ], levels[chunkZ * this.chunksPerSide + chunkX], this.wearAt))
+      if (performance.now() - started >= timeBudgetMs) return false
+    }
+    buildLodChunks({ field: this.densityAt, levels, hasSnapping: true, cache: this.lodCache, wearAt: this.wearAt })
+    this.warmedLod.add(key)
     return true
   }
 
@@ -693,6 +754,7 @@ export class PlanetWorld {
         this.lodCache.delete(`edges-${key}-${level}`)
       }
       changed = true
+      this.warmedLod.clear()
       if (performance.now() - started >= timeBudgetMs) break
     }
     if (changed && this.dirty.size === 0) this.applyLod()

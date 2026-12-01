@@ -1,0 +1,218 @@
+{
+  "id": "a01-06",
+  "title": "A01-06 - planet transformation: four working robots, infrastructure, growing plants and residents",
+  "episode": "home-arrival",
+  "duration": 8,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "script"
+  },
+  "script": {
+    "camera": {
+      "from": {
+        "position": [
+          0.946,
+          2.481,
+          4.423
+        ],
+        "lookAt": [
+          0.636,
+          2.328,
+          3.801
+        ],
+        "fov": 45
+      },
+      "to": {
+        "position": [
+          -3.6139676912699183,
+          3.8,
+          6.084343639741035
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 45
+      },
+      "ease": "sine.inOut",
+      "start": 0,
+      "seconds": 8,
+      "velocity": {
+        "from": {
+          "position": [
+            -0.0705,
+            0.0361,
+            -0.1948
+          ],
+          "lookAt": [
+            -0.0243,
+            -0.0078,
+            -0.1623
+          ]
+        },
+        "to": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "lookAt": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "orbit": {
+        "pivot": [
+          0,
+          0,
+          0
+        ]
+      },
+      "waypoints": [
+        {
+          "at": 4,
+          "view": {
+            "position": [
+              -4.8,
+              3.8,
+              5.2
+            ],
+            "lookAt": [
+              0,
+              0,
+              0
+            ],
+            "fov": 45
+          }
+        }
+      ]
+    },
+    "sim": {
+      "from": 203,
+      "to": 7200,
+      "ease": "none",
+      "ramp": {
+        "at": 1,
+        "seconds": 3,
+        "rate": 30
+      }
+    },
+    "drifter": {
+      "frame": {
+        "x": 0.68,
+        "y": 0.58,
+        "depth": 2.5,
+        "seconds": 2,
+        "lookAt": [
+          0,
+          0,
+          0
+        ]
+      },
+      "visible": true,
+      "place": "space",
+      "from": [
+        -0.004,
+        2.073,
+        3.709
+      ],
+      "to": [
+        -0.004,
+        2.073,
+        3.709
+      ],
+      "clip": "drift",
+      "ease": "none",
+      "face": [
+        2.744,
+        1.15,
+        10.854
+      ],
+      "turn": {
+        "at": -8.3,
+        "seconds": 4.2,
+        "toward": [
+          0,
+          0,
+          0
+        ]
+      },
+      "clipStart": 9.2,
+      "turns": [
+        {
+          "at": -4.2,
+          "seconds": 1.2,
+          "toward": [
+            38.298,
+            2.073,
+            -28.43
+          ]
+        },
+        {
+          "at": -2.9,
+          "seconds": 3.6,
+          "toward": [
+            -1.4032,
+            2.2731,
+            3.4949
+          ]
+        },
+        {
+          "at": -1.4,
+          "seconds": 1.2,
+          "toward": [
+            45.311,
+            2.073,
+            -17.422
+          ]
+        }
+      ],
+      "gestures": [],
+      "planetOrbit": {
+        "at": 4,
+        "seconds": 4,
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "anchor": [
+          -2.1934716373869754,
+          3.146443187752857,
+          4.22187815366509
+        ],
+        "angle": -12
+      }
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "actors": [],
+    "residentTime": 4.9,
+    "residentReveal": {
+      "ids": [
+        "resident-2",
+        "resident-6",
+        "resident-10"
+      ],
+      "at": -3.85,
+      "stagger": 0.15,
+      "rise": 0.45,
+      "lift": 0.055,
+      "release": {
+        "at": 1.6,
+        "seconds": 0.8
+      }
+    }
+  }
+}

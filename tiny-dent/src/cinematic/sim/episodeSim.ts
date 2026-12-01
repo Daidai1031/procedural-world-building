@@ -6,7 +6,7 @@ import { advanceClock } from '../../systems/history'
 import { stepSimulation } from '../../systems/simulation'
 import { stepSurface } from '../../systems/surface'
 import { forgetNavGraph } from '../../systems/traffic'
-import type { PlanetWorld, WorldSimState } from '../../world/planet'
+import type { PlanetWorld, WorldSimState, WorldPlaybackFrame } from '../../world/planet'
 import type { Episode, EpisodeAction } from '../model'
 
 export const TICK_RATE = tuning.miner.tickRate
@@ -38,7 +38,16 @@ export class SnapshotBank {
 }
 
 function applyAction(store: Store, world: PlanetWorld, action: EpisodeAction) {
-  if (action.kind === 'autopilot') startAutopilot(store, world, action.counts)
+  if (action.kind === 'autopilot') {
+    const deploy = action.deploy
+    if (deploy) store.setState(state => ({
+      robots: state.robots.map(robot => ({ ...robot, position: [...deploy.miner] })),
+      gardeners: state.gardeners.map(robot => ({ ...robot, position: [...deploy.gardener] })),
+      riggers: state.riggers.map(robot => ({ ...robot, position: [...deploy.rigger] })),
+      builders: state.builders.map(robot => ({ ...robot, position: [...deploy.builder] })),
+    }))
+    startAutopilot(store, world, action.counts)
+  }
 }
 
 /**
@@ -47,6 +56,7 @@ function applyAction(store: Store, world: PlanetWorld, action: EpisodeAction) {
  * so a run reached by scrubbing is the same as one played straight through, whichever way it was reached.
  */
 export class EpisodeSim {
+  private presenting = false
   readonly store: Store
   readonly registry: PlanetRegistry
   readonly world: PlanetWorld
@@ -62,6 +72,18 @@ export class EpisodeSim {
   }
 
   get tick() { return this.store.getState().simTick }
+  get isPresenting() { return this.presenting }
+
+  present(state: RunState, world: WorldPlaybackFrame, clock: number, system?: Pick<Snapshot, 'logistics' | 'poachers'>) {
+    this.world.presentPlayback(world)
+    this.store.setState(state, true)
+    this.registry.clock.setState({ tick: clock })
+    if (system) {
+      this.registry.logistics.setState(system.logistics, true)
+      this.registry.poachers.setState(system.poachers, true)
+    }
+    this.presenting = true
+  }
 
   private capture(): Snapshot {
     return {
@@ -101,8 +123,9 @@ export class EpisodeSim {
   seek(target: number, budgetMs = Infinity) {
     target = Math.max(0, Math.min(this.episode.length, Math.round(target)))
     const snapshot = this.bank.latestAtOrBefore(target)
-    if (snapshot && (target < this.tick || snapshot.tick > this.tick)) this.restore(snapshot)
+    if (snapshot && (this.presenting || target < this.tick || snapshot.tick > this.tick)) this.restore(snapshot)
     else if (!snapshot && target < this.tick) throw new Error('no snapshot at tick 0')
+    this.presenting = false
     const started = performance.now()
     while (this.tick < target) {
       this.step()

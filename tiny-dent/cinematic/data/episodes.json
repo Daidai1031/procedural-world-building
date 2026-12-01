@@ -1,5 +1,47 @@
 [
   {
+    "id": "home-arrival",
+    "title": "Home - arrival and planet transformation",
+    "wish": "home",
+    "seed": "1380",
+    "strategy": "The four landed crew members start real autonomous work: mining, levelling, planting, station and warehouse construction, then antennas. Residents respond to the changing habitat.",
+    "actions": [
+      {
+        "tick": 202,
+        "kind": "autopilot",
+        "counts": {
+          "miner": 1,
+          "gardener": 1,
+          "rigger": 1,
+          "builder": 1
+        },
+        "deploy": {
+          "builder": [
+            0.004,
+            1.184,
+            1.872
+          ],
+          "rigger": [
+            -0.75,
+            0.262,
+            1.925
+          ],
+          "miner": [
+            -1.08,
+            1.343,
+            1.362
+          ],
+          "gardener": [
+            0.39,
+            1.952,
+            1.128
+          ]
+        }
+      }
+    ],
+    "length": 18375
+  },
+  {
     "id": "rock-miners",
     "title": "Rock · Miner rush",
     "wish": "home",
