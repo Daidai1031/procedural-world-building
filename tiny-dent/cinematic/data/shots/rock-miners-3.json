@@ -1,0 +1,71 @@
+{
+  "id": "rock-miners-3",
+  "title": "Rock · Miner rush — time-lapse",
+  "episode": "rock-miners",
+  "duration": 12,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        0.792743879352734,
+        0.3699471436979425,
+        0.4844545929377819
+      ],
+      "to": [
+        0.792743879352734,
+        0.3699471436979425,
+        0.4844545929377819
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          7.122,
+          2.868,
+          -1.073
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "to": {
+        "position": [
+          -6.688,
+          2.717,
+          -1.352
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "ease": "sine.inOut"
+    },
+    "sim": {
+      "from": 900,
+      "to": 17400,
+      "ease": "power2.in"
+    }
+  }
+}

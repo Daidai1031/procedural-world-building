@@ -1,0 +1,71 @@
+{
+  "id": "rock-miners-2",
+  "title": "Rock · Miner rush — the crew lands",
+  "episode": "rock-miners",
+  "duration": 6,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        0.792743879352734,
+        0.3699471436979425,
+        0.4844545929377819
+      ],
+      "to": [
+        0.792743879352734,
+        0.3699471436979425,
+        0.4844545929377819
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          6.077,
+          2.566,
+          2.144
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 36
+      },
+      "to": {
+        "position": [
+          5.435,
+          2.189,
+          -0.819
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 36
+      },
+      "ease": "sine.inOut"
+    },
+    "sim": {
+      "from": 0,
+      "to": 900,
+      "ease": "none"
+    }
+  }
+}

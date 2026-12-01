@@ -6,6 +6,7 @@
 | /world-systems/ | From Seed to Habitat | deployment/home/world-systems |
 | /guidebook/ | Worldbuilding Guidebook | worldbuilding-guidebook |
 | /game/ | Tiny Dent | tiny-dent |
+| /game/cinematic/ | Tiny Dent Cinematic Mode (D-119); `/cinematic` redirects here | tiny-dent (second Vite entry) |
 
 The home page is HTML/CSS (`home/index.html`, `home/home-v6.css`, `home/home-v7.css`).
 The independent World Systems article uses `home/world-systems/` and the `home-scene/world-systems.js` entry.

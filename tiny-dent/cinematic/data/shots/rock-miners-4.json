@@ -1,0 +1,71 @@
+{
+  "id": "rock-miners-4",
+  "title": "Rock · Miner rush — on the ground",
+  "episode": "rock-miners",
+  "duration": 8,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": true,
+      "from": [
+        0.8145539996542525,
+        0.157296475743615,
+        0.5583543680906405
+      ],
+      "to": [
+        0.8684557116712514,
+        0.157296475743615,
+        0.4701515666082786
+      ],
+      "clip": "walk",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": "drifter",
+    "camera": {
+      "from": {
+        "position": [
+          2.388,
+          3.228,
+          3.466
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "to": {
+        "position": [
+          2.549,
+          2.607,
+          2.249
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "ease": "power1.inOut"
+    },
+    "sim": {
+      "from": 17400,
+      "to": 18000,
+      "ease": "none"
+    }
+  }
+}

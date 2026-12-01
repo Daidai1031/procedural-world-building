@@ -1,0 +1,71 @@
+{
+  "id": "plastic-balanced-1",
+  "title": "Plastic · Balanced — empty planet",
+  "episode": "plastic-balanced",
+  "duration": 5,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        -0.21577236655587598,
+        0.3699471436979425,
+        0.9036489344322888
+      ],
+      "to": [
+        -0.21577236655587598,
+        0.3699471436979425,
+        0.9036489344322888
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          -1.728,
+          2.963,
+          7.238
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "to": {
+        "position": [
+          -0.139,
+          2.222,
+          5.58
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "ease": "power2.inOut"
+    },
+    "sim": {
+      "from": 0,
+      "to": 0,
+      "ease": "none"
+    }
+  }
+}

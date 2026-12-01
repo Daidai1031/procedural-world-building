@@ -1,0 +1,71 @@
+{
+  "id": "plastic-balanced-3",
+  "title": "Plastic · Balanced — time-lapse",
+  "episode": "plastic-balanced",
+  "duration": 12,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        -0.21577236655587598,
+        0.3699471436979425,
+        0.9036489344322888
+      ],
+      "to": [
+        -0.21577236655587598,
+        0.3699471436979425,
+        0.9036489344322888
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          2.875,
+          2.559,
+          5.748
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "to": {
+        "position": [
+          -0.697,
+          2.425,
+          -6.049
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "ease": "sine.inOut"
+    },
+    "sim": {
+      "from": 900,
+      "to": 17400,
+      "ease": "power2.in"
+    }
+  }
+}

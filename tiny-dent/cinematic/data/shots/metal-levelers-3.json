@@ -1,0 +1,71 @@
+{
+  "id": "metal-levelers-3",
+  "title": "Metal · Levelers — time-lapse",
+  "episode": "metal-levelers",
+  "duration": 12,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        0.7057150283693114,
+        0.3699471436979425,
+        -0.6042395299907447
+      ],
+      "to": [
+        0.7057150283693114,
+        0.3699471436979425,
+        -0.6042395299907447
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          1.213,
+          2.948,
+          -7.304
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "to": {
+        "position": [
+          -3.446,
+          2.793,
+          6.109
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "ease": "sine.inOut"
+    },
+    "sim": {
+      "from": 900,
+      "to": 17400,
+      "ease": "power2.in"
+    }
+  }
+}

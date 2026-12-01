@@ -1,0 +1,71 @@
+{
+  "id": "ice-riggers-3",
+  "title": "Ice · Riggers — time-lapse",
+  "episode": "ice-riggers",
+  "duration": 12,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        -0.9260985357172663,
+        0.3699471436979425,
+        0.0740311624389976
+      ],
+      "to": [
+        -0.9260985357172663,
+        0.3699471436979425,
+        0.0740311624389976
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          -5.399,
+          3.018,
+          5.318
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "to": {
+        "position": [
+          6.529,
+          2.859,
+          -2.985
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "ease": "sine.inOut"
+    },
+    "sim": {
+      "from": 900,
+      "to": 17400,
+      "ease": "power2.in"
+    }
+  }
+}

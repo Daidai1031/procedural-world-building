@@ -224,6 +224,11 @@ function flattenChunkIsReached(resolution: number, chunksPerSide: number, chunkI
 // TERR-01, TERR-04: edits live in one sample grid; meshes are derived from it.
 /** Sparse differences from the generated planet: [gap since the last index, value] pairs. Wear is 0..255. */
 export interface WorldEdits { density: number[]; wear: number[]; excavated: number; chips: number }
+/** D-119: PlanetWorld.captureSim's exact copy of the simulated ground. */
+export interface WorldSimState {
+  density: Float32Array; wear: Float32Array; solidCount: number; excavated: number; edits: number; chips: number
+  chipBudget: number; settleClock: number; resting: [string, number][]
+}
 
 export class PlanetWorld {
   readonly resolution = tuning.grid.resolution
@@ -321,6 +326,32 @@ export class PlanetWorld {
     this.edits += 1
     this.markDirty(() => true)
     this.remeshDirty(Infinity)
+  }
+
+  // D-119: an exact copy of everything the simulation reads from the ground, for the cinematic tool's time scrubbing.
+  // Unlike exportEdits it keeps wear unrounded and the healing clock, so a restored world steps the same way again.
+  captureSim(): WorldSimState {
+    return { density: this.density.slice(), wear: this.wear.slice(), solidCount: this.solidCount, excavated: this.excavated,
+      edits: this.edits, chips: this.chips, chipBudget: this.chipBudget, settleClock: this.settleClock, resting: [...this.resting] }
+  }
+
+  // Puts a captured state back into this same world and queues every chunk for a rebuild. `resting` keeps its order,
+  // because settling walks it in order; the rebuild goes straight to `dirty` so it does not touch `resting`.
+  restoreSim(state: WorldSimState) {
+    this.density.set(state.density)
+    this.wear.set(state.wear)
+    this.solidCount = state.solidCount
+    this.excavated = state.excavated
+    this.edits = state.edits
+    this.chips = state.chips
+    this.chipBudget = state.chipBudget
+    this.settleClock = state.settleClock
+    this.resting.clear()
+    for (const [key, age] of state.resting) this.resting.set(key, age)
+    this.lodCache.clear()
+    this.lodLevels = null
+    this.pendingLodLevels = null
+    for (const chunkIndex of this.indices) this.dirty.add(chunkIndex.join('-'))
   }
 
   // SYS-02/04: changes whenever any chunk mesh is rebuilt, so a viewer can refresh only when the shape really changed.

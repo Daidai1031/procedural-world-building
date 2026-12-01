@@ -1443,3 +1443,56 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   - The warehouse's stock changes when the steal ends, as D-114 has it; the page takes the crate away at 47%.
 - **Step 7, the freight taking the ore (confirmed by the author as proposed):** the company's freight still sells all the warehouse's ore the moment it calls (D-114); it now also records how much it took (`depot.freightLoad`). The warehouse then shows it going for the page's 4.5 seconds from what it held, and only afterwards shows itself empty: the small one's shutter rolls up (0 to 15%), its crates slide out one after another toward the station (15 to 88%), and the shutter comes down (90 to 100%); the large one's gate opens (0 to 10%), the ore runs down the belt toward the station while its heap sinks to nothing (10 to 85%), and the gate shuts (90 to 100%). Only the warehouse's side is drawn, no train. Not played while an expansion plays.
 - **Step 8, wrapping up (confirmed by the author):** on the maps the small warehouse keeps its little house; the large one is a graphite dot in an amber ring, as it looks from above. At the small one, what he takes is shown gone from 47% of his steal, when it is in his arms (the page's `setStock(ore - 1)` there; here the whole take, `warehouseOreTake`); the stock itself still changes when the steal ends. `docs/spec.md` DEP-05 and DEP-08 updated, DEP-10 (levelled pad, expansion, saves) and DEP-11 (Miners waiting for room) added; `docs/roadmap.md` P14 updated.
+
+## D-119 — Cinematic Mode: a separate page that films the real game
+
+- **Date:** 2026-11-30
+- **Status:** accepted; implemented. Checked in a browser in dev and in a production build, and one export was played back. The five default storyboards are a starting point; the author has not yet tuned or watched them.
+- **Context:** the opening animation, story pieces and the final presentation video need the game's own scene, cast and simulation on camera. They are made shot by shot, with camera moves that are planned first and then tuned by eye. Normal play must not change.
+- **Decision:**
+  - **A second page.** `cinematic/index.html` in the game build loads `src/cinematic/` and is served at `/game/cinematic/`; `/cinematic` redirects there in dev and on Hosting. The page never starts the game's session, saves or audio. It renders the game's own views on its own canvas: PlanetView, robots, structures, depot, residents, poacher, roads and atmosphere.
+  - **One clock.** The shot time `t` (`src/cinematic/state.ts`) is the only time.
+    - Each frame, GSAP's paused timeline is moved to `t` and the shot's Theatre sheet is set to `t`. The two are merged into a plain `Rig` (`src/cinematic/timeline.ts`).
+    - The canvas uses `frameloop="never"`. One loop advances `t` and calls `advance()`, so preview and export render the same way.
+  - **One writer per property.** Each channel (camera, fov, sim, drifter, lighting) has one owner:
+    - `script`: GSAP, from the Inspector's from/to values and easing. GSAP gets tweens only for the channels the script owns.
+    - `keys`: Theatre keyframes. Theatre values are read only for the channels the keys own.
+    - A scripted camera moves on an arc round its look-at point, which itself moves from the first look-at to the last (`cameraAt` in `src/cinematic/model.ts`): the direction turns evenly and the distance changes evenly. With the planet's centre as the look-at, this keeps a time-lapse round the planet outside it. The first version moved in a straight line, so a time-lapse that turned 160° passed through the planet and lost it from the frame. Theatre keyframes on the camera still interpolate in a straight line. The edit camera also turns round the shot's look-at, so a close-up can be framed from near the subject.
+  - **The Drifter in space** (for the opening, A01 in `docs/DENT_Final_Review_Storyboard_and_Script.md`). A shot's Drifter is on the ground (walks between two ground points) or in space (floats between two world positions).
+    - In space its pose is read off the shot time (`clipStart` + t), so scrubbing and export give the same pose. The clip's own slow turning is damped to a quarter.
+    - A scripted turn toward a point moves the head first, then the upper body, then the whole body (`drifterTurn`). The twist between them is limited: the upper body to about 34°, the head to about 57°. A turn may start before the shot (`at` < 0), so it carries across a cut.
+    - Saving refuses a shot whose owner table is incomplete. Moving Theatre's playhead also moves the shared clock.
+  - **Episodes.** An episode is a planet plus a strategy (Autopilot crew counts at tick 0), simulated with the game's `stepSimulation` at 30 ticks per game second.
+    - A shot maps its time to simulation ticks (`sim.from` → `sim.to`, eased), so it can play in real time or as a time-lapse.
+    - Shots of the same episode share one run.
+  - **Planets are found by search, not by overriding the config.** `planetConfig(seed)` is read in about forty places. So the tool asks for a material, a shape and a size third, and takes the first `film/signal-N` seed that matches (`sim/planetFinder.ts`). The seed is stored with the episode.
+  - **Scrubbing.** Every 1800 ticks:
+    - the run is captured: the ground's exact density, wear and healing state (`PlanetWorld.captureSim`/`restoreSim`), the run state, and the clock, logistics and poacher record;
+    - the derived navigation graph is rebuilt (`forgetNavGraph`).
+
+    So a tick reached by scrubbing is identical to the same tick played straight through (CIN-04). Spare frame time pre-runs ("bakes") the episode.
+  - **Theatre's editor only in dev.** Only the dev server loads `@theatre/studio`, which is AGPL and several MB. A build plays saved keyframes with `@theatre/core`, which is Apache-2.0.
+  - **Saving.** Shots, episodes, the project order and Theatre's state are JSON files in `tiny-dent/cinematic/data/`.
+    - A dev-server endpoint writes them (`cinematic/devServer.ts`, fixed file names only), and the build bundles them.
+    - Every save also keeps a copy in localStorage.
+  - **Recording.**
+    - A clean view for screen recording: no interface, 16:9, letterboxed, full screen (`?clean`).
+    - A frame-by-frame MP4 export: WebCodecs H.264 + `mp4-muxer`, 1920×1080 at 30 fps by default. It waits for the simulation on every frame. Each video frame is the 3D frame composited over the game's 2D sky.
+- **Measured** with `scripts/cinematic-milestones.ts` on 2026-11-30, 30 game minutes per episode:
+  - Everything visible happens in the first five minutes: station and small warehouse by tick 250–500, roads by tick 1440–2790, and 100 plants by about tick 3600 where plants grow.
+  - No episode expanded the warehouse to the large one, and metal grows no plants.
+  - The balanced plastic crew went bankrupt at tick 38040.
+  - So episodes are 18000 ticks (10 minutes) long.
+  - Speed: headless, the run steps at 1,100–5,700 ticks per second. In the browser, a whole episode bakes in about five seconds, and a 12-second time-lapse plays at about 24 fps with the editor open.
+- **Rock episode is the home planet (the author's choice, 2026-11-30):** the first rock/sphere/small signal seed had relief 0.047, so it looked smoother than the rock the author knows from play. The home planet has relief 0.16. So the rock episode uses the game's home planet (`wish: 'home'`, seed `1380`, radius 0.34), which is the planet a player sees first. Measured on it: station by tick 309, warehouse by tick 506, 100 plants by tick 3323, and 400 plants (the cap) by 5 minutes.
+- **Known limits:**
+  - Robot debris and warehouse dust use `Math.random`, so those particles differ between exports. Everything simulated is identical.
+  - Theatre sequences default to 10 seconds. For a longer shot, raise its sequence length in Theatre's editor before placing keys past 10 s.
+  - The brief's Robots, Residents and Terrain Events rows are not separate Theatre tracks. Robots and residents are moved by the simulation and framed with the Inspector's Follow; the episode's actions are marked on the toolbar scrubber.
+- **Why:** filming the real run keeps the video honest to what the game does. The episode and snapshot model lets each shot be made and remade on its own.
+- **Affects:**
+  - New: `src/cinematic/`, `cinematic/`, `scripts/cinematic-*.ts`, `tests/cinematic.test.ts`.
+  - Game code, unused by the game: `src/world/planet.ts` (`captureSim`/`restoreSim`) and `src/systems/traffic.ts` (`forgetNavGraph`).
+  - `src/systems/fieldVisit.ts`: a type cast, because `@theatre/core` declares a global `Object.entries` overload.
+  - Build and hosting: `vite.config.ts`, `deployment/firebase.json`, `deployment/build.mjs`, `deployment/verify-hosting.mjs`.
+  - Docs: spec CIN-01–CIN-08, roadmap P15.

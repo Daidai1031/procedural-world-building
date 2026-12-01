@@ -181,7 +181,8 @@ export function fieldCardFor(target: FieldTarget, seed: string, nameOf: (seed: s
 }
 
 const goodsWords = (goods: Goods) => {
-  const parts = Object.entries(goods).filter(([, amount]) => (amount ?? 0) > 0)
+  // The cast keeps this typed the same when @theatre/core's global Object.entries overload is in the program (D-119).
+  const parts = (Object.entries(goods) as [string, number | undefined][]).filter(([, amount]) => (amount ?? 0) > 0)
     .map(([key, amount]) => key === 'ore' ? `${amount} ore` : `${amount} ${materials[key as keyof typeof materials].name.toLowerCase()}`)
   return parts.length ? parts.join(', ') : 'nothing'
 }

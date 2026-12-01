@@ -1,0 +1,71 @@
+{
+  "id": "metal-levelers-2",
+  "title": "Metal · Levelers — the crew lands",
+  "episode": "metal-levelers",
+  "duration": 6,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        0.7057150283693114,
+        0.3699471436979425,
+        -0.6042395299907447
+      ],
+      "to": [
+        0.7057150283693114,
+        0.3699471436979425,
+        -0.6042395299907447
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          4.026,
+          2.638,
+          -5.261
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 36
+      },
+      "to": {
+        "position": [
+          0.926,
+          2.25,
+          -5.574
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 36
+      },
+      "ease": "sine.inOut"
+    },
+    "sim": {
+      "from": 0,
+      "to": 900,
+      "ease": "none"
+    }
+  }
+}

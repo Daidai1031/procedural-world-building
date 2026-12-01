@@ -1,0 +1,87 @@
+{
+  "id": "a01-01",
+  "title": "A01-01 — Drifter close-up, attention turns right",
+  "episode": "rock-miners",
+  "duration": 2.2,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "camera": {
+      "from": {
+        "position": [
+          2.831,
+          1.15,
+          10.567
+        ],
+        "lookAt": [
+          2.23,
+          1.15,
+          10.319
+        ],
+        "fov": 42
+      },
+      "to": {
+        "position": [
+          2.828,
+          1.15,
+          10.578
+        ],
+        "lookAt": [
+          2.227,
+          1.15,
+          10.33
+        ],
+        "fov": 42
+      },
+      "ease": "sine.inOut"
+    },
+    "sim": {
+      "from": 0,
+      "to": 0,
+      "ease": "none"
+    },
+    "drifter": {
+      "visible": true,
+      "place": "space",
+      "from": [
+        2.212,
+        0.882,
+        10.378
+      ],
+      "to": [
+        2.212,
+        0.886,
+        10.378
+      ],
+      "clip": "drift",
+      "ease": "sine.inOut",
+      "face": [
+        2.744,
+        1.15,
+        10.854
+      ],
+      "turn": {
+        "at": 0.9,
+        "seconds": 4.2,
+        "toward": [
+          0,
+          0,
+          0
+        ]
+      },
+      "clipStart": 0
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null
+  }
+}

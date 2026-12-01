@@ -1,0 +1,62 @@
+/* D-119: Cinematic Mode. A dark editing frame around the game's own paper-toned picture. */
+.cin {
+  --cin-bg: #2b2a28; --cin-panel: #353431; --cin-line: #4a4844; --cin-text: #ece9e1; --cin-dim: #a9a59b; --cin-accent: #e0a54a;
+  position: relative; z-index: 1; height: 100dvh; display: grid; color: var(--cin-text); font-size: 12px;
+  grid-template-columns: 240px minmax(0, 1fr) 300px; grid-template-rows: 44px minmax(0, 1fr) 96px;
+  grid-template-areas: 'bar bar bar' 'shots stage inspector' 'dock dock dock';
+}
+.cin button, .cin input, .cin select { font: inherit; color: inherit; }
+.cin button { background: #45433f; border: 1px solid var(--cin-line); border-radius: 4px; padding: 4px 9px; cursor: pointer; }
+.cin button:hover:not(:disabled) { background: #55524c; }
+.cin button:disabled { opacity: .45; cursor: default; }
+.cin button[data-on] { background: var(--cin-accent); border-color: var(--cin-accent); color: #2b2a28; }
+.cin input, .cin select { background: #24231f; border: 1px solid var(--cin-line); border-radius: 3px; padding: 2px 4px; min-width: 0; }
+.cin-toolbar { grid-area: bar; display: flex; align-items: center; gap: 18px; padding: 0 14px; background: var(--cin-bg); border-bottom: 1px solid var(--cin-line); }
+.cin-group { display: flex; align-items: center; gap: 6px; }
+.cin-check { display: flex; align-items: center; gap: 4px; color: var(--cin-dim); }
+.cin-time { font-variant-numeric: tabular-nums; color: var(--cin-dim); min-width: 110px; }
+.cin-note { margin-left: auto; color: var(--cin-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cin-shots, .cin-inspector { background: var(--cin-panel); overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+.cin-shots { grid-area: shots; border-right: 1px solid var(--cin-line); }
+.cin-shots header { position: sticky; top: 0; display: flex; align-items: center; gap: 6px; padding: 10px; background: var(--cin-panel); border-bottom: 1px solid var(--cin-line); }
+.cin-shots h2, .cin-section h3 { margin: 0 auto 0 0; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--cin-dim); }
+.cin-shots ol { list-style: none; margin: 0; padding: 4px; }
+.cin-shots li { display: flex; align-items: stretch; gap: 2px; border-radius: 4px; }
+.cin-shots li[data-selected] { background: #4b4842; box-shadow: inset 2px 0 var(--cin-accent); }
+.cin .cin-shot { flex: 1; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; text-align: left; background: none; border: 0; padding: 6px; }
+.cin .cin-remove { background: none; border: 0; color: var(--cin-dim); }
+.cin-index, .cin-dur { color: var(--cin-dim); font-variant-numeric: tabular-nums; }
+.cin-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cin-stage { grid-area: stage; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 12px; }
+/* Letterboxed 16:9: the largest frame that fits the stage. */
+.cin-frame { position: relative; aspect-ratio: 16 / 9; width: min(100%, calc((100dvh - 164px) * 16 / 9)); outline: 1px solid var(--cin-line); background: transparent; }
+.cin-frame canvas { display: block; }
+.cin-inspector { grid-area: inspector; border-left: 1px solid var(--cin-line); padding-bottom: 24px; }
+.cin-section { padding: 10px 12px; border-bottom: 1px solid var(--cin-line); display: grid; gap: 5px; }
+.cin-section header { display: flex; align-items: center; gap: 6px; }
+.cin-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 6px; }
+.cin-row > span { color: var(--cin-dim); }
+.cin-vec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+.cin-key { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px dashed var(--cin-line); }
+.cin .cin-owner { padding: 1px 7px; font-size: 11px; }
+.cin .cin-owner[data-owner='keys'] { background: #3d5a73; border-color: #5d82a3; }
+.cin-meta { margin: 0; color: var(--cin-dim); line-height: 1.5; }
+.cin-empty { padding: 12px; color: var(--cin-dim); }
+.cin-dock { grid-area: dock; background: var(--cin-bg); border-top: 1px solid var(--cin-line); padding: 10px 16px; display: grid; gap: 6px; align-content: start; }
+.cin-scrub { position: relative; padding-bottom: 16px; }
+.cin-scrub input { width: 100%; accent-color: var(--cin-accent); }
+.cin-event { position: absolute; bottom: 0; transform: translateX(-4px); color: var(--cin-accent); font-size: 10px; white-space: nowrap; }
+.cin-status { margin: 0; color: var(--cin-dim); font-variant-numeric: tabular-nums; }
+/* Clean view: only the picture, letterboxed in black, for screen recording. */
+.cin[data-clean] { grid-template-columns: 1fr; grid-template-rows: 1fr; grid-template-areas: 'stage'; overflow: hidden; }
+.cin[data-clean] .cin-stage { padding: 0; }
+/* The frame stays transparent over the game's sky; the bars are a shadow around it. */
+.cin[data-clean] .cin-frame { width: min(100vw, calc(100dvh * 16 / 9)); outline: 0; box-shadow: 0 0 0 100vmax #000; }
+/* Exporting: the frame takes the export size off screen; a veil shows progress. */
+.cin[data-exporting] .cin-stage { overflow: hidden; place-items: start; }
+.cin-export-veil { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; gap: 10px; background: rgb(20 20 18 / .92); text-align: center; font-size: 14px; }
+.cin-export-veil progress { width: 360px; }
+/* The game's stylesheet places header and footer absolutely; inside Cinematic Mode they are grid cells. */
+.cin header, .cin footer, .cin nav, .cin aside, .cin section { position: static; inset: auto; z-index: auto; pointer-events: auto; }
+/* Dev: Theatre's outline floats over the top left; the shot list starts below it. */
+.cin[data-studio] .cin-shots { padding-top: 150px; }

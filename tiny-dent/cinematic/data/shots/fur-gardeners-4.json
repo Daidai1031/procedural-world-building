@@ -1,0 +1,71 @@
+{
+  "id": "fur-gardeners-4",
+  "title": "Fur · Gardeners — on the ground",
+  "episode": "fur-gardeners",
+  "duration": 8,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": true,
+      "from": [
+        -0.33079556543961364,
+        0.157296475743615,
+        -0.930501000861431
+      ],
+      "to": [
+        -0.4262472724094831,
+        0.157296475743615,
+        -0.8908260669076282
+      ],
+      "clip": "walk",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": "drifter",
+    "camera": {
+      "from": {
+        "position": [
+          0.091,
+          2.81,
+          -3.663
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "to": {
+        "position": [
+          -0.644,
+          2.27,
+          -2.889
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "ease": "power1.inOut"
+    },
+    "sim": {
+      "from": 17400,
+      "to": 18000,
+      "ease": "none"
+    }
+  }
+}

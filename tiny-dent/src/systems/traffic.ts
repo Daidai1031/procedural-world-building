@@ -45,6 +45,8 @@ export function navGraph(world: World, seed: string): NavGraph {
   return graph
 }
 export const hasNavGraph = (world: object) => graphs.has(world)
+// D-119: the cinematic tool rebuilds the graph at fixed ticks, so a run reached by scrubbing matches one played straight through.
+export const forgetNavGraph = (world: object) => { graphs.delete(world) }
 
 /** How much cheaper a road makes an edge on this planet's material. Ice melts, so it helps less. */
 export const roadFactorOf = (seed: string) => tuning.roads.factor[planetConfig(seed).surface]

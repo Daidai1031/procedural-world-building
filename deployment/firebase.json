@@ -17,6 +17,11 @@
         "regex": "^/lesson/([^/]+)/?$",
         "destination": "/guidebook/lesson/:1",
         "type": 301
+      },
+      {
+        "regex": "^/cinematic/?$",
+        "destination": "/game/cinematic/",
+        "type": 301
       }
     ],
     "rewrites": [
@@ -31,6 +36,14 @@
       {
         "source": "/game",
         "destination": "/game/index.html"
+      },
+      {
+        "source": "/game/cinematic",
+        "destination": "/game/cinematic/index.html"
+      },
+      {
+        "source": "/game/cinematic/**",
+        "destination": "/game/cinematic/index.html"
       },
       {
         "source": "/game/**",

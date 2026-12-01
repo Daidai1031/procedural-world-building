@@ -1,14 +1,17 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { cinematicDev } from './cinematic/devServer'
 
 // TECH-02, TECH-05: an independent build served at the shared site's /game/ path.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), cinematicDev()],
   base: '/game/',
   // Saved worlds use the guidebook's Firebase project; its VITE_FIREBASE_* values are read from there (CI passes them as environment).
   envDir: '../worldbuilding-guidebook',
   build: {
     rolldownOptions: {
+      // D-119: the Cinematic Mode page is a second entry, served at /game/cinematic/.
+      input: { main: 'index.html', cinematic: 'cinematic/index.html' },
       output: {
         // The libraries are most of the download and change rarely, while the game code changes on every deploy. Separate
         // files let a returning player keep the libraries cached and fetch only the game code again. Total size is

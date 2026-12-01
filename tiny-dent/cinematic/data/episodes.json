@@ -1,0 +1,118 @@
+[
+  {
+    "id": "rock-miners",
+    "title": "Rock · Miner rush",
+    "wish": "home",
+    "seed": "1380",
+    "strategy": "Miners first: four Miners, one Gardener, one Rigger",
+    "actions": [
+      {
+        "tick": 0,
+        "kind": "autopilot",
+        "counts": {
+          "miner": 4,
+          "gardener": 1,
+          "rigger": 1,
+          "builder": 0
+        }
+      }
+    ],
+    "length": 18000
+  },
+  {
+    "id": "metal-levelers",
+    "title": "Metal · Levelers",
+    "wish": {
+      "surface": "metal",
+      "shape": "cube",
+      "size": "large"
+    },
+    "seed": "film/signal-287",
+    "strategy": "Shape the ground: four Levelers, one Miner, one Rigger",
+    "actions": [
+      {
+        "tick": 0,
+        "kind": "autopilot",
+        "counts": {
+          "miner": 1,
+          "gardener": 0,
+          "rigger": 1,
+          "builder": 4
+        }
+      }
+    ],
+    "length": 18000
+  },
+  {
+    "id": "fur-gardeners",
+    "title": "Fur · Gardeners",
+    "wish": {
+      "surface": "fur",
+      "shape": "donut",
+      "size": "medium"
+    },
+    "seed": "film/signal-93",
+    "strategy": "Grow it: four Gardeners, one Miner, one Rigger",
+    "actions": [
+      {
+        "tick": 0,
+        "kind": "autopilot",
+        "counts": {
+          "miner": 1,
+          "gardener": 4,
+          "rigger": 1,
+          "builder": 0
+        }
+      }
+    ],
+    "length": 18000
+  },
+  {
+    "id": "ice-riggers",
+    "title": "Ice · Riggers",
+    "wish": {
+      "surface": "ice",
+      "shape": "apple",
+      "size": "large"
+    },
+    "seed": "film/signal-89",
+    "strategy": "Build up: four Riggers, one of each other robot",
+    "actions": [
+      {
+        "tick": 0,
+        "kind": "autopilot",
+        "counts": {
+          "miner": 1,
+          "gardener": 1,
+          "rigger": 4,
+          "builder": 1
+        }
+      }
+    ],
+    "length": 18000
+  },
+  {
+    "id": "plastic-balanced",
+    "title": "Plastic · Balanced",
+    "wish": {
+      "surface": "plastic",
+      "shape": "nail",
+      "size": "medium"
+    },
+    "seed": "film/signal-36",
+    "strategy": "A bit of everything: two of each robot",
+    "actions": [
+      {
+        "tick": 0,
+        "kind": "autopilot",
+        "counts": {
+          "miner": 2,
+          "gardener": 2,
+          "rigger": 2,
+          "builder": 2
+        }
+      }
+    ],
+    "length": 18000
+  }
+]

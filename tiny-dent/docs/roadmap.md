@@ -51,6 +51,18 @@ The journey cutscene is not a camera that rides the train. A passenger train sou
 
 Implemented 2026-11-16: a simple surface platform uses the existing road service's spaceport direction; the atlas and orbital landing markers include Spaceport, subject to the normal terrain check. Passenger records are committed before presentation. Leaving the surface interrupts the animation without undoing delivery; returning does not replay it. Reduced-motion mode skips the step-down. `tests/logistics.test.ts` checks group delivery, interruption, distinct lanes, cargo, cancellations and off-world silence. Build passes. The full suite currently has one resident-model height failure in `tests/visual.test.ts` (Crystal Crown); browser playback and listening still need verification because browser automation was unavailable.
 
+### P15 — Cinematic Mode for the opening, story pieces and the final video (D-119)
+
+Recorded and built 2026-11-30. Serves P1 (presentation).
+
+- [x] A separate page at `/game/cinematic/` that renders the game's own views on one shared clock (CIN-01/02).
+- [x] Five episodes, each a planet and an Autopilot strategy, with measured milestones; four default shots each (CIN-03).
+- [x] Exact scrubbing through snapshots; baking in spare frame time (CIN-04).
+- [x] Shot list, Inspector, edit and final cameras, Theatre's editor in dev, saving to `cinematic/data` (CIN-05–07).
+- [x] Clean 16:9 view and frame-by-frame MP4 export (CIN-08).
+- [ ] The author tunes the default storyboards shot by shot and watches an export of each episode.
+- [ ] Decide whether robots and residents need their own Theatre tracks beyond Follow (D-119, known limits).
+
 ### P14 — Warehouse, station, and the Star Poacher in Auto (D-114)
 
 Recorded and built 2026-11-29. In Auto the robots used to dig everything before he could; now a warehouse holds what they dig and he steals from it once the ground is empty.

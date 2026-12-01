@@ -6,6 +6,7 @@ const origin = process.env.HOSTING_TEST_URL ?? 'http://127.0.0.1:5002'
 const home = await readFile(new URL('./public/index.html', import.meta.url), 'utf8')
 const guidebook = await readFile(new URL('./public/guidebook/index.html', import.meta.url), 'utf8')
 const game = await readFile(new URL('./public/game/index.html', import.meta.url), 'utf8')
+const cinematic = await readFile(new URL('./public/game/cinematic/index.html', import.meta.url), 'utf8')
 const chapter = await readFile(new URL('./public/world-systems/index.html', import.meta.url), 'utf8')
 for (const [route, expected] of [
   ['/', home],
@@ -22,6 +23,10 @@ for (const [route, expected] of [
   ['/game/', game],
   ['/game/?seed=1380&debug=1', game],
   ['/game/survey/test?seed=1380', game],
+  ['/game/cinematic', cinematic],
+  ['/game/cinematic/', cinematic],
+  ['/game/cinematic/?clean', cinematic],
+  ['/cinematic', cinematic],
   ['/gamebook', home],
 ]) {
   const response = await fetch(new URL(route, origin))
@@ -31,7 +36,7 @@ for (const [route, expected] of [
   console.log('PASS ' + route)
 }
 const checkedAssets = new Set()
-for (const html of [home, chapter, guidebook, game]) {
+for (const html of [home, chapter, guidebook, game, cinematic]) {
   const assets = [...html.matchAll(/(?:src|href)="([^"<>]+\.(?:js|css))"/g)].map(match => match[1])
   assert.ok(assets.length > 0)
   for (const asset of assets) {

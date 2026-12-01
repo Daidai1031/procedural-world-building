@@ -721,6 +721,25 @@ The station footprint is protected from the moment the Rigger reserves the site.
 
 Tests in `tests/depot.test.ts`: the spots, station terrain protection, the build order, nothing changes before the warehouse, a Miner's trip and the freight, a theft from the warehouse (ore first, then material), and waiting while watched with undug ground preferred. D-118: the small warehouse on its levelled, protected pad and an older save's reading, what the model shows against each capacity, where a Miner unloads, the expansion (only when full, stock unchanged, never for the large one), a Miner waiting with its ore, where he steals at each size, and the freight's recorded load.
 
+### 4.35 Cinematic Mode (CIN) — D-119
+
+| ID | Requirement | Priority | Status |
+| --- | --- | --- | --- |
+| CIN-01 | A separate page at `/game/cinematic/` (and `/cinematic`) films the game's own planet, robots, residents, plants, depot, Drifter and materials without changing normal play. | Presentation | built |
+| CIN-02 | One time drives everything. GSAP (scripted channels) and Theatre.js (keyframed channels) are evaluated at the same `t`. Each channel has exactly one owner, and a shot with an incomplete owner table is not saved. | Presentation | built; tested |
+| CIN-03 | Episodes: a planet found by material, shape and size, plus an Autopilot strategy, simulated by the game's own rules. A shot maps its time to simulation ticks, so it can run in real time or as a time-lapse. Five episodes ship: rock/miners, metal/levelers, fur/gardeners, ice/riggers, plastic/balanced. | Presentation | built; storyboards not yet tuned |
+| CIN-04 | Scrubbing to any tick gives the same run as playing to it: snapshots are taken every 1800 ticks, and the navigation graph is rebuilt at each one. | Presentation | built; tested |
+| CIN-05 | Editing tools: a shot list (select, add, duplicate, delete, drag to reorder); a preview that switches between an edit camera (showing the shot camera's frustum) and the final camera; an Inspector; and a scrubber with the episode's actions marked. The Inspector edits camera from/to position, look-at and FOV, duration, easing, follow target, Drifter path and clip, simulation ticks, lighting, strategy counts and channel owners. | Presentation | built |
+| CIN-06 | In dev, Theatre's editor shows one sheet per shot, with Camera, Sim, Drifter and Lighting objects. Its playhead and the scrubber move together. Production carries no editor. | Presentation | built |
+| CIN-07 | Save writes `cinematic/data/*.json` from the dev server and keeps a copy in localStorage; a build bundles the files. | Presentation | built |
+| CIN-08 | Recording: a clean 16:9 full-screen view, and a frame-by-frame MP4 export of one shot or all shots, at the project's size and frame rate. | Presentation | built; one 6 s export checked (1920×1080, 30 fps) |
+| CIN-09 | The Drifter can float in space for the opening: it moves between two world positions and turns toward a point with the head leading, then the upper body, then the whole body. Its pose follows the shot time. | Presentation | built; tested; A01-01 checked by screenshot |
+
+`tests/cinematic.test.ts` checks three things:
+- each stored seed still matches its wish and is the first match;
+- scrubbing back and forth gives the same ground, run state and clock as playing straight through;
+- owner tables.
+
 ## 5. Algorithms and rules
 
 ### 5.0a Planned resident update order

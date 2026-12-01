@@ -1,0 +1,30 @@
+{
+  "order": [
+    "a01-01",
+    "rock-miners-1",
+    "rock-miners-2",
+    "rock-miners-3",
+    "rock-miners-4",
+    "metal-levelers-1",
+    "metal-levelers-2",
+    "metal-levelers-3",
+    "metal-levelers-4",
+    "fur-gardeners-1",
+    "fur-gardeners-2",
+    "fur-gardeners-3",
+    "fur-gardeners-4",
+    "ice-riggers-1",
+    "ice-riggers-2",
+    "ice-riggers-3",
+    "ice-riggers-4",
+    "plastic-balanced-1",
+    "plastic-balanced-2",
+    "plastic-balanced-3",
+    "plastic-balanced-4"
+  ],
+  "export": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  }
+}

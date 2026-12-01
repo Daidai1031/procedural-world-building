@@ -1,0 +1,71 @@
+{
+  "id": "rock-miners-1",
+  "title": "Rock · Miner rush — empty planet",
+  "episode": "rock-miners",
+  "duration": 5,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        0.792743879352734,
+        0.3699471436979425,
+        0.4844545929377819
+      ],
+      "to": [
+        0.792743879352734,
+        0.3699471436979425,
+        0.4844545929377819
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          7.116,
+          3.321,
+          4.348
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "to": {
+        "position": [
+          5.898,
+          2.49,
+          2.081
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "ease": "power2.inOut"
+    },
+    "sim": {
+      "from": 0,
+      "to": 0,
+      "ease": "none"
+    }
+  }
+}

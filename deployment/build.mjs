@@ -37,6 +37,9 @@ const guidebookHtml = await readFile(path.join(guidebook, 'dist/index.html'), 'u
 await readFile(path.join(home, 'index.html'), 'utf8')
 if (!guidebookHtml.includes('/guidebook/assets/')) throw new Error('Guidebook build must use Vite base /guidebook/')
 if (!gameHtml.includes('/game/assets/')) throw new Error('Game build must use Vite base /game/')
+// D-119: Cinematic Mode is the game build's second page.
+const cinematicHtml = await readFile(path.join(game, 'dist/cinematic/index.html'), 'utf8')
+if (!cinematicHtml.includes('/game/assets/')) throw new Error('Cinematic page must use Vite base /game/')
 const collision = await lstat(path.join(guidebook, 'dist/game')).catch(error => {
   if (error.code !== 'ENOENT') throw error
 })
@@ -58,4 +61,4 @@ await cp(path.join(game, 'docs/Drifter Rig Nodes.html'), path.join(output, 'desi
 await cp(path.join(game, 'docs/Ares-9 Design Choices.html'), path.join(output, 'design/robot-design-choices.html'))
 await cp(path.join(guidebook, 'dist'), path.join(output, 'guidebook'), { recursive: true })
 await cp(path.join(game, 'dist'), path.join(output, 'game'), { recursive: true })
-console.log('Assembled deployment/public: home at /, guidebook at /guidebook/, game at /game/')
+console.log('Assembled deployment/public: home at /, guidebook at /guidebook/, game at /game/, cinematic at /game/cinematic/')

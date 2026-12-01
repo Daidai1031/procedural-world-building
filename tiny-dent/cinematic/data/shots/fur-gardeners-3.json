@@ -1,0 +1,71 @@
+{
+  "id": "fur-gardeners-3",
+  "title": "Fur · Gardeners — time-lapse",
+  "episode": "fur-gardeners",
+  "duration": 12,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        -0.35658800544890323,
+        0.3699471436979425,
+        -0.8578951598183238
+      ],
+      "to": [
+        -0.35658800544890323,
+        0.3699471436979425,
+        -0.8578951598183238
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          -5.565,
+          2.497,
+          -2.888
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "to": {
+        "position": [
+          4.018,
+          2.365,
+          4.374
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 34
+      },
+      "ease": "sine.inOut"
+    },
+    "sim": {
+      "from": 900,
+      "to": 17400,
+      "ease": "power2.in"
+    }
+  }
+}

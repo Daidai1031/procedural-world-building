@@ -1,0 +1,71 @@
+{
+  "id": "ice-riggers-4",
+  "title": "Ice · Riggers — on the ground",
+  "episode": "ice-riggers",
+  "duration": 8,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": true,
+      "from": [
+        -0.9871804916731367,
+        0.157296475743615,
+        0.027064655523804743
+      ],
+      "to": [
+        -0.9789435867985802,
+        0.157296475743615,
+        0.13010485227142327
+      ],
+      "clip": "walk",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": "drifter",
+    "camera": {
+      "from": {
+        "position": [
+          -4.177,
+          3.396,
+          -1.473
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "to": {
+        "position": [
+          -3.561,
+          2.743,
+          -0.338
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "ease": "power1.inOut"
+    },
+    "sim": {
+      "from": 17400,
+      "to": 18000,
+      "ease": "none"
+    }
+  }
+}

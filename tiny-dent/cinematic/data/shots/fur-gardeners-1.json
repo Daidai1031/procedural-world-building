@@ -1,0 +1,71 @@
+{
+  "id": "fur-gardeners-1",
+  "title": "Fur · Gardeners — empty planet",
+  "episode": "fur-gardeners",
+  "duration": 5,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        -0.35658800544890323,
+        0.3699471436979425,
+        -0.8578951598183238
+      ],
+      "to": [
+        -0.35658800544890323,
+        0.3699471436979425,
+        -0.8578951598183238
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          -2.787,
+          2.891,
+          -6.704
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "to": {
+        "position": [
+          -3.09,
+          2.168,
+          -4.484
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 32
+      },
+      "ease": "power2.inOut"
+    },
+    "sim": {
+      "from": 0,
+      "to": 0,
+      "ease": "none"
+    }
+  }
+}

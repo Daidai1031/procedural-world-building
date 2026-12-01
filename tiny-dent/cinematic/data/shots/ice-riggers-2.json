@@ -1,0 +1,71 @@
+{
+  "id": "ice-riggers-2",
+  "title": "Ice · Riggers — the crew lands",
+  "episode": "ice-riggers",
+  "duration": 6,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "keys"
+  },
+  "script": {
+    "drifter": {
+      "visible": false,
+      "from": [
+        -0.9260985357172663,
+        0.3699471436979425,
+        0.0740311624389976
+      ],
+      "to": [
+        -0.9260985357172663,
+        0.3699471436979425,
+        0.0740311624389976
+      ],
+      "clip": "idle",
+      "ease": "none"
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "camera": {
+      "from": {
+        "position": [
+          -6.499,
+          2.7,
+          1.934
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 36
+      },
+      "to": {
+        "position": [
+          -4.12,
+          2.303,
+          4.059
+        ],
+        "lookAt": [
+          0,
+          0,
+          0
+        ],
+        "fov": 36
+      },
+      "ease": "sine.inOut"
+    },
+    "sim": {
+      "from": 0,
+      "to": 900,
+      "ease": "none"
+    }
+  }
+}
