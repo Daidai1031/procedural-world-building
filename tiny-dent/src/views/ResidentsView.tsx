@@ -60,10 +60,16 @@ const mix = (a: readonly number[], b: readonly number[], t: number) => target.se
 // D-055: 0 while lurking, 1 while surfaced. Each resident keeps its own rhythm, so the population never peeks in unison.
 // D-059: how often and how long depend on the species. Every cycle keeps at least a second below ground, so frequent,
 // long peeks never wrap around mid-rise.
-function exposure(id: string, time: number, rise: number, plantCover: number, nature: Temperament['look']) {
+/** How long a resident stays out on each peek and how often it peeks, in seconds; plants close by make both more (D-059). */
+export function peekRhythm(id: string, rise: number, plantCover: number, nature: Temperament['look']) {
   const basePeriod = nature.every[0] + fraction(`${id}:peek-period`) * (nature.every[1] - nature.every[0])
   const timeOut = nature.out + plantCover * look.plants.outBonus
   const period = Math.max(timeOut + 2 * rise + 1, basePeriod * (1 - plantCover * (1 - look.plants.periodScale)))
+  return { timeOut, period }
+}
+
+function exposure(id: string, time: number, rise: number, plantCover: number, nature: Temperament['look']) {
+  const { timeOut, period } = peekRhythm(id, rise, plantCover, nature)
   const into = (time + fraction(`${id}:peek-phase`) * period) % period - (period - timeOut - 2 * rise)
   if (into < 0) return 0
   return ease(0, rise, into) * (1 - ease(timeOut + rise, timeOut + 2 * rise, into))

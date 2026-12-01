@@ -10,6 +10,7 @@ import { randomStream } from '../world/resourceClusters'
 import { suits } from './habitat'
 import { roadRoute } from './traffic'
 import { recordPitResidents } from './history'
+import { siteTerms } from './migration'
 
 type Store = ReturnType<typeof createRunStore>
 type World = Pick<PlanetWorld, 'densityAt'> & Partial<Pick<PlanetWorld, 'wearNear'>>
@@ -365,6 +366,9 @@ function destinations(world: World, state: RunState, resident: Resident, residen
   return [stroll[turn]]
 }
 
+/** Where a resident searching now would go: the home it would choose, with the way there (null if none). */
+export const homeItWouldFind = (world: World, state: RunState, resident: Resident) => nearestHome(world, state, resident, state.residents)
+
 function nearestHome(world: World, state: RunState, resident: Resident, residents: Resident[], wander = false) {
   for (const destination of destinations(world, state, resident, residents, wander)) {
     const path = routeTo(world, state, resident.position, destination.home, destination.burrowId, resident.burrowId, resident.origin !== state.seed)
@@ -377,6 +381,47 @@ function moveToward(position: Vec3, target: Vec3, speed: number) {
   const gap = distance(position, target)
   if (gap <= speed) return { position: target, arrived: true }
   return { position: add(position, scale(add(target, scale(position, -1)), speed / gap)), arrived: false }
+}
+
+/**
+ * D-126: a free place near enough that is clearly better for this resident than its home, with the way there; or null.
+ * Better is measured by its comfort score's terms for the place itself (ground, home, quiet, plants), weighted as its kind
+ * weighs them. Company is left out of the comparison (it still counts in comfort): neighbours that each want to be
+ * elsewhere, such as solitary Sentinels, would otherwise keep moving away from one another.
+ */
+/**
+ * D-126: what a place offers this resident: its comfort terms, weighted as its kind weighs them. Company counts for a
+ * kind that seeks company (Facets come to others); for a solitary kind it is left out, or neighbours that each want to
+ * be alone (Sentinels) would keep moving away from one another.
+ */
+export function placeValue(state: RunState, resident: Resident, home: Home, burrowId: string | null, residents: Resident[] = state.residents) {
+  const { weights, solitary } = speciesHabitat[resident.species]
+  const t = siteTerms(state, { ...resident, home, burrowId, homeValid: true }, residents)
+  return weights.fit * t.fit + weights.stable * t.stable + weights.quiet * t.quiet + weights.plants * t.plants + (solitary ? 0 : weights.company * t.company)
+}
+
+export function betterHome(world: World, state: RunState, resident: Resident, residents: Resident[]) {
+  if (!resident.home) return null
+  const { radius, betterBy } = rules.relocate
+  const value = (home: Home, burrowId: string | null) => placeValue(state, resident, home, burrowId, residents)
+  const here = value(resident.home, resident.burrowId)
+  let best: (Destination & { score: number }) | null = null
+  for (const destination of destinations(world, state, resident, residents, false)) {
+    if (distance(destination.home, resident.home) > radius) continue
+    const score = value(destination.home, destination.burrowId)
+    if (score >= here + betterBy && (!best || score > best.score)) best = { ...destination, score }
+  }
+  if (!best) return null
+  // Its walk is checked to the new home's surface point, as a visitor's is (D-068): the sunk pose it then takes is below
+  // ground by design, and a native's own check would reject every open home for it.
+  const path = routeTo(world, state, resident.position, best.home, best.burrowId, resident.burrowId, true)
+  return path ? { ...best, path, from: here } : null
+}
+
+/** D-126: the free places a resident would weigh against its home (the same list it searches). */
+export function freePlaces(world: World, state: RunState, resident: Resident) {
+  if (!resident.home) return []
+  return destinations(world, state, resident, state.residents, false).filter(d => distance(d.home, resident.home!) <= rules.relocate.radius)
 }
 
 function beginSearch(world: World, state: RunState, resident: Resident, residents: Resident[], wander = false) {
@@ -444,6 +489,14 @@ function stepResident(world: World, state: RunState, resident: Resident, residen
   if (r.disturbedTicks >= nature.fleeTicks && tick - r.lastMoveTick >= rules.cooldownTicks) {
     if (!nature.stand) return beginSearch(world, state, r, residents)
     r.state = 'hiding'
+  }
+  // D-126: a calm resident not at ease, now and then (each on its own beat), weighs the free places nearby; a clearly
+  // better one wins it over.
+  const { every, below } = rules.relocate
+  if (r.homeValid && r.comfort < below && r.disturbedTicks === 0 && tick - r.lastMoveTick >= rules.relocate.cooldown
+    && (tick + hashSeed(`${r.id}:relocate`)) % every === 0) {
+    const better = betterHome(world, state, r, residents)
+    if (better) return { ...r, home: better.home, burrowId: better.burrowId, homeValid: true, peek: null, path: better.path, state: 'moving', searchRetries: 0, lastMoveTick: tick }
   }
   // A visitor that is content where it is stays put; one that is not may go looking (D-068).
   const content = r.origin !== state.seed && r.comfort >= tuning.migration.keepAbove
