@@ -148,12 +148,15 @@ export const tuning = {
     plantMaxSlope: 0.35, antennaMaxSlope: 0.6,
     area: { min: 0.6, default: 2.0, max: 2.4, step: 0.1 },
   },
-  // D-050: the Builder repairs local holes first, then trims isolated bumps.
+  // D-050: the Builder repairs local holes and trims isolated bumps. D-123: it levels first (ground more than
+  // `minBumpHeight` off its neighbourhood, either way, raising dips with soil), then fills holes deeper than
+  // `minHoleDepth` once nothing is left to level; with a
+  // warehouse it carries up to `carry` units of soil: it fetches `fetch` from the warehouse, and keeps what it trims.
   builder: {
     scanTicks: 12, workTicks: 18, hoverHeight: 0.4, travelSpeed: 0.03, arriveDistance: 0.06, maxMoveTicks: 900,
     candidates: 40, levelSamples: 60, blockedScans: 3,
-    pattern: ['fill', 'flatten'],
-    surfaceProbeRadius: 0.38, surfaceProbeSamples: 8, minHoleDepth: 0.09, minBumpHeight: 0.14,
+    pattern: ['flatten', 'fill'], carry: 112, fetch: 56,
+    surfaceProbeRadius: 0.38, surfaceProbeSamples: 8, minHoleDepth: 0.09, minBumpHeight: 0.06,
     flattenRadius: 0.35, fillRadius: 0.18, fillCost: 28,
     structureMargin: 0.15, residentMargin: 0.22, minerClearance: 0.45,
     area: { min: 0.6, default: 1.2, max: 2.4, step: 0.1 },
@@ -176,6 +179,10 @@ export const tuning = {
     wanderEvery: 300, wanderArc: 0.45, burrowBonus: 0.85,
     checkEvery: 15, searchRetryTicks: 90, maxSearchRetries: 6,
     search: { radius: 3.0, candidateLimit: 64, candidateMerge: 0.18, occupiedRadius: 0.3 },
+    // D-126: every `every` ticks a calm resident whose comfort is below `below` (it is not at ease) compares its home with
+    // free places within `radius`; one that scores `betterBy` more (0..1) wins it over, and it moves there; not again for
+    // `cooldown` ticks after any move. A resident at ease stays, so neighbours do not keep regrouping.
+    relocate: { every: 300, radius: 2.0, betterBy: 0.08, below: 0.8, cooldown: 1800 },
     cooldownTicks: 600, advantage: 0.12, companionRadius: 0.9, companionBonus: 0.04, distanceCost: 0.05,
     speed: 0.012, surfaceLift: 0.09, pathStep: 0.07, bodyRadius: 0.1,
     // D-055/D-059: presentation only. A calm resident lurks with `crown` of its height above ground (`hideCrown` while

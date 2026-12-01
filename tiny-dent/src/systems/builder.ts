@@ -9,16 +9,19 @@ import { randomStream } from '../world/resourceClusters'
 import { add, distance, dot, HALF, hoverGoal, hoverStep, scale, sphereDirection, surfaceRadius, unit, type Vec3 } from './geometry'
 import type { WorkArea } from './miner'
 import { groundPoint, pruneStructures } from './structures'
-import { nativeMaterial, nativeStock, settle, unitsFor, withdraw } from './inventory'
+import { deposit, nativeMaterial, nativeStock, settle, unitsFor, withdraw } from './inventory'
 import { addPatch, hasPatch } from './patches'
 import type { MaterialId } from '../content/materials'
+import { warehouseHover, warehouseReady } from './depot'
+import { reportSurvey, tracingSurveys, type SurveyCandidate } from './surveyTrace'
 
 type RunStore = ReturnType<typeof createRunStore>
 const rules = tuning.builder
 
 // D-069: 'patch' lays shipped material under a creature that asked for it. It edits no terrain.
 export type BuilderJob = 'flatten' | 'fill' | 'patch'
-export type BuilderPhase = 'idle' | 'scanning' | 'moving' | 'working' | 'paused' | 'stopped'
+// D-123: 'loading' flies to the warehouse for soil and takes it on board, then goes on to the fill.
+export type BuilderPhase = 'idle' | 'scanning' | 'moving' | 'loading' | 'working' | 'paused' | 'stopped'
 export type BuilderStopReason = 'level' | 'no-soil' | 'no-material' | 'blocked'
 
 // D-026/D-050: one robot that repairs local holes first, then trims isolated obstructions.
@@ -36,6 +39,8 @@ export interface BuilderState {
   stopReason: BuilderStopReason | null
   phaseTicks: number
   resumePhase: BuilderPhase | null
+  /** D-123: soil on board, in units (with a warehouse): what it trimmed, and what it fetched for fills. */
+  load?: number
 }
 
 export function spawnBuilder(seed: string, index = 0): BuilderState {
@@ -86,7 +91,7 @@ export function startBuilder(store: RunStore, id: string) {
 }
 
 export function pauseBuilder(store: RunStore, id: string) {
-  update(store, id, (robot) => ['scanning', 'moving', 'working'].includes(robot.phase)
+  update(store, id, (robot) => ['scanning', 'moving', 'loading', 'working'].includes(robot.phase)
     ? { ...robot, phase: 'paused', resumePhase: robot.phase } : robot)
 }
 
@@ -157,6 +162,9 @@ function survey(world: PlanetWorld, store: RunStore, robot: BuilderState, kind: 
   const { seed } = store.getState()
   let best: { ground: Vec3; off: number } | null = null
   const points = areaPoints(world, seed, `${seed}:${robot.id}:survey:${robot.surveys}`, area, rules.candidates)
+  const trace: SurveyCandidate[] | null = tracingSurveys() && !combs(world, kind) ? [] : null
+  const soil = soilAvailable(store, robot) >= rules.fillCost
+  const { preparedSites } = store.getState()
   if (combs(world, kind)) {
     // Include the requested spot and local homes so a small bald patch is not missed by random surveys.
     points.unshift(groundPoint(world, unit(area.center)), ...store.getState().residents
@@ -175,11 +183,20 @@ function survey(world: PlanetWorld, store: RunStore, robot: BuilderState, kind: 
     }
     const height = Math.hypot(...ground)
     const nearby = localSurfaceLevel(world, ground)
-    const off = kind === 'fill' ? nearby - height : height - nearby
+    // D-123: levelling takes ground off its neighbourhood level either way (a dip only with soil to raise it), short of
+    // a hole, which is left for filling once the area is level.
+    const off = kind === 'fill' ? nearby - height : soil ? Math.abs(height - nearby) : height - nearby
     const threshold = kind === 'fill' ? rules.minHoleDepth : rules.minBumpHeight
-    if (off <= threshold || isProtected(store, ground, reachOf(kind))) continue
+    const hole = nearby - height > rules.minHoleDepth
+    // Each patch of ground is levelled once: ground within reach of a spot it already worked is done, so levelling ends.
+    const levelled = kind === 'flatten' && preparedSites.some(p => distance(p, ground) < rules.flattenRadius)
+    const eligible = off > threshold && (kind === 'fill' || (!hole && !levelled)) && !isProtected(store, ground, reachOf(kind))
+    trace?.push({ point: ground, score: eligible ? off : null, level: nearby })
+    if (!eligible) continue
     if (!best || off > best.off) best = { ground, off }
   }
+  // D-122: the points it measured, each against its own neighbourhood's level.
+  if (trace) reportSurvey({ robot: robot.id, job: kind === 'fill' ? 'fill' : 'flatten', candidates: trace, chosen: best?.ground ?? null })
   return best
 }
 
@@ -215,7 +232,7 @@ function buildPatch(world: PlanetWorld, store: RunStore, ground: Vec3, material:
   return true
 }
 
-function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind: Exclude<BuilderJob, 'patch'>, ground: Vec3, level: number) {
+function build(world: PlanetWorld, store: RunStore, source: { id: string; load?: number }, kind: Exclude<BuilderJob, 'patch'>, ground: Vec3, level: number) {
   const direction = unit(ground)
   const protectedSample = stationTerrainProtection(store.getState().depot)
   if (combs(world, kind)) {
@@ -227,8 +244,10 @@ function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind
     return
   }
   const targetLevel = kind === 'flatten' ? localSurfaceLevel(world, ground) : level
+  // D-123: with soil on hand it levels both ways, raising the low side too; without, it can only cut.
+  const cutOnly = soilOnHand(store, source) < rules.fillCost
   const result = kind === 'flatten'
-    ? world.edit('flatten', ((p) => ({ x: p[0], y: p[1] + HALF, z: p[2] }))(scale(direction, targetLevel)), rules.flattenRadius, 'radial', true, protectedSample)
+    ? world.edit('flatten', ((p) => ({ x: p[0], y: p[1] + HALF, z: p[2] }))(scale(direction, targetLevel)), rules.flattenRadius, 'radial', cutOnly, protectedSample)
     : world.edit('add', { x: ground[0], y: ground[1] + HALF, z: ground[2] }, rules.fillRadius, 'radial', false, protectedSample)
   if (!result.changed) return
   store.setState((state) => ({
@@ -236,8 +255,16 @@ function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind
     economy: { ...state.economy, preparedSamples: state.economy.preparedSamples + result.removedSamples + result.addedSamples },
     preparedSites: [...state.preparedSites.filter(p => distance(p, ground) > 0.12), groundPoint(world, direction)].slice(-64),
   }))
-  // D-066: a flatten returns the material it cuts, a fill spends what it adds.
-  settle(store, nativeMaterial(store.getState().seed), unitsFor(result.removedSamples), unitsFor(result.addedSamples))
+  // D-066: a flatten returns the material it cuts, a fill spends what it adds. D-123: with a warehouse, the cut soil
+  // goes on board, a fill spends what is on board first, and only what the hold cannot cover comes from the stock.
+  const material = nativeMaterial(store.getState().seed)
+  if (warehouseReady(store.getState())) {
+    const load = source.load ?? 0
+    const cut = unitsFor(result.removedSamples), used = unitsFor(result.addedSamples)
+    const spent = Math.min(load + cut, used)
+    source.load = load + cut - spent
+    settle(store, material, 0, used - spent)
+  } else settle(store, material, unitsFor(result.removedSamples), unitsFor(result.addedSamples))
   // D-082: whatever the Builder adds fills the pits it lands in.
   if (result.addedSamples > 0) recordFill(store, ground, kind === 'flatten' ? rules.flattenRadius : rules.fillRadius, source.id)
   pruneStructures(world, store)
@@ -248,7 +275,7 @@ function build(world: PlanetWorld, store: RunStore, source: { id: string }, kind
 function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) {
   const robot: BuilderState = { ...source }
   const area = robot.area
-  if (!area || !['scanning', 'moving', 'working'].includes(robot.phase)) return robot
+  if (!area || !['scanning', 'moving', 'loading', 'working'].includes(robot.phase)) return robot
   if (robot.level === null) robot.level = measureLevel(world, store.getState().seed, robot)
   const level = robot.level
   if (level === null) {
@@ -285,7 +312,8 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
         return robot
       }
     }
-    const canFill = nativeStock(store.getState()) >= rules.fillCost
+    // D-123: with a warehouse, soil on board counts as well as the warehouse's stock it can fetch.
+    const canFill = nativeStock(store.getState()) + (robot.load ?? 0) >= rules.fillCost
     const order = rules.pattern as readonly Exclude<BuilderJob, 'patch'>[]
     let found: { ground: Vec3 } | null = null
     let kind: BuilderJob = order[0]
@@ -310,9 +338,11 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
     }
     robot.misses = 0
     robot.job = { kind, ground: found.ground }
-    robot.phase = 'moving'
+    robot.phase = needsSoil(store, robot) ? 'loading' : 'moving'
     return robot
   }
+
+  if (robot.phase === 'loading') return fetchSoil(world, store, robot)
 
   if (!robot.job) return robot
   if (robot.phase === 'moving') {
@@ -343,7 +373,7 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
     robot.phaseTicks = 0
     return robot
   }
-  if (robot.job.kind === 'fill' && nativeStock(store.getState()) < rules.fillCost) {
+  if (robot.job.kind === 'fill' && nativeStock(store.getState()) + (warehouseReady(store.getState()) ? robot.load ?? 0 : 0) < rules.fillCost) {
     robot.job = null
     robot.phase = 'scanning'
     robot.phaseTicks = 0
@@ -355,6 +385,60 @@ function stepBuilder(world: PlanetWorld, store: RunStore, source: BuilderState) 
   robot.done += 1
   robot.job = null
   robot.phase = 'scanning'
+  return robot
+}
+
+/** D-123: the soil it can use right now: on board with a warehouse standing, else the planet's stock. */
+function soilOnHand(store: RunStore, robot: { load?: number }) {
+  return warehouseReady(store.getState()) ? robot.load ?? 0 : nativeStock(store.getState())
+}
+/** The soil it could have for a job: with a warehouse, what is on board plus what it can fetch. */
+function soilAvailable(store: RunStore, robot: { load?: number }) {
+  return nativeStock(store.getState()) + (warehouseReady(store.getState()) ? robot.load ?? 0 : 0)
+}
+
+/**
+ * D-123: with a warehouse standing, the Leveler keeps at least a fill's worth of soil on board. Below that, and with the
+ * warehouse able to make it up, it tops up there before its next job, so its first trip is to the warehouse. With its
+ * hold full of trimmed soil, it takes the extra back there first.
+ */
+function needsSoil(store: RunStore, robot: BuilderState) {
+  const state = store.getState(), load = robot.load ?? 0
+  return warehouseReady(state) && ((load < rules.fillCost && nativeStock(state) >= rules.fillCost) || load >= rules.carry)
+}
+
+/**
+ * D-123: the trip for soil. Over the planet at its hover height to the warehouse's hover point (where Miners unload),
+ * a moment to load or unload until it carries `fetch` units (or what the warehouse holds), then on to the job it chose.
+ */
+function fetchSoil(world: PlanetWorld, store: RunStore, robot: BuilderState) {
+  const { depot } = store.getState()
+  robot.phaseTicks += 1
+  if (!depot) { robot.phase = 'moving'; robot.phaseTicks = 0; return robot }
+  const hover = warehouseHover(world, depot)
+  if (distance(robot.position, hover) > 1e-9) {
+    const goal = hoverGoal(world.densityAt, unit(hover), rules.hoverHeight)
+    const near = distance(robot.position, goal) <= rules.arriveDistance || distance(robot.position, hover) < distance(goal, hover)
+    if (robot.phaseTicks > rules.maxMoveTicks) { stop(robot, 'blocked'); return robot }
+    if (near && distance(robot.position, hover) <= rules.travelSpeed) { robot.position = hover; robot.phaseTicks = 0 }
+    else if (near) {
+      const d = distance(robot.position, hover), k = rules.travelSpeed / d
+      robot.position = robot.position.map((v, i) => v + (hover[i] - v) * k) as Vec3
+    } else robot.position = hoverStep(world.densityAt, robot.position, unit(hover), rules.travelSpeed, rules.hoverHeight)
+    return robot
+  }
+  if (robot.phaseTicks < tuning.depot.unloadTicks) return robot
+  const material = nativeMaterial(store.getState().seed)
+  // Two fills' worth, not a full hold: the rest of the room is for the soil it trims. Any more than that is left here.
+  const load = robot.load ?? 0
+  if (load > rules.fetch) robot.load = load - deposit(store, material, load - rules.fetch)
+  else {
+    const take = Math.min(rules.fetch - load, nativeStock(store.getState()))
+    if (take > 0) withdraw(store, material, take)
+    robot.load = load + Math.max(0, take)
+  }
+  robot.phase = 'moving'
+  robot.phaseTicks = 0
   return robot
 }
 

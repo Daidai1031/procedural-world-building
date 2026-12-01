@@ -5,7 +5,7 @@ import { tuning } from '../src/config/tuning'
 import { buildNav, findPath, nodeCountFor, type NavEdge, type NavGraph } from '../src/graph/surfaceGraph'
 import { createRunStore } from '../src/state/runState'
 import { registryFor } from '../src/state/planets'
-import { placeBuilder, startBuilder } from '../src/systems/builder'
+import { pauseBuilder, placeBuilder, startBuilder } from '../src/systems/builder'
 import { HALF, distance, scale, unit, type Vec3 } from '../src/systems/geometry'
 import { addPatch } from '../src/systems/patches'
 import { stepSimulation } from '../src/systems/simulation'
@@ -262,6 +262,8 @@ test('RDS-T: the whole loop, from a shipped Cairn to a road that is cut and walk
   assert.ok(nav.finished >= 5, `${nav.finished} errands`)
   assert.ok(Math.max(...Object.values(nav.heat)) >= tuning.traffic.pathAt, 'a desire path shows')
   // Heavy traffic wears a road with no Builder and no material.
+  // D-123: the Builder is paused first; it would otherwise go on trimming bumps and carrying the scrap to the warehouse.
+  pauseBuilder(store, 'builder-0')
   const scrapBeforeRoads = store.getState().inventory.scrap
   step(2500)
   const roads = store.getState().nav.roads

@@ -13,6 +13,7 @@ import { distance, hoverGoal, hoverStep, isEmptyAt, scale, surfaceRadius, unit, 
 import { pruneStructures } from './structures'
 import { crackBurrows } from './surface'
 import { deposit, nativeMaterial, unitsFor } from './inventory'
+import { reportSurvey, tracingSurveys } from './surveyTrace'
 
 // AUT-01–12. Positions are centered world coordinates, see geometry.ts.
 export type { Vec3 } from './geometry'
@@ -190,6 +191,10 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
     const candidates = candidatesIn(known)
       .map((cluster) => ({ cluster, away: distance(cluster.position, robot.position) }))
       .sort((a, b) => a.away - b.away || (a.cluster.id < b.cluster.id ? -1 : 1))
+    // D-122: every mineral it now knows of nearby; those outside the area are known but not eligible.
+    if (tracingSurveys()) reportSurvey({ robot: robot.id, job: 'ore', chosen: candidates[0]?.cluster.position ?? null,
+      candidates: resourceClusters.filter(c => known.has(c.id) && c.category === 'mineral' && !done.has(c.id))
+        .map(c => ({ point: c.position, score: inArea(c) ? -distance(c.position, robot.position) : null })) })
     if (candidates.length === 0) {
       if (carrying && depot) return haul()
       stop(robot, 'no-targets')

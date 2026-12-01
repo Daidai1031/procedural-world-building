@@ -10,7 +10,7 @@ import { showWorkArea } from '../render/terrainMaterial'
 const up = new Vector3(0, 1, 0)
 const normal = new Vector3()
 const light: Record<BuilderPhase, RobotLight> = {
-  idle: 'idle', paused: 'idle', scanning: 'scan', moving: 'move', working: 'work', stopped: 'blocked',
+  idle: 'idle', paused: 'idle', scanning: 'scan', moving: 'move', loading: 'move', working: 'work', stopped: 'blocked',
 }
 
 // D-026: the Builder, a line down to the ground it is shaping, and its work area while it is being set up.

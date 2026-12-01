@@ -101,8 +101,9 @@ test('PAT-02: a patch costs exactly its price, only when built, and a job that c
   store.setState(s => ({ inventory: { ...s.inventory, plastic: tuning.patches.cost - 1 } }))
   placeBuilder(store, world, 'builder-0', area.center, area.radius)
   startBuilder(store, 'builder-0')
-  run(store, 400)
-  assert.equal(store.getState().builders[0].stopReason, 'no-material')
+  // D-123: it may go on trimming bumps instead of stopping, but it never takes the patch it cannot pay for.
+  for (let i = 0; i < 400; i += 1) { run(store, 1); assert.notEqual(store.getState().builders[0].job?.kind, 'patch') }
+  assert.ok([null, 'no-material', 'level'].includes(store.getState().builders[0].stopReason))
   assert.equal(store.getState().patches.length, 0)
   assert.equal(stock(store), tuning.patches.cost - 1)
 

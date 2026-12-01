@@ -169,7 +169,8 @@ test('AUTO-11: Builders take the areas of largest deviation first, five to a rou
   assert.deepEqual(state.autopilot.queue.map(a => a.center), round.slice(2).map(a => a.center), 'the rest of the round waits in order')
   assert.ok(state.builders.every(b => b.level === state.autopilot.level), 'one reference level for the whole planet')
   const planned = state.autopilot.nextPlanTick
-  run(world, store, 60000, () => store.getState().builders.reduce((sum, b) => sum + b.done, 0) >= 20)
+  // D-123: with bumps down to 0.07 trimmed, a round holds more work, so run until it is surveyed again (or the cap).
+  run(world, store, 60000, () => store.getState().builders.reduce((sum, b) => sum + b.done, 0) >= 20 && store.getState().autopilot.nextPlanTick > planned)
   assert.ok(store.getState().autopilot.nextPlanTick > planned, 'the planet was surveyed again after the round')
   assert.ok(store.getState().builders.reduce((sum, b) => sum + b.done, 0) >= 20, 'they kept finding work')
 })

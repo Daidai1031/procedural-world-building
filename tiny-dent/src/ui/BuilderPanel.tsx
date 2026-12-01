@@ -10,13 +10,13 @@ import { materials } from '../content/materials'
 import { nativeMaterial, nativeStock } from '../systems/inventory'
 
 const phaseText: Record<BuilderPhase, string> = {
-  idle: 'Ready', scanning: 'Surveying', moving: 'Flying to site', working: 'Working',
+  idle: 'Ready', scanning: 'Surveying', moving: 'Flying to site', loading: 'Fetching soil', working: 'Working',
   paused: 'Paused', stopped: 'Stopped',
 }
 const track: { phase: BuilderPhase; label: string }[] = [
   { phase: 'scanning', label: 'Survey' }, { phase: 'moving', label: 'Fly' }, { phase: 'working', label: 'Work' },
 ]
-const running = ['scanning', 'moving', 'working']
+const running = ['scanning', 'moving', 'loading', 'working']
 
 // D-026: place the Builder, size its area, start or pause, and see what it is shaping and how much of the planet's own material is left.
 export function BuilderPanel({ useRunStore, onMessage }: {

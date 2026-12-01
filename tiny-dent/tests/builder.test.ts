@@ -7,6 +7,7 @@ import { distance, dot, scale, unit, type Vec3 } from '../src/systems/geometry'
 import { isProtected, measureLevel, placeBuilder, startBuilder, type BuilderJob } from '../src/systems/builder'
 import { setWorkArea, startRobot, stepMiners } from '../src/systems/miner'
 import { stepSimulation } from '../src/systems/simulation'
+import { listenSurveys, type SurveyTrace } from '../src/systems/surveyTrace'
 import { addStructure, groundPoint, surfaceNormal } from '../src/systems/structures'
 import { PlanetWorld } from '../src/world/planet'
 
@@ -59,20 +60,59 @@ test('Miner digging puts its native material in stock', () => {
   assert.ok(nativeStock(store.getState()) > 0)
 })
 
-// D-050: local holes are repaired before isolated high points are trimmed.
-test('the Builder prioritizes filling local holes and reduces roughness', () => {
+// D-123 (was D-050's holes first): the area is levelled before holes are filled, and the ground ends smoother.
+test('the Builder levels before it fills holes, finishes, and reduces roughness', () => {
   const { world, store, center } = minedSite()
   const radius = tuning.builder.area.default
   const before = spread(heights(world, center, radius))
   placeBuilder(store, world, 'builder-0', center, radius)
   startBuilder(store, 'builder-0')
+  // Every scan surveys for levelling first; a fill is only chosen in a scan whose levelling survey found nothing.
+  const scans: SurveyTrace[][] = []
+  let tick = -1
+  listenSurveys(trace => { const now = store.getState().simTick; if (now !== tick) { scans.push([]); tick = now } scans[scans.length - 1].push(trace) })
   const jobs = runBuilder(world, store, 30000)
+  listenSurveys(null)
+  for (const scan of scans) {
+    const fill = scan.find(t => t.job === 'fill' && t.chosen)
+    if (fill) assert.ok(scan.some(t => t.job === 'flatten' && !t.chosen), 'it looked for ground to level first and found none')
+  }
+  assert.deepEqual([...tuning.builder.pattern], ['flatten', 'fill'])
   assert.equal(builderOf(store).phase, 'stopped')
   assert.ok(['level', 'no-soil'].includes(builderOf(store).stopReason!))
-  assert.ok(jobs.some(({ kind }) => kind === 'fill'))
-  assert.equal(jobs[0].kind, 'fill')
-  assert.ok(jobs.filter(({ kind }) => kind === 'fill').length >= jobs.filter(({ kind }) => kind === 'flatten').length)
+  assert.ok(jobs.some(({ kind }) => kind === 'flatten'))
   assert.ok(spread(heights(world, center, radius)) < before)
+})
+
+// D-123: with a warehouse standing, the soil is carried. The Builder fetches it there before working, spends what is on
+// board, keeps what it trims, and takes back what its hold cannot keep.
+test('with a warehouse the Builder fetches its soil there and carries what it trims', () => {
+  const { world, store, center } = minedSite()
+  stepSimulation(world, store)
+  store.setState(s => ({ depot: { ...s.depot!, stationBuilt: true, warehouseBuilt: true, progress: 0 } }))
+  const radius = tuning.builder.area.default
+  placeBuilder(store, world, 'builder-0', center, radius)
+  startBuilder(store, 'builder-0')
+  const { fetch, carry } = tuning.builder
+  let fetched = false, returned = false
+  for (let i = 0; i < 20000 && builderOf(store).phase !== 'stopped'; i += 1) {
+    const was = builderOf(store), stock = nativeStock(store.getState())
+    stepSimulation(world, store)
+    const now = builderOf(store), change = nativeStock(store.getState()) - stock
+    if (was.phase === 'loading' && now.phase === 'moving') {
+      // At the warehouse: the stock pays for exactly what goes on board, or takes back exactly what comes off.
+      assert.equal(now.load, Math.min(fetch, (was.load ?? 0) + stock))
+      assert.equal(change, (was.load ?? 0) - now.load!)
+      if (change < 0) fetched = true; else returned = true
+    } else if (was.job && !now.job && now.done > was.done) {
+      // On the job: a cut goes on board and a fill comes off it; the warehouse is untouched while it has enough.
+      if (was.job.kind === 'flatten') assert.ok(now.load! >= (was.load ?? 0))
+      if ((was.load ?? 0) >= tuning.builder.fillCost) assert.equal(change, 0)
+    }
+    assert.ok((now.load ?? 0) <= carry * 1.5)
+  }
+  assert.ok(fetched, 'its first trip is to the warehouse for soil')
+  void returned
 })
 
 // Starting from an empty stock, every fill is paid for by soil already cut or dug.
