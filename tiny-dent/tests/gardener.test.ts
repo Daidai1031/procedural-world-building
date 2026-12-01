@@ -170,15 +170,19 @@ test('a seed may land where a robot may not', () => {
 })
 
 // D-063: vegetation never shuts the Rigger out.
-test('a new mast clears the plants under it, and plants stay off a mast', () => {
+// D-124: a mast keeps clear of plants rather than clearing them, and plants stay off a mast.
+test('a mast keeps clear of plants, and plants stay off a mast', () => {
   const world = new PlanetWorld('1380')
   const store = createRunStore('1380')
   const { anchor, normal } = plantSpot(world, store)
   addStructure(store, 'plant', anchor, normal)
-  assert.equal(isSuitable(world, store.getState().structures, 'antenna', anchor, normal), true)
+  assert.equal(isSuitable(world, store.getState().structures, 'antenna', anchor, normal), false)
+  const store2 = createRunStore('1380')
+  addStructure(store2, 'antenna', anchor, normal)
+  assert.equal(isSuitable(world, store2.getState().structures, 'plant', anchor, normal), false)
+  // Even placed directly, a mast takes nothing away.
   addStructure(store, 'antenna', anchor, normal)
-  assert.deepEqual(store.getState().structures.map(({ kind }) => kind), ['antenna'])
-  assert.equal(isSuitable(world, store.getState().structures, 'plant', anchor, normal), false)
+  assert.deepEqual(store.getState().structures.map(({ kind }) => kind), ['plant', 'antenna'])
 })
 
 // Terrain edits remove structures whose ground is gone: dug away or buried.

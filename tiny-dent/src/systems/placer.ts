@@ -10,6 +10,7 @@ import { addStructure, groundPoint, isSowable, slopeAt, surfaceNormal, type Stru
 import { recordDisturbance } from './residents'
 import { shearDirection } from './shear'
 import type { SurfaceKind } from '../content/surfaces'
+import { reportSurvey, tracingSurveys, type SurveyCandidate } from './surveyTrace'
 
 type RunStore = ReturnType<typeof createRunStore>
 
@@ -122,8 +123,10 @@ export function pausePlacer(spec: PlacerSpec, store: RunStore, id: string) {
 // ground, the Rigger the ground farthest from the planet's centre.
 function siteAt(spec: PlacerSpec, world: PlanetWorld, store: RunStore, anchor: Vec3) {
   const normal = surfaceNormal(world, anchor)
-  const { structures, depot } = store.getState()
+  const { structures, depot, patches } = store.getState()
   if (!isSowable(world, structures, spec.kind, anchor, normal, depot)) return null
+  // D-124: a mast also keeps off the material patches laid for residents (the station and warehouse ground is in isSowable).
+  if (spec.kind === 'antenna' && patches.some(p => distance(p.centre, anchor) < p.radius + tuning.structures.mixedClearance)) return null
   return { anchor, normal, score: spec.kind === 'plant' ? -slopeAt(normal, anchor) : Math.hypot(...anchor) }
 }
 
@@ -146,15 +149,21 @@ function survey(spec: PlacerSpec, world: PlanetWorld, store: RunStore, robot: Pl
   const { seed, preparedSites } = store.getState()
   const random = randomStream(hashSeed(seed + ':' + robot.id + ':survey:' + robot.surveys))
   let best: { anchor: Vec3; normal: Vec3; score: number } | null = null
+  // D-122: each point it judged, and whether it was ground the Leveler had just prepared.
+  const trace: SurveyCandidate[] | null = tracingSurveys() ? [] : null
+  let prepared = false
   const inspect = (point: Vec3) => {
     const anchor = groundPoint(world, unit(point))
     if (distance(anchor, area.center) > area.radius) return
     const site = siteAt(spec, world, store, anchor)
+    trace?.push({ point: anchor, score: site?.score ?? null, prepared })
     if (site && (!best || site.score > best.score)) best = site
   }
+  const report = () => { if (trace) reportSurvey({ robot: robot.id, job: kind === 'plant' ? 'plant' : 'antenna', candidates: trace, chosen: best?.anchor ?? null }) }
   const up = new Vector3(...unit(area.center))
   const east = new Vector3().crossVectors(up, Math.abs(up.y) > 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)).normalize()
   const north = new Vector3().crossVectors(east, up).normalize()
+  prepared = true
   for (const point of preparedSites) {
     if (distance(point, area.center) > area.radius + rules.area.min) continue
     inspect(point)
@@ -164,7 +173,8 @@ function survey(spec: PlacerSpec, world: PlanetWorld, store: RunStore, robot: Pl
         .addScaledVector(north, Math.sin(angle) * 0.12).toArray() as Vec3)
     }
   }
-  if (best) return best
+  prepared = false
+  if (best) { report(); return best }
   inspect(area.center)
   const rotation = random() * Math.PI * 2
   for (let i = 0; i < rules.candidates; i++) {
@@ -173,6 +183,7 @@ function survey(spec: PlacerSpec, world: PlanetWorld, store: RunStore, robot: Pl
     inspect(new Vector3(...area.center).addScaledVector(east, Math.cos(angle) * reach)
       .addScaledVector(north, Math.sin(angle) * reach).toArray() as Vec3)
   }
+  report()
   return best
 }
 

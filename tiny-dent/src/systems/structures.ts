@@ -55,8 +55,8 @@ export function groundPoint(world: Pick<PlanetWorld, 'densityAt'>, direction: Ve
 function clearance(a: StructureKind, b: StructureKind) {
   if (a === 'plant' && b === 'plant') return rules.plantSpacing
   if (a === 'antenna' && b === 'antenna') return rules.antennaSpacing
-  // D-063: a new mast clears the plants under it (addStructure), so vegetation never shuts the Rigger out.
-  return a === 'antenna' ? 0 : rules.mixedClearance
+  // D-124 (was D-063's mast clearing the plants under it): a mast and a plant keep `mixedClearance` apart either way.
+  return rules.mixedClearance
 }
 
 // Terrain suitability and spacing for a new structure; the caller decides whether the place is inside a work area.
@@ -95,7 +95,7 @@ const isGrowing = (tick: number) => (structure: Structure) => {
 export function addStructure(store: RunStore, kind: StructureKind, position: Vec3, normal: Vec3, by?: string) {
   const at = worldTick(store)
   store.setState((state) => ({
-    structures: [...state.structures.filter((other) => kind !== 'antenna' || other.kind !== 'plant' || distance(other.position, position) >= rules.mixedClearance),
+    structures: [...state.structures,
       { id: `${kind}-${state.structureCounter}`, kind, position, normal, bornTick: state.simTick, by, bornAt: at, grownAt: [] }],
     structureCounter: state.structureCounter + 1,
   }))
