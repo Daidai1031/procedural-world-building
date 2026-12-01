@@ -9,6 +9,7 @@ import { qualityProfile, useQuality } from '../state/quality'
 import { CreditsButton } from './AudioCredits'
 import { Icon } from './kit/Icon'
 import { CreatureAudio } from '../audio/creatureAudio'
+import { ShovelT } from './kit/ShovelT'
 
 /** How long the Start button must be held before the game opens. */
 const HOLD_MS = 1200
@@ -371,20 +372,7 @@ export function OpeningTitle({ onReveal, onComplete, onVisit }: { onReveal: () =
   return <section className="opening-title" data-leaving={leaving} data-ui={shown ? 'shown' : 'pending'} aria-label="Game introduction">
     <div className="opening-content" ref={content}>
     <div className="opening-title-copy">
-      <h1>Tiny Den<span className="opening-title-t">t<svg viewBox="0 0 15 19" shapeRendering="crispEdges" aria-hidden="true">
-        <g transform="rotate(9 7.5 2.28)">
-          <rect x="1" y="0.5" width="13" height="3" fill="#e8a928" />
-          <rect x="6" y="3.5" width="3" height="7.01" fill="currentColor" />
-          <rect x="3" y="10.5" width="9" height="1.01" fill="currentColor" />
-          <rect x="3" y="11.5" width="9" height="1.01" fill="currentColor" />
-          <rect x="3" y="12.5" width="9" height="1.01" fill="currentColor" />
-          <rect x="3" y="13.5" width="9" height="1.01" fill="currentColor" />
-          <rect x="4" y="14.5" width="7" height="1.01" fill="currentColor" />
-          <rect x="4" y="15.5" width="7" height="1.01" fill="currentColor" />
-          <rect x="5" y="16.5" width="5" height="1.01" fill="currentColor" />
-          <rect x="6" y="17.5" width="3" height="1.01" fill="currentColor" />
-        </g>
-      </svg></span></h1>
+      <h1>Tiny Den<ShovelT /></h1>
       <em>We’re here to put a dent in the universe.</em>
     </div>
     <div className="opening-actions">

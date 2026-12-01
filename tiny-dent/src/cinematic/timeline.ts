@@ -1,7 +1,7 @@
 import gsap from 'gsap'
 import { getProject, types, type IProject, type ISheet, type ISheetObject } from '@theatre/core'
 import { drifterClipNames, type DrifterClip } from '../render/models/drifter'
-import { cameraAt, type Channel, type Shot, type Vec3 } from './model'
+import { cameraPose, easeOf, simulationTick, type Channel, type Shot, type Vec3 } from './model'
 
 export const THEATRE_PROJECT = 'Tiny Dent Cinematic'
 
@@ -63,25 +63,23 @@ export class ShotPlayer {
   readonly sheet: ISheet
   readonly objects: Objects
   private readonly timeline: gsap.core.Timeline
-  private readonly proxy: { orbit: number; lx: number; ly: number; lz: number; fov: number; tick: number; along: number }
+  /** GSAP moves `clock` evenly through the shot; the camera move's own timing and easing are applied to it (`moveProgress`). */
+  private readonly proxy: { clock: number; tick: number; along: number }
+  private readonly moveEase: (x: number) => number
 
   constructor(readonly shot: Shot) {
     const { camera, sim, drifter } = shot.script
     this.sheet = theatreProject().sheet(shot.id)
     this.objects = sheetObjects(this.sheet, shot)
-    const f = camera.from, to = camera.to
-    this.proxy = { orbit: 0, lx: f.lookAt[0], ly: f.lookAt[1], lz: f.lookAt[2], fov: f.fov, tick: sim.from, along: 0 }
+    this.proxy = { clock: 0, tick: sim.from, along: 0 }
+    this.moveEase = easeOf(camera.ease)
     const tl = gsap.timeline({ paused: true })
     const span = { duration: shot.duration, immediateRender: false }
     const owners = shot.owners
-    // The camera moves on an arc round what it looks at, not on the straight line between the two positions. With the
-    // planet's centre as the look-at, a straight line between two views far apart would pass through the planet.
-    if (owners.camera === 'script') tl.fromTo(this.proxy,
-      { orbit: 0, lx: f.lookAt[0], ly: f.lookAt[1], lz: f.lookAt[2] },
-      { orbit: 1, lx: to.lookAt[0], ly: to.lookAt[1], lz: to.lookAt[2], ease: camera.ease, ...span }, 0)
-    if (owners.fov === 'script') tl.fromTo(this.proxy, { fov: f.fov }, { fov: to.fov, ease: camera.ease, ...span }, 0)
+    if (owners.camera === 'script' || owners.fov === 'script') tl.fromTo(this.proxy, { clock: 0 }, { clock: shot.duration, ease: 'none', ...span }, 0)
     if (owners.sim === 'script') tl.fromTo(this.proxy, { tick: sim.from }, { tick: sim.to, ease: sim.ease, ...span }, 0)
-    if (owners.drifter === 'script') tl.fromTo(this.proxy, { along: 0 }, { along: 1, ease: drifter.ease, ...span }, 0)
+    if (owners.drifter === 'script') tl.fromTo(this.proxy, { along: 0 }, { along: 1, ease: easeOf(drifter.ease), ...span,
+      duration: drifter.flight?.seconds ?? shot.duration }, drifter.flight?.at ?? 0)
     // Keep the timeline exactly as long as the shot even when nothing is scripted.
     tl.set({}, {}, shot.duration)
     this.timeline = tl
@@ -103,12 +101,13 @@ export class ShotPlayer {
     const owners = shot.owners
     const cam = objects.camera.value, keyed = <T,>(object: ISheetObject<any>, read: (value: any) => T) => read(object.value)
     const script = shot.script
+    const pose = cameraPose(script.camera, shot.duration, proxy.clock, this.moveEase)
     return {
-      position: owners.camera === 'keys' ? [cam.position.x, cam.position.y, cam.position.z] : cameraAt(script.camera.from, script.camera.to, proxy.orbit, [proxy.lx, proxy.ly, proxy.lz]),
-      lookAt: owners.camera === 'keys' ? [cam.lookAt.x, cam.lookAt.y, cam.lookAt.z] : [proxy.lx, proxy.ly, proxy.lz],
-      fov: owners.fov === 'keys' ? cam.fov : proxy.fov,
+      position: owners.camera === 'keys' ? [cam.position.x, cam.position.y, cam.position.z] : pose.position,
+      lookAt: owners.camera === 'keys' ? [cam.lookAt.x, cam.lookAt.y, cam.lookAt.z] : pose.lookAt,
+      fov: owners.fov === 'keys' ? cam.fov : pose.fov,
       roll: owners.camera === 'keys' ? cam.roll : 0,
-      tick: owners.sim === 'keys' ? keyed(objects.sim, v => v.tick) : proxy.tick,
+      tick: owners.sim === 'keys' ? keyed(objects.sim, v => v.tick) : script.sim.ramp ? simulationTick(script.sim, shot.duration, t) : proxy.tick,
       drifter: owners.drifter === 'keys'
         ? keyed(objects.drifter, v => ({ visible: v.visible, along: v.along, clip: v.clip as DrifterClip }))
         : { visible: script.drifter.visible, along: proxy.along, clip: script.drifter.clip },

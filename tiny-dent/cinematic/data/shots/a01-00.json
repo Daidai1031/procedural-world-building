@@ -1,0 +1,110 @@
+{
+  "id": "a01-00",
+  "title": "A01-00 - Tiny Dent wordmark; Drifter floats toward the camera",
+  "episode": "home-arrival",
+  "duration": 4.6,
+  "owners": {
+    "camera": "script",
+    "fov": "script",
+    "sim": "script",
+    "drifter": "script",
+    "lighting": "script"
+  },
+  "script": {
+    "camera": {
+      "from": {
+        "position": [
+          2.74,
+          1.11,
+          10.53
+        ],
+        "lookAt": [
+          2.23,
+          1.11,
+          10.319
+        ],
+        "fov": 42
+      },
+      "to": {
+        "position": [
+          2.74,
+          1.11,
+          10.53
+        ],
+        "lookAt": [
+          2.23,
+          1.11,
+          10.319
+        ],
+        "fov": 42
+      },
+      "ease": "none"
+    },
+    "sim": {
+      "from": 56,
+      "to": 56,
+      "ease": "none"
+    },
+    "drifter": {
+      "visible": true,
+      "place": "space",
+      "from": [
+        1.3378070914275286,
+        0.8356412851514599,
+        10.126338405107926
+      ],
+      "to": [
+        2.212,
+        0.882,
+        10.378
+      ],
+      "clip": "drift",
+      "ease": "smootherstep",
+      "face": [
+        2.744,
+        1.15,
+        10.854
+      ],
+      "turn": {
+        "at": 5.5,
+        "seconds": 4.2,
+        "toward": [
+          0,
+          0,
+          0
+        ]
+      },
+      "clipStart": -4.6,
+      "flight": {
+        "at": 1.6,
+        "seconds": 2.7,
+        "approach": {
+          "sway": 0.007,
+          "roll": 0.06
+        }
+      },
+      "fadeIn": {
+        "at": 1.85,
+        "seconds": 0.5
+      }
+    },
+    "lighting": {
+      "sun": 0,
+      "key": 2,
+      "ambient": 0.55,
+      "exposure": 1
+    },
+    "follow": null,
+    "title": {
+      "text": "Tiny Dent",
+      "at": 0,
+      "seconds": 2.95,
+      "fade": 0.3,
+      "mark": "tiny-dent",
+      "shatter": {
+        "at": 1.65,
+        "seconds": 1.3
+      }
+    }
+  }
+}

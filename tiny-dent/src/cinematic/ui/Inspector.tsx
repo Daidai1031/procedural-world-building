@@ -53,7 +53,8 @@ export function Inspector({ handle, onEpisode }: { handle: SceneHandle; onEpisod
   const run = simFor(episode).sim.store.getState()
   const follows = ['drifter', ...[...run.robots, ...run.gardeners, ...run.riggers, ...run.builders, ...run.residents].map(item => item.id)]
   const config = planetConfig(episode.seed)
-  const counts = episode.actions.find(action => action.kind === 'autopilot')?.counts
+  const autopilot = episode.actions.find(action => action.kind === 'autopilot')
+  const counts = autopilot?.counts
   const s = shot.script
   const drift = (change: Partial<Shot['script']['drifter']>) => script(x => ({ ...x, drifter: { ...x.drifter, ...change } }))
   const inSpace = s.drifter.place === 'space'
@@ -69,7 +70,7 @@ export function Inspector({ handle, onEpisode }: { handle: SceneHandle; onEpisod
     <Section title="Planet and strategy">
       <p className="cin-meta">{episode.seed} · {config.surface} / {config.shape} · r {config.radius.toFixed(2)}<br />{episode.strategy}</p>
       {counts && <div className="cin-counts">{crewKinds.map(kind => <Row key={kind} label={crewNames[kind]}>
-        <Num value={counts[kind]} step={1} min={0} max={4} onChange={v => onEpisode({ ...episode, actions: episode.actions.map(a => a.kind === 'autopilot' && a.tick === 0
+        <Num value={counts[kind]} step={1} min={0} max={4} onChange={v => onEpisode({ ...episode, actions: episode.actions.map(a => a === autopilot
           ? { ...a, counts: { ...a.counts, [kind]: Math.max(0, Math.min(4, Math.round(v))) } } : a) })} /></Row>)}</div>}
       <Row label="Length (ticks)"><Num value={episode.length} step={1800} min={1800} onChange={v => onEpisode({ ...episode, length: Math.max(1800, Math.round(v)) })} /></Row>
     </Section>
@@ -82,6 +83,8 @@ export function Inspector({ handle, onEpisode }: { handle: SceneHandle; onEpisod
         <button type="button" onClick={() => capture(end)}>Use current view as “{end}”</button>
       </div>)}
       <Row label="Easing"><Ease value={s.camera.ease} onChange={v => script(x => ({ ...x, camera: { ...x.camera, ease: v } }))} /></Row>
+      <Row label="Move starts (s)"><Num value={s.camera.start ?? 0} onChange={v => script(x => ({ ...x, camera: { ...x.camera, start: v, seconds: x.camera.seconds ?? shot.duration } }))} /></Row>
+      <Row label="Move lasts (s)"><Num value={s.camera.seconds ?? shot.duration} min={0.05} onChange={v => script(x => ({ ...x, camera: { ...x.camera, start: x.camera.start ?? 0, seconds: v } }))} /></Row>
       <Row label="FOV owner">{owner('fov')}</Row>
       <Row label="Follow"><select value={s.follow ?? ''} onChange={event => script(x => ({ ...x, follow: event.target.value || null }))}>
         <option value="">Fixed look-at</option>

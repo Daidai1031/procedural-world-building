@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource-variable/outfit'
+import '@fontsource/black-ops-one'
 import '../style.css'
 import './cinematic.css'
 import { CinematicApp } from './CinematicApp'
