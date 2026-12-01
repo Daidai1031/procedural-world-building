@@ -40,9 +40,9 @@ export function LogisticsPanel({ useRunStore, planets }: { useRunStore: ReturnTy
     <span className="rail-tag banner" aria-hidden="true">Trains</span>
     <div className="lg-body">
     <p className="sr-only">Space trains</p>
-    <button type="button" className="crayon-btn sm" data-discovery-target="dispatch" aria-pressed={autoDispatch !== false}
+    <button type="button" className="lg-dispatch crayon-btn sm" data-discovery-target="dispatch" aria-pressed={autoDispatch !== false}
       onClick={() => logistics.setState({ autoDispatch: autoDispatch === false })}>
-      <Icon name="train" />{autoDispatch === false ? 'Auto dispatch' : 'Auto dispatch on'}
+      <Icon name="train" />Auto dispatch · {autoDispatch === false ? 'Off' : 'On'}
     </button>
     <p className="lg-note">Automatically runs enabled routes once both stations are built.</p>
     <label className="lg-switch"><input type="checkbox" checked={layers.routes} onChange={() => toggleRailLayer('routes')} /><Icon name="map" /><span>Rail routes</span><i aria-hidden="true" /></label>

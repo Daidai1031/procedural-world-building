@@ -1390,6 +1390,7 @@ kbd::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--
 .arrival-card small { font-size: 13px; color: var(--ink-soft); }
 
 /* The Trains panel: a paper panel with icon switches, a station card and one dashed row per route. */
+.lg-dispatch[aria-pressed='false'] { --gold: #c4c0b5; --gold-hover: #d6d3ca; --gold-ink: var(--ink); }
 .logistics-panel { position: absolute; right: 24px; top: 104px; z-index: 3; width: 270px; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); color: var(--ink); font-size: 12.5px; }
 .lg-body { display: flex; flex-direction: column; gap: 8px; max-height: calc(100dvh - 180px); padding: 24px 14px 14px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .logistics-panel::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
