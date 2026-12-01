@@ -60,6 +60,25 @@ Recorded and built 2026-11-30. Serves P1 (presentation).
 - [x] Exact scrubbing through snapshots; baking in spare frame time (CIN-04).
 - [x] Shot list, Inspector, edit and final cameras, Theatre's editor in dev, saving to `cinematic/data` (CIN-05–07).
 - [x] Clean 16:9 view and frame-by-frame MP4 export (CIN-08).
+- [x] Shot actors: robots placed by the shot, outside the simulation, for the opening (CIN-10). A01-01 and A01-02 are built.
+- [x] A01-03 in two versions, hard cut and one take, on the `home-arrival` episode. The Pebbles follow the game strictly. The author picks one.
+- [x] A01-04: the wave and the crew's answer (CIN-14).
+- [x] A01-05: the take-off and fan to four landing spots (CIN-15). Earlier shots pulled 15% closer to the Drifter.
+- [x] A01-06: he floats on the left facing the lens while the crew starts work; the camera swings round the planet to face him (orbit camera mode). A01 is complete as one continuous take (A01-01 → 02 → 03 one take → 04 → 05 → 06).
+- [x] A01 cut to its six one-take shots; the crew lands scattered over the planet.
+- [x] Recording frame for playing A02 and C01 in the real game (D-120, `/game/?seed=1380&record`).
+- [ ] The author records A02 and C01.
+- [x] B01 planet generation, first pass (D-121, `/game/cinematic/?view=planet`).
+- [ ] B01: the opening reveal, the closing push to a work area, and the author's tuning.
+- [x] B02 robots at work, first pass (D-122, `/game/cinematic/?view=crew`): the four robots in turn on one area of a real run.
+- [x] D-123: the Leveler levels first, fills holes after, and carries its soil from the warehouse; B02 shows the Miner's and the Leveler's warehouse trips.
+- [ ] B02: the author's tuning (camera, timings, each robot's share).
+- [x] B03 residents respond, first pass (D-125, `/game/cinematic/?view=residents`): one resident, the Plants condition, on the same run.
+- [ ] B03: the author's tuning; dimming of unrelated layers.
+- [x] B04 five planets, five crews, first pass (D-127, `/game/cinematic/?view=planets`): the five shipped episodes in a row, one in the middle at a time.
+- [ ] B04: the author's tuning (order, length of each stretch, frame rate on the slowest turns).
+- [x] The technical breakdown as one (D-128, `/game/cinematic/?view=breakdown`): title page, the four sequences on one clock, a progress bar, and B04's sound.
+- [ ] Sound for B01 to B03, and the author's listening pass on B04.
 - [ ] The author tunes the default storyboards shot by shot and watches an export of each episode.
 - [ ] Decide whether robots and residents need their own Theatre tracks beyond Follow (D-119, known limits).
 

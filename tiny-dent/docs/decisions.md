@@ -1462,6 +1462,66 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
     - In space its pose is read off the shot time (`clipStart` + t), so scrubbing and export give the same pose. The clip's own slow turning is damped to a quarter.
     - A scripted turn toward a point moves the head first, then the upper body, then the whole body (`drifterTurn`). The twist between them is limited: the upper body to about 34°, the head to about 57°. A turn may start before the shot (`at` < 0), so it carries across a cut.
     - Saving refuses a shot whose owner table is incomplete. Moving Theatre's playhead also moves the shared clock.
+  - **Shot actors** (added 2026-11-30 for A01-02). The opening's crew follows the Drifter through space, which the simulation never does. So a shot can list its own robots (`script.actors`): the game's robot models, each flying from a start point to a station from shot time `at` over `seconds`, with an easing, then hovering with a small bob. Their place and animation are read off the shot time, like the Drifter in space. Only the script writes them: they have no Theatre object, so the one-writer rule holds. They are not channels in the owner table.
+  - **A camera move can span a cut** (added 2026-11-30). A shot's camera move may start before the shot and end after it (`camera.start`, `camera.seconds`; Inspector "Move starts" / "Move lasts"). Two shots with the same keys, easing and timing (shifted by the first shot's length) meet with the same position and speed. GSAP still owns the channel: it moves an even clock through the shot, and the move's timing and easing are applied to that clock (`moveProgress`).
+  - **Cuts in a sequence are seamless.** At a cut the frame loop selects the next shot and renders at once, before React re-renders the scene. The scene used to take its shot from React, so that frame drew the old shot at the new time and flashed A01-01's first frame. A01-02's robots were also only built at the cut. Now each frame reads the selected shot from the store, every shot of the episode has its player made in advance, and every shot actor of the episode is built and its shaders compiled when the episode loads. Measured on A01-01 → A01-02: the camera moves 0.0085 then 0.0086 per frame across the cut, and the longest frame in the whole run was 16.8 ms.
+  - **A01-01 and A01-02 share one pull-back** (the author's choice, 2026-11-30: the first version felt too sudden). The move runs from A01-01's first key to A01-02's last key with `sine.inOut`. It starts 1.1 s into A01-01 and lasts 3.2 s, so A01-01's camera holds still for its first half and then starts to ease back. A01-02 starts already moving. This replaces A01-01's slight sideways drift, and the planet's left edge now enters at the right of the frame by the end of A01-01.
+  - **A01 is filmed on its own episode, `home-arrival`** (added 2026-11-30): the home planet (seed 1380) with no Autopilot order. The game's starting crew (one robot of each kind) waits, idle, on the far side. In `rock-miners` the crew sets off at tick 0 and is near the north pole by tick 125, but in the story the robots land only in A01-05. At tick 0 the two episodes look the same. A01-01 and A01-02 hold the run at tick 56.
+  - **A01-03: the Facet Pebbles follow the game strictly** (the author's choice, 2026-11-30). The storyboard asks for four Pebbles in a group of four craters, popping up one by one at 4.45–5.05 s, each with a small bounce and a look left and right. The home planet has six burrows spread round the sphere, none within 0.6 of another, and every burrowed Pebble peeks at the same tick (tick 75, after `quietTicks` of calm). So the shot films what is really there. Near the north pole the burrow `burrow-0-2` holds resident-2, and five surface Pebbles live around it. Their own look cycle makes them rise and sink at different times, and resident-2 climbs out of its burrow from tick 75 to about tick 118. The storyboard's timings, bounce and staggered look are not staged.
+    - `a01-03` (hard cut, 1.6 s): the run plays ticks 70–118 in real time. The camera, seen from the A01-02 side and looking down at the pole, pushes in 18% over 0.4 s (`power2.out`) and holds. The burrow is near the middle and the planet's surface fills about two thirds of the frame, with its curve and atmosphere above. resident-2 shows at about 0.9 s and is out and looking left by 1.6 s.
+    - `a01-03-push` (one take, 2.2 s): a follow shot (the author's notes, 2026-11-30: the Drifter should move on with the camera, and the camera need not get so close). The Drifter flies from his A01-02 place about 7 units toward the north pole and stays in the left foreground, back to camera, at about a quarter of the frame height. The camera follows him, and both use the same `sine.inOut` over the whole shot, so he holds his place in the frame. It stops about 4.5 from the burrow: the planet fills the lower right, the burrow and its Pebbles sit on top at about (66%, 50%), and each Pebble is about 6% of the frame height. The crew follows too (the author's note, 2026-12-01: the robots should keep up one after another). Each robot flies from where A01-02 left it to a new station in two rows on his left, re-solved for the end camera: Leveler and Rigger near him, Miner and Gardener further back. They set off 0.05 s apart in the order Leveler, Rigger, Miner, Gardener, with `sine.inOut`, and arrive just after the shot ends. They fly straight lines while the camera turns round its moving look-at. So mid-shot they fall back toward the left edge, and the Miner and Gardener slip partly out of frame for a moment; by the end they have caught up. The Drifter, at x≈36%, stays in front. The run plays ticks 56–122. The shot is 0.6 s longer than the storyboard's 1.6 s. An earlier version pushed in alone to the hard cut's close view, first in 1.0 s and then in 1.5 s, and left the Drifter behind.
+    - The author prefers the one take (2026-11-30). The hard cut stays in the list for now.
+    - Two more one-take versions for the author to compare (2026-12-01, the note: the robots smaller and further off, or closer to the camera, for a stronger sense of following). Both start from A01-02's last frame on the same run, like `a01-03-push`, and their crews set off 0.05 s apart.
+      - `a01-03-push-far`: the same camera and Drifter as `a01-03-push`. The crew ends as a string up and to his left, receding: Leveler 2.5 from the camera, Rigger 3.0, Miner 3.5, Gardener 4.0, so each is smaller than the one before. They read as trailing behind him by their place on screen and their size. In world space the far ones sit a little nearer the planet, the same cheat as A01-02's second row.
+      - `a01-03-push-ots`: over the shoulder, from behind the crew. The camera ends further back (5.6 from the burrow), so the Drifter is 16% of the frame height at x≈48% and leads in the middle distance. The Leveler is in the near foreground at the bottom left, 0.95 from the camera and cut by the frame. The Rigger is at the top left (1.25 from the camera), and the Miner and Gardener are between them and him (1.7–1.9).
+      - Measured: A01-01 → A01-02 → each version plays with the longest frame at 16.8 ms.
+      - `a01-03-push-far`, revised (2026-12-01, the author's notes: push a little faster; crew close behind him, staggered, not in a line; turn the camera slightly right; turn the robots a little toward the camera). The shot is now 1.9 s, so the camera and Drifter move about 16% faster, and the run plays ticks 56–113. The end view is turned 4° to the right, which puts the Drifter at x≈31% and the burrow at about 61%. The crew ends in a loose group behind his left side: the Leveler just behind his shoulder (2.3 from the camera), the Rigger above (2.9), the Gardener below (2.7) and the Miner furthest left (3.4). The robots face a point 40% of the way from the planet's centre to the end camera, so their fronts turn partly toward the lens.
+      - **Chosen** (2026-12-01): the author picked this version. `a01-03-push` and `a01-03-push-ots` were deleted; the hard cut `a01-03` is kept for now. Revised again: the Drifter was all back to camera (his facing 140° from the lens), so the end camera orbits 22° to the right round him and pans 3° right, and he makes a second turn of 50° toward the lens, from 0.7 s to 1.9 s. His facing ends about 68° from the lens, half-profile with the visor in view. He sits at x≈27% and the burrow at about 76%.
+      - **Shot features this needed.** `drifter.turns` lists further turns, each starting from where the previous one aims, so a turn that has not started yet changes nothing and the pose inherited across the cut is kept (`drifterYaws`). An actor's `trail` makes it fly with the Drifter: `from`/`to` become offsets from his feet, and it follows where he was `trail` seconds earlier. Straight world paths had drifted out of frame while the camera turned round him. An actor's `clockStart` carries its hover bob and its own animation across a cut; they used to restart at each shot and jumped by up to 0.012.
+      - The crew now trails him by 0.02, 0.04, 0.06 and 0.08 s (Leveler, Rigger, Miner, Gardener). Its offsets ease from the A01-02 formation to a loose group behind his left side. Every robot's centre stays in frame (the Miner and Gardener reach the left edge mid-shot). Measured: A01-01 → A01-02 → this take, longest frame 16.8 ms.
+  - **A01-04** (`cinematic/data/shots/a01-04.json`, 1.6 s, built 2026-12-01): a cut in to a medium shot on the same run, ticks 113–161. The Drifter and the robots keep the places, bob phase and animation clock that A01-03 ended with.
+    - **Camera: no cut** (2026-12-01, the author's note: 4 did not join 3). The first version cut in to a medium shot from 24° azimuth. That turned the view almost 40° from A01-03's last frame and threw him from x≈27% to 64%. Now A01-04 starts on A01-03's last view and arcs 6° round him (azimuth 61.5° → 55.5°) with a 5° pan and a 10% pull-back, `sine.inOut` over 1.1 s. A01-03 ends at rest, so A01-04 starts from rest. He moves from x≈27% to 37%, the crew spreads to his left (x 0.16–0.26), and the planet and burrow stay in the lower right. This keeps continuity over the storyboard's "cut back to a medium shot with him right of centre".
+    - **Action.** From 0.1 s he turns his head and upper body back toward the crew, a third turn that takes 3.6 s, so his body barely moves in this shot. From 0.25 s to 1.35 s he waves once with the right arm. At 0.55, 0.67, 0.79 and 0.91 s the Leveler, Gardener, Rigger and Miner each light up amber ('move'), hop 0.03 and turn toward him. From 1.40 s the Leveler, the one nearest him, leans forward 0.35 rad to wind up, and the others follow 0.05 s apart.
+    - **Limits.** The crew is further from the camera than he is, so a look back at it turns his face away from the lens. Only the start of the shot shows his half-profile. The robots' status lamps are small: amber reads on the Rigger's antenna, but hardly on the others at 720p. A bigger lamp would mean changing the game's robot models.
+    - **Closer on the Drifter** (2026-12-01, the author's note: he looked small). Every camera key shared by A01-01 to A01-04 was pulled 15% toward his middle. A01-02's end, A01-03's start and end, and A01-04's start and end changed; A01-01's close-up start did not. Scaling about his middle keeps his place in the frame and the joins between shots, and makes him about 18% larger. A01-02's Gardener was then cut by the left edge, so it was moved 0.2 to the camera's right, and its A01-03 start offset was moved with it.
+  - **No stop at any join** (2026-12-01, the author's note: the speed stuttered between shots). Every camera move eased in and out, so the camera came to rest at every join and set off again. Only A01-01 → A01-02, one shared move, ran through.
+    - A camera move can now carry a speed at each end (`camera.velocity`). It is then a cubic Hermite curve for position and look-at, instead of an eased arc (`cameraPose` in `model.ts`, now the one place the scripted camera is worked out).
+    - Through A01 the five keys form one path: A01-01's start at 1.1 s (from rest), then the ends of A01-02, A01-03, A01-04 and A01-05 (to rest) at 4.3, 6.2, 7.8 and 9.2 s.
+    - The speed at each inner key comes from its neighbours (Catmull-Rom). Any part running against either neighbouring stretch is dropped, because that is what made the curve overshoot a key: the pull-back of A01-02 turning into the push of A01-03. The speed is capped at 1.5 times the slower neighbouring average.
+    - A01-04's move now lasts its whole shot, instead of resting for its last 0.5 s.
+    - The keys did not move, so the composed views are unchanged; the camera now passes through them.
+    - Measured in the browser, camera travel per frame either side of each join: 0.0067/0.0067, 0.0069/0.0076, 0.0042/0.0033 and 0.0017/0.0016. No join drops to zero, and the longest frame was 16.8 ms. The A01-03 → A01-04 join still slows quickly in its last frames, from a fast push to a slow arc.
+  - **Smoother still** (2026-12-01, the author's note: not smooth enough; bring the Drifter closer).
+    - The camera moves are now quintic Hermite curves with zero acceleration at both ends. Two moves that meet at the same speed now also meet at the same acceleration (zero), so a join has no jolt.
+    - The join speeds come from a clamped cubic spline through all the keys, keeping the old overshoot guard and the 1.5× cap. A pure spline was smoother still, but it overshot A01-02's end and A01-04's start.
+    - Measured in the browser, camera travel per frame over the seven frames round each join is now flat: for example 0.0070 0.0070 0.0070 0.0070 0.0071 at A01-02 → A01-03, and 0.0034 throughout at A01-04 → A01-05. Before, A01-03 → A01-04 went 0.0096 → 0.0033 in three frames.
+    - The quintic curve puts more of A01-03's push in its middle, so the Drifter, easing with `sine.inOut`, ran ahead of the camera and slid to the corner of the frame. A new easing, 'smootherstep' (`easeOf` in `model.ts`), is the quintic curve's own progress. His A01-03 flight uses it and keeps its place in the frame again. The crew's A01-03 end places moved slightly with it, and A01-04 and A01-05 start from the new places.
+    - A01-06 ends 1.45 from him instead of 1.9: he is about 29% of the frame high at x≈0.24. The Leveler is now cut at the right edge; the other three are in frame.
+  - **A01 is the six one-take shots; A02 is played, not staged** (the author's decision, 2026-12-01). The cinematic sequence keeps A01-01, A01-02, A01-03 (one take), A01-04, A01-05 and A01-06. The hard-cut A01-03 was deleted. A first pass at A02's nine shots was laid out and then dropped: the author will play A02 in the real game on the same home planet and record it in the recording frame (D-120). That pass's Drifter ground mode stays, reading his walk, hop, landing, turns and gestures off the shot time, with a smooth ground under him (`src/cinematic/ground.ts`). `home-arrival` is back to no actions and 1800 ticks.
+  - **The crew lands scattered over the planet** (the author's note, 2026-12-01: in A01-06 the robots should be spread over the planet). The four landing spots are now a seeded scatter of real ground points, at least 1.0 apart and 0.5 from any Pebble, on the side of the planet that A01-05 and A01-06 face, and inside A01-06's last view. One is by the north-pole Pebbles, one on the left limb, one mid-disc and one lower down. Each flight's arc was chosen again to clear the Drifter on screen, by at least 1.07 times his half-size.
+  - **A01-05** (`a01-05.json`, 1.4 s, ticks 161–203, built 2026-12-01): the take-off, carrying on from A01-04 with no cut.
+    - **Camera.** It pans right and a little down with the crew, `sine.inOut` over the shot. It ends over the Drifter's shoulder: he is on the left at about 30% of the frame height, and the four landing spots are on the planet's near side, x 0.49–0.84.
+    - **Landings.** Four real ground points on the home planet, one robot's hover height above the surface, between the Drifter and the north-pole Pebbles. Each flight stays at least 0.77 from him and 0.86 from any Pebble.
+    - **Flight.** The robots set off 0.1 s apart (Leveler, Gardener, Rigger, Miner) and turn toward their spots as they go. They keep A01-04's forward lean in flight and level out over the last 0.35 s, easing in and out. Straight paths crossed behind him on screen, so each flight bends toward a `via` point (a new actor field: a quadratic curve). The Leveler, Rigger and Miner arc over him and the Gardener passes below. On screen each robot clears his outline by at least 1.1 times its half-size.
+    - **Drifter.** A fourth turn, from 0.2 s, brings his head and body round toward the landing spots, so he watches them go, seen from behind.
+  - **A01-06** (`a01-06.json`, 1.4 s, ticks 203–245, rebuilt 2026-12-01). The author's note: the first version, which descended to the surface, was A02-01's job. A01-06 should keep him floating on the left watching the crew work, and swing the camera round the planet's centre to face him. The author chose "only swing round to face him", accepting that some robots may be cut.
+    - **Camera.** A new orbit mode (`camera.orbit.pivot`): with `velocity`, the distance, azimuth and elevation round the pivot each follow a Hermite curve, so a turn round the planet stays outside it. The end speeds are still given in space, so the join with A01-05 keeps its speed. It turns about 8° round the planet's centre and comes in to 1.9 from him, at 70° to his right and slightly above. The path's sixth key is at 10.6 s.
+    - **Framing.** He is on the left (x≈0.2), about 22% of the frame high, his front to the lens. The crew works on the planet to the right, all four in frame (x 0.57–0.90), with the north-pole Pebbles beyond them.
+    - **Drifter.** He stays where A01-05 left him and drifts 0.03 up. His last turn aims at yaw 95°, 25° from the camera toward the crew, over 1.2 s from the start of the shot.
+    - **Crew.** As before: the Gardener lights 'plant' at 0.05 s, the others 'work' 0.1 s apart, each dips as its tool touches, and its work animation runs. No terrain changes.
+    - **Ruled out.** No view can look down on the work and face him at once: facing him puts the crew he is watching behind the camera or at the frame's edge. That is why the author was asked to choose.
+    - The path's last key, A01-06's end, is at rest for now. When A02 continues from it, give it a speed.
+    - **He faces the lens in A01-05 and A01-06** (2026-12-01, the author's note: turn gradually, face or half-face the camera, never back to the audience). Measured as the angle between his body's facing and the direction to the camera (0° faces it, 180° is his back), these shots had been 100–170°.
+      - A01-05's last turn now starts at 0 s, lasts 1.2 s, and aims at yaw 115°: three-quarters to the end camera, facing screen right, where the crew flies. It has to overcome A01-04's slow look back at the crew, so the body passes 101° in the first 0.3 s and then comes round. The head reaches about 63° by 0.56 s, and the body ends at 40°.
+      - A01-06's own turn (see above) keeps him toward the lens through the shot.
+    - The path's last key, A01-06's end, is at rest for now. When A02 continues from it, give it a speed.
+    - **New shot features.** A Drifter gesture blends another clip onto chosen joints for a while: `drifter.gestures`, by default the right arm, easing in over 0.2 s and out over 0.3 s. Actors take light cues (`lights`), hops and leans (`moves`), and a timed turn toward a point (`turn`), all read off the shot time.
+  - **Terrain detail no longer stalls playback.** Bringing the camera near the ground changes the terrain's level of detail. Each change re-snapped every chunk's seams (`applyLod`, 90–155 ms a time) and gave the viewer new mesh objects to upload. A01-03 hit three such changes in half a second.
+    - `buildLodChunks` now caches each snapped mesh and reuses it while its base mesh and the neighbours' edges are unchanged. The output is the same, and the mesh object is kept, so the game also gains.
+    - `PlanetWorld.warmLod` builds what a camera position needs without showing it. While paused, the cinematic page warms every scripted camera position of the episode, 15 per second of shot, a few milliseconds a frame.
+    - `restoreSim` keeps the meshes and the caches when the restored ground equals the current ground (in A01 nothing is dug), instead of rebuilding every chunk.
+    - Measured on a fresh page after warming: A01-01 → A01-02 → A01-03 (hard cut) longest frame 16.8 ms; with the one-take A01-03 (first, faster version), 33 ms. Before the change the longest frames were 100–216 ms.
+  - **A01-02** (`cinematic/data/shots/a01-02.json`, 2.1 s) continues A01-01 without a cut. The camera pulls back and turns right (FOV stays 42). The end view was solved by projection and then checked by screenshot: the Drifter is 27% of the frame height at x≈36%, the planet's centre is at x≈72% and the planet is about half the frame high. The Drifter's turn keeps A01-01's timing (`at` −1.3 s, 4.2 s long), so at the end of the shot his whole body has turned about 80% of the way. The four robots (Leveler, Rigger, Miner, Gardener) enter from the left 0.13 s apart, at about 0.98, 1.11, 1.24 and 1.37 s, and stop between 1.6 and 1.9 s in two rows to his left. These times were solved again on the shared pull-back. The Leveler and the Rigger are at about his depth. The Miner and the Gardener are further away and smaller. That second row is a cheat: in world space it sits slightly nearer the planet than the Drifter, and it reads as "behind" only by its place on screen and its size. A row truly behind him would be nearer the camera and as large as he is. The numbers came from a throwaway solver and were checked by screenshot.
   - **Episodes.** An episode is a planet plus a strategy (Autopilot crew counts at tick 0), simulated with the game's `stepSimulation` at 30 ticks per game second.
     - A shot maps its time to simulation ticks (`sim.from` → `sim.to`, eased), so it can play in real time or as a time-lapse.
     - Shots of the same episode share one run.
@@ -1478,6 +1538,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   - **Recording.**
     - A clean view for screen recording: no interface, 16:9, letterboxed, full screen (`?clean`).
     - A frame-by-frame MP4 export: WebCodecs H.264 + `mp4-muxer`, 1920×1080 at 30 fps by default. It waits for the simulation on every frame. Each video frame is the 3D frame composited over the game's 2D sky.
+    - A playlist (added 2026-11-30): tick shots in the shot list to play them in sequence or export them as one MP4, in project order. With none ticked it is every shot, as before. Shots that continue one another, like A01-01 and A01-02, can be watched as one take.
 - **Measured** with `scripts/cinematic-milestones.ts` on 2026-11-30, 30 game minutes per episode:
   - Everything visible happens in the first five minutes: station and small warehouse by tick 250–500, roads by tick 1440–2790, and 100 plants by about tick 3600 where plants grow.
   - No episode expanded the warehouse to the large one, and metal grows no plants.
@@ -1495,4 +1556,281 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   - Game code, unused by the game: `src/world/planet.ts` (`captureSim`/`restoreSim`) and `src/systems/traffic.ts` (`forgetNavGraph`).
   - `src/systems/fieldVisit.ts`: a type cast, because `@theatre/core` declares a global `Object.entries` overload.
   - Build and hosting: `vite.config.ts`, `deployment/firebase.json`, `deployment/build.mjs`, `deployment/verify-hosting.mjs`.
-  - Docs: spec CIN-01–CIN-08, roadmap P15.
+  - Docs: spec CIN-01–CIN-12, roadmap P15.
+  - Game code used by the game: `src/world/lodChunks.js` (snapped-mesh cache) and `src/world/planet.ts` (`warmLod`, same-ground restore).
+
+## D-120 — Recording layout: the game's scene alone in a 16:9 frame, the interface beside it
+
+- **Date:** 2026-12-01
+- **Status:** accepted; implemented. Revised the same day: the first version hid the whole interface, and the author could not control the game ("现在我完全控制不了"), so the interface now sits in a rail beside the frame. Checked in the browser: in a 1700 × 900 window the frame is 1360 × 765 at the top left, and the rail stacks the recording info, the clock and nav, Crew, Planet and the key hints, with nothing overlapping. Clicking Manual and then Auto in the rail switched the mode both times.
+- **Context:** the final-review video needs gameplay recorded at 1920 × 1080, 16:9. The author will play A02 and C01 on the real home planet and record the screen. The game's own layout (top bar, crew and planet rails, key hints, guides) would be in the recording.
+- **Decision:**
+  - `?record` opens the game in the recording layout. The canvas alone is in a 16:9 frame at the window's top left, as large as the window allows beside a 340 px rail (`?record=1080`: exactly 1920 × 1080 device pixels when that fits), with a thin outline outside its edge. Below the frame is dark.
+  - The whole interface sits in the rail to the right, outside the frame and fully in use. In order: a line giving the recording area's size in device pixels, the clock and nav, Crew, Planet, logistics, field cards and the key hints. The rail scrolls when it is taller than the window. The two rails' height caps and the old grid rows are lifted there.
+  - Nothing is drawn over the scene but the game's own 3D. The land hint, poacher marker, system labels, hold-to-travel, debug readout and discovery guide are hidden. Landing by press-and-hold still works. Resource flights are invisible but still play, since a landed flight is what books the resource. Encounter speech stays, because it is how an encounter is played.
+  - ` (backquote) or F9 switches between the recording layout and the normal one. Typing in a field is left alone.
+  - **Camera moves** (added the same day, the author's note: steadier than dragging by hand). The rail has two buttons and a length (12, 20 or 30 s):
+    - "Orbit once" levels the orbit camera to the equator and takes it once round the planet's centre.
+    - "Rising orbit" goes once round while climbing to 35° above the equator.
+    - Both turn at an even speed between a 1.5 s start and stop, timed by the clock rather than the frame rate (`src/state/cameraMove.ts`, driven by `OrbitCamera`).
+    - A right drag, or leaving the orbit view, ends a move at once. A Stop button counts down the seconds left.
+    - Measured in the browser: a 12 s orbit turned exactly 360.0° at about 18° per half second through the middle and ended level (polar 90°); the rising orbit climbed from 87° to 55°.
+  - The game's shovel cursor (`.shovel-cursor-tool`) is the mouse pointer. It is drawn wherever the mouse is, so a recording shows it only when the mouse is over the frame.
+  - While the frame is on, the canvas renders at the screen's own pixel ratio (capped at 2), not the quality setting's, so a recording is sharp.
+  - It never applies during the opening, the outfit screen or the arrival guide, whose dialogs lead on.
+  - The planet is chosen as always by the URL: `/game/?seed=1380&record` is the home planet, the same seed as the cinematic's A01.
+- **Why:** the video must be played on the real game. The author plays it themselves, and the frame takes the interface out of the shot without a second build.
+- **Affects:** `src/state/recordFrame.ts`, `src/state/cameraMove.ts`, `src/ui/RecordInfo.tsx` and `tests/cameraMove.test.ts` (new), `src/App.tsx`, `src/views/OrbitCamera.tsx`, `src/style.css`, `package.json` (test list); spec 4.36 (REC); roadmap P15.
+
+## D-121 — B01 planet generation: the real generator, one variable at a time
+
+- **Date:** 2026-12-01
+- **Status:** accepted; first pass built, not yet tuned by the author. Checked in the browser: all 23 planets build in about 10 s; every code excerpt resolves; contact sheets of each segment.
+- **Context:** the final-review video's B01 ("01 / Generating a planet") shows how a planet's starting state comes from a few variables. The author asked for a base rock planet in the middle, the variables coming in one at a time, each swept through its real range with one highlighted, hand-drawn UI on the left in the order they appear, and the code that does it on the right.
+- **Decision:**
+  - **Where.** A view of the Cinematic page, `/game/cinematic/?view=planet` (`&clean` for the bare 16:9 frame). It needs neither the shot data nor Theatre, so `main.tsx` loads it instead of them. It has its own clock: Space plays, Home replays, and a scrubber and segment buttons jump to any segment.
+  - **Real planets.** `PlanetWorld` and `generateResourceClusters` both accept an explicit `PlanetConfig`, so each planet on screen is the real generator's output for that config (seed 1380), drawn by the game's own `PlanetView` and materials. A regeneration takes 0.3–0.5 s, so continuous variables move in steps, and all 23 planets the sequence shows are built before it plays. The slider moves smoothly while the planet follows step by step.
+  - **Sequence (36 s).** Intro 0–4 s: the home config. Size 4–10 s: radius 0.34 → 0.17 → 0.38, in eight steps. Relief 10–15 s: 0 → 0.2, in six steps, with the generator's own rule that relief below 0.04 is made exactly smooth. Shape 15–21 s: all six solids; only spheres carry relief. Material 21–26 s: rock, metal, plastic, fur, ice. Resources 26–33 s: minerals 0.4 → 2.0, 9 to 28 deposits. Outro 33–36 s. (A Seed segment stepping through `1380/signal-1` to `-6` was built and then removed at the author's request.) Each variable resets to the base when the next comes in. The planet turns slowly for viewing; the camera is fixed.
+  - **Opening fade** (the author asked for the entrance to fade in). The planet fades in over 0.0–1.4 s, the left column over 0.5–1.5 s with a small rise, and the code panel over 0.9–1.9 s. The planet's fade dims the whole 3D canvas rather than the ground's material, because a see-through ground showed the burrow tunnels inside it. The starfield behind stays.
+  - **Wireframe shell** (replaced a clipping-plane cutaway, at the author's request). During Resources the solid ground fades out over 0.9 s and the same chunk meshes are drawn as a light grey wireframe (16% opacity). The deposits inside sit at their real positions. Each is a gold core with a soft halo that breathes slowly. Both are drawn without a depth test, so the light reads as coming out through the shell. The generated burrow tunnels show in the wire too. The ground's own deposit glow is left out in this segment, because the terrain shader is sized by the deposit count and every new count would recompile it. JetBrains Mono's ligatures are off, so `===` shows as written.
+  - **Code.** The excerpts on the right are read at run time from the real source files (`?raw` imports) and found by anchor strings. Their file names and line numbers always match the source; a lost anchor shows as "anchor not found" rather than as stale code. The key lines are highlighted, and the Shape and Material excerpts follow the current option.
+  - **UI** (revised the same day after the author's notes: thinner type, the three parts on one middle line, the game's hand-drawn look, and code with only the key lines emphasised).
+    - **Type.** The game's two faces, at the author's request: Black Ops One (`--font-title`) for the title and the banners, and Bricolage Grotesque (`--font-ui`), light, for everything else. Code is JetBrains Mono (`@fontsource-variable/jetbrains-mono`, a new dependency). `<code>` keeps the browser's own monospace unless its font is set on it directly, and on this Windows machine that had fallen back to a CJK serif face.
+    - **One middle line.** The left column, the planet and the code panel all centre on the frame's middle line (measured at 0.500 in every segment). Each variable's row opens its own height as it comes in, so the column re-centres smoothly instead of leaving room for rows not yet shown.
+    - **Game look.** Paper cards with the game's rough ink outline (`#rough`) and solid paper shadow; brush banners as row and panel tags; options as dashed chips with an ink fill when chosen. The active row gets a gold banner and a dashed gold outline; earlier rows are dimmed.
+    - **Code panel.** A paper card, not a dark panel. Key lines are bold, larger and dark; at most one line of context either side is small and pale; longer runs fold into "⋯". The Shape excerpt shows only the branch for the shape on screen.
+  - **Spacing.** The side panels sit 1.4% of the frame width from the edges: the left one is 24.5% wide and the code panel 28.5%. The largest planet (radius 0.38) clears both.
+  - **Play fix.** The game's stylesheet makes every `<header>` absolute with `pointer-events: none`, so the control bar's buttons took no clicks; it is a `div` now. The frame also sits in a size container, so it can no longer grow over the bar.
+- **Known limits:** the exporter does not capture the HTML overlays, so the sequence is meant to be screen recorded. The storyboard's B01-01 reveal (mesh visibility spreading from local to whole) and B01-06 push to a work area are not built.
+- **Affects:** `src/cinematic/planetgen/` (new: `timeline.ts`, `snippets.ts`, `PlanetGenApp.tsx`, `planetgen.css`), `src/cinematic/main.tsx`, `tests/planetgen.test.ts`, `package.json` (test list, `@fontsource-variable/jetbrains-mono`); spec CIN-17; roadmap P15.
+
+## D-122 — B02 robots at work: the four robots in turn, on one area, by their own rules
+
+- **Date:** 2026-12-01
+- **Status:** accepted; first pass built, not yet tuned by the author. Checked in the browser: the run bakes in under 3 s; contact sheets of every robot's decision and work; B01 unchanged after its wireframe parts moved to a shared module.
+- **Context:** the final-review video's B02 ("Robots at work") explains how each of the four robots decides and works. The author asked for the robots one at a time, each shown on the planet as the robot before left it, never resetting the planet, so that the whole procedural workflow reads as one chain. Built next to B01 and in its style.
+- **Decision:**
+  - **Where.** `/game/cinematic/?view=crew` (`&clean` for the bare 16:9 frame), loaded like B01 without the shot data or Theatre. Same controls: Space, Home, a scrubber, and a button per robot.
+  - **One real run.** The home planet (seed 1380) and one work area. The area's centre is over the mineral with the most others within the Miner's area, kept 2.2 away from the station and warehouse ground, where the Miner may not dig (D-114). The robots are started with the game's own place and start calls, in the order Miner → Leveler → Gardener → Rigger. Each pauses once it has done its share, and the next starts at once on the same centre:
+    - Miner: 3 ore, or until it stops.
+    - Leveler: 6 jobs.
+    - Gardener: 4 plants.
+    - Rigger: 1 antenna.
+  - **The chain is the game's own, not staged:**
+    - The Miner's digging gives the planet its soil.
+    - The Leveler's fills spend that soil and leave prepared sites.
+    - The Gardener's survey tries prepared sites before anywhere else. Its first decision weighs only the 30 points around the Leveler's 6 sites, and it plants there.
+    - The Rigger takes the highest open ground, which is now the Leveler's mound over the Miner's shaft. Since D-124 the mast keeps clear of the plants (it used to clear the one under it), so all four stand.
+    - The one staging: the station and warehouse are marked as standing from the start (D-123). This is so the Miner hauls its ore and soil there and the Leveler fetches soil from there, as in a game past its opening; otherwise the Rigger's first job would be building them. Since D-123 the area is chosen 1.2–2.2 from the warehouse, so the trips stay in view, with no ore under the depot ground.
+  - **Baked ahead, seeked by tick.** The run is played once at load (`CrewSim.bake`, a few milliseconds a frame, about 950 ticks). This fixes when each robot starts, makes its first decision and hands over. Snapshots are taken every 60 ticks; the view seeks from them, as Cinematic Mode's episodes do (CIN-04).
+  - **What a robot weighed.** `systems/surveyTrace.ts` collects each decision the systems make: the candidates, the robot's own score for each (null when not eligible), and the one chosen. It only does so while the bake listens; the game never sets a listener, so its systems build nothing extra. The hooks are in:
+    - the Miner's scan (the ores it knows; outside its area they are known but not eligible);
+    - the Leveler's survey (each point, with the neighbourhood level it was compared against);
+    - the shared placer survey (each point, and whether it was a prepared site).
+  - **Clock (≈39 s).**
+    - Intro (2.6 s): the work area is drawn on the ground as the player's input.
+    - Each robot then gets five beats:
+      - arrive (0.9 s);
+      - scan (0.5 s, its real scan ticks);
+      - decide: a 3.2 s hold on its first decision, the candidates appearing in turn and the winner lighting up with a gold label;
+      - work, sped up by a whole factor to fit 4.6 s or less (×4, ×2, ×2, ×1), with the factor shown;
+      - result (0.6 s).
+    - Later decisions flash and fade as they happen.
+    - Outro (3 s): all four cards lit.
+  - **How each measure is drawn:**
+    - Miner: a line from the robot to each ore it knows, with the ground turned to wire and the ores glowing (B01's x-ray, now in `planetgen/xray.tsx`), so its tunnels show as it digs.
+    - Leveler: a rod from each point's neighbourhood level down to the ground.
+    - Gardener: dots shaded by flatness, with the prepared sites ringed.
+    - Rigger: bars on each point, taller the higher the ground, scaled between the lowest and the highest open point (the real differences are a few hundredths).
+    - Ineligible points are grey and the chosen one is gold. A line under the frame says what the marks mean.
+  - **Join with B01** (the author asked for B02 to open where B01 ends). B01 now names its fixed camera and its spin (`view`, `spinRate` in `planetgen/timeline.ts`).
+    - B02's first frame is B01's last: the same camera, the planet at the same turn (36 s × 0.15 rad/s), and no canvas fade. Everything in B02 turns with the planet. The spin carries on at B01's speed and eases to rest over 2.2 s, while the camera flies from B01's view to the Miner's view in one move that starts and ends at rest (4.2 s). The camera's direction and its distance from the centre are blended separately, so the path never cuts through the planet.
+    - Three things differed from B01's last frame, and now match it:
+      - The ground's ore glow is off in B02, as at the end of B01. The Miner's ore shows through the wire instead.
+      - B01 never refines its level of detail, so B02 holds the meshes as generated for its first 1.2 s.
+      - After that, the detail is chosen from the camera's place on the turned planet: `RemeshScheduler` has a new `lodFrom` option for this.
+    - The station, warehouse and residents, which B01 does not show, come in at 1.1 s, while the planet is still small on screen.
+  - **UI.** B01's cards, banners and code panel. Each robot has a card whose loop opens on its turn, three steps and ↺, with the current step in solid ink. Live counts are read from the run on screen (ore and soil, holes filled, plants, antennas), and the card says what the robot takes from the one before. The code panel shows each robot's real lines: its candidates, its ranking and its edit to the world.
+- **Known limits:** like B01, it must be screen recorded. One area and one run; the author has not tuned the camera, the timings or the shares. Since D-123 the Leveler levels before it fills (this run had been all fills, with no bumps above the threshold in this area).
+- **Affects:** `src/systems/surveyTrace.ts` (new), `src/systems/miner.ts`, `builder.ts` and `placer.ts` (decision reports), `src/cinematic/crewwork/` (new: `crewSim.ts`, `timeline.ts`, `CrewWorkApp.tsx`, `crewwork.css`), `src/cinematic/planetgen/xray.tsx` (moved from `PlanetGenApp.tsx`), `src/cinematic/planetgen/snippets.ts` (exports `excerpt`, reads the robot systems), `src/cinematic/main.tsx`, `tests/crewwork.test.ts`, `package.json` (test list); spec CIN-18; roadmap P15.
+
+## D-123 — The Leveler levels first and fills holes after, and carries its soil from the warehouse
+
+- **Date:** 2026-12-01
+- **Status:** accepted and built. Tested; checked in B02 in the browser.
+- **Context:** in B02 the author found the Leveler's part unclear. They asked for it to level the ground first and fill holes only once the ground is level, and to take its soil from the warehouse; and for the Miner's step of carrying soil to the warehouse to show. Before this the Leveler filled holes first (D-050), trimmed only bumps above 0.14 (so on most ground it only filled), and spent soil straight from the planet's stock wherever it was.
+- **Decision:**
+  - **Level first.**
+    - Each scan surveys for levelling first (`pattern: ['flatten', 'fill']`). Levelling takes ground more than `minBumpHeight` (now 0.06, was 0.14) off its neighbourhood level, above or below. The most uneven point goes first.
+    - With soil on hand it levels both ways: the edit's cut-only flag is off, so dips are raised as well as bumps cut. Without soil it only cuts, and dips do not count.
+    - A hole (more than `minHoleDepth`, 0.09, below its neighbourhood) is not levelled. It is filled once a scan finds nothing to level.
+  - **Each patch is levelled once.** Ground within `flattenRadius` of a spot already worked (`preparedSites`) is not levelled again. Without this rule, below a bump threshold of 0.10 the Leveler never finished on 1380's ground: each levelling left new edges off by just over the threshold, and in a 30 000-tick test it did 530 jobs without stopping. With the rule, the same site finishes in 41 jobs.
+  - **Soil is carried, once the warehouse stands.**
+    - The Leveler holds up to `carry` (112) units. Before a job, with less than a fill's worth (28) on board and the warehouse able to make it up, it flies to the warehouse's hover point (where Miners unload). There it loads `fetch` (56) units, two fills' worth, leaving room for what it trims. This is the new phase 'loading' ("Fetching soil").
+    - What it cuts goes on board. Fills and raises spend what is on board first.
+    - With the hold full it takes the extra back to the warehouse, down to 56. Nothing reaches the warehouse without being carried there.
+    - Before the warehouse stands, soil is the planet's stock as before.
+  - **The Miner** already hauled ore and soil to the warehouse after each site once it stood (D-114). B02 now has the station and warehouse standing from the start, so the trips are on screen (D-122).
+- **Tests changed:**
+  - The D-050 test "holes first" is now "levels before it fills": every scan that chooses a fill had a levelling survey that found nothing. It also checks that the Leveler finishes and that the area ends smoother.
+  - A new test covers the soil trips: what goes on board at the warehouse is exactly what the stock loses, and a job with enough on board leaves the stock alone.
+  - With more levelling to do:
+    - AUTO-11 runs until the planet is surveyed again;
+    - PAT-02 checks that an unaffordable patch is never taken (the Leveler may keep levelling instead of stopping);
+    - RDS-T pauses the Leveler before checking that roads spend no material.
+- **Known limits:**
+  - A fill can come between levellings when one scan's random sample finds nothing left to level.
+  - At the end the Leveler keeps the soil left on board.
+  - Autopilot's sector planning still uses the old cut measure (`planSectors`).
+- **Affects:** `src/systems/builder.ts`, `src/config/tuning.ts` (`pattern`, `minBumpHeight`, `carry`, `fetch`), `src/ui/BuilderPanel.tsx`, `src/views/BuilderView.tsx`, `src/cinematic/crewwork/` (station and warehouse from the start, cards, code), tests (`builder`, `autopilot`, `patches`, `roads`, `crewwork`); spec AUT-17.
+
+## D-124 — A mast keeps clear of plants and infrastructure instead of clearing plants
+
+- **Date:** 2026-12-01
+- **Status:** accepted and built. Tested; checked in B02.
+- **Context:** since D-063, a new antenna removed the plants under it, so that spreading vegetation could never shut the Rigger out. In B02 this took one of the Gardener's four plants. The author's ruling: a mast should not take down plants; it should avoid the vegetation and infrastructure already there.
+- **Decision:**
+  - A mast and a plant keep `mixedClearance` (0.3) apart either way. `addStructure` no longer removes any plant.
+  - The Rigger already kept off the station and warehouse ground (D-114, `isSowable`). It now also keeps off the material patches laid for residents (D-069), each patch's radius plus 0.3.
+  - In B02 the Gardener's four plants stand to the end, and the Rigger card reads "keeps clear of plants and the depot".
+- **Known limits:**
+  - Roads are not avoided yet. They are kept as edges of the walking graph, and testing a mast against them would need that graph.
+  - Vegetation that has spread over a whole area can now leave the Rigger with no site there. It stops with `no-sites`, as for any area with no room.
+- **Affects:** `src/systems/structures.ts` (`clearance`, `addStructure`), `src/systems/placer.ts` (`siteAt`), `tests/gardener.test.ts`, `src/cinematic/crewwork/CrewWorkApp.tsx`; spec AUT-15/16.
+
+## D-125 — B03 residents respond: one resident, one condition, on the same run
+
+- **Date:** 2026-12-01
+- **Status:** accepted; first pass built, not yet tuned by the author. Tested; checked in the browser by contact sheets.
+- **Context:** the final-review video's B03 ("03 / Residents respond") shows how a resident responds to the world, and the storyboard's example is plants. It asks for:
+  - the resident and its condition card in focus, with the robots stepped back;
+  - the five conditions read in turn, then one kept;
+  - the Gardener planting as the input;
+  - the resident's real response, not a pre-filled percentage.
+
+  The author asked for it after B02, so it continues from B02.
+- **Decision:**
+  - **Where.** `/game/cinematic/?view=residents` (`&clean` for the bare 16:9 frame). It is the same page, run and clock as B02 (`?view=crew`); each view plays its own stretch of the clock. So B03's first frame is B02's last: the same planet, camera, plants and antenna.
+  - **The run goes on** (since D-126, one story). After the Rigger a lonely newcomer lands and settles alone; the Gardener plants by a free place among others; not at ease, it moves there by the game's rule; and the Gardener plants on round its new home (D-126).
+  - **What changes, all from the game:** in this run the plant term goes from 0.01 to 1.00 and comfort from 86% to 96%. The other four conditions stay full, and the feeling stays "happy".
+    - **Card.** The card is the field card's "Why this much", using `satisfactionReasons`' own words and points. Plants goes from 0/10 to 10/10, and comfort is the resident's smoothed value, re-read every 15 ticks.
+    - **Peeking.** The game's peeking rhythm goes from out 2.8 s of every 9.6 s to out 4.8 s of every 7.8 s. `peekRhythm` was taken out of `ResidentsView`'s `exposure`, unchanged, so the card and the 3D figure use one rule.
+  - **Clock (28.5 s from B02's end; one story since D-126).**
+    - Approach (4.5 s): the camera moves from B02's last view to the resident, right of centre between the panels, while the robots step back.
+    - Terms (8 s): Ground, Home, Quiet, Company and Plants light in turn. Then Plants is kept and the others dim, and a dashed ring shows the reach of 1.2 within which plants count.
+    - Planting (3.5 s), Search (2.5 s), Move (3.5 s), Settle (6.5 s): see D-126. Each plays its stretch of the run at a whole speed-up and holds on its last tick.
+  - **Code panel:** plant cover by distance (`plantCoverAt`), comfort as the weighted sum eased in (`siteScore`, `stepMigration`), and the peek timing (`ResidentsView`).
+  - **Hand-off to B04** (D-127). Over its last 1.6 s the camera pulls back to the whole planet, centred and about as big as B04 opens on it, and the interface, the card, the code panel and the label fade out over the last second, leaving the planet alone.
+  - **Labels.** The storyboard names the five conditions Material, Shelter, Disturbance, Neighbours and Plants. The card uses the game's names (Ground, Home, Quiet, Company, Plants), as the storyboard asks that cards match the game.
+- **Known limits:**
+  - The feeling does not change in this example: a Facet's moods depend on company and quiet, not on plants.
+  - The response is seen through comfort, points and peeking. The peeks follow the real clock rather than the sped-up one, so the change in rhythm shows in the numbers and over the last seconds.
+  - The robots and the other residents are hidden or stay as they are; there is no paper-white dimming pass yet.
+  - Like B01 and B02, it is screen recorded.
+- **Affects:** `src/cinematic/crewwork/crewSim.ts` (the resident phase, sparser snapshots through it), `timeline.ts` (`residentFrameAt`), `residentParts.tsx` (new), `CrewWorkApp.tsx` (the two parts, one clock), `crewwork.css`, `src/cinematic/planetgen/snippets.ts` (reads `migration.ts`, `residents.ts`, `ResidentsView.tsx`), `src/views/ResidentsView.tsx` (`peekRhythm`), `src/cinematic/main.tsx`, `tests/crewwork.test.ts`; spec CIN-30.
+
+## D-126 — A resident not at ease moves to a clearly better place nearby; B03 follows a lonely newcomer there
+
+- **Date:** 2026-12-01
+- **Status:** accepted and built. Tested; checked in B03 by contact sheets.
+- **Context:** for B03 the author asked for a piece of behaviour. Its final form, after two revisions the same day:
+  - the resident's first home lacks company and plants;
+  - it is uncomfortable there and sets off for a new home;
+  - the new home has more of its kind and trees, and the trees are still growing.
+
+  The game had nothing like it. A resident left its home only when the home was dug away, buried or shorn, or when it was too loud for too long (D-045, D-095). Only visitors went looking for better ground, and only when unhappy (D-068). The author chose a real rule, "move if clearly better", for every resident.
+- **Decision:**
+  - **The rule** (`systems/residents.ts`, `betterHome`, `placeValue`, tuning `residents.relocate`).
+    - **When it looks.** Every 300 ticks, each on its own beat, a resident may compare its home with the free places within 2.0, the same places it searches when it must leave. It does so only if it is calm (in a valid home, undisturbed, no move in the last 1800 ticks) and **not at ease** (comfort under 80%).
+    - **What counts as better.** "Better" is its comfort terms, weighted as its kind weighs them (`placeValue`). A place 8 points better wins it over, and it walks there and settles in.
+    - **Company counts for a kind that seeks company** (Facets come to their own). It is left out for a solitary kind; otherwise neighbours that each want to be alone keep moving away from one another (Sentinels on 1380/signal-2: 44 moves in 6000 ticks).
+    - **Why "not at ease".** Without it, residents that were content kept regrouping round one another.
+    - **Routing.** Its walk is checked to the new home's surface point, as a visitor's is. A native's own check also tests the final, sunk pose, which is below ground by design, so it would reject every open home.
+    - **In ordinary games** (24 000 ticks each), no resident moves on 1380, 1380/signal-1, -2 or -5. On 1380/signal-4, one Facet moves once and then stays.
+  - **B03's story.**
+    - **The newcomer.** When the robots are done, a Facet from 1380/signal-4 steps off the train (`landCreature`, as any arrival). Of the game's seeded arrival spots, it is the one nearest the work area where the game's own search (`homeItWouldFind`) would settle it with no one of its kind and no plants near, and with a free place among others within a move's reach.
+    - **Why such a spot.** None of 1380's eleven residents lacks company. A free burrow is worth far more to a Facet than company, and one within reach would be where it went.
+    - **Alone at first.** It settles alone: Company 0/15, Plants 0/10, comfort 75%, and the game's own feeling for a lone Facet, "lonely".
+    - **Planting.** The Gardener plants 5 times by the free place among others: 1.31 away, 3 of its kind near.
+    - **The move.** Once it has been settled 1800 ticks, it weighs the places near it. The place among others leads its home by 22 points (company and plants), and it sets off at tick 4400.
+    - **Comfort.** Its home counts as the new place from the moment it sets off, so its comfort follows the company and plants while it walks: 77% to 98%, then 100%. Its feeling turns "happy".
+    - **After.** The Gardener plants on round its new home, where the trees are still growing. The run ends 600 ticks after it moves in, before a resident on open ground takes its first stroll (D-068).
+  - **On screen (28.5 s).**
+    - Approach: its landing, with the label "a newcomer".
+    - The five terms, then Company and Plants kept lit.
+    - Planting by the place among others (×5).
+    - The weighing (×27). The card shows "its home 75 · the place among others 92 · it moves at +8 · better by 17"; the note says it waits until it has been settled a minute.
+    - The move (×2), with a dashed arrow on the ground from the old home to the new.
+    - Settling in (×4), with dashed lines from the new plants to it and comfort beside its value from before.
+    - The camera goes close, then wide and side-on to the way across, then close on its new home, and pulls wider at the end.
+- **Known limits:**
+  - On 1380/signal-3 the Cairns, never at ease there, keep looking: 3–6 moves per 6000 ticks.
+  - The newcomer is not one of the planet's own residents; none of them lacks company on 1380.
+  - Its new home is open ground, which a Facet sinks into.
+- **Affects:** `src/systems/residents.ts` (`betterHome`, `placeValue`, `freePlaces`, `homeItWouldFind`, the check in `stepResident`), `src/config/tuning.ts` (`residents.relocate`), `src/cinematic/crewwork/` (`crewSim.ts` newcomer and story, `timeline.ts`, `residentParts.tsx`, `CrewWorkApp.tsx`), `tests/crewwork.test.ts`.
+
+## D-127 — B04 five planets, five crews: the shipped episodes in a row, one in the middle at a time
+
+- **Date:** 2026-12-01
+- **Status:** accepted; first pass built, not yet tuned by the author. Tested; checked in the browser (frames of every start and end; playback measured at 39–57 frames a second).
+- **Context:** the final-review video's B04 shows what the same rules make of different planets. The author asked for five planets that differ a lot, each in turn shown from the start to a greatly changed end under its own crew strategy (balanced, more Levelers, more trees, more digging, and one more). Revised the same day, also at the author's request: titled "Procedural results"; opening where B03 ends, with less waiting; and arranged as one row on a ring, like a planet picker, with the one in turn in the middle and the others, smaller and lower in contrast, on either side. This replaces the storyboard's first version of B04 (five static planets, then a before and after of one).
+- **Decision:**
+  - **Where.** `/game/cinematic/?view=planets` (`&clean` for the bare 16:9 frame), loaded like B01 to B03. Space, Home, a scrubber and a button per planet.
+  - **The planets are Cinematic Mode's own episodes**, read through `loadData`, so the author's edits to them in the editor show here. In turn they are:
+    - rock-miners: `1380`, the home rock sphere, 4 Miners (first, so the sequence can open where B03 ends);
+    - plastic-balanced: `film/signal-36`, a plastic nail, 2 of each robot;
+    - metal-levelers: `film/signal-287`, a large metal cube, 4 Levelers;
+    - fur-gardeners: `film/signal-93`, a fur donut, 4 Gardeners;
+    - ice-riggers: `film/signal-25`, a large ice tetrahedron, 4 Riggers. The episode's own planet is an apple, which reads as a second sphere beside the home planet and leaves no tetrahedron among the five, so the sequence takes the same crew onto an ice tetrahedron found by `planetFinder` (`planetOverrides` in `timeline.ts`). The episode and the shots that film it are unchanged.
+
+    All five materials and all five shapes differ (sphere, nail, cube, donut, tetrahedron), and the home planet is the only sphere. Each is a real run of the game's Autopilot, and the episode (`EpisodeSim`) is the one the editor uses.
+  - **A stretch of each run.** Each is shown for its first 9000 ticks (five game minutes), where most of the change has happened: the rock's plants reach their cap of 400 by tick 6000, the fur's rise from 83 at 3000 to 149 at 9000, and the metal's levelling is a third done at 3000. All five are run once at load, a few milliseconds a frame (about 11 s), and their snapshots are kept.
+  - **Layout: a ring seen as one row** (`planets/timeline.ts`, pure). All five stand on a ring and are seen in a single row, 21% of the frame's width apart:
+    - The planet in turn is in the middle, big (1.08 of its base size).
+    - The next two are to its right, in order, at 0.56 and 0.4 of their size.
+    - The two before it are to its left, wrapped round from the end of the order.
+    - The others are faded: saturation down 60%, contrast down 25%, opacity down 50%.
+    - When the turn passes on, the whole row slides one place left (0.8 s, with a quintic ease), and it does so across the join between two runs, so the row never rests. The planet that leaves at the left fades out as it goes, and fades in again at the right, so its going round is never seen as a jump.
+    - At the end the ring fades out and a plain row of equal planets, in order, fades in (so none crosses another on its way to its place).
+  - **One canvas a planet.** The size, place and fading are set from the page with CSS. A canvas is a fixed square, 46% of the frame's width, in a camera 19 from the centre, far enough back for the large cube's corners (3.9 from the middle). It is sized from its own box (`resize: { offsetSize: true }`), because the slot is scaled with CSS and R3F otherwise measures the scaled picture.
+  - **Clock (≈35 s; no waiting between runs).**
+    - The first planet's run plays from the first frame while it pulls back from 2.4 times its size (1.2 s), as B03 leaves it, and the other four fade in round it. B03 ends on the whole planet, centred and alone, so the two join by the planet, the camera and the sky; but B04's planet is the episode's own start, not B03's worked state, so it reads as the planet taken back to its seed.
+    - Each planet's run is 6.4 s at about ×1400 ticks a second, one straight after another. The ring turns across each join, from 0.4 s before one run ends to 0.4 s after the next begins, so there is no hold and no gap.
+    - Then 1 s into the plain row, and 2.4 s on the five ends.
+    A planet before its turn holds tick 0; after it, tick 9000.
+  - **Under each planet:** the episode's title and the real seed, material and shape (the storyboard's request), faded for the small ones. The one in the middle adds:
+    - its crew, one chip for each robot with its count, the main one lit;
+    - four numbers read live from its run: plants, antennas, ground dug, ground levelled, with the one its crew works lit;
+    - the world clock and the speed-up.
+  - **Resident** views and the work areas are left out here, to keep the five worlds light.
+- **Known limits:**
+  - Playback runs at 39–57 frames a second, and the ice's turn is the slowest. A frame now and then takes 130–300 ms, when the ground's meshes are rebuilt.
+  - The rock's digging stops by tick 3000 (it has found all 14 minerals), so its change is its trees; ground dug stays at 4.1%.
+  - Like B01 to B03 it must be screen recorded.
+- **Affects:** `src/cinematic/planets/` (new: `timeline.ts`, `PlanetsApp.tsx`, `planets.css`), `src/cinematic/main.tsx`, `tests/planets.test.ts`, `package.json` (test list); spec CIN-31; roadmap P15.
+
+## D-128 — The technical breakdown: the four sequences as one, with a title page, a progress bar, and B04's sound
+
+- **Date:** 2026-12-01
+- **Status:** accepted; first pass built, not yet tuned by the author. Tested (the clock); checked in the browser (every hand-over); the sound checked by its triggers, not by ear.
+- **Context:** the author asked for three things:
+  1. B04 with sound: each planet's theme, the sounds of the work, and the creatures' sounds.
+  2. The four sequences joined into one, with their separate chapter titles gone and, in their place, a simple progress bar so the audience knows which part it is at.
+  3. Before the first planet comes in, a title page in the middle of the screen: "Technical Breakdown", with a simple plan of the four parts.
+- **Decision:**
+  - **One page, one clock** (`/game/cinematic/?view=breakdown`, `&clean` for the bare frame). It runs about 145 s: the title page 4.2 s, B01 36 s, B02 41.5 s, B03 28.5 s, B04 35.4 s, with no gap between parts. Its toolbar has Play, Replay, a sound switch, a scrubber and a button for the title page and each part. The four sequences still run alone at `?view=planet`, `crew`, `residents` and `planets`.
+  - **How they are held together.** Each sequence became a stage that a frame can hold (`PlanetGenStage`, `CrewStage` for B02 and B03 together, `PlanetsStage`), with its run in a hook (`usePlanetGenWorlds`, `useCrewRun`, `usePlanetRuns`). All three load before it plays, in about 17 s. The one clock sets each sequence's own clock every frame.
+  - **Hand-overs.** Only the stage on show draws (`frameloop` 'never' for the rest). The next begins drawing 0.6 s before it takes over, under the one on show, so the hand-over is the same picture. The earlier stage is on top, so a hand-over only takes it away. The joins themselves are those of B02 (B01's last frame), B03 (the same run) and B04 (D-127: B03's last frame, the planet whole and alone).
+  - **The progress bar.** It replaces the sequences' chapter titles (`01` to `04` with their names, hidden in this page). It comes in as the title page goes, along the top. It has four parts, each as long as its sequence, each with its number and name; the part in turn is lit and fills as it goes, the ones done are full, the rest faint.
+  - **The title page.** "Technical Breakdown" in the middle, and under it a plan: a stem down from the title to a dashed rail, with a card hanging from the rail for each part (`1 Planet generation`, `2 Robots at work`, `3 Residents respond`, `4 Procedural results`), each with a few words of what it shows. The title comes in, then the stem and rail, then the cards one after another; it holds, then fades over 0.7 s as the first planet comes in.
+  - **B04's sound** (`planets/audio.ts`; B01 to B03 have none yet).
+    - **Themes.** Each planet has the game's own track for its material (rock, plastic, metal, fur, ice). Its weight is how near the middle of the ring the planet is, equal-power, so two themes meeting as the ring turns add up to one loudness. A theme silent for a moment is paused, and starts from its beginning when it comes back.
+    - **Work.** From the planet in the middle, while its run plays: digging is the game's own dig voice for its material (`playDig`); planting (a small rising pluck and a rustle), levelling (a low thud and a drag) and a mast standing (two bell tones) are synthesized the way the game's own are. Each is heard as the run adds a plant, levelling, an antenna or digging, rate-limited so a burst is not a buzz.
+    - **Creatures.** Every 2.4–4.4 s one of the planet's residents calls: the game's own clips for the kind it has (`creatureAudio`); after a burst of planting, a happy call. A scrub is silent.
+    - **Checked.** Played headless from B04's start: the themes cross (plastic to metal to fur to ice); 55 digs, 71 plantings, 32 levellings and 8 antennas were asked for; 8 calls, 5 of them happy.
+    - A browser starts sound only from a gesture, so Play, Replay or Space start it. The game's own sound switch (`tiny-dent:sound`) and volume apply.
+- **Known limits:**
+  - It takes about 17 s to load, and B01's 23 planets and B04's five runs are held in memory together.
+  - B01 to B03 have no sound yet.
+  - Like each sequence alone, it is meant to be screen recorded.
+- **Affects:** `src/cinematic/breakdown/` (new: `timeline.ts`, `BreakdownApp.tsx`, `breakdown.css`), `src/cinematic/planets/audio.ts` (new) and `PlanetsApp.tsx`, `planetgen/PlanetGenApp.tsx` and `crewwork/CrewWorkApp.tsx` (stages and hooks), `src/cinematic/main.tsx`, `tests/breakdown.test.ts`, `package.json` (test list); spec CIN-32; roadmap P15.
