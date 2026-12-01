@@ -1,0 +1,46 @@
+/* D-128: the technical breakdown. The four sequences keep their own looks (planetgen.css, crewwork.css, planets.css); these
+   are the parts that hold them together: the layers, the progress bar and the title page. */
+
+/* Each sequence's picture is a layer filling the frame; the one not on show is hidden, but kept, so it can be warmed up. */
+.bd-layer { position: absolute; inset: 0; visibility: hidden; }
+.bd-layer[data-on] { visibility: visible; }
+/* The sequences' own chapter titles are replaced by the progress bar. */
+.pg[data-embedded] .pg-title, .pg[data-embedded] .pg-seed[data-lead] { display: none; }
+
+/* A simple progress bar over the four parts: the part in turn lit and filling, the ones done full, the rest empty. */
+.bd-progress { position: absolute; z-index: 6; left: 4cqw; right: 4cqw; top: 1.4cqw; display: flex; align-items: end; gap: 1.2cqw; pointer-events: none; }
+.bd-part { display: grid; gap: 0.45cqw; min-width: 0; opacity: 0.5; transition: opacity 0.4s var(--ease); }
+.bd-part[data-now], .bd-part[data-done] { opacity: 1; }
+/* The names are set like the chapter titles of the sequences: the title face, with the part's number on a torn banner. */
+.bd-part-name { display: flex; align-items: center; gap: 0.5cqw; font: 400 0.95cqw/1.1 var(--font-title); color: var(--ink-soft); white-space: nowrap; overflow: hidden; }
+.bd-part-name .pg-banner { font-size: 0.8cqw; padding: 0.15cqw 0.6cqw 0.1cqw; }
+.bd-part[data-now] .bd-part-name { color: var(--ink); font-size: 1.25cqw; }
+.bd-part[data-now] .bd-part-name .pg-banner { background: var(--gold); color: var(--gold-ink); font-size: 0.95cqw; }
+.bd-part-track { position: relative; height: 0.3cqw; border: 0.1cqw solid var(--ink); border-radius: 1cqw; overflow: hidden; background: transparent; }
+.bd-part-track i { position: absolute; inset: 0 auto 0 0; background: var(--ink); }
+.bd-part[data-now] .bd-part-track i { background: var(--gold); }
+.bd-part[data-now] .bd-part-track { height: 0.8cqw; }
+
+/* The bare frame (&clean) starts from this button, which also lets the browser start the sound. */
+.bd-start { position: absolute; z-index: 7; left: 50%; bottom: 8cqw; translate: -50% 0; display: flex; gap: 1.2cqw; }
+.bd-start button { padding: 0.9cqw 2.6cqw; border: 0.2cqw solid var(--ink); border-radius: 3cqw; background: var(--gold); color: var(--gold-ink); font: 400 1.8cqw var(--font-title); cursor: pointer; }
+.bd-start button + button { background: var(--card); color: var(--ink); }
+
+/* The close: black, then the next part's title. */
+.bd-close { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; background: #000; pointer-events: none; }
+.bd-close h1 { margin: 0; max-width: none; white-space: nowrap; font: 400 calc(min(100vw, 177.78vh) * 0.046)/1.1 var(--font-title); letter-spacing: 0.01em; color: #f4f1e8; }
+.pg[data-embedded] .pg-controls { z-index: 60; }
+
+/* The title page: the title in the middle of the screen, a stem and rail under it, and a card for each part hanging from the rail. */
+.bd-title { position: absolute; z-index: 5; inset: 0; display: grid; align-content: center; justify-items: center; gap: 2.2cqw; pointer-events: none; }
+.bd-title h1 { margin: 0; max-width: none; white-space: nowrap; font: 400 4.6cqw/1.1 var(--font-title); letter-spacing: 0.01em; color: var(--ink); }
+.bd-plan { position: relative; width: 78cqw; display: grid; justify-items: center; }
+.bd-stem { width: 0.22cqw; height: 2.6cqw; background: var(--ink); transform-origin: top; }
+.bd-rail { width: 100%; max-width: 61cqw; height: 0; border-top: 0.22cqw dashed var(--ink); transform-origin: center; }
+.bd-cards { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6cqw; margin-top: 0; padding: 0 1cqw; }
+.bd-card { position: relative; justify-items: center; text-align: center; padding: 1.6cqw 1cqw 1.1cqw; gap: 0.35cqw; opacity: 1; box-shadow: 0.3cqw 0.45cqw 0 rgba(53, 54, 50, 0.14); }
+/* A short line up from each card to the rail. */
+.bd-card::before { content: ''; position: absolute; left: 50%; top: -1.2cqw; width: 0.22cqw; height: 1.2cqw; background: var(--ink); translate: -50% 0; }
+.bd-card > .pg-banner { position: absolute; top: -1cqw; left: 50%; translate: -50% 0; z-index: 1; }
+.bd-card b { margin-top: 0.4cqw; font: 500 1.35cqw/1.25 var(--font-ui); color: var(--ink); }
+.bd-card small { font: 300 1cqw/1.35 var(--font-ui); color: var(--ink-soft); }
