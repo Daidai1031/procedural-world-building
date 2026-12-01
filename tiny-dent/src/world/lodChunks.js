@@ -272,8 +272,12 @@ export function buildLodChunks({ field, levels, hasSnapping, cache, wearAt }) {
     for (let chunkY = 0; chunkY < LOD_CHUNKS_PER_SIDE; chunkY += 1) {
       for (let chunkX = 0; chunkX < LOD_CHUNKS_PER_SIDE; chunkX += 1) {
         const level = levels[chunkZ * LOD_CHUNKS_PER_SIDE + chunkX]
-        const { mesh: baseMesh } = meshOf(chunkX, chunkY, chunkZ)
+        const { key: baseKey, mesh: baseMesh } = meshOf(chunkX, chunkY, chunkZ)
         const sides = []
+        // The open edges each side was snapped to, as cached arrays: if none of them and the base mesh changed, the
+        // snapped mesh is the same as last time. Reusing it skips the work and keeps the mesh object, so a viewer does
+        // not rebuild that chunk's geometry when the camera moves (D-119: a level change took ~100 ms without it).
+        const sources = []
 
         if (hasSnapping) {
           for (const { axis, direction, neighbour } of SIDES) {
@@ -288,13 +292,26 @@ export function buildLodChunks({ field, levels, hasSnapping, cache, wearAt }) {
             const plane = -VOXEL_WORLD_SIZE / 2 + (direction > 0 ? index + 1 : index) * CHUNK_WIDTH
             const edges = boundaryEdges(neighbourX, neighbourZ, axis, plane)
             sides.push({ axis, plane, edges })
+            for (let y = 0; y < LOD_CHUNKS_PER_SIDE; y += 1) sources.push(cache.get(`edges-${meshOf(neighbourX, y, neighbourZ).key}`))
+          }
+        }
+
+        let mesh = baseMesh
+        if (sides.length > 0) {
+          const snapKey = `snap-${baseKey}-${sides.map(side => `${side.axis}:${side.plane}`).join(',')}`
+          const previous = cache.get(snapKey)
+          if (previous && previous.base === baseMesh && previous.sources.length === sources.length
+            && previous.sources.every((source, i) => source === sources[i])) mesh = previous.mesh
+          else {
+            mesh = snapToCoarseEdges(baseMesh, sides)
+            cache.set(snapKey, { base: baseMesh, sources, mesh })
           }
         }
 
         chunks.push({
           key: `${chunkX}-${chunkY}-${chunkZ}`,
           level,
-          mesh: sides.length === 0 ? baseMesh : snapToCoarseEdges(baseMesh, sides),
+          mesh,
           triangleCount: baseMesh.positions.length / 9,
           bounds: {
             min: [-VOXEL_WORLD_SIZE / 2 + chunkX * CHUNK_WIDTH, chunkY * CHUNK_WIDTH, -VOXEL_WORLD_SIZE / 2 + chunkZ * CHUNK_WIDTH],
