@@ -65,7 +65,7 @@ Every file in this folder, by kind. File names are lower-case words joined by hy
 | File | What it holds |
 | --- | --- |
 | [interaction-spec.md](interaction-spec.md) | Planned console inputs, mode mapping and verification |
-| [physical-console.md](physical-console.md) | Console layout, parts and hardware prototype |
+| [physical-console.md](physical-console.md) | Current console concept, parts, wiring, CircuitPython firmware ([../hardware/circuitpython/dent-console-v1/code.py](../hardware/circuitpython/dent-console-v1/code.py)), bench-test evidence and next build steps |
 
 ### Video and web pages
 

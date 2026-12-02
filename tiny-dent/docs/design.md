@@ -206,7 +206,7 @@ In this slice Plastic's traveller is the Cairn and Metal's is the Cyclops Sentin
 
 ### 7.9 Physical command console (D-076–D-078)
 
-The planned console shares the web game actions. Its four role knobs tune work-area sizes in Manual and target crew counts in Autopilot. See the [interaction spec](interaction-spec.md) and [hardware layout](physical-console.md).
+The earlier accepted console concept (D-076–D-078) uses four role knobs for work-area sizes in Manual and target crew counts in Autopilot. A smaller physical input prototype has now passed a CircuitPython bench test: Joystick, Rotary Encoder and two Grove buttons. Its game mapping is still proposed, and it does not yet supersede the earlier decision. See the [interaction spec](interaction-spec.md) and [hardware, wiring, tests and next steps](physical-console.md).
 
 ## 8. Metrics
 

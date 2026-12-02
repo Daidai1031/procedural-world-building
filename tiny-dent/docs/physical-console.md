@@ -1,28 +1,173 @@
 # Tiny Dent — Physical Command Console
 
-Planned hardware prototype for [D-076–D-078](decisions.md#d-076--an-optional-physical-command-console). The [interaction spec](interaction-spec.md) defines the mode mapping.
+> **Current status (2026-12-01):** the first minimal input prototype is assembled and its three input modules have passed an integrated CircuitPython bench test. Game integration, the slide potentiometer, status light and enclosure are not yet built.
 
-## Panel layout
+This is the hardware record for the Tiny Dent physical console: current parts, wiring, firmware, test evidence and the next design questions. The [interaction spec](interaction-spec.md) separates verified electrical input from proposed in-game mappings.
 
-Place the TFT at left, a vertical stack of status LEDs and the Manual / Autopilot toggle to its right, and the M / B / G / R knobs along the bottom. Place the joystick at lower right. Start with an opaque glossy black enclosure and silver metal controls.
+## 1. Current prototype V1
 
-## Parts
+The current bench prototype uses one controller board and three input modules:
 
-| Qty | Part | Status |
+| Qty | Part | Current status |
 | --- | --- | --- |
-| 1 | Adafruit ESP32-S2 Reverse TFT | On hand |
-| 1 each | Breadboard and Qwiic cable | On hand |
-| 1 | [Adafruit #5752 quad encoder board](https://www.adafruit.com/product/5752) | Candidate for the fixed four-knob row |
-| 4 | [Adafruit #377 rotary encoder](https://www.adafruit.com/product/377) | Candidate to pair with the board |
-| 4 | [uxcell 21 × 17 mm aluminum knob](https://www.amazon.com/dp/B0DTYZPF99) or [Adafruit #5528](https://www.adafruit.com/product/5528) | Check the selected variant's bore and attachment on the encoder shaft |
-| 1 | [Adafruit #3220 toggle](https://www.adafruit.com/product/3220) or equivalent two-position metal toggle | Candidate for the mode selector |
-| 1 | Joystick | Verify the module, dimensions and ownership |
-| TBD | Status LEDs and matching resistors | Set the LED count and meanings after display testing |
-| Optional | Three black momentary panel buttons and one distinctive momentary button | Review after the basic mapping works |
+| 1 | YD-ESP32-S3 N16R8 development board | Running CircuitPython 10.3.2; board ID: `yd_esp32_s3_n16r8` |
+| 1 | GPIO T-type breakout / extension board | Used to fan out the ESP32-S3 pins to the breadboard |
+| 1 | Breadboard and jumper wires | Used for the prototype wiring |
+| 1 | Qwiic I²C Joystick module | Bench-tested at I²C address `0x20`; X, Y and push input read successfully |
+| 1 | STEMMA QT / seesaw Rotary Encoder | Bench-tested at I²C address `0x36`; rotation and push input read successfully |
+| 1 | Seeed Grove Dual Button v1.2 | Both buttons bench-tested on separate GPIO inputs |
+| 1 | Qwiic-to-breadboard jumper cable | Used for the shared I²C/power connection |
+| 1 | Grove four-wire-to-Dupont connection | Used to connect the Dual Button to the breadboard |
 
-## Prototype sequence
+The first working prototype is intentionally smaller than the earlier four-role-knob concept. It proves the basic input hardware before committing to a panel layout or final interaction mapping.
 
-1. Bench-test the mode switch and one encoder with the TFT. Show the role, active mode and live value. Then verify all four encoders.
-2. Measure encoder center spacing, knob clearance for fingers, exposed shaft length through the front plate, switch and joystick depth, and USB access. Try a cardboard or thin printed panel before cutting the final enclosure.
-3. Validate the selected board's pinout and input levels and bench-test joystick centering and the LEDs. Set the enclosure openings from physical parts or verified drawings.
-4. Connect the console to Tiny Dent and run the [interaction checks](interaction-spec.md#prototype-checks). Pick the browser-to-device transport during this prototype.
+## 2. Wiring reference
+
+### 2.1 Shared I²C bus: Joystick + Rotary Encoder
+
+The Joystick and Rotary Encoder share the same I²C bus. The successful scan returned both addresses, `0x20` and `0x36`.
+
+| Signal | ESP32-S3 pin | Wire colour in the Qwiic-to-breadboard harness |
+| --- | --- | --- |
+| SCL | GPIO 9 | Yellow |
+| SDA | GPIO 8 | Blue |
+| 3.3 V | 3V3 | Red |
+| Ground | GND | Black |
+
+Use the board names that work with this firmware: `board.GPIO8` and `board.GPIO9`. Do not substitute `board.IO8` / `board.IO9` on this board; those names produced an AttributeError.
+
+### 2.2 Grove Dual Button
+
+The Grove Dual Button uses two ordinary digital GPIO inputs. It is not an I²C device and does not appear in the I²C scan.
+
+| Grove signal | ESP32-S3 connection | Wire colour in the Grove harness |
+| --- | --- | --- |
+| SIG1 | GPIO 5 | Yellow |
+| SIG2 | GPIO 6 | White |
+| VCC | 3V3 | Red |
+| GND | GND | Black |
+
+**Wire colours are specific to each cable.** Yellow means SCL in the Qwiic-to-breadboard harness, but SIG1 in the Grove harness. Identify the printed signal labels and the cable, not colour alone.
+
+Power the Grove module from 3V3 for this prototype. All modules must share a common GND. Disconnect USB power before moving wires. Avoid shorting adjacent GPIO pins.
+
+### 2.3 Pin map at a glance
+
+| ESP32-S3 pin | Connected function |
+| --- | --- |
+| GPIO 8 | I²C SDA — Joystick and Rotary |
+| GPIO 9 | I²C SCL — Joystick and Rotary |
+| GPIO 5 | Grove Dual Button SIG1 |
+| GPIO 6 | Grove Dual Button SIG2 |
+| 3V3 | Shared module power |
+| GND | Shared ground |
+
+## 3. Firmware and setup
+
+The tested firmware is stored at [`hardware/circuitpython/dent-console-v1/code.py`](../hardware/circuitpython/dent-console-v1/code.py).
+
+- Board: YD-ESP32-S3 N16R8 (`yd_esp32_s3_n16r8`).
+- Firmware: CircuitPython 10.3.2.
+- Use `board.GPIO8` for SDA and `board.GPIO9` for SCL.
+- Install the `adafruit_seesaw` folder from the CircuitPython 10.x Library Bundle into `CIRCUITPY/lib/`.
+- Save the script as `CIRCUITPY/code.py`. CircuitPython auto-reloads it after saving; use the serial REPL/Shell to read the output.
+- The script scans for I²C addresses `0x20` and `0x36`, then reads the Joystick, Rotary Encoder and both Grove buttons in one loop. It includes a 40 ms debounce for the Grove buttons and catches transient I²C `OSError`s so one failed read does not immediately stop the whole loop.
+
+The file in the repository is the bench-test program, not yet the final game input driver. It prints diagnostic events over USB serial; it does not send commands to the browser game.
+
+## 4. Bench-test record
+
+### 2026-12-01 — Individual module tests
+
+| Module | Test | Observed result |
+| --- | --- | --- |
+| Joystick | Move X and Y through their ranges | Both axes reached 0–1023; resting centre was approximately X 509 / Y 516 |
+| Joystick | Push switch | `PRESSED` and `RELEASED` events observed |
+| Rotary Encoder | Turn in both directions | Position changed in both positive and negative directions |
+| Rotary Encoder | Push switch | `PRESSED` and `RELEASED` events observed |
+| Grove Dual Button | Press each button separately | Button 1 and Button 2 each produced their own `PRESSED` / `RELEASED` events |
+| I²C bus | Scan with both I²C modules attached | `['0x20', '0x36']` |
+
+### 2026-12-01 — Integrated test
+
+The single `code.py` program started with all three modules reporting `READY`. The captured output showed:
+
+- Joystick X/Y updates, including both axes reaching 0 and 1023.
+- Joystick push events.
+- Rotary position changes in both directions and rotary push events.
+- Independent press/release events from Grove Button 1 and Grove Button 2.
+- No exception in the final integrated output supplied for this test.
+
+**Verification boundary:** this proves that all inputs can be read by one running program. It is not yet a long-duration reliability test, a simultaneous multi-button stress test, or proof that the browser game is controlled by the hardware.
+
+### Troubleshooting notes
+
+During breadboard changes, the prototype previously showed intermittent I²C `OSError: [Errno 5]` and `RuntimeError: No pull up found on SDA or SCL`. The I²C scan worked again after checking the wiring and reseating connections. The exact intermittent contact cause was not isolated. The latest integrated run completed without a reported exception.
+
+## 5. Current console concept
+
+### 5.1 Minimal physical layout direction
+
+Current layout proposal:
+
+- Joystick on the left for continuous directional input.
+- Rotary Encoder near the centre for selection and parameter adjustment.
+- Grove Dual Button on the right for two dedicated actions.
+- A 45 mm B10K slide potentiometer can sit along the lower edge for a direct continuous control.
+- One RGB status light can sit near the top edge where it remains visible without competing with the game display.
+
+This is a layout direction, not a measured panel drawing. Confirm the physical dimensions, finger clearance, connector access and mounting method before cutting or printing an enclosure.
+
+### 5.2 Input roles — proposed, not yet bound to game actions
+
+| Hardware input | Proposed role in Tiny Dent | Status |
+| --- | --- | --- |
+| Joystick X/Y | Context-sensitive movement: Drifter movement on the surface; orbit/planet control in the orbital view | Hardware verified; game mapping to test |
+| Joystick push | Context action or focus shortcut | Hardware verified; exact action open |
+| Rotary turn | Navigate the current selection or adjust the focused value | Hardware verified; game mapping to test |
+| Rotary push | Confirm the current selection | Hardware verified; game mapping to test |
+| Grove Button 1 | Switch between orbital and surface views | Hardware verified; proposed action |
+| Grove Button 2 | Contextual action such as interact, land or execute | Hardware verified; exact contexts and hold behaviour open |
+| 45 mm B10K slide potentiometer | Directly adjust the selected robot's work range | Part on hand; not wired or tested |
+| RGB status light | Show a small number of system states at a glance | Desired; LED type not selected or connected |
+| Optional third momentary button | Dedicated Back / Cancel, only if tests show the two-button layout is insufficient | Optional; not required for the current bench test |
+
+The two Grove buttons plus the Rotary push provide three distinct button actions. Do not add more buttons until a short playtest shows a real navigation or cancellation problem.
+
+### 5.3 RGB status-light concept
+
+Start with one addressable RGB LED or one RGB module, not a large LED array. The following colour language is a proposal to test, not a final specification:
+
+| Colour / pattern | Proposed meaning |
+| --- | --- |
+| Green, steady | Ready / connected |
+| Blue, slow pulse | Robot or system working |
+| Amber, slow blink | Waiting for player confirmation |
+| Orange, double blink | Attention / blocked operation |
+| Red, fast blink | Hardware or communication error |
+
+Pair colour with a distinct blink pattern and, where possible, a short on-screen message. Do not rely on colour alone. Select the exact LED module only after checking its voltage, logic level, wiring and whether it needs a resistor or a separate driver.
+
+## 6. Parts still to integrate
+
+| Part / feature | Current status | Next action |
+| --- | --- | --- |
+| 45 mm B10K slide potentiometer | On hand; not connected | Identify the three electrical terminals and wiper from the exact part; then choose a free ADC-capable GPIO and test it |
+| RGB status LED | Not yet selected / acquired | Choose an electrically compatible module and define its driver |
+| TFT / local display | Not part of the current tested input loop | Decide whether the ESP32-S3 console needs its own display or whether the browser remains the primary display |
+| Third Back button | Optional | Add only if the interaction test shows that Back / Cancel is hard to reach |
+
+## 7. Next build sequence
+
+1. **Reliability pass:** run the integrated input test for 3–5 minutes; rotate and press controls while moving the joystick. Record any I²C errors or missed button events.
+2. **Add the slide potentiometer:** identify its exact pin order first. Connect the two ends to 3V3 and GND and the wiper to a verified free ADC pin. Do not infer the wiper from physical position alone.
+3. **Add the RGB light:** choose the actual LED/module, verify voltage and signal requirements, then test the proposed status patterns.
+4. **Define the game mapping:** test the proposed view switch, contextual action, rotary selection and joystick behaviour in the browser game. Keep physical and on-screen controls routed through the same game actions.
+5. **Choose transport:** decide how the ESP32-S3 sends input events to the browser (for example, a USB serial/Web Serial prototype) before writing the game-side bridge.
+6. **Mock up the panel:** measure the actual parts and build a cardboard or temporary panel before designing the final enclosure.
+
+## 8. Earlier console concept — retained for comparison
+
+[D-076–D-078](decisions.md#d-076--an-optional-physical-command-console) records the earlier accepted concept: a TFT, Manual / Autopilot mode switch, four role knobs (Miner, Builder, Gardener and Rigger), a status-LED column and a joystick. That concept remains in the decision history.
+
+The current minimal V1 is a bench-tested input prototype, not a silent replacement of D-076–D-078. After the new controls have been tested in the actual game, decide whether to keep the four-role-knob concept, adapt it, or record a new decision that supersedes it.
