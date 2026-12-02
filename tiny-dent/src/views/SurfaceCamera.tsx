@@ -12,6 +12,8 @@ import { tuning } from '../config/tuning'
 import type { VisitPose } from '../systems/fieldVisit'
 import { solveStageShot, solveTwoShot, type SceneStage, type StageShot } from './stageFraming'
 import { ORBIT_DISTANCE } from '../systems/systemView'
+import { consoleWalk } from '../console/consoleStore'
+import { WALK_HURRY_AT } from '../console/mapping'
 
 const smooth = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)))
@@ -230,7 +232,7 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
     // A scene to frame. Walking leaves it: the player takes the camera back until the scene changes.
     let staged = talking ? null : scene
     if (staged && staged.key === dismissed.current) staged = null
-    if (staged && movement.current.size > 0) { dismissed.current = staged.key; staged = null }
+    if (staged && (movement.current.size > 0 || Math.hypot(consoleWalk.x, consoleWalk.z) > 0)) { dismissed.current = staged.key; staged = null }
     if (!staged && !talking) shot.current = null
     const up = new Vector3(...direction.current)
     forward.current.addScaledVector(up, -forward.current.dot(up)).normalize()
@@ -241,12 +243,15 @@ export function SurfaceCamera({ world, start, positionRef, movement, onExit, onI
     const keys = movement.current
     let travelled = 0
     if (!document.querySelector('dialog[open]')) {
-      const x = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'))
-      const z = Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown'))
+      const keyX = Number(keys.has('d') || keys.has('arrowright')) - Number(keys.has('a') || keys.has('arrowleft'))
+      const keyZ = Number(keys.has('w') || keys.has('arrowup')) - Number(keys.has('s') || keys.has('arrowdown'))
+      // D-130: with no key held, the console's Joystick walks: its direction is the way, how far it is pushed is the pace.
+      const stick = !keyX && !keyZ ? consoleWalk : null, push = stick ? Math.min(1, Math.hypot(stick.x, stick.z)) : 1
+      const x = stick ? stick.x : keyX, z = stick ? stick.z : keyZ
       if (x || z) {
         const tangent = forward.current.clone().multiplyScalar(z).addScaledVector(right, x).normalize()
         const radius = groundRadius(world, direction.current)
-        const next = walkingStep(world, direction.current, tangent.toArray() as Vec3, step * (hurry.current ? tuning.drifter.hurrySpeed : tuning.drifter.walkSpeed), air.current.lift)
+        const next = walkingStep(world, direction.current, tangent.toArray() as Vec3, step * push * (hurry.current || (stick && push >= WALK_HURRY_AT) ? tuning.drifter.hurrySpeed : tuning.drifter.walkSpeed), air.current.lift)
         const turn = new Quaternion().setFromUnitVectors(up, new Vector3(...next))
         forward.current.applyQuaternion(turn)
         heading.current.applyQuaternion(turn)

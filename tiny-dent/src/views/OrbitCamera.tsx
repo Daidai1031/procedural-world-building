@@ -4,7 +4,7 @@ import { ORBIT_DISTANCE } from '../systems/systemView'
 import { systemViewFrame, useSystemView } from '../state/systemView'
 import { cameraMoveAt, stopCameraMove, useCameraMove } from '../state/cameraMove'
 import { consoleSpin } from '../console/consoleStore'
-import { AXIS_SIGN, SPIN_SPEED } from '../console/mapping'
+import { AXIS_SIGN, SLIDER_TURN, SPIN_SPEED } from '../console/mapping'
 
 // VIEW-01: right drag orbits the camera. The planet itself never auto-rotates.
 // D-049: the angles are shared with SystemCamera. In orbit view this component places the camera; while the
@@ -86,8 +86,11 @@ export function OrbitCamera({ onWheel }: { onWheel: (direction: number) => void 
   // D-120: a scripted move (the recording rail's buttons) turns the same angles, timed by the clock, not the frame rate.
   // D-130: with no sidebar open the Joystick turns the planet, as a right drag does.
   useFrame((_, delta) => {
-    if ((consoleSpin.x === 0 && consoleSpin.y === 0) || useSystemView.getState().phase !== 'orbit' || useCameraMove.getState().move) return
+    if ((consoleSpin.x === 0 && consoleSpin.y === 0 && consoleSpin.slide === 0) || useSystemView.getState().phase !== 'orbit' || useCameraMove.getState().move) { consoleSpin.slide = 0; return }
     const angles = systemViewFrame, dt = Math.min(delta, 0.05)
+    // The Slide Pot turns the planet by how far it moved: the same distance whatever the frame rate, and no jump to a position.
+    angles.azimuth -= consoleSpin.slide * SLIDER_TURN
+    consoleSpin.slide = 0
     angles.azimuth -= consoleSpin.x * AXIS_SIGN.x * SPIN_SPEED * dt
     angles.polar = Math.max(0.12, Math.min(Math.PI - 0.12, angles.polar + consoleSpin.y * AXIS_SIGN.y * SPIN_SPEED * dt))
     camera.position.set(

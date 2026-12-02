@@ -9,6 +9,8 @@ export const LAND_HOLD_MS = 700 // a held Joystick push in orbit lands on the mi
 export const DOUBLE_PRESS_MS = 350 // two pushes this close together go out one level
 export const SNAP_REPEAT_FIRST_MS = 450 // a stick held over keeps stepping: after this long, then every SNAP_REPEAT_MS
 export const SNAP_REPEAT_MS = 220
+export const SLIDER_TURN = Math.PI * 2 // one full slide of the Slide Pot turns the planet once round
+export const WALK_HURRY_AT = 0.97 // the Joystick pushed this far over means hurry
 export const FLICK_ON = 0.65 // deflection that counts as a flick
 export const FLICK_OFF = 0.3 // deflection below which the stick is ready for the next flick
 export const FLICK_CONE = Math.PI / 3 // a flick reaches worlds within 60 degrees of its direction
@@ -20,12 +22,12 @@ export type Hint = [keys: string, action: string]
 /** The line of help shown while the console is in hand: what each control does right now. */
 export function consoleHints(where: { panel: 'none' | 'left' | 'right'; layer: boolean; phase: string; focus: string | null; surface: boolean; canPull: boolean }): Hint[] {
   const panels: Hint[] = [['Button 1', 'crew panel'], ['Button 2', 'planet panel']]
-  if (where.panel !== 'none') return [['Joystick', 'choose a control'], ['Push', 'press'], ['Rotary', 'change a value / scroll'], [where.panel === 'left' ? 'Button 1' : 'Button 2', 'close'], [where.panel === 'left' ? 'Button 2' : 'Button 1', 'switch panel'], ['Slider', 'work area']]
+  if (where.panel !== 'none') return [['Joystick', 'choose a control'], ['Push', 'press'], ['Rotary', 'change a value / scroll'], [where.panel === 'left' ? 'Button 1' : 'Button 2', 'close'], [where.panel === 'left' ? 'Button 2' : 'Button 1', 'switch panel'], ['Slider', 'work area / crew count']]
   if (where.layer) return [['Joystick', 'choose a control'], ['Push', 'press'], ['Rotary', 'change a value / scroll'], ['Button 2', 'close']]
-  if (where.surface) return [['Push twice', 'back to orbit'], ...panels]
+  if (where.surface) return [['Joystick', 'walk (all the way: hurry)'], ['Push twice', 'back to orbit'], ...panels]
   if (where.phase === 'system') return [['Joystick', 'pick a world'], ['Rotary', 'next world'], ['Slider', 'zoom'],
     ...(where.focus ? [['Hold push', 'travel'] as Hint, ['Push twice', 'let go'] as Hint] : []), ...panels]
-  if (where.phase === 'orbit') return [['Joystick', 'turn the planet'], ['Hold push', 'land'], ...(where.canPull ? [['Push twice', 'system view'] as Hint] : []), ...panels]
+  if (where.phase === 'orbit') return [['Joystick', 'turn the planet'], ['Slider', 'turn it precisely'], ['Hold push', 'land'], ...(where.canPull ? [['Push twice', 'system view'] as Hint] : []), ...panels]
   return panels
 }
 

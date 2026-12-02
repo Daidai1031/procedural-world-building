@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
-import { closePanel, consoleSpin, onConsoleEvent, togglePanel, useConsole } from '../console/consoleStore'
+import { closePanel, consoleSpin, consoleWalk, onConsoleEvent, togglePanel, useConsole } from '../console/consoleStore'
 import type { ConsoleEvent } from '../console/protocol'
+import { tuning } from '../config/tuning'
 import { AXIS_SIGN, DOUBLE_PRESS_MS, FLICK_OFF, FLICK_ON, FlickDetector, LAND_HOLD_MS, SNAP_REPEAT_FIRST_MS, SNAP_REPEAT_MS, consoleHints, pickInDirection, pickSnap, sliderToWheel, stepFocus, type Marked, type Point } from '../console/mapping'
 import type { SystemPlanet } from '../systems/system'
 import type { SystemLayout } from '../systems/systemView'
@@ -53,7 +54,8 @@ function turn(target: Element | null, delta: number) {
   if (dial) {
     const buttons = dial.querySelectorAll<HTMLButtonElement>('button')
     const button = delta > 0 ? buttons[buttons.length - 1] : buttons[0]
-    for (let i = 0; i < Math.abs(delta); i += 1) button?.click()
+    // A fast turn is several steps; they are spread out, because the buttons count from the value they were last drawn with.
+    for (let i = 0; i < Math.abs(delta); i += 1) window.setTimeout(() => button?.click(), i * 60)
     return
   }
   const range = target instanceof HTMLInputElement && target.type === 'range' ? target : target.closest<HTMLInputElement>('input[type="range"]')
@@ -100,7 +102,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
   const cursor = useRef<HTMLDivElement>(null)
   const current = useRef<HTMLElement | null>(null)
   // The slider only takes over a value once it has reached it (soft takeover), so it never makes a jump.
-  const engaged = useRef<HTMLInputElement | null>(null)
+  const engaged = useRef<HTMLElement | null>(null)
   const stick = useRef<Point>({ x: 0, y: 0 })
   const ring = useRef<HTMLDivElement>(null)
   const phase = useSystemView(state => state.phase)
@@ -144,7 +146,12 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
       if (event.type === 'joystick.move') {
         stick.current = { x: event.x, y: event.y }
         // With nothing in front, the Joystick turns the planet in orbit (OrbitCamera reads this each frame).
-        const spin = !active() && useSystemView.getState().phase === 'orbit'
+        const free = !active()
+        // On the ground the Joystick walks the Drifter (SurfaceCamera reads this each frame): up is forward.
+        const walk = free && latest.current.surface
+        consoleWalk.x = walk ? event.x * AXIS_SIGN.x : 0
+        consoleWalk.z = walk ? -event.y * AXIS_SIGN.y : 0
+        const spin = free && !latest.current.surface && useSystemView.getState().phase === 'orbit'
         consoleSpin.x = spin ? event.x : 0
         consoleSpin.y = spin ? event.y : 0
         const direction = flick.feed(stick.current)
@@ -168,6 +175,21 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
         // In a sidebar the Slide Pot sets the work area of the robot the cursor is on.
         if (active()) {
           const target = current.current
+          // On a crew row the slider is the count itself: 0 at one end, the most robots at the other.
+          const dial = target?.closest<HTMLElement>('[data-console-dial]')
+          if (dial) {
+            const buttons = dial.querySelectorAll<HTMLButtonElement>('button'), most = tuning.autopilot.maxPerKind
+            const have = Number(dial.querySelector('output')?.textContent ?? 0), at = have / most
+            if (engaged.current !== dial) {
+              if (Math.abs(event.value - at) < 0.5 / most + 0.06 || (previous !== null && (previous - at) * (event.value - at) < 0)) engaged.current = dial
+              else return
+            }
+            const want = Math.round(event.value * most)
+            // One step a sample: the buttons count from the value they were drawn with, so two clicks at once make one change.
+            if (want > have) buttons[buttons.length - 1]?.click()
+            else if (want < have) buttons[0]?.click()
+            return
+          }
           const range = target instanceof HTMLInputElement && target.type === 'range' ? target : target?.closest('.crew-station')?.querySelector<HTMLInputElement>('input[type="range"]') ?? null
           if (!range || range.disabled) return
           const min = Number(range.min), max = Number(range.max), step = Number(range.step) || 1
@@ -180,10 +202,12 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
           return
         }
         if (previous !== null && !active() && system()) systemViewFrame.wheel += sliderToWheel(event.value - previous)
+        // In orbit it turns the planet by how far it moved.
+        else if (previous !== null && !active() && !latest.current.surface && useSystemView.getState().phase === 'orbit') consoleSpin.slide += event.value - previous
         return
       }
-      if (event.type === 'button.left.press') { consoleSpin.x = 0; consoleSpin.y = 0; togglePanel('left'); return }
-      if (event.type === 'button.right.press') { consoleSpin.x = 0; consoleSpin.y = 0; if (!closeLayer()) togglePanel('right'); return }
+      if (event.type === 'button.left.press') { consoleSpin.x = 0; consoleSpin.y = 0; consoleWalk.x = 0; consoleWalk.z = 0; togglePanel('left'); return }
+      if (event.type === 'button.right.press') { consoleSpin.x = 0; consoleSpin.y = 0; consoleWalk.x = 0; consoleWalk.z = 0; if (!closeLayer()) togglePanel('right'); return }
       if (event.type === 'joystick.press') {
         if (active()) {
           const target = current.current
@@ -225,7 +249,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
     const stop = onConsoleEvent(handle)
     // The link going quiet resets the slider's baseline (the first value after a reconnect is only a baseline).
     const unwatch = useConsole.subscribe(state => { if (state.link !== 'live') { lastSlider = null; flick.reset() } })
-    return () => { stop(); unwatch(); cancelHold(); consoleSpin.x = 0; consoleSpin.y = 0; if (held) press(held, 'pointerup') }
+    return () => { stop(); unwatch(); cancelHold(); consoleSpin.x = 0; consoleSpin.y = 0; consoleWalk.x = 0; consoleWalk.z = 0; if (held) press(held, 'pointerup') }
   }, [enabled])
 
   // The cursor: lands on the first control of whatever just opened, snaps to the next one in the direction of a push (and keeps
@@ -267,6 +291,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
       }
       shown = key
       if (!isActive) { el.removeAttribute('data-on'); pushed = false; return }
+      consoleWalk.x = 0; consoleWalk.z = 0; consoleSpin.x = 0; consoleSpin.y = 0
       if (current.current && !current.current.isConnected) mark(null)
       if (!current.current) { const scope = scopeOf(state); if (scope) mark(targetsIn(scope)[0] ?? null) }
       const size = Math.hypot(stick.current.x, stick.current.y)

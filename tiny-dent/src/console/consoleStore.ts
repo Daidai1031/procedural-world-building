@@ -24,7 +24,9 @@ export const setLink = (link: ConsoleLink, message = '', device?: string) =>
 export const togglePanel = (side: 'left' | 'right') => useConsole.setState(state => ({ panel: state.panel === side ? 'none' : side }))
 export const closePanel = () => useConsole.setState({ panel: 'none' })
 /** The stick as the orbit camera reads it each frame: set while the world has the Joystick, zero otherwise. */
-export const consoleSpin = { x: 0, y: 0 }
+export const consoleSpin = { x: 0, y: 0, slide: 0 } // slide: Slide Pot travel not yet turned into view, 1 = the whole slider
+/** The stick as the walking Drifter reads it each frame: x right, z forward, both -1..1. Zero while anything else has the stick. */
+export const consoleWalk = { x: 0, z: 0 }
 export const setWarning = (warning: string) => { if (useConsole.getState().warning !== warning) useConsole.setState({ warning }) }
 export const setSource = (source: InputSource) => { if (useConsole.getState().source !== source) useConsole.setState({ source }) }
 
