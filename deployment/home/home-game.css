@@ -118,3 +118,11 @@ body { font-family: var(--font-ui); }
 .st-note { padding-top: 10px; border-top: 1px dashed var(--dash); font-size: 12.5px; }
 .st-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px !important; font-weight: 600; }
 @media (max-width: 1100px) { .st-grid { grid-template-columns: 1fr; } }
+
+/* Running text is justified: lines that wrap end flush at the right, with the word spaces absorbing the difference. */
+.hero-description, .section-note, .bd-boards button > span:not(.bd-num), .st-card p, .st-card li, .st-note, .st-sources {
+  text-align: justify; text-justify: inter-word; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
+}
+.hero-description { max-width: 34em; }
+@media (max-width: 520px) { .hero-description, .section-note, .st-card p, .st-card li, .st-note { text-align: left; hyphens: manual; } }
+.st-sources { margin: 6px 0 10px; font-size: 13px; }
