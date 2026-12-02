@@ -151,21 +151,25 @@ Current layout proposal:
 
 This is a layout direction, not a measured panel drawing. Confirm the physical dimensions, finger clearance, connector access and mounting method before cutting or printing an enclosure.
 
-### 5.2 Input roles — proposed, not yet bound to game actions
+### 5.2 Accepted input roles — D-129
 
-| Hardware input | Proposed role in Tiny Dent | Status |
+The interaction rules are accepted; game-side implementation and playtesting remain pending.
+
+| Hardware input | Accepted role | Status |
 | --- | --- | --- |
-| Joystick X/Y | Context-sensitive movement: Drifter movement on the surface; orbit/planet control in the orbital view | Hardware verified; game mapping to test |
-| Joystick push | Context action or focus shortcut | Hardware verified; exact action open |
-| Rotary turn | Navigate the current selection or adjust the focused value | Hardware verified; game mapping to test |
-| Rotary push | Confirm the current selection | Hardware verified; game mapping to test |
-| Grove Button 1 | Switch between orbital and surface views | Hardware verified; proposed action |
-| Grove Button 2 | Contextual action such as interact, land or execute | Hardware verified; exact contexts and hold behaviour open |
-| 45 mm B10K slide potentiometer | Directly adjust the selected robot's work range | GPIO4 ADC test passed; browser-stream integration still needs bench verification |
+| Joystick X/Y | Primary navigator: move Drifter in surface World Focus; navigate orbital observation in orbital World Focus; move a free virtual cursor in the active sidebar | Hardware verified; game mapping pending |
+| Joystick push | Contextual world interaction, or activate the control under the sidebar cursor | Hardware verified; game mapping pending |
+| Grove Button 1 | Toggle left sidebar; switch from right sidebar to left | Hardware verified; new semantic mapping pending |
+| Grove Button 2 | Toggle right sidebar; switch from left sidebar to right | Hardware verified; new semantic mapping pending |
+| Rotary turn | Secondary scrolling / fine adjustment of the focused value | Hardware verified; game mapping pending |
+| Rotary push | Enter / confirm value adjustment where supported | Hardware verified; exact per-screen behavior to playtest |
+| 45 mm B10K slide potentiometer | Manual Work: selected robot Work Range; Auto / Orbital: precise planet rotation; Landed / Surface: camera zoom | GPIO4 ADC test passed; endpoint calibration deferred; game mapping pending |
 | RGB status light | Show a small number of system states at a glance | Desired; LED type not selected or connected |
-| Optional third momentary button | Dedicated Back / Cancel, only if tests show the two-button layout is insufficient | Optional; not required for the current bench test |
+| Third Back / Cancel button | Not required for the accepted sidebar flow | Not planned unless playtesting reveals a gap |
 
-The two Grove buttons plus the Rotary push provide three distinct button actions. Do not add more buttons until a short playtest shows a real navigation or cancellation problem.
+Both sidebars start collapsed. Button 1 opens/closes the left sidebar; Button 2 opens/closes the right sidebar. If the other sidebar is open, pressing a button switches directly to that side. Only one sidebar can be open at a time. While a sidebar is open, Joystick X/Y move a free virtual cursor and Joystick push activates the control under it. Closing the sidebar returns control to World Focus.
+
+The two Grove buttons own sidebar open/close and switching. Joystick push activates the current world interaction or the sidebar cursor target. Rotary push is reserved for value-edit/confirm behavior. Do not add more buttons until playtesting demonstrates a missing action.
 
 ### 5.3 RGB status-light concept
 
@@ -185,7 +189,7 @@ Pair colour with a distinct blink pattern and, where possible, a short on-screen
 
 | Part / feature | Current status | Next action |
 | --- | --- | --- |
-| 45 mm B10K slide potentiometer | On hand; not connected | Identify the three electrical terminals and wiper from the exact part; then choose a free ADC-capable GPIO and test it |
+| 45 mm B10K slide potentiometer | Connected temporarily and separately tested on GPIO4; calibration deferred | Verify JSON stream; implement context mapping and soft takeover in the game |
 | RGB status LED | Not yet selected / acquired | Choose an electrically compatible module and define its driver |
 | TFT / local display | Not part of the current tested input loop | Decide whether the ESP32-S3 console needs its own display or whether the browser remains the primary display |
 | Third Back button | Optional | Add only if the interaction test shows that Back / Cancel is hard to reach |
@@ -193,10 +197,10 @@ Pair colour with a distinct blink pattern and, where possible, a short on-screen
 ## 7. Next build sequence
 
 1. **Reliability pass:** run the integrated input test for 3–5 minutes; rotate and press controls while moving the joystick. Record any I²C errors or missed button events.
-2. **Merge the slide potentiometer into the combined firmware:** GPIO4 ADC has passed a separate test; add it to the existing Joystick / Rotary / Grove loop and record its calibrated range.
-3. **Choose transport and packet format:** use a USB serial / browser Web Serial prototype, sending structured input messages rather than diagnostic text.
-4. **Build a browser serial monitor:** confirm the browser can receive all input values before changing gameplay code.
-5. **Define and test game mappings:** start with Joystick movement, then add view switching, rotary selection/confirmation and slider work-range adjustment. Keep physical and on-screen controls routed through the same game actions.
+2. **Verify the combined JSON firmware and browser monitor:** confirm all four input groups reach the browser reliably; keep the known-good diagnostic firmware as backup.
+3. **Implement World Focus and sidebar focus:** default both sidebars to collapsed; wire the two Grove buttons to open/close/switch; capture Joystick input for a free sidebar cursor while a panel is open.
+4. **Implement world controls:** Joystick controls Drifter movement on the surface and orbital observation in the orbital view; Joystick push performs contextual interaction.
+5. **Implement secondary controls:** Rotary fine adjustment and push-to-enter/confirm; Slide Pot context mapping and soft takeover. Keep physical and on-screen controls routed through the same game actions.
 6. **Add the RGB light:** choose the actual LED/module, verify voltage and signal requirements, then test the proposed status patterns.
 7. **Mock up the panel:** measure the actual parts and build a cardboard or temporary panel before designing the final enclosure.
 
