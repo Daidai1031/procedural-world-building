@@ -1,4 +1,4 @@
-# Tiny Dent — Seeing the Star Poacher in the game window
+# Tiny Dent — Seeing the Star Poacher in the Game Window
 
 | | |
 | --- | --- |

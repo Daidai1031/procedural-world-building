@@ -1,4 +1,4 @@
-# Terraforming Contractor #1380
+# Terraforming Contractor #1380 — Game Design Document v0.5 (archived; the project is now called Tiny Dent)
 
 > Historical archive. D-044 supersedes this document's multi-resource model: Mineral is now the only resource. Do not implement obsolete resource categories from this file.
 

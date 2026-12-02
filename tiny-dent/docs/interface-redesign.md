@@ -1,4 +1,4 @@
-# Tiny Dent — System Overview redesign
+# Tiny Dent — System Overview Redesign
 
 Planned web experiment for [D-079–D-081](decisions.md#d-079--prototype-a-precision-instrument-system-overview). Use the live 3D overview as the baseline. The [original System view brief](system-view-brief.md) provides design history and the [decision log](decisions.md#d-074--layered-space-behind-the-planet-and-finer-distant-worlds) records the current paper palette.
 

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 
-// Line icons from the UI restyle previews (docs/tiny-dent-ui-spec): 24×24, round caps, drawn in currentColor.
+// Line icons from the UI restyle previews (docs/ui-spec): 24×24, round caps, drawn in currentColor.
 // The markup is fixed text in this file, so setting it as inner HTML is safe.
 const icons = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>',

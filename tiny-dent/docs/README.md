@@ -4,7 +4,7 @@ The project is a **procedural sandbox where players freely reshape different pla
 
 **Starting conditions → player choices and robot work → environmental change → resident responses → different planetary outcomes.**
 
-![Hand-drawn system overview: planet generation (shape, material, resource distribution) feeds robot actions (Leveler, Rigger, Miner, Gardener), which change the environment that residents feel as satisfaction and answer with behaviour: hiding, moving, leaving, travelling and migrating to discovered planets](sketch_system.png)
+![Hand-drawn system overview: planet generation (shape, material, resource distribution) feeds robot actions (Leveler, Rigger, Miner, Gardener), which change the environment that residents feel as satisfaction and answer with behaviour: hiding, moving, leaving, travelling and migrating to discovered planets](system-sketch.png)
 
 *System overview sketch: planet generation → robot action → resident feedback.*
 
@@ -23,35 +23,91 @@ The project is a **procedural sandbox where players freely reshape different pla
 
 **Technical sequences (D-121, D-122, 2026-12-01):** `/game/cinematic/?view=planet` (B01) generates the planet one variable at a time; `/game/cinematic/?view=crew` (B02) runs the four robots in turn on one work area of a real run, showing what each weighed and chose; `?view=planets` (B04) shows five planets and five crews in a row (D-127); `?view=breakdown` plays all four with a title page and a progress bar (D-128); `?view=residents` (B03) carries on to one resident's response to planting (D-125). Both put hand-drawn cards on the left and the real code on the right, and are meant to be screen recorded (`&clean` for the bare 16:9 frame).
 
-**In progress (D-065):** the multi-planet ecosystem, six phases in order (Phases 1–5, material inventories, trains, creature passports with migration, Builder habitat patches and emergent roads, and the land half of Phase 6 (species as data) are built, D-066–D-072; the Water planet, D-073, was removed by D-115): material inventories, space trains, creature passports and migration, habitat patches, emergent roads, wider ecology. The brief is [Tiny_Dent_Gameplay_Update_Spec.md](Tiny_Dent_Gameplay_Update_Spec.md); progress is in [roadmap.md](roadmap.md) E1–E6. D-091 is partly built: automatic departures, caps, three-person tours, the train model, whistle and surface step-down are built; letters, cuttings and quarters remain planned. Playback and listening still need a playtest (roadmap P7). D-092 records the surface corner globe, and it is not built.
+**In progress (D-065):** the multi-planet ecosystem, six phases in order (Phases 1–5, material inventories, trains, creature passports with migration, Builder habitat patches and emergent roads, and the land half of Phase 6 (species as data) are built, D-066–D-072; the Water planet, D-073, was removed by D-115): material inventories, space trains, creature passports and migration, habitat patches, emergent roads, wider ecology. The brief is [gameplay-update-spec.md](gameplay-update-spec.md); progress is in [roadmap.md](roadmap.md) E1–E6. D-091 is partly built: automatic departures, caps, three-person tours, the train model, whistle and surface step-down are built; letters, cuttings and quarters remain planned. Playback and listening still need a playtest (roadmap P7). D-092 records the surface corner globe, and it is not built.
 
 **Planned:** a person's playtest of S1–S6, low-end frame rate on fur and ice with full vegetation (SUR-14, D-087), the final resident body, compact accounting (OPS-01) and reload saves. D-107 records later visits that show whether the owner is home and where, sitting and walking together, a friend list, a photo album, and robots plus the world clock waiting until the owner returns (roadmap P10). D-108 records a click on the world map that stands the Drifter on that spot, without marked landing sites or a confirm (roadmap P11). D-113 records the Star Poacher, a thief of undug resources who is caught by a patrolling Nut Sentinel or by the player and taken by a prison cart (roadmap P13, [poacher-brief.md](poacher-brief.md)). Documentation changes do not implement these.
 
-## The documents
+## Contents
 
-| File | Responsibility |
+Every file in this folder, by kind. File names are lower-case words joined by hyphens; documents are Markdown or HTML and are written in English.
+
+### Design, rules and plans
+
+| File | What it holds |
 | --- | --- |
-| [design.md](design.md) | Why the game exists, player experience and design pillars |
-| [procedural-system.md](procedural-system.md) | Readable causal explanation; rules link to spec rather than duplicate exact schemas |
-| [spec.md](spec.md) | Stable requirement IDs, current/planned state, algorithms and acceptance |
-| [content.md](content.md) | Draft player-facing copy, labels and tone; distinguish drafts from installed strings |
-| [tuning.md](tuning.md) | Current runtime values, planned parameter responsibilities and actual playtest evidence |
-| [roadmap.md](roadmap.md) | Active playable slices, then retained development history |
-| [decisions.md](decisions.md) | Accepted/proposed decisions and their reasons |
+| [design.md](design.md) | Why the game exists, the player's experience and the design pillars |
+| [procedural-system.md](procedural-system.md) | A readable causal explanation; rules link to the spec rather than repeat exact schemas |
+| [spec.md](spec.md) | Stable requirement IDs, current / planned state, algorithms and acceptance |
+| [content.md](content.md) | Draft player-facing copy, labels and tone; drafts are kept apart from installed strings |
+| [tuning.md](tuning.md) | Current runtime values, planned parameter responsibilities and real playtest evidence |
+| [roadmap.md](roadmap.md) | Active playable slices, then the retained development history |
+| [decisions.md](decisions.md) | Accepted and proposed decisions, with their reasons (D-numbers) |
+
+### Feature briefs and implementation notes
+
+| File | What it holds |
+| --- | --- |
+| [gameplay-update-spec.md](gameplay-update-spec.md) | The multi-planet ecology, migration and emergent roads plan (D-065) |
+| [system-view-brief.md](system-view-brief.md) | Implementation brief for the D-049 system-view redesign (built 2026-10-21) |
+| [surface-brief.md](surface-brief.md) | The D-060 planet materials: table, rule readings, surface memory and rendering recipes |
+| [poacher-brief.md](poacher-brief.md) | The Star Poacher and the prison cart (D-113): what is decided, what is proposed, the code to reuse, and four phases |
+| [poacher-debug.md](poacher-debug.md) | How to see the Star Poacher in the game window: seeds, debug handles and traps |
+| [clay-residents-todo.md](clay-residents-todo.md) | Events the clay residents' guide needs that the game does not have yet (D-096) |
+| [world-systems-implementation.md](world-systems-implementation.md) | How the World Systems experiment reuses the game, and where its illustrative model begins |
+| [background-music-design.md](background-music-design.md) | The sound identity and the soundtrack mapping |
+| [background-music-implementation.md](background-music-implementation.md) | How the music is played and verified, and where it is credited |
+| [creature-audio-design.md](creature-audio-design.md) | The design of the residents' sounds |
+| [interface-redesign.md](interface-redesign.md) | System Overview visual trials and the creature fit review |
+| [ui-spec/ui-spec.md](ui-spec/ui-spec.md) | The paper-and-stamp UI restyle for Claude Code; [ui-spec/index.html](ui-spec/index.html) is its readable page and [ui-spec/img/](ui-spec/img/) holds the reference images |
+
+### Hardware
+
+| File | What it holds |
+| --- | --- |
 | [interaction-spec.md](interaction-spec.md) | Planned console inputs, mode mapping and verification |
 | [physical-console.md](physical-console.md) | Console layout, parts and hardware prototype |
-| [interface-redesign.md](interface-redesign.md) | System Overview visual trials and creature fit review |
-| [contractor-preview.html](contractor-preview.html) | Standalone, live eight-step contractor setup for checking the supplied Mission Control reference in the Vite dev server |
-| [opening-preview.html](opening-preview.html) | The Drifter, three residents and three robots on a dusk-lit rolling planet in the lower right (D-105), plus the Start-to-setup transition |
+
+### Video and web pages
+
+| File | What it holds |
+| --- | --- |
+| [final-review-storyboard.md](final-review-storyboard.md) | The 3:30 final-review video: storyboard, shot tables and live script (Cinematic Mode, D-119) |
+| [world-systems-and-homepage.md](world-systems-and-homepage.md) | The World Systems article and the homepage redesign brief |
+
+### Visual boards and previews (open in a browser)
+
+| File | What it shows |
+| --- | --- |
+| [component-board.html](component-board.html) | The D-027 component board: robots, vegetation, antenna, resource, atmosphere and work-area options |
+| [ares-9-residents.html](ares-9-residents.html) | The nine resident bodies tuned for D-059 |
+| [creatures-clay.html](creatures-clay.html) | The material residents' personality guide: five species, their variants, likes and dislikes |
+| [robot-design-choices.html](robot-design-choices.html) | The robot design board (also published at `/design/robot-design-choices.html`) |
+| [drifter-rig-nodes.html](drifter-rig-nodes.html) | The Drifter's rig nodes (also published at `/design/drifter-rig-nodes.html`) |
+| [drifter/board.html](drifter/board.html) | The D-064 Drifter character board: turnaround and every clip, built from the game's own model (`npm run board:drifter`); [drifter/the-quiet-drifter.glb](drifter/the-quiet-drifter.glb) is the same model with baked clips (`npm run export:drifter`) |
+| [stations-trains.html](stations-trains.html) | Stations and interplanetary trains for the five materials, and the Pilferer capture |
+| [warehouse.html](warehouse.html) | The small warehouse and its extension into the large one (D-118) |
+| [vegetation/preview.html](vegetation/preview.html) | The vegetation of each planet material |
+| [system-view-concepts.html](system-view-concepts.html) | The three interactive concepts behind the D-049 system view |
+| [contractor-preview.html](contractor-preview.html) | The live eight-step contractor setup, for checking the Mission Control reference in the Vite dev server |
+| [opening-preview.html](opening-preview.html) | The Drifter, three residents and three robots on a dusk-lit planet (D-105), and the Start-to-setup transition |
 | [sidebar-redesign-preview.html](sidebar-redesign-preview.html) | Three options for the right sidebar redesign, kept as a design record |
-| [reviews/2026-10-20-crit.md](reviews/2026-10-20-crit.md) | Paraphrased crit themes, subsequent decisions and evidence to collect |
-| [drifter/board.html](drifter/board.html) | D-064 character board: turnaround and every clip of the Quiet Drifter, built from the game's own model (`npm run board:drifter`); `drifter/the-quiet-drifter.glb` is the same model with baked clips (`npm run export:drifter`) |
-| [component-board.html](component-board.html) | Existing D-027 visual comparison board; resident body still undecided |
-| [poacher-brief.md](poacher-brief.md) | The Star Poacher and prison cart (D-113): what is decided, what is only proposed, the code that can be reused, and four phases. Built, not yet played |
-| [poacher-debug.md](poacher-debug.md) | How to see the Star Poacher in the game window: seeds, the debug handles (`__poacher()`, `__callSentinel()`), and the traps (Autopilot, Escape) |
-| [system-view-brief.md](system-view-brief.md) | Implementation brief for the D-049 system-view redesign (built 2026-10-21); [system-view-concepts.html](system-view-concepts.html) is its interactive visual reference |
-| [surface-brief.md](surface-brief.md) | The D-060 planet materials: table, rule readings, surface memory and rendering recipes |
-| [archive/](archive/) | Historical GDD; not the active backlog |
+
+### Data, images and references
+
+| File | What it holds |
+| --- | --- |
+| [natives-spec.json](natives-spec.json) | The planet natives as data (the source of truth is `src/content/residents.ts`) |
+| [perf-log.xlsx](perf-log.xlsx) | The frame-rate log |
+| [system-sketch.png](system-sketch.png) | The hand-drawn system overview sketch |
+| [reference/](reference/) | Reference images that inspired the game |
+
+### Reviews and archive
+
+| File | What it holds |
+| --- | --- |
+| [reviews/2026-10-20-crit.md](reviews/2026-10-20-crit.md) | Paraphrased crit themes, the decisions that followed and evidence to collect |
+| [archive/gdd-v0.5.md](archive/gdd-v0.5.md) | The historical game design document, when the project was still Terraforming Contractor #1380; not the active backlog |
+| [archive/water-brief.md](archive/water-brief.md) | The removed Water planet brief (D-115); nothing in it is built any more |
 
 Design explains the intent; procedural-system connects effects; spec defines checkable rules; tuning holds numbers; content holds words.
 

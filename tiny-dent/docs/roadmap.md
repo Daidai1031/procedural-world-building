@@ -161,7 +161,7 @@ Decisions D-076–D-081. Start with the web overview, then test the console inpu
 
 ## Ecosystem roadmap — D-065 (active)
 
-Brief: [Tiny_Dent_Gameplay_Update_Spec.md](Tiny_Dent_Gameplay_Update_Spec.md). Six slices, built strictly in order; each ends with tests and `npm run build` green. A box is ticked only when the code and its test exist. "Playable" means the stated check passes in the game, not only in unit tests.
+Brief: [gameplay-update-spec.md](gameplay-update-spec.md). Six slices, built strictly in order; each ends with tests and `npm run build` green. A box is ticked only when the code and its test exist. "Playable" means the stated check passes in the game, not only in unit tests.
 
 Phase 0 of the brief (baseline and contracts) is this documentation pass plus the baseline test run recorded in the change log below.
 

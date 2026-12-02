@@ -1,4 +1,4 @@
-# DENT — Background Music Design Guide
+# Tiny Dent — Background Music Design Guide
 
 ## 1. Sound identity
 

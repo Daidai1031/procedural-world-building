@@ -1,4 +1,4 @@
-# System view redesign — implementation brief (D-049)
+# Tiny Dent — System View Redesign: Implementation Brief (D-049)
 
 | | |
 | --- | --- |

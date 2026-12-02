@@ -1,4 +1,4 @@
-# Tiny Dent — The Star Poacher and the prison cart
+# Tiny Dent — The Star Poacher and the Prison Cart
 
 | | |
 | --- | --- |

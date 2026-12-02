@@ -1,10 +1,10 @@
-# World Systems: implementation and review
+# Tiny Dent — World Systems: Implementation and Review
 
 Local implementation, 2026-11-18. Nothing has been published.
 
 ## Repository and runtime trace
 
-No `AGENTS.md` exists in this checkout or its searched course parent. Root `CLAUDE.md`, `tiny-dent/docs/README.md` and `deployment/README.md` supplied the repository conventions. The supplied brief is [DENT-World-Systems-and-Homepage.md](DENT-World-Systems-and-Homepage.md).
+No `AGENTS.md` exists in this checkout or its searched course parent. Root `CLAUDE.md`, `tiny-dent/docs/README.md` and `deployment/README.md` supplied the repository conventions. The supplied brief is [world-systems-and-homepage.md](world-systems-and-homepage.md).
 
 | Entry / mechanism | Actual runtime path | Chapter use |
 | --- | --- | --- |

@@ -78,7 +78,7 @@ test('robots keep their agreed silhouettes cheap to draw and their lights follow
   }
 })
 
-// D-059: every species from docs/ares9-residents.html builds from a seed, stays cheap and can be placed by its eyes.
+// D-059: every species from docs/ares-9-residents.html builds from a seed, stays cheap and can be placed by its eyes.
 test('every resident species builds a seeded body with eyes below its top', () => {
   const kit = createResidentKit()
   for (const kind of Object.keys(residentSpecies) as ResidentKind[]) {

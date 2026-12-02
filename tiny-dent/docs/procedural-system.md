@@ -1,4 +1,4 @@
-# Procedural system — planets, work and residents
+# Tiny Dent — Procedural System: Planets, Work and Residents
 
 **Status:** design target (D-034–037), not an implementation report.  
 **Updated:** 2026-10-20

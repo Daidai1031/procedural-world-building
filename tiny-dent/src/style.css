@@ -8,7 +8,7 @@
   --mustard: #cfa726;
   --rust: #a4533a;
   --font-ui: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
-  /* UI restyle (docs/tiny-dent-ui-spec): the homepage yellow, dashed boxes, a solid paper shadow, and the stamp colour,
+  /* UI restyle (docs/ui-spec): the homepage yellow, dashed boxes, a solid paper shadow, and the stamp colour,
      which each planet overrides through main[data-surface]. */
   --gold: #f0b93a;
   --gold-hover: #f5c352;
@@ -939,7 +939,7 @@ main[data-visiting][data-view='system'] .left-sidebar { visibility: visible; }
 @media (max-width: 600px) { .encounter-crew { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ==========================================================================
-   UI restyle (docs/tiny-dent-ui-spec). Visual only: these rules restyle the existing markup.
+   UI restyle (docs/ui-spec). Visual only: these rules restyle the existing markup.
    The spec's .btn-primary and .btn-quiet are already taken by the crew panels, so the yellow pill is .crayon-btn
    and the bare text button is .text-btn.
    ========================================================================== */

@@ -1,4 +1,4 @@
-# DENT — Creature Audio Design
+# Tiny Dent — Creature Audio Design
 
 ## 1. Intent
 

@@ -1,4 +1,4 @@
-# Tiny Dent — Console interaction spec
+# Tiny Dent — Console Interaction Spec
 
 Planned behavior for [D-076–D-078](decisions.md#d-076--an-optional-physical-command-console). See [physical-console.md](physical-console.md) for the panel and parts.
 

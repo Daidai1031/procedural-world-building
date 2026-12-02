@@ -21,8 +21,8 @@ animation selection, pause/play and joint markers. It initializes near the viewp
 and stops drawing offscreen; reduced motion starts paused. A link opens the full rig inspector.
 The README keeps the static character reference image.
 The build copies `docs/media/roledesign.webp` to `/images/roledesign.webp` and
-`tiny-dent/docs/Drifter Rig Nodes.html` to `/design/drifter-rig-nodes.html`.
-It also copies `tiny-dent/docs/Ares-9 Design Choices.html` (the English robot design board, linked from the field crew section) to `/design/robot-design-choices.html`.
+`tiny-dent/docs/drifter-rig-nodes.html` to `/design/drifter-rig-nodes.html`.
+It also copies `tiny-dent/docs/robot-design-choices.html` (the English robot design board, linked from the field crew section) to `/design/robot-design-choices.html`.
 Edit the original assets; the assembled copies are regenerated on each build.
 
 - `planet.js`: the hero loop. It imports the game's own `PlanetWorld`, terrain material,

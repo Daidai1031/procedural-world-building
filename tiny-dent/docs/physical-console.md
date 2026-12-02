@@ -1,4 +1,4 @@
-# Tiny Dent — Physical command console
+# Tiny Dent — Physical Command Console
 
 Planned hardware prototype for [D-076–D-078](decisions.md#d-076--an-optional-physical-command-console). The [interaction spec](interaction-spec.md) defines the mode mapping.
 

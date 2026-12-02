@@ -1,4 +1,4 @@
-# Planet surfaces — implementation brief (D-060)
+# Tiny Dent — Planet Surfaces: Implementation Brief (D-060)
 
 | | |
 | --- | --- |

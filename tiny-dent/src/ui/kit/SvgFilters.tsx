@@ -1,4 +1,4 @@
-// UI restyle (docs/tiny-dent-ui-spec): the hand-drawn filters, mounted once. #rough wobbles ink borders, #sketch wobbles
+// UI restyle (docs/ui-spec): the hand-drawn filters, mounted once. #rough wobbles ink borders, #sketch wobbles
 // route lines, #crayon gives the primary pill its waxy edge. Apply them only to borders and fills, never to text.
 export function SvgFilters() {
   return <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">

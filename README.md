@@ -22,7 +22,7 @@ You may chase resources, grow flourishing habitats, or pursue strange planetary 
 
 ![Hand-drawn system overview of Tiny Dent: planet generation, robot action and resident feedback](docs/media/system_sketch.jpg)
 
-*Hand-drawn system overview. The full-resolution scan is [tiny-dent/docs/sketch_system.png](tiny-dent/docs/sketch_system.png).*
+*Hand-drawn system overview. The full-resolution scan is [tiny-dent/docs/system-sketch.png](tiny-dent/docs/system-sketch.png).*
 
 The sketch reads in three rows, top to bottom:
 
@@ -75,7 +75,7 @@ The techniques come from the course lessons in the [guidebook](worldbuilding-gui
 - **Robots, terrain, atmosphere.** Chosen on a [component board](tiny-dent/docs/component-board.html): five rounds of options, each a 3D model at game scale. Result: voxel-orb robots told apart by silhouette, contour-line terrain, a point-cloud sky, one palette file.
 - **Residents.** Nine procedural body studies first, then five clay residents ([clay field guide](tiny-dent/docs/creatures-clay.html)).
 - **The Drifter.** Built from an original turnaround sheet and rigged at its pivots ([rig viewer](tiny-dent/docs/Drifter%20Rig%20Nodes.html), [online](https://worldbuilding-guidebook.web.app/design/drifter-rig-nodes.html)).
-- **Interface.** Paper and stamps ([UI spec](tiny-dent/docs/tiny-dent-ui-spec/tiny-dent-ui-spec.md)).
+- **Interface.** Paper and stamps ([UI spec](tiny-dent/docs/ui-spec/ui-spec.md)).
 
 <br clear="right">
 
@@ -339,7 +339,7 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
 
 ### Week 14: Paper-and-stamp restyle and the warehouse
 
-- **Paper-and-stamp restyle.** A new [UI spec](tiny-dent/docs/tiny-dent-ui-spec/tiny-dent-ui-spec.md) and stylesheet restyle the opening, contractor setup, arrival guide, planet screen, handbook, resident manual, field cards, world map, system view and trains panel.
+- **Paper-and-stamp restyle.** A new [UI spec](tiny-dent/docs/ui-spec/ui-spec.md) and stylesheet restyle the opening, contractor setup, arrival guide, planet screen, handbook, resident manual, field cards, world map, system view and trains panel.
 - **The warehouse** (D-118). A small shed first, expanded by the Rigger into an ore bank when full. Miners unload into it, the company freight takes the ore, and the Star Poacher steals from each size in its own way.
 - **Automated transport and a first visit** (D-116, D-117). A route runs by itself once activated, and a guide walks the player through the first planetary visit.
 - **Sound.** Scene music, creature audio and audio credits; mute from the opening.
