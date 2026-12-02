@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DENT Console · Input Monitor</title>
+<style>
+  :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background:#111411; color:#e8eadf; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px; max-width:1040px; margin-inline:auto; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; border-bottom:1px solid #343a32; padding-bottom:20px; }
+  .eyebrow { color:#a6b18c; font:12px ui-monospace,monospace; letter-spacing:.16em; }
+  h1 { margin:6px 0 0; font-size:clamp(26px,4vw,38px); letter-spacing:.04em; }
+  .actions { display:flex; gap:10px; align-items:center; }
+  button { border:1px solid #788366; background:#d8e0bd; color:#20251b; border-radius:7px; padding:11px 16px; font-weight:700; cursor:pointer; }
+  button.secondary { background:transparent; color:#e8eadf; border-color:#50594a; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .status { display:flex; align-items:center; gap:8px; color:#b8c0aa; font:13px ui-monospace,monospace; margin:18px 0 22px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#74796c; }
+  .dot.online { background:#9bc66b; box-shadow:0 0 12px #9bc66b88; }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  section { background:#1a2019; border:1px solid #343d31; border-radius:10px; padding:18px; min-width:0; }
+  h2 { margin:0 0 18px; color:#d4dfb7; font:13px ui-monospace,monospace; letter-spacing:.1em; }
+  .metric { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid #30372d; }
+  .metric:first-of-type { border-top:0; }
+  .label { color:#a6ad9b; font-size:13px; }
+  .value { color:#f0f1e8; font:600 20px ui-monospace,monospace; font-variant-numeric:tabular-nums; }
+  .bar { height:7px; background:#30382c; border-radius:10px; overflow:hidden; margin-top:8px; }
+  .bar > i { display:block; height:100%; width:0%; background:#b8cf8b; transition:width .06s linear; }
+  .small { color:#90998a; font:12px ui-monospace,monospace; margin-top:12px; }
+  #log { margin-top:14px; max-height:150px; overflow:auto; color:#9ca591; font:11px/1.6 ui-monospace,monospace; white-space:pre-wrap; }
+  .warning { margin-top:18px; color:#b4b9aa; font-size:13px; line-height:1.5; }
+  @media(max-width:650px) { body{padding:18px}.grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <div><div class="eyebrow">TINY DENT / HARDWARE BRIDGE</div><h1>INPUT MONITOR</h1></div>
+  <div class="actions">
+    <button id="connect">Connect Console</button>
+    <button id="disconnect" class="secondary" disabled>Disconnect</button>
+  </div>
+</header>
+<div class="status"><span id="dot" class="dot"></span><span id="status">NOT CONNECTED</span><span id="age"></span></div>
+
+<div class="grid">
+  <section>
+    <h2>01 / JOYSTICK</h2>
+    <div class="metric"><span class="label">X axis</span><span class="value" id="jx">—</span></div>
+    <div class="bar"><i id="jxb"></i></div>
+    <div class="metric"><span class="label">Y axis</span><span class="value" id="jy">—</span></div>
+    <div class="bar"><i id="jyb"></i></div>
+    <div class="metric"><span class="label">Push</span><span class="value" id="jp">—</span></div>
+  </section>
+  <section>
+    <h2>02 / ROTARY ENCODER</h2>
+    <div class="metric"><span class="label">Position</span><span class="value" id="rp">—</span></div>
+    <div class="metric"><span class="label">Delta / packet</span><span class="value" id="rd">—</span></div>
+    <div class="metric"><span class="label">Push</span><span class="value" id="rb">—</span></div>
+  </section>
+  <section>
+    <h2>03 / GROVE BUTTONS</h2>
+    <div class="metric"><span class="label">Button 1 · View</span><span class="value" id="b1">—</span></div>
+    <div class="metric"><span class="label">Button 2 · Action</span><span class="value" id="b2">—</span></div>
+  </section>
+  <section>
+    <h2>04 / SLIDE POTENTIOMETER</h2>
+    <div class="metric"><span class="label">Raw ADC</span><span class="value" id="sr">—</span></div>
+    <div class="metric"><span class="label">Normalized</span><span class="value" id="sn">—</span></div>
+    <div class="bar"><i id="sb"></i></div>
+    <div class="small">0.0000 → 1.0000 · calibration not applied</div>
+  </section>
+</div>
+<div class="warning">This page only verifies the USB serial data stream. It does not control the game yet. Use Chrome or Edge on localhost, connect the ESP32-S3 by USB, then choose its USB serial port.</div>
+<div id="log"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let port = null, reader = null, keepReading = false, lastPacketAt = 0;
+const log = (message) => { $('log').textContent = (message + '\\n' + $('log').textContent).slice(0,1800); };
+const setStatus = (online, message) => {
+  $('dot').classList.toggle('online', online);
+  $('status').textContent = message;
+  $('connect').disabled = online;
+  $('disconnect').disabled = !online;
+};
+const fmtBool = (value) => value ? 'PRESSED' : 'released';
+function show(packet) {
+  if (packet.type === 'hello') { log('Device: ' + packet.device + ' · protocol ' + packet.protocol); return; }
+  if (packet.type !== 'input') return;
+  lastPacketAt = Date.now();
+  const j = packet.joystick || {}, r = packet.rotary || {}, b = packet.buttons || {}, s = packet.slider || {};
+  $('jx').textContent = j.x ?? '—'; $('jy').textContent = j.y ?? '—';
+  $('jxb').style.width = Math.max(0,Math.min(100,(j.x ?? 0)/1023*100)) + '%';
+  $('jyb').style.width = Math.max(0,Math.min(100,(j.y ?? 0)/1023*100)) + '%';
+  $('jp').textContent = j.pressed == null ? '—' : fmtBool(j.pressed);
+  $('rp').textContent = r.position ?? '—'; $('rd').textContent = r.delta ?? 0;
+  $('rb').textContent = r.pressed == null ? '—' : fmtBool(r.pressed);
+  $('b1').textContent = b.view == null ? '—' : fmtBool(b.view);
+  $('b2').textContent = b.action == null ? '—' : fmtBool(b.action);
+  $('sr').textContent = s.raw ?? '—';
+  $('sn').textContent = s.normalized == null ? '—' : Number(s.normalized).toFixed(4);
+  $('sb').style.width = Math.max(0,Math.min(100,(s.normalized ?? 0)*100)) + '%';
+  if (packet.status && (!packet.status.joystick_ok || !packet.status.rotary_ok)) {
+    setStatus(true, 'CONNECTED · INPUT WARNING');
+  } else {
+    setStatus(true, 'CONNECTED · STREAMING');
+  }
+}
+async function connect() {
+  if (!('serial' in navigator)) {
+    setStatus(false, 'WEB SERIAL NOT SUPPORTED — USE CHROME OR EDGE');
+    return;
+  }
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    setStatus(true, 'CONNECTED · WAITING FOR DATA');
+    keepReading = true;
+    const decoder = new TextDecoder();
+    let buffer = '';
+    reader = port.readable.getReader();
+    while (keepReading) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream:true });
+      let newline;
+      while ((newline = buffer.indexOf('\\n')) >= 0) {
+        const line = buffer.slice(0,newline).trim();
+        buffer = buffer.slice(newline+1);
+        if (!line) continue;
+        try { show(JSON.parse(line)); }
+        catch { log('Ignored non-JSON line: ' + line.slice(0,100)); }
+      }
+    }
+  } catch (error) {
+    log('Serial error: ' + error.message);
+    setStatus(false, 'DISCONNECTED · ' + error.message);
+  } finally {
+    if (reader) { try { reader.releaseLock(); } catch {} reader = null; }
+    if (port) { try { await port.close(); } catch {} port = null; }
+    keepReading = false;
+    setStatus(false, 'NOT CONNECTED');
+  }
+}
+async function disconnect() {
+  keepReading = false;
+  if (reader) { try { await reader.cancel(); } catch {} }
+}
+$('connect').addEventListener('click', connect);
+$('disconnect').addEventListener('click', disconnect);
+setInterval(() => {
+  if (lastPacketAt) {
+    const ms = Date.now() - lastPacketAt;
+    $('age').textContent = '· last packet ' + ms + ' ms ago';
+    if (ms > 1000 && port) setStatus(true, 'CONNECTED · NO DATA');
+  }
+},250);
+</script>
+</body>
+</html>
