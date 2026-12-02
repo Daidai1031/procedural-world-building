@@ -16,11 +16,12 @@ import { palette } from '../../tiny-dent/src/config/palette'
 // One loop is one contract, sol 0 to sol 1380; the next loop flies to another planet and its native species.
 // As in the game (VIEW-01) the planet never rotates: the terrain shader works in world space, so the camera orbits.
 
-const SEEDS = ['1380', '1380/signal-2', 'a/signal-1', '1380/signal-4', 'b/signal-1', '1380/signal-5']
+// The five planets of the technical breakdown (B04), in its order: rock, plastic, metal, fur, ice.
+const SEEDS = ['1380', 'film/signal-36', 'film/signal-287', 'film/signal-93', 'film/signal-25']
 const HALF = VOXEL_WORLD_SIZE / 2
 const RESOLUTION = 64
 const SPACING = VOXEL_WORLD_SIZE / (RESOLUTION - 1)
-const CYCLE = 32
+const CYCLE = 20
 const ORBIT = (Math.PI * 2) / 90
 const ROBOT_SCALE = 1.5
 const PROP_SCALE = 1.25
@@ -120,6 +121,7 @@ function start() {
     }
     const world = new PlanetWorld(seed)
     const config = planetConfig(seed)
+    announce(config, seed)
     const clusters = generateResourceClusters(seed)
     const terrain = createTerrainMaterial(clusters, config.radius * VOXEL_WORLD_SIZE)
     const group = new THREE.Group()
@@ -264,6 +266,15 @@ function start() {
 
   function startJob(bot, job) {
     Object.assign(bot, { phase: 'work', phaseStart: clock, dir: job.site.clone(), steps: job.run(job.site), next: 0, duration: job.duration })
+  }
+
+  // The planet's name and which of the five it is, under the planet, so the turn from one world to the next is plain.
+  const nameTag = document.querySelector('#planet-name'), dots = [...document.querySelectorAll('#planet-dots i')]
+  const cap = word => word[0].toUpperCase() + word.slice(1)
+  function announce(config, seed) {
+    if (nameTag) nameTag.textContent = `${cap(config.surface)} · ${cap(config.shape)}`
+    const at = SEEDS.indexOf(seed)
+    dots.forEach((dot, i) => dot.toggleAttribute('data-now', i === at))
   }
 
   function nextLoop() {
@@ -426,6 +437,20 @@ function start() {
     }
     syncChunks()
     draw()
+  } else if (query.has('capture')) {
+    // For rendering the hero video (home/videos/planets.*): the page steps the simulation itself, one frame at a time, and
+    // takes a picture after each, so the video is exact whatever the machine's speed. The fade between planets is set here.
+    window.__planetCapture = {
+      cycle: CYCLE,
+      advance(dt) {
+        step(dt)
+        planet.world.remeshDirty(Infinity)
+        syncChunks()
+        canvas.style.transition = 'none'
+        canvas.style.opacity = String(Math.min(smoothstep(0, 0.3, clock), smoothstep(0, 0.8, CYCLE - clock)))
+        draw()
+      },
+    }
   } else {
     let visible = true, last = 0
     const tick = now => {

@@ -29,6 +29,7 @@ for (const [pkg, file] of [
   ['@fontsource/audiowide', 'audiowide-latin-400-normal.woff2'],
   ['@fontsource-variable/outfit', 'outfit-latin-wght-normal.woff2'],
   ['@fontsource-variable/bricolage-grotesque', 'bricolage-grotesque-latin-wght-normal.woff2'],
+  ['@fontsource/black-ops-one', 'black-ops-one-latin-400-normal.woff2'],
 ]) await cp(path.join(game, 'node_modules', pkg, 'files', file), path.join(fonts, file))
 
 // Validate both outputs before replacing the previous assembled site.

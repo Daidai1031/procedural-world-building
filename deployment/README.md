@@ -94,3 +94,19 @@ Both production builds, nine game tests, desktop/mobile visual checks and browse
 navigation between all three entry points passed. Browser checks also exercised
 the detector toggle and guidebook deep-link reload. Existing application bundle
 size and onnxruntime-web eval warnings remain.
+
+## Home page videos
+
+The home page plays two pre-rendered videos instead of running 3D, so it costs a video decode and no GPU work:
+`home/videos/planets.*` (the hero: the five planets of the technical breakdown, 20 s each, 800 x 800) and
+`home/videos/breakdown.*` (Behind the Game: the technical breakdown, 1280 x 720, muted). Both are rendered frame by
+frame, so the result does not depend on the machine's speed.
+
+- Planets: `HOME_CAPTURE=1 node tiny-dent/node_modules/vite/bin/vite.js build --config deployment/home-scene/vite.config.mjs`
+  also builds `planet-capture.js`. A page with a `.planet-stage` on a white background that loads it with `?capture` calls
+  `window.__planetCapture.advance(1/24)` and screenshots the stage, 2400 times; `ffmpeg` joins the frames (H.264 MP4 and
+  WebM). `home-scene/hero-planet.js` names the planet from the video's time.
+- Breakdown: open `/game/cinematic/?view=breakdown&clean`, call `__breakdown.setState({ t, playing: false })` for each of
+  24 frames a second up to the end of the Game Demo title, and screenshot `.pg-frame`. The four parts' start times go in
+  `data-start` on the buttons in `index.html` (they are in `window.__breakdownParts`).
+- Render them again whenever the planets, the breakdown or the planet list changes.
