@@ -1,6 +1,6 @@
 # Tiny Dent — Physical Command Console
 
-> **Current status (2026-12-01):** the first minimal input prototype is assembled and its three input modules have passed an integrated CircuitPython bench test. Game integration, the slide potentiometer, status light and enclosure are not yet built.
+> **Current status (2026-12-01):** the Joystick, Rotary Encoder and Grove Dual Button have passed an integrated CircuitPython bench test. The 45 mm B10K slide potentiometer has also passed a separate ADC bench test on GPIO4 using temporary clip leads; it is not yet included in the combined firmware loop. Browser/game integration, status light and enclosure remain to be built.
 
 This is the hardware record for the Tiny Dent physical console: current parts, wiring, firmware, test evidence and the next design questions. The [interaction spec](interaction-spec.md) separates verified electrical input from proposed in-game mappings.
 
@@ -16,6 +16,7 @@ The current bench prototype uses one controller board and three input modules:
 | 1 | Qwiic I²C Joystick module | Bench-tested at I²C address `0x20`; X, Y and push input read successfully |
 | 1 | STEMMA QT / seesaw Rotary Encoder | Bench-tested at I²C address `0x36`; rotation and push input read successfully |
 | 1 | Seeed Grove Dual Button v1.2 | Both buttons bench-tested on separate GPIO inputs |
+| 1 | 45 mm B10K slide potentiometer | Separately bench-tested on GPIO4 ADC with temporary clip leads; not yet included in the combined firmware loop |
 | 1 | Qwiic-to-breadboard jumper cable | Used for the shared I²C/power connection |
 | 1 | Grove four-wire-to-Dupont connection | Used to connect the Dual Button to the breadboard |
 
@@ -51,7 +52,19 @@ The Grove Dual Button uses two ordinary digital GPIO inputs. It is not an I²C d
 
 Power the Grove module from 3V3 for this prototype. All modules must share a common GND. Disconnect USB power before moving wires. Avoid shorting adjacent GPIO pins.
 
-### 2.3 Pin map at a glance
+### 2.3 B10K Slide Potentiometer
+
+The 45 mm B10K slide potentiometer was checked with the multimeter before power was applied. The resistance between terminals 1 and 3 stayed approximately 10 kΩ while the slider moved; the resistance from terminal 1 to 2 and from 2 to 3 changed with slider position. The bench test then used this connection:
+
+| Slide Pot terminal | ESP32-S3 connection | Function |
+| --- | --- | --- |
+| 1 | 3V3 | Potentiometer end |
+| 2 | GPIO 4 | Wiper / analog input |
+| 3 | GND | Potentiometer end |
+
+CircuitPython `analogio.AnalogIn(board.GPIO4)` successfully read changing values as the slider moved. The exact ADC endpoints and noise range have not yet been recorded. The test used temporary clip leads; this is not the final mechanical connection. Keep all three clips insulated from one another and disconnect USB before changing wiring.
+
+### 2.4 Pin map at a glance
 
 | ESP32-S3 pin | Connected function |
 | --- | --- |
@@ -59,6 +72,7 @@ Power the Grove module from 3V3 for this prototype. All modules must share a com
 | GPIO 9 | I²C SCL — Joystick and Rotary |
 | GPIO 5 | Grove Dual Button SIG1 |
 | GPIO 6 | Grove Dual Button SIG2 |
+| GPIO 4 | B10K Slide Pot wiper — ADC input |
 | 3V3 | Shared module power |
 | GND | Shared ground |
 
@@ -160,11 +174,12 @@ Pair colour with a distinct blink pattern and, where possible, a short on-screen
 ## 7. Next build sequence
 
 1. **Reliability pass:** run the integrated input test for 3–5 minutes; rotate and press controls while moving the joystick. Record any I²C errors or missed button events.
-2. **Add the slide potentiometer:** identify its exact pin order first. Connect the two ends to 3V3 and GND and the wiper to a verified free ADC pin. Do not infer the wiper from physical position alone.
-3. **Add the RGB light:** choose the actual LED/module, verify voltage and signal requirements, then test the proposed status patterns.
-4. **Define the game mapping:** test the proposed view switch, contextual action, rotary selection and joystick behaviour in the browser game. Keep physical and on-screen controls routed through the same game actions.
-5. **Choose transport:** decide how the ESP32-S3 sends input events to the browser (for example, a USB serial/Web Serial prototype) before writing the game-side bridge.
-6. **Mock up the panel:** measure the actual parts and build a cardboard or temporary panel before designing the final enclosure.
+2. **Merge the slide potentiometer into the combined firmware:** GPIO4 ADC has passed a separate test; add it to the existing Joystick / Rotary / Grove loop and record its calibrated range.
+3. **Choose transport and packet format:** use a USB serial / browser Web Serial prototype, sending structured input messages rather than diagnostic text.
+4. **Build a browser serial monitor:** confirm the browser can receive all input values before changing gameplay code.
+5. **Define and test game mappings:** start with Joystick movement, then add view switching, rotary selection/confirmation and slider work-range adjustment. Keep physical and on-screen controls routed through the same game actions.
+6. **Add the RGB light:** choose the actual LED/module, verify voltage and signal requirements, then test the proposed status patterns.
+7. **Mock up the panel:** measure the actual parts and build a cardboard or temporary panel before designing the final enclosure.
 
 ## 8. Earlier console concept — retained for comparison
 
