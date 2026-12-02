@@ -53,6 +53,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
   const link = useConsole(state => state.link)
   const source = useConsole(state => state.source)
   const panel = useConsole(state => state.panel)
+  const lastEvent = useConsole(state => state.lastEvent)
   // A short silence (stale) keeps the cursor and the open panel; unplugging, an error or the mouse taking over does not.
   const on = enabled && (link === 'live' || link === 'stale') && source === 'console'
   const cursor = useRef<HTMLDivElement>(null)
@@ -208,6 +209,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
     <div className="console-dim" data-open={panel !== 'none' ? '' : undefined} aria-hidden="true" />
     <div ref={ring} className="console-hold" data-on={landing ? '' : undefined} style={{ '--hold-ms': `${LAND_HOLD_MS}ms` } as CSSProperties} aria-hidden="true"><span>Land</span></div>
     <ul className="console-hints" aria-label="Console controls">{consoleHints({ panel, layer, phase, focus, surface, canPull }).map(([keys, action]) => <li key={keys + action}><kbd>{keys}</kbd>{action}</li>)}</ul>
+    <p className="console-last" aria-hidden="true">last input: {lastEvent || 'none yet'} · panel: {panel}</p>
     <div ref={cursor} className="console-cursor" aria-hidden="true"><i /></div>
   </> : null
 }

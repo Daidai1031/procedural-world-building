@@ -14,9 +14,10 @@ interface ConsoleState {
   source: InputSource
   panel: ConsolePanel
   warning: string
+  lastEvent: string
 }
 
-export const useConsole = create<ConsoleState>()(() => ({ link: 'idle', device: '', message: '', source: 'mouse', panel: 'none', warning: '' }))
+export const useConsole = create<ConsoleState>()(() => ({ link: 'idle', device: '', message: '', source: 'mouse', panel: 'none', warning: '', lastEvent: '' }))
 
 export const setLink = (link: ConsoleLink, message = '', device?: string) =>
   useConsole.setState(state => ({ link, message, device: device ?? (link === 'live' || link === 'stale' || link === 'waiting' ? state.device : '') }))
@@ -32,7 +33,11 @@ export const setSource = (source: InputSource) => { if (useConsole.getState().so
 type Listener = (event: ConsoleEvent) => void
 const listeners = new Set<Listener>()
 export const onConsoleEvent = (listener: Listener) => { listeners.add(listener); return () => { listeners.delete(listener) } }
-export const emitConsoleEvent = (event: ConsoleEvent) => { listeners.forEach(listener => listener(event)) }
+export const emitConsoleEvent = (event: ConsoleEvent) => {
+  // Stick and slider samples come 20 times a second; only the discrete events are worth showing.
+  if (event.type !== 'joystick.move' && event.type !== 'slider.value') useConsole.setState({ lastEvent: event.type })
+  listeners.forEach(listener => listener(event))
+}
 
 /** What the top bar says, in plain words. */
 export function describeLink(link: ConsoleLink, message: string, device: string): string {
