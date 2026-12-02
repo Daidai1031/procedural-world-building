@@ -25,7 +25,10 @@ const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x
 const warm = 0.6
 
 export function BreakdownApp() {
-  const clean = useMemo(() => new URLSearchParams(location.search).has('clean'), [])
+  const query = useMemo(() => new URLSearchParams(location.search), [])
+  const clean = query.has('clean')
+  // The project's home page plays this in a frame (?embed): silent, started by the page, and talking to it by messages.
+  const embed = query.has('embed'), autoplay = query.has('autoplay')
   const pg = usePlanetGenWorlds()
   const crew = useCrewRun()
   const planets = usePlanetRuns()
@@ -83,6 +86,32 @@ export function BreakdownApp() {
   useEffect(() => useBreakdown.subscribe(({ t, playing }) => {
     if (recording.current && !playing && t >= duration) setTimeout(() => recording.current?.stop(), 400)
   }), [duration])
+  const paused = useRef(false)
+  useEffect(() => {
+    if (!ready || !autoplay) return
+    useBreakdown.setState({ t: 0, playing: !paused.current })
+  }, [ready, autoplay])
+  useEffect(() => {
+    if (!embed || !ready || window.parent === window) return
+    const tell = (message: object) => window.parent.postMessage({ source: 'tiny-dent-breakdown', ...message }, location.origin)
+    let part = -2
+    const stop = useBreakdown.subscribe(({ t, playing }) => {
+      const now = partAt(parts, t).index
+      if (now !== part) { part = now; tell({ type: 'part', part: now }) }
+      // At the end it begins again.
+      if (!playing && t >= duration && !paused.current) setTimeout(() => { if (!paused.current) useBreakdown.setState({ t: 0, playing: true }) }, 1500)
+    })
+    const listen = (event: MessageEvent) => {
+      if (event.origin !== location.origin || event.source !== window.parent || event.data?.target !== 'tiny-dent-breakdown') return
+      const { type, part: to } = event.data
+      if (type === 'pause') { paused.current = true; useBreakdown.setState({ playing: false }) }
+      if (type === 'play') { paused.current = false; useBreakdown.setState(s => ({ playing: true, t: s.t >= duration ? 0 : s.t })) }
+      if (type === 'seek' && parts[to]) { paused.current = false; useBreakdown.setState({ t: parts[to].start, playing: true }) }
+    }
+    window.addEventListener('message', listen)
+    tell({ type: 'ready' })
+    return () => { stop(); window.removeEventListener('message', listen) }
+  }, [embed, ready, parts, duration])
   const toggle = () => { audio.unlock(); useBreakdown.setState(s => ({ playing: !s.playing, t: s.t >= duration ? 0 : s.t })) }
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -104,7 +133,7 @@ export function BreakdownApp() {
           <ProgressBar parts={parts} />
           <Closing end={parts[3].end} />
           <TitlePage />
-          {clean && <StartButton toggle={toggle} download={download} />}
+          {clean && !embed && <StartButton toggle={toggle} download={download} />}
         </> : <p className="pg-loading">{pg.ready ? '' : `Generating ${pg.built.done} / ${pg.built.total} planets · `}{crew.timeline ? '' : `running the crew · `}{planets.planets ? '' : planets.progress}</p>}
       </div></div>
     </div>
