@@ -24,7 +24,7 @@ The rules below describe that earlier four-knob concept. They remain in the deci
 
 ## 2. Current minimal hardware prototype V1
 
-**Bench status (2026-12-01):** Joystick, Rotary Encoder and Grove Dual Button have each been tested individually and then read together by one CircuitPython program on the YD-ESP32-S3 N16R8. The integrated test output confirmed all seven input channels: Joystick X, Joystick Y, Joystick push, Rotary position, Rotary push, Grove Button 1 and Grove Button 2.
+**Bench status (2026-12-01):** Joystick, Rotary Encoder and Grove Dual Button have each been tested individually and then read together by one CircuitPython program on the YD-ESP32-S3 N16R8. The integrated test output confirmed all seven channels. The 45 mm B10K slide potentiometer has separately passed an ADC test on GPIO4 using `analogio.AnalogIn(board.GPIO4)`; it has not yet been merged into the combined input program.
 
 The following is a proposed game mapping for the next interaction test. It is not yet an accepted control specification:
 
@@ -36,7 +36,7 @@ The following is a proposed game mapping for the next interaction test. It is no
 | Rotary push | Confirm the highlighted choice | Should confirmation also start a robot job, or should execution remain a separate action? |
 | Grove Button 1 | Switch orbital / surface view | Should this be a tap action only, with no long-press variant? |
 | Grove Button 2 | Contextual action: interact, land or execute depending on the current screen | Which contexts are safe and unambiguous? |
-| 45 mm B10K slide potentiometer | Direct work-range adjustment for the selected robot | Confirm ADC wiring, range, scaling and soft-takeover behaviour before use |
+| 45 mm B10K slide potentiometer | Direct work-range adjustment for the selected robot | GPIO4 ADC test passed; calibrate endpoints and implement soft-takeover before controlling a selected robot |
 | RGB status light | Ready, working, waiting, attention and error feedback | Confirm LED type, brightness and final meanings |
 
 The first physical prototype should keep the input vocabulary small. The two Grove buttons and Rotary push already provide three discrete actions; add a third Back / Cancel button only if a usability test demonstrates that Back is otherwise difficult to reach.
@@ -79,7 +79,8 @@ The bridge should normalize raw joystick values (0–1023) around the measured c
 - [x] Grove Button 1 reports independent press/release events.
 - [x] Grove Button 2 reports independent press/release events.
 - [ ] Run a 3–5 minute reliability test with repeated and overlapping inputs.
-- [ ] Connect and test the B10K slide potentiometer.
+- [x] Test the B10K slide potentiometer separately on GPIO4 ADC; values changed with slider position.
+- [ ] Integrate the slide-pot reading into the combined firmware stream.
 - [ ] Select and test the RGB status light.
 
 ### Game integration checks — not yet done
