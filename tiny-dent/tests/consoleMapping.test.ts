@@ -1,0 +1,74 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { CURSOR_SPEED, FlickDetector, cursorStep, pickInDirection, sliderToWheel, stepFocus } from '../src/console/mapping'
+import { useConsole, togglePanel, closePanel } from '../src/console/consoleStore'
+
+const world = { width: 1000, height: 600 }
+
+// CON-T5: the cursor follows the stick, is still at rest, is slow for a gentle push, and stays on screen.
+test('cursorStep moves with the stick and stays in the window', () => {
+  const at = { x: 500, y: 300 }
+  assert.deepEqual(cursorStep(at, { x: 0, y: 0 }, 0.016, world), at)
+  const full = cursorStep(at, { x: 1, y: 0 }, 0.1, world)
+  assert.ok(Math.abs(full.x - (500 + CURSOR_SPEED * 0.1)) < 1e-9 && full.y === 300)
+  const gentle = cursorStep(at, { x: 0.3, y: 0 }, 0.1, world)
+  assert.ok(gentle.x - 500 < (full.x - 500) * 0.3, 'a gentle push is slower than linear')
+  assert.ok(cursorStep(at, { x: -1, y: -1 }, 10, world).x === 0 && cursorStep(at, { x: 1, y: 1 }, 10, world).y === 599)
+  assert.ok(cursorStep(at, { x: -1, y: 0 }, 0.1, world).x < 500)
+})
+
+// CON-T6: one flick, one step. The stick has to come back before the next flick counts.
+test('FlickDetector fires once per push', () => {
+  const flick = new FlickDetector()
+  assert.equal(flick.feed({ x: 0.4, y: 0 }), null)
+  const first = flick.feed({ x: 0.9, y: 0 })
+  assert.ok(first && Math.abs(first.x - 1) < 1e-9)
+  assert.equal(flick.feed({ x: 1, y: 0 }), null)
+  assert.equal(flick.feed({ x: 0.5, y: 0 }), null, 'not yet back at rest')
+  assert.equal(flick.feed({ x: 0.1, y: 0 }), null)
+  assert.ok(flick.feed({ x: 0, y: -0.8 }))
+  flick.reset()
+  assert.ok(flick.feed({ x: 0, y: -0.8 }))
+})
+
+// CON-T7: a flick goes to the nearest world on that side; sideways worlds and worlds behind are not reached.
+test('pickInDirection chooses the world the stick points at', () => {
+  const worlds = [
+    { seed: 'home', x: 500, y: 300 }, { seed: 'right', x: 700, y: 310 }, { seed: 'farRight', x: 900, y: 300 },
+    { seed: 'up', x: 505, y: 100 }, { seed: 'left', x: 250, y: 290 },
+  ]
+  const centre = { x: 500, y: 300 }
+  assert.equal(pickInDirection('home', worlds, { x: 1, y: 0 }, centre), 'right')
+  assert.equal(pickInDirection('right', worlds, { x: 1, y: 0 }, centre), 'farRight')
+  assert.equal(pickInDirection('home', worlds, { x: -1, y: 0 }, centre), 'left')
+  assert.equal(pickInDirection('home', worlds, { x: 0, y: -1 }, centre), 'up')
+  assert.equal(pickInDirection('home', worlds, { x: 0, y: 1 }, centre), null, 'nothing below')
+  assert.equal(pickInDirection('farRight', worlds, { x: 1, y: 0 }, centre), null, 'nothing beyond the last')
+  assert.equal(pickInDirection(null, worlds, { x: 0, y: 1 }, centre), 'home', 'nothing focused: the one nearest the middle')
+  assert.equal(pickInDirection(null, [], { x: 1, y: 0 }, centre), null)
+})
+
+test('stepFocus walks the list and wraps', () => {
+  const order = ['a', 'b', 'c']
+  assert.equal(stepFocus(order, 'a', 1), 'b')
+  assert.equal(stepFocus(order, 'c', 1), 'a')
+  assert.equal(stepFocus(order, 'a', -1), 'c')
+  assert.equal(stepFocus(order, null, 1), 'a')
+  assert.equal(stepFocus(order, null, -1), 'c')
+  assert.equal(stepFocus(order, 'gone', 1), 'a')
+  assert.equal(stepFocus([], 'a', 1), null)
+  assert.equal(stepFocus(order, 'a', 0), null)
+})
+
+test('the slider zooms in when it moves right', () => {
+  assert.ok(sliderToWheel(0.5) < 0 && sliderToWheel(-0.5) > 0 && sliderToWheel(0) === 0)
+})
+
+// CON-T8: D-129: a button opens its sidebar, again closes it, and the other button switches straight across.
+test('the two buttons open, close and switch the sidebars', () => {
+  closePanel()
+  togglePanel('left'); assert.equal(useConsole.getState().panel, 'left')
+  togglePanel('right'); assert.equal(useConsole.getState().panel, 'right')
+  togglePanel('right'); assert.equal(useConsole.getState().panel, 'none')
+  togglePanel('left'); togglePanel('left'); assert.equal(useConsole.getState().panel, 'none')
+})

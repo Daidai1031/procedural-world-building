@@ -386,8 +386,6 @@ main[data-intro='wave'] .traffic-panel { display: none; }
 .opening-title-t { color: transparent; }
 .opening-title-t svg { height: 0.79em; width: 0.6237em; margin-left: -0.44em; margin-right: -0.11em; position: relative; top: 0.05em; vertical-align: baseline; overflow: visible; color: var(--ink); }
 .opening-title-copy em { display: block; text-align: right; white-space: nowrap; translate: var(--opening-sub-overhang, 0px) 0; margin-top: calc(var(--t-sub-gap, 27) * 1px); font-family: var(--t-sub-font, var(--font-ui)); font-size: clamp(14px, calc(var(--t-sub-size, 1.55) * 1vw), 44px); font-weight: var(--t-sub-weight, 450); line-height: var(--t-sub-lead, 1.82); letter-spacing: calc(var(--t-sub-track, 0.03) * 1em); color: var(--ink-soft); }
-.opening-tagline-muted { font-size: 0.82em; color: #808178; }
-.opening-tagline-focus { color: var(--ink); }
 /* UI restyle 5.1: the same warm yellow, now a crayon pill. The colour sits on ::before under #crayon; no shovel inside. */
 .opening-start { display: inline-flex; align-items: center; gap: 0.65em; min-height: calc(var(--t-btn-height, 2.8) * 1em); padding: 0 1.45em; border: 0; border-radius: 999px; background: transparent; color: var(--gold-ink); font-family: var(--font-display); font-size: calc(clamp(16px, calc(var(--t-btn-size, 1.55) * 1vw), 34px) * var(--opening-action-growth, 1)); font-weight: var(--t-btn-weight, 750); letter-spacing: calc(0.02em + var(--opening-action-tracking, 0em)); pointer-events: auto; cursor: pointer; box-shadow: none; transition: translate .22s var(--spring), scale .22s var(--spring); }
 .opening-start::before { content: ''; position: absolute; inset: 0; z-index: -2; border-radius: 999px; background: var(--gold); filter: url(#crayon); transition: background .16s; }
@@ -1615,3 +1613,14 @@ html[data-record] :is(.discovery-guide, .discovery-veil, .discovery-arrow, .disc
 .console-status[data-source="console"] { box-shadow: inset 0 0 0 2px #3f9a5a; }
 @keyframes console-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .console-status .console-dot { animation: none !important; } }
+
+/* D-130: the console's cursor, and the sidebars it opens one at a time (D-129). */
+main[data-console-panel] :is(.left-sidebar, .right-sidebar) { translate: 0 0; transition: opacity 250ms var(--ease), translate 250ms var(--ease), visibility 0s linear 0s; }
+main[data-console-panel] .left-sidebar { translate: -105% 0; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 250ms; pointer-events: none; }
+main[data-console-panel] .right-sidebar { translate: 105% 0; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 250ms; pointer-events: none; }
+main[data-console-panel="left"] .left-sidebar, main[data-console-panel="right"] .right-sidebar { translate: 0 0; opacity: 1; visibility: visible; transition-delay: 0s; pointer-events: auto; }
+.console-cursor { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; will-change: transform; display: none; }
+.console-cursor[data-on] { display: block; }
+.console-cursor i { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; background: rgba(63, 154, 90, .75); box-shadow: 0 0 0 2px var(--ink, #353632), 0 2px 8px rgba(0,0,0,.3); }
+[data-console-hover] { outline: 3px solid #3f9a5a; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { main[data-console-panel] :is(.left-sidebar, .right-sidebar) { transition: none !important; } }

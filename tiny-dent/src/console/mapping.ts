@@ -1,0 +1,71 @@
+// D-130: how the console's inputs become game actions. Pure functions, so the feel can be tested without a device.
+
+/** Which way the stick moves the cursor. Confirm on the board: flip a sign here if an axis runs backwards. */
+export const AXIS_SIGN = { x: 1, y: 1 }
+export const CURSOR_SPEED = 1000 // px per second at full deflection
+export const CURSOR_CURVE = 1.8 // a gentle push moves slowly; precision near the middle
+export const FLICK_ON = 0.65 // deflection that counts as a flick
+export const FLICK_OFF = 0.3 // deflection below which the stick is ready for the next flick
+export const FLICK_CONE = Math.PI / 3 // a flick reaches worlds within 60 degrees of its direction
+/** One full slide of the Slide Pot, in wheel ticks of the System view's zoom. Right is in (negative ticks); confirm in playtest. */
+export const SLIDER_WHEEL_TICKS = 14
+
+export interface Point { x: number; y: number }
+export interface Marked extends Point { seed: string }
+
+/** Where the cursor goes in `dt` seconds, kept inside the window. */
+export function cursorStep(at: Point, stick: Point, dt: number, bounds: { width: number; height: number }): Point {
+  const move = (axis: number, sign: number) => Math.sign(axis) * Math.abs(axis) ** CURSOR_CURVE * CURSOR_SPEED * dt * sign
+  return {
+    x: Math.max(0, Math.min(bounds.width - 1, at.x + move(stick.x, AXIS_SIGN.x))),
+    y: Math.max(0, Math.min(bounds.height - 1, at.y + move(stick.y, AXIS_SIGN.y))),
+  }
+}
+
+/** Fires once per push past FLICK_ON, and again only after the stick has come back below FLICK_OFF. */
+export class FlickDetector {
+  private armed = true
+  feed(stick: Point): Point | null {
+    const size = Math.hypot(stick.x, stick.y)
+    if (size < FLICK_OFF) { this.armed = true; return null }
+    if (!this.armed || size < FLICK_ON) return null
+    this.armed = false
+    return { x: (stick.x * AXIS_SIGN.x) / size, y: (stick.y * AXIS_SIGN.y) / size }
+  }
+  reset() { this.armed = true }
+}
+
+/**
+ * The world a flick in `direction` (a unit vector in screen space) lands on. From a focused world: the nearest one inside
+ * the cone, with sideways drift counting against it. With nothing focused: the world nearest `centre`, whichever way.
+ */
+export function pickInDirection(current: string | null, worlds: Marked[], direction: Point, centre: Point): string | null {
+  const from = worlds.find(world => world.seed === current)
+  if (!from) {
+    let best: Marked | null = null, bestGap = Infinity
+    for (const world of worlds) { const gap = Math.hypot(world.x - centre.x, world.y - centre.y); if (gap < bestGap) { best = world; bestGap = gap } }
+    return best?.seed ?? null
+  }
+  let best: string | null = null, bestScore = Infinity
+  for (const world of worlds) {
+    if (world.seed === from.seed) continue
+    const dx = world.x - from.x, dy = world.y - from.y, gap = Math.hypot(dx, dy)
+    if (gap < 1) continue
+    const angle = Math.acos(Math.max(-1, Math.min(1, (dx * direction.x + dy * direction.y) / gap)))
+    if (angle > FLICK_CONE) continue
+    const score = gap * (1 + angle * 1.5)
+    if (score < bestScore) { best = world.seed; bestScore = score }
+  }
+  return best
+}
+
+/** The next world in list order, wrapping round. With nothing focused a turn up starts at the first, a turn down at the last. */
+export function stepFocus(order: string[], current: string | null, delta: number): string | null {
+  if (order.length === 0 || delta === 0) return null
+  const at = current ? order.indexOf(current) : -1
+  if (at < 0) return delta > 0 ? order[0] : order[order.length - 1]
+  return order[((at + Math.sign(delta)) % order.length + order.length) % order.length]
+}
+
+/** A slider movement as wheel ticks for the System zoom: moving right zooms in. */
+export const sliderToWheel = (change: number) => -change * SLIDER_WHEEL_TICKS

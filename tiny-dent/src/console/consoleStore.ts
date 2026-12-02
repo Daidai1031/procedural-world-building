@@ -4,18 +4,24 @@ import type { ConsoleEvent } from './protocol'
 // D-130: where the console stands. `link` is the connection as the top bar shows it; `source` is the device used last.
 export type ConsoleLink = 'unsupported' | 'idle' | 'connecting' | 'waiting' | 'live' | 'stale' | 'error'
 export type InputSource = 'mouse' | 'console'
+// D-129: which sidebar the console has open. None means the world has the Joystick.
+export type ConsolePanel = 'none' | 'left' | 'right'
 
 interface ConsoleState {
   link: ConsoleLink
   device: string
   message: string
   source: InputSource
+  panel: ConsolePanel
 }
 
-export const useConsole = create<ConsoleState>()(() => ({ link: 'idle', device: '', message: '', source: 'mouse' }))
+export const useConsole = create<ConsoleState>()(() => ({ link: 'idle', device: '', message: '', source: 'mouse', panel: 'none' }))
 
 export const setLink = (link: ConsoleLink, message = '', device?: string) =>
   useConsole.setState(state => ({ link, message, device: device ?? (link === 'live' || link === 'stale' || link === 'waiting' ? state.device : '') }))
+/** Button 1 and 2: open that sidebar, close it if it is the open one, or switch to it from the other. */
+export const togglePanel = (side: 'left' | 'right') => useConsole.setState(state => ({ panel: state.panel === side ? 'none' : side }))
+export const closePanel = () => useConsole.setState({ panel: 'none' })
 export const setSource = (source: InputSource) => { if (useConsole.getState().source !== source) useConsole.setState({ source }) }
 
 // The game's own handlers subscribe here; they call the same actions as the mouse does.

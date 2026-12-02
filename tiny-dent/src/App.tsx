@@ -36,6 +36,8 @@ import { Icon } from './ui/kit/Icon'
 import { ShovelT } from './ui/kit/ShovelT'
 import { IntroMute, SettingsMenu } from './ui/SoundToggle'
 import { ConsoleStatus } from './ui/ConsoleStatus'
+import { ConsoleControl } from './ui/ConsoleControl'
+import { useConsole } from './console/consoleStore'
 import { QualityGovernor } from './ui/QualityGovernor'
 import { qualityDpr, useQuality } from './state/quality'
 import { useRecordFrame, useRecordFrameDocument, useRecordFrameKeys } from './state/recordFrame'
@@ -195,6 +197,8 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const [encounter, setEncounter] = useState<string | null>(null)
   const [landTarget, setLandTarget] = useState<LandTarget | null>(null)
   const phase = useSystemView(state => state.phase)
+  // D-130: with the console in hand both sidebars start shut; its two buttons open them (D-129).
+  const consolePanel = useConsole(state => (state.link === 'live' || state.link === 'stale') && state.source === 'console' ? state.panel : undefined)
   useMusic(introPhase, world.surface, phase === 'diving' || phase === 'arriving')
   const pulledBack = phase !== 'orbit'
   const viewMode = surfaceSite ? 'surface' : pulledBack && phase !== 'arriving' ? 'system' : 'orbit'
@@ -574,7 +578,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   return (
     <>
     <Starfield view={viewMode} />
-    <main inert={guideLocked || bankrupt} aria-hidden={guideLocked || bankrupt || undefined} data-intro={introPhase === 'overview' ? 'overview' : cinematic ? 'wave' : undefined} data-view={viewMode} data-surface={world.surface} data-visiting={visiting ? '' : undefined} data-record={recording ? '' : undefined}>
+    <main inert={guideLocked || bankrupt} aria-hidden={guideLocked || bankrupt || undefined} data-intro={introPhase === 'overview' ? 'overview' : cinematic ? 'wave' : undefined} data-view={viewMode} data-surface={world.surface} data-visiting={visiting ? '' : undefined} data-console-panel={!introOpen ? consolePanel : undefined} data-record={recording ? '' : undefined}>
       {introPhase === 'overview' && <div className="arrival-viewport" />}
       <div className="app-topbar">
         <header className="brand">
@@ -693,6 +697,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       {pulledBack && <SystemLabels planets={systemWorlds} layout={layout} sphereRef={sphereRef} alert={tuning.poacher.showBeacon ? poacherSeed : null} />}
       {pulledBack && <HoldToTravel planets={systemWorlds} layout={layout} sphereRef={sphereRef} />}
       <SystemWorldList planets={systemWorlds} />
+      <ConsoleControl enabled={!introOpen && !bankrupt} planets={systemWorlds} layout={layout} sphereRef={sphereRef} canPull={canPull} />
       {!visiting && <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />}
       <SystemCaption planets={systemWorlds} />
       {surfaceSite && encounter && <ResidentEncounter key={encounter} store={useRunStore} world={world} creatureId={encounter} readOnly={!!visiting} onClose={() => setEncounter(null)}
