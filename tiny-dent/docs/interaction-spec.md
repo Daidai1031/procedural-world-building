@@ -24,7 +24,7 @@ The rules below describe that earlier four-knob concept. They remain in the deci
 
 ## 2. Current minimal hardware prototype V1
 
-**Bench status (2026-12-01):** Joystick, Rotary Encoder and Grove Dual Button have each been tested individually and then read together by one CircuitPython program on the YD-ESP32-S3 N16R8. The integrated test output confirmed all seven channels. The 45 mm B10K slide potentiometer has separately passed an ADC test on GPIO4 using `analogio.AnalogIn(board.GPIO4)`; it has not yet been merged into the combined input program.
+**Bench status (2026-12-01):** Joystick, Rotary Encoder and Grove Dual Button have each been tested individually and then read together by one CircuitPython program on the YD-ESP32-S3 N16R8. The integrated test output confirmed all seven channels. The 45 mm B10K slide potentiometer has separately passed an ADC test on GPIO4 using `analogio.AnalogIn(board.GPIO4)`. A new combined JSON-stream firmware candidate now includes it, but that candidate has not yet been bench-tested on the board.
 
 The following is a proposed game mapping for the next interaction test. It is not yet an accepted control specification:
 
@@ -50,7 +50,18 @@ The first physical prototype should keep the input vocabulary small. The two Gro
 - On disconnect, ignore physical input while leaving keyboard/mouse controls usable. On reconnect, synchronize current mode, selected item and parameter values before accepting new input.
 - For an absolute slider, use soft takeover or another explicit handoff so changing the selected robot does not cause its work range to jump unexpectedly.
 
-## 3. Hardware event vocabulary for the future bridge
+## 3. USB serial JSON prototype
+
+A first transport prototype has been committed:
+
+- Firmware candidate: `tiny-dent/hardware/circuitpython/dent-console-v1/code_serial.py`
+- Browser monitor: `tiny-dent/public/console-monitor.html`
+- Packet format: one newline-delimited JSON object, with `type: "hello"` once at startup and `type: "input"` for subsequent samples. Input packets contain joystick axes/push, rotary position/delta/push, Grove view/action button states, slide-pot raw/normalized values, and basic I²C health flags.
+- Target send interval: 50 ms (20 Hz).
+
+This is a proposed transport implementation, not a verified hardware/browser connection. The next check is to run the candidate firmware on the ESP32-S3, open the monitor in Chrome/Edge on localhost or HTTPS, grant access to the USB serial port, and verify that every control updates. Do not overwrite the known-good `code.py`; copy the candidate to the board as `code.py` only for this test and keep a backup.
+
+## 4. Hardware event vocabulary for the future bridge
 
 These are suggested event names for the browser/device bridge, not implemented messages:
 
@@ -67,7 +78,7 @@ These are suggested event names for the browser/device bridge, not implemented m
 
 The bridge should normalize raw joystick values (0–1023) around the measured centre, apply a configurable dead zone and report direction/speed rather than forwarding noisy raw samples. Rotary input should be sent as deltas, not as an ever-growing absolute position. Button events should be debounced and include press/release transitions.
 
-## 4. Prototype checks
+## 5. Prototype checks
 
 ### Hardware checks — passed on 2026-12-01
 
@@ -80,7 +91,7 @@ The bridge should normalize raw joystick values (0–1023) around the measured c
 - [x] Grove Button 2 reports independent press/release events.
 - [ ] Run a 3–5 minute reliability test with repeated and overlapping inputs.
 - [x] Test the B10K slide potentiometer separately on GPIO4 ADC; values changed with slider position.
-- [ ] Integrate the slide-pot reading into the combined firmware stream.
+- [ ] Bench-test the new `code_serial.py` JSON firmware with all inputs, including the slide pot.
 - [ ] Select and test the RGB status light.
 
 ### Game integration checks — not yet done
