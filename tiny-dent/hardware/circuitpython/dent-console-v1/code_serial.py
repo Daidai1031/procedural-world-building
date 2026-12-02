@@ -165,8 +165,8 @@ while True:
             "pressed": rotary_pressed
         },
         "buttons": {
-            "view": grove1_state,
-            "action": grove2_state
+            "left_panel": grove1_state,
+            "right_panel": grove2_state
         },
         "slider": {
             "raw": slide_pot.value,
