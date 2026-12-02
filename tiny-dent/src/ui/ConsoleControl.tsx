@@ -13,14 +13,16 @@ import { clearFocus, closeSystem, openSystem, pickWorld, systemViewFrame, useSys
 // events, and a flick or a turn calls pickWorld, openSystem and the rest.
 
 // What counts as a layer in front of the world: when one is up, the Joystick moves the cursor even with both sidebars shut.
-const LAYERS = 'dialog[open], [role="dialog"], [aria-modal="true"], .field-card, .world-dialog-backdrop, .arrival-guide'
+// A modal layer takes everything: it is chosen from first, and Button 2 puts it away. The guide card is a layer too, but it sits beside the sidebars.
+const MODALS = 'dialog[open], [role="dialog"], [aria-modal="true"], .field-card, .world-dialog-backdrop'
+const LAYERS = `${MODALS}, .arrival-guide`
 const TARGETS = 'button, a[href], input, select, textarea, summary, [role="switch"], [role="radio"], [tabindex="0"]'
 
 const layerUp = () => !!document.querySelector(LAYERS)
 
 /** What the cursor is confined to: a layer in front, else the open sidebar. */
 const scopeOf = (panel: string): HTMLElement | null =>
-  document.querySelector<HTMLElement>(LAYERS) ?? document.querySelector<HTMLElement>(panel === 'left' ? '.left-sidebar' : panel === 'right' ? '.right-sidebar' : '.none')
+  document.querySelector<HTMLElement>(MODALS) ?? (panel === 'none' ? null : document.querySelector<HTMLElement>(panel === 'left' ? '.left-sidebar' : '.right-sidebar')) ?? document.querySelector<HTMLElement>(LAYERS)
 
 const visible = (el: HTMLElement) => el.offsetWidth > 0 && el.offsetHeight > 0 && getComputedStyle(el).visibility !== 'hidden'
 /** A control scrolled out of its panel is still in the page; it is not one the player can see. */
@@ -73,7 +75,7 @@ function setRange(range: HTMLInputElement, value: number) {
 }
 /** Button 2 with a layer in front puts it away, by the layer's own close key; with none, Escape. */
 function closeLayer() {
-  const layer = document.querySelector<HTMLElement>(LAYERS)
+  const layer = document.querySelector<HTMLElement>(MODALS)
   if (!layer) return false
   const close = layer.querySelector<HTMLElement>('.close-x, .encounter-leave')
   if (close) { close.click(); return true }
@@ -192,8 +194,16 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
         else if (previous !== null && !active() && !latest.current.surface && useSystemView.getState().phase === 'orbit') consoleSpin.slide += event.value - previous
         return
       }
-      if (event.type === 'button.left.press') { consoleSpin.x = 0; consoleSpin.y = 0; consoleWalk.x = 0; consoleWalk.z = 0; togglePanel('left'); return }
-      if (event.type === 'button.right.press') { consoleSpin.x = 0; consoleSpin.y = 0; consoleWalk.x = 0; consoleWalk.z = 0; if (!closeLayer()) togglePanel('right'); return }
+      // Button 1 (white) is yes and Button 2 (black) is no. With nothing open they open the left and the right sidebar.
+      if (event.type === 'button.left.press' || event.type === 'button.right.press') {
+        consoleSpin.x = 0; consoleSpin.y = 0; consoleWalk.x = 0; consoleWalk.z = 0
+        const white = event.type === 'button.left.press', shut = latest.current.panel === 'none'
+        if (white) {
+          if (shut && !document.querySelector(MODALS)) togglePanel('left')
+          else { const target = current.current; if (target?.isConnected && !target.matches('[data-console-dial]')) target.click() }
+        } else if (!closeLayer()) { if (shut) togglePanel('right'); else closePanel() }
+        return
+      }
       if (event.type === 'joystick.press') {
         if (active()) {
           const target = current.current
