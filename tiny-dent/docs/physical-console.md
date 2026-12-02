@@ -22,6 +22,15 @@ The current bench prototype uses one controller board and three input modules:
 
 The first working prototype is intentionally smaller than the earlier four-role-knob concept. It proves the basic input hardware before committing to a panel layout or final interaction mapping.
 
+### 1.1 Browser input-stream prototype
+
+Two additional prototype files have been added:
+
+- [`hardware/circuitpython/dent-console-v1/code_serial.py`](../hardware/circuitpython/dent-console-v1/code_serial.py) — combined input firmware that emits newline-delimited JSON packets over USB serial at a target interval of 50 ms (20 Hz). It includes the Joystick, Rotary Encoder, both Grove buttons and the GPIO4 slide potentiometer.
+- [`public/console-monitor.html`](../public/console-monitor.html) — standalone browser monitor for checking the JSON stream with Web Serial in a supported Chromium browser.
+
+**Important:** `code_serial.py` is a new, unbench-tested integration candidate. Keep the existing `code.py` unchanged as the known-good hardware test. Do not replace it until the new script has been copied to the board as `code.py` and all channels have been checked. The monitor is a diagnostic page only; it does not yet send inputs into Three.js gameplay.
+
 ## 2. Wiring reference
 
 ### 2.1 Shared I²C bus: Joystick + Rotary Encoder
@@ -87,7 +96,17 @@ The tested firmware is stored at [`hardware/circuitpython/dent-console-v1/code.p
 - Save the script as `CIRCUITPY/code.py`. CircuitPython auto-reloads it after saving; use the serial REPL/Shell to read the output.
 - The script scans for I²C addresses `0x20` and `0x36`, then reads the Joystick, Rotary Encoder and both Grove buttons in one loop. It includes a 40 ms debounce for the Grove buttons and catches transient I²C `OSError`s so one failed read does not immediately stop the whole loop.
 
-The file in the repository is the bench-test program, not yet the final game input driver. It prints diagnostic events over USB serial; it does not send commands to the browser game.
+The existing `code.py` is the known-good diagnostic bench-test program; it prints human-readable events and does not control the game. `code_serial.py` is the next integration candidate: it emits one JSON object per line and reads the slide potentiometer as well. This candidate has been committed but has not yet been run on the board. Keep `code.py` as a backup.
+
+To test the browser stream after the firmware candidate passes its board test:
+
+1. Open the game site's `/game/console-monitor.html` page in Chrome or Edge on localhost or HTTPS.
+2. Connect the ESP32-S3 over USB and click **Connect Console**.
+3. Select the ESP32-S3 USB serial port in the browser permission dialog.
+4. Move the Joystick, turn and press the Rotary Encoder, press each Grove button, and move the Slide Pot. Confirm the values update and the connection remains stable.
+5. Disconnect from the page before returning to the CircuitPython REPL or changing firmware.
+
+Web Serial requires a supported secure context (localhost or HTTPS) and a Chromium-based browser. The monitor is only for diagnostics; no gameplay actions are wired yet.
 
 ## 4. Bench-test record
 
@@ -142,7 +161,7 @@ This is a layout direction, not a measured panel drawing. Confirm the physical d
 | Rotary push | Confirm the current selection | Hardware verified; game mapping to test |
 | Grove Button 1 | Switch between orbital and surface views | Hardware verified; proposed action |
 | Grove Button 2 | Contextual action such as interact, land or execute | Hardware verified; exact contexts and hold behaviour open |
-| 45 mm B10K slide potentiometer | Directly adjust the selected robot's work range | Part on hand; not wired or tested |
+| 45 mm B10K slide potentiometer | Directly adjust the selected robot's work range | GPIO4 ADC test passed; browser-stream integration still needs bench verification |
 | RGB status light | Show a small number of system states at a glance | Desired; LED type not selected or connected |
 | Optional third momentary button | Dedicated Back / Cancel, only if tests show the two-button layout is insufficient | Optional; not required for the current bench test |
 
