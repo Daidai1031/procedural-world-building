@@ -39,7 +39,7 @@ The project is a **procedural sandbox where players freely reshape different pla
 | [roadmap.md](roadmap.md) | Active playable slices, then retained development history |
 | [decisions.md](decisions.md) | Accepted/proposed decisions and their reasons |
 | [interaction-spec.md](interaction-spec.md) | Planned console inputs, mode mapping and verification |
-| [physical-console.md](physical-console.md) | Console layout, parts and hardware prototype |
+| [physical-console.md](physical-console.md) | Current console concept, parts, wiring, CircuitPython firmware, bench-test evidence and next build steps |
 | [interface-redesign.md](interface-redesign.md) | System Overview visual trials and creature fit review |
 | [contractor-preview.html](contractor-preview.html) | Standalone, live eight-step contractor setup for checking the supplied Mission Control reference in the Vite dev server |
 | [opening-preview.html](opening-preview.html) | The Drifter, three residents and three robots on a dusk-lit rolling planet in the lower right (D-105), plus the Start-to-setup transition |
