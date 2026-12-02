@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
-import { closePanel, onConsoleEvent, togglePanel, useConsole } from '../console/consoleStore'
+import { closePanel, consoleSpin, onConsoleEvent, togglePanel, useConsole } from '../console/consoleStore'
 import type { ConsoleEvent } from '../console/protocol'
 import { FlickDetector, cursorStep, pickInDirection, sliderToWheel, stepFocus, type Marked, type Point } from '../console/mapping'
 import type { SystemPlanet } from '../systems/system'
@@ -84,6 +84,10 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
     const handle = (event: ConsoleEvent) => {
       if (event.type === 'joystick.move') {
         stick.current = { x: event.x, y: event.y }
+        // With nothing in front, the Joystick turns the planet in orbit (OrbitCamera reads this each frame).
+        const spin = !active() && useSystemView.getState().phase === 'orbit'
+        consoleSpin.x = spin ? event.x : 0
+        consoleSpin.y = spin ? event.y : 0
         const direction = flick.feed(stick.current)
         if (direction && !active() && system()) {
           const pick = pickInDirection(useSystemView.getState().focus, worldsOnScreen(), direction, { x: window.innerWidth / 2, y: window.innerHeight / 2 })
@@ -104,8 +108,8 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
         if (previous !== null && !active() && system()) systemViewFrame.wheel += sliderToWheel(event.value - previous)
         return
       }
-      if (event.type === 'button.left.press') { togglePanel('left'); return }
-      if (event.type === 'button.right.press') { togglePanel('right'); return }
+      if (event.type === 'button.left.press') { consoleSpin.x = 0; consoleSpin.y = 0; togglePanel('left'); return }
+      if (event.type === 'button.right.press') { consoleSpin.x = 0; consoleSpin.y = 0; togglePanel('right'); return }
       if (event.type === 'joystick.press') {
         if (active()) {
           const target = under(at.current)?.closest<HTMLElement | SVGElement>(TARGETS) ?? null
@@ -135,7 +139,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
     const stop = onConsoleEvent(handle)
     // The link going quiet resets the slider's baseline (the first value after a reconnect is only a baseline).
     const unwatch = useConsole.subscribe(state => { if (state.link !== 'live') { lastSlider = null; flick.reset() } })
-    return () => { stop(); unwatch(); if (held) press(held, 'pointerup') }
+    return () => { stop(); unwatch(); consoleSpin.x = 0; consoleSpin.y = 0; if (held) press(held, 'pointerup') }
   }, [enabled])
 
   // The cursor: moves with the stick while a sidebar or a layer is up, and marks what it would press.

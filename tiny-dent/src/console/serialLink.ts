@@ -126,7 +126,18 @@ export async function startConsole() {
     else if (link === 'stale' && !silent) setLink('live')
   }, 250)
   // The mouse and keyboard stay live: the last device used decides which hints and cursor are shown.
-  window.addEventListener('pointermove', event => { if (event.pointerType === 'mouse') setSource('mouse') }, { passive: true })
+  // Only a hand on the mouse counts: moving a sidebar out from under a resting pointer makes the browser fire a move
+  // with no movement in it, and that must not hand the page back to the mouse.
+  let travelled = 0, lastMove = 0
+  window.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse') return
+    const now = performance.now()
+    if (now - lastMove > 300) travelled = 0
+    lastMove = now
+    travelled += Math.hypot(event.movementX, event.movementY)
+    if (travelled >= 6) setSource('mouse')
+  }, { passive: true })
+  window.addEventListener('pointerdown', event => { if (event.pointerType === 'mouse') setSource('mouse') }, { passive: true })
   window.addEventListener('keydown', () => setSource('mouse'))
   await reopen()
 }

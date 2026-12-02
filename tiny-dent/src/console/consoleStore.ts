@@ -22,6 +22,8 @@ export const setLink = (link: ConsoleLink, message = '', device?: string) =>
 /** Button 1 and 2: open that sidebar, close it if it is the open one, or switch to it from the other. */
 export const togglePanel = (side: 'left' | 'right') => useConsole.setState(state => ({ panel: state.panel === side ? 'none' : side }))
 export const closePanel = () => useConsole.setState({ panel: 'none' })
+/** The stick as the orbit camera reads it each frame: set while the world has the Joystick, zero otherwise. */
+export const consoleSpin = { x: 0, y: 0 }
 export const setSource = (source: InputSource) => { if (useConsole.getState().source !== source) useConsole.setState({ source }) }
 
 // The game's own handlers subscribe here; they call the same actions as the mouse does.
