@@ -8,7 +8,7 @@
 /* Layout: one long reading page. Diagnosis, then three live concept stages (each followed by a three-column note), shared building blocks, comparison and recommendation. Same type and paper palette as the game. */
 :root {
   --paper: #F3F1EB; --card: #FBFAF6; --ink: #353632; --soft: #62635c; --line: #d6d3ca; --graphite: #454641; --amber: #c98a2b; --green: #3f9a58; --rust: #a4533a;
-  --f-title: "Audiowide", "Outfit", sans-serif; --f-ui: "Bricolage Grotesque", "Noto Sans SC", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --f-title: "Audiowide", "Outfit", sans-serif; --f-ui: "Bricolage Grotesque", system-ui, sans-serif; --f-mono: "IBM Plex Mono", ui-monospace, monospace;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -114,27 +114,27 @@ td:first-child { font-weight: 600; white-space: nowrap; }
 <div class="wrap">
   <header>
     <span class="eyebrow">Terraforming Contractor #1380 · System view · 2026-10-21</span>
-    <h1>让星系视图自然流动起来</h1>
-    <p class="lede">现在的 System overview 是一个盖在游戏上的弹窗。下面有三种完全不同的做法，都能直接操作。每个画面里的四个世界就是你截图里的那四个：Home site、KX-506（你在这里）、KX-687、KX-868。</p>
-    <nav class="toc" aria-label="Sections"><a href="#diag">现在的问题</a><a href="#A">A 拉远</a><a href="#B">B 信号星图</a><a href="#C">C 漂流</a><a href="#blocks">共用部件</a><a href="#compare">对比与建议</a></nav>
+    <h1>Let the system view flow naturally</h1>
+    <p class="lede">Today the System overview is a pop-up laid over the game. Below are three completely different approaches, all directly operable. The four worlds in each picture are the four in your screenshot: Home site, KX-506 (you are here), KX-687 and KX-868.</p>
+    <nav class="toc" aria-label="Sections"><a href="#diag">The problem now</a><a href="#A">A · Pull back</a><a href="#B">B · Signal chart</a><a href="#C">C · Drift</a><a href="#blocks">Shared parts</a><a href="#compare">Comparison and recommendation</a></nav>
   </header>
 
   <section id="diag" style="display:grid; gap:16px" aria-labelledby="h-diag">
-    <h2 id="h-diag">现在的问题（从代码和截图看到的）</h2>
+    <h2 id="h-diag">The problem now (seen in the code and the screenshot)</h2>
     <div class="diag">
-      <div><b>像换了一个程序</b>用 <code>&lt;dialog&gt;.showModal()</code> 盖住整个游戏，还要点 Close 回来。玩家的“在宇宙里”感觉被打断。<small>SystemOverview.tsx</small></div>
-      <div><b>同一件事讲两遍</b>左边是 3D 画面，右边又是一列卡片，把同样的信息写成小字。眼睛要在两边来回，卡片的方框感也最重。</div>
-      <div><b>说明离星球太远</b>悬停后的描述在画面最底下一行，而星球在中间。看的是这里，读的是那里。</div>
-      <div><b>出发要点两次</b>先点 Travel →，再弹出第二个确认对话框（<code>travel-dialog</code>）。出发应该是一个动作，不是两个窗口。</div>
-      <div><b>读不出星球的状态</b>已去过的和只收到信号的靠“实体 / 线框”区分。残留岩石百分比、植物、居民都只写成文字，星球本身看不出来。</div>
-      <div><b>关系没画出来</b>代码里知道谁的信号招来了谁（<code>planetPosition</code> 按 signal 链排布），画面上却没有任何连线。</div>
+      <div><b>It feels like a different program</b>It uses <code>&lt;dialog&gt;.showModal()</code> to cover the whole game, and Close must be pressed to get back. The player's feeling of being "in the universe" is broken.<small>SystemOverview.tsx</small></div>
+      <div><b>The same thing said twice</b>On the left is the 3D picture and on the right another column of cards that write the same information as small text. The eye has to go back and forth, and the boxy feel of the cards is the heaviest.</div>
+      <div><b>The explanation is far from the planet</b>The description after hovering is on the very bottom line of the picture, while the planet is in the middle. You look here and read there.</div>
+      <div><b>Setting off takes two clicks</b>First press Travel →, then a second confirmation dialog pops up (<code>travel-dialog</code>). Setting off should be one action, not two windows.</div>
+      <div><b>The planet's state cannot be read</b>Visited ones and ones that only sent a signal are told apart by "solid / wireframe". The percentage of rock left, the plants and the residents are all written only as text, and the planet itself shows nothing.</div>
+      <div><b>The relations are not drawn</b>The code knows whose signal drew whom (<code>planetPosition</code> laid out along the signal chain), yet the picture has no lines at all.</div>
     </div>
   </section>
 
   <!-- ============ A ============ -->
   <section id="A" class="concept" aria-labelledby="h-A">
-    <div class="concept-head"><span class="key">Concept A</span><h2 id="h-A">拉远</h2></div>
-    <p class="tagline">不换界面，只是把镜头拉远。你一直待在同一片宇宙里。</p>
+    <div class="concept-head"><span class="key">Concept A</span><h2 id="h-A">Pull back</h2></div>
+    <p class="tagline">The interface does not change; the camera just pulls back. You stay in the same universe throughout.</p>
     <div class="stage" id="stageA" tabindex="0" aria-label="Concept A: pull back from the planet to see every world">
       <canvas width="1280" height="720"></canvas>
       <div class="dyn"></div>
@@ -143,30 +143,30 @@ td:first-child { font-weight: 600; white-space: nowrap; }
       <div class="cap"></div><div class="toast"></div><div class="veil"></div>
     </div>
     <div class="cols">
-      <section><h4>怎么用</h4><ul>
-        <li><b>进入：</b>点一下画面让它获得焦点，再滚轮往外滚（或拖下面的滑块）。游戏里的 “System overview ↗” 按钮变成同一个动作。</li>
-        <li><b>阅读：</b>星球变小时，大气点和模型细节淡出；别的世界从纸色里浮现；虚线弧把“谁招来了谁”连起来。名字贴在各自星球上方，悬停才展开一句话。</li>
-        <li><b>出发：</b>点一个世界，镜头滑向它，下面出现按住环。按住约 0.9 秒，镜头冲进去、纸色淡出，落在新星球的轨道上。</li>
+      <section><h4>How to use it</h4><ul>
+        <li><b>Enter:</b>Click the picture once to give it focus, then scroll the wheel outward (or drag the slider below). The "System overview ↗" button in the game becomes the same action.</li>
+        <li><b>Read:</b>As a planet gets smaller, the atmosphere dots and model detail fade out; other worlds emerge from the paper colour; dashed arcs link "whose signal drew whom". Names are stuck above each planet, and a single sentence opens only on hover.</li>
+        <li><b>Set off:</b>Click a world and the camera glides towards it, with a hold ring appearing below. Hold for about 0.9 seconds, and the camera rushes in, the paper colour fades, and you land in orbit of the new planet.</li>
       </ul></section>
-      <section><h4>在 repo 里要改什么</h4><ul>
-        <li>删掉 <code>SystemOverview</code> 的 dialog 和第二个 Canvas。</li>
-        <li>复用其中的 <code>mergeChunks</code>（SYS-02：始终用世界当前被编辑过的网格）。</li>
-        <li><code>OrbitCamera</code> 的范围放宽到约 30，加一个 system 层。</li>
-        <li>把 <code>DistantPlanetsView</code> 的固定屏幕位置，换成真实方位（<code>planetPosition</code>）。</li>
-        <li>工作量：<b>中到高</b>。</li>
+      <section><h4>What to change in the repo</h4><ul>
+        <li>Delete the dialog and the second Canvas of <code>SystemOverview</code>.</li>
+        <li>Reuse its <code>mergeChunks</code> (SYS-02: always use the world's currently edited mesh).</li>
+        <li><code>OrbitCamera</code> widen its range to about 30 and add a system layer.</li>
+        <li>Replace the fixed screen positions of <code>DistantPlanetsView</code> with real bearings (<code>planetPosition</code>).</li>
+        <li>Effort:<b>medium to high</b>.</li>
       </ul></section>
-      <section><h4>要注意</h4><ul>
-        <li>同一个 Canvas 里要同时放几颗完整的星球网格，性能要测。</li>
-        <li>当前星球照常运行，其他星球按 D-040 保持冻结，这个不变。</li>
-        <li>缩放过程中左右两侧的面板要一起滑出，否则又变回“界面盖着画面”。</li>
+      <section><h4>Things to watch</h4><ul>
+        <li>Several complete planet meshes must sit in the same Canvas at once, so performance must be measured.</li>
+        <li>The current planet runs as usual and the other planets stay frozen per D-040; this does not change.</li>
+        <li>During the zoom the panels on the left and right must slide out together, or it turns back into "an interface covering the picture".</li>
       </ul></section>
     </div>
   </section>
 
   <!-- ============ B ============ -->
   <section id="B" class="concept" aria-labelledby="h-B">
-    <div class="concept-head"><span class="key">Concept B</span><h2 id="h-B">信号星图</h2></div>
-    <p class="tagline">把它画成一张测绘图：每个世界是一块标本板，信号是连线。</p>
+    <div class="concept-head"><span class="key">Concept B</span><h2 id="h-B">Signal chart</h2></div>
+    <p class="tagline">Draw it as a survey chart: each world is a specimen plate and the signals are connecting lines.</p>
     <div class="stage" id="stageB" aria-label="Concept B: a signal chart of known worlds">
       <canvas width="1280" height="720"></canvas>
       <svg class="over" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet"></svg>
@@ -174,29 +174,29 @@ td:first-child { font-weight: 600; white-space: nowrap; }
       <div class="toast"></div><div class="veil"></div>
     </div>
     <div class="cols">
-      <section><h4>怎么用</h4><ul>
-        <li><b>进入：</b>从游戏里滑出一张纸色的图，不是黑色弹窗。游戏仍在背后（轻度虚化），当前星球的机器人照常转。</li>
-        <li><b>阅读：</b>星球大小按真实半径画，所以大小可以直接比。外圈的弧表示剩下的岩石比例，虚线是它们之间的信号。每隔几秒从 Home 发出一圈涟漪，沿弧线传出去，就是你的广播。</li>
-        <li><b>出发：</b>点一块板，琥珀色的小标沿信号线滑过去（经过中转站就会停一下），到站时荡开一圈涟漪。</li>
+      <section><h4>How to use it</h4><ul>
+        <li><b>Enter:</b>A paper-coloured chart slides out from the game, not a black pop-up. The game is still behind it (slightly blurred), and the current planet's robots keep turning as usual.</li>
+        <li><b>Read:</b>Planet sizes are drawn at their real radius, so sizes can be compared directly. The outer arc shows the proportion of rock left, and the dashed lines are the signals between them. Every few seconds a ripple goes out from Home and travels along the arcs: that is your broadcast.</li>
+        <li><b>Set off:</b>Click a plate and a small amber marker slides along the signal line (pausing at a relay), and a ripple spreads out when it arrives.</li>
       </ul></section>
-      <section><h4>在 repo 里要改什么</h4><ul>
-        <li>同样去掉 dialog，保留半透明的纸色覆盖层。</li>
-        <li>用一个正交相机渲染各世界的网格，叠一层 SVG。</li>
-        <li>连线数据已有：seed 路径里 <code>/signal-N</code> 就是父子关系。</li>
-        <li>工作量：<b>低到中</b>，是三种里最容易做的。</li>
+      <section><h4>What to change in the repo</h4><ul>
+        <li>The dialog is likewise removed, keeping a translucent paper-coloured overlay.</li>
+        <li>Render the worlds' meshes with one orthographic camera and lay an SVG over it.</li>
+        <li>The connection data already exists: in the seed path <code>/signal-N</code> is the parent-child relation.</li>
+        <li>Effort:<b>low to medium</b>, the easiest of the three to do.</li>
       </ul></section>
-      <section><h4>要注意</h4><ul>
-        <li>它是“看地图”，不是“在宇宙里”。沉浸感比 A、C 弱。</li>
-        <li>固定排版不再是真实 3D 位置，spec 里 SYS-01 “navigable 3D spatial arrangement”要改写。</li>
-        <li>每个去过的星球最多还能招来 5 个新星球（<code>tuning.signal.maxPlanets</code>），世界会越来越多，所以要有自动排版规则，避免互相压住。</li>
+      <section><h4>Things to watch</h4><ul>
+        <li>It is "looking at a map", not "being in the universe". The immersion is weaker than A and C.</li>
+        <li>The fixed layout is no longer a real 3D position, and SYS-01 "navigable 3D spatial arrangement" in the spec must be rewritten.</li>
+        <li>Each planet that has been visited can still draw in up to 5 new planets (<code>tuning.signal.maxPlanets</code>), so the worlds keep multiplying and there must be automatic layout rules to keep them from overlapping.</li>
       </ul></section>
     </div>
   </section>
 
   <!-- ============ C ============ -->
   <section id="C" class="concept" aria-labelledby="h-C">
-    <div class="concept-head"><span class="key">Concept C</span><h2 id="h-C">漂流</h2></div>
-    <p class="tagline">沿一条水平的带慢慢漂，一次只面对一颗星球，其余在两侧探出头。</p>
+    <div class="concept-head"><span class="key">Concept C</span><h2 id="h-C">Drift</h2></div>
+    <p class="tagline">Drift slowly along a horizontal band, facing one planet at a time, with the rest peeking out at the sides.</p>
     <div class="stage" id="stageC" tabindex="0" aria-label="Concept C: drift sideways from world to world">
       <canvas width="1280" height="720"></canvas>
       <div class="dyn"></div>
@@ -205,79 +205,79 @@ td:first-child { font-weight: 600; white-space: nowrap; }
       <div class="cap"></div><div class="toast"></div><div class="veil"></div>
     </div>
     <div class="cols">
-      <section><h4>怎么用</h4><ul>
-        <li><b>进入：</b>画面向一侧漂开，当前星球居中，别的世界在两边露出一半。像翻一排标本。</li>
-        <li><b>阅读：</b>居中的那颗放大，状态直接画在它身上：幽灵外壳（被挖走的岩石）、绿点（植物）、竖线（天线）、暖色光点（居民）。下面只留名字和一句话。远近不同的世界有视差。</li>
-        <li><b>出发：</b>居中后按住下面的环，星球涨满画面，换成新的轨道视角。</li>
+      <section><h4>How to use it</h4><ul>
+        <li><b>Enter:</b>The picture drifts to one side, the current planet is centred, and other worlds show half of themselves on either side. Like turning over a row of specimens.</li>
+        <li><b>Read:</b>The centred one is enlarged and its state is drawn right on it: a ghost shell (the rock that has been dug away), green dots (plants), vertical lines (antennas), warm points of light (residents). Underneath only the name and one sentence remain. Worlds at different distances have parallax.</li>
+        <li><b>Set off:</b>Once centred, hold the ring below, the planet swells to fill the picture, and it changes into the new orbit view.</li>
       </ul></section>
-      <section><h4>在 repo 里要改什么</h4><ul>
-        <li>新写一个一维相机（沿 x 漂移、居中吸附），其余复用网格。</li>
-        <li><code>system.ts</code> 里的 <code>describe()</code> 数据已够用，只是换成画在星球上。</li>
-        <li>工作量：<b>中</b>。</li>
+      <section><h4>What to change in the repo</h4><ul>
+        <li>Write a new one-dimensional camera (drifting along x, snapping to centre) and reuse the meshes otherwise.</li>
+        <li><code>system.ts</code> has its <code>describe()</code> data, which is already enough; it is only drawn on the planet instead.</li>
+        <li>Effort:<b>medium</b>.</li>
       </ul></section>
-      <section><h4>要注意</h4><ul>
-        <li>并排比较两颗星球不方便，只能来回切。</li>
-        <li>世界多了，这条带会很长，要有快速跳转。</li>
-        <li>和 B 一样，SYS-01 的 3D 空间排布要改成一维顺序。</li>
+      <section><h4>Things to watch</h4><ul>
+        <li>Comparing two planets side by side is inconvenient; you can only switch back and forth.</li>
+        <li>When there are many worlds this band gets very long and needs a quick jump.</li>
+        <li>As with B, the 3D spatial arrangement of SYS-01 must change to a one-dimensional order.</li>
       </ul></section>
     </div>
   </section>
 
   <!-- ============ shared ============ -->
   <section id="blocks" style="display:grid; gap:18px" aria-labelledby="h-blocks">
-    <h2 id="h-blocks">三个方案都能共用的两件事</h2>
+    <h2 id="h-blocks">Two things all three approaches can share</h2>
     <div class="blocks">
       <div class="block">
-        <h3>1 · 把状态画在星球上，不写成小字</h3>
-        <p style="color:var(--soft); font-size:14px">现在每个世界都靠一长串文字说明。下面这些记号，数据都已经在 <code>describe()</code> 里，只是换了表现方式。文字只在悬停或聚焦时补一句。</p>
+        <h3>1 · Draw the state on the planet, not as small text</h3>
+        <p style="color:var(--soft); font-size:14px">Today every world relies on a long string of text. The marks below already have their data in <code>describe()</code>, only the way they are shown is different. Text adds a sentence only on hover or focus.</p>
         <ul class="legend">
-          <li><svg viewBox="0 0 54 40"><circle cx="27" cy="20" r="15" fill="none" stroke="#3b3a37" stroke-opacity=".35" stroke-dasharray="2 3"/><path d="M27 8 A12 12 0 1 1 15.5 23" fill="#8a887f" fill-opacity=".5" stroke="#454641" stroke-width="2"/></svg><span><b>幽灵外壳</b>原来的球形轮廓。剩下多少岩石，一眼就能看出被挖走了多少。</span></li>
-          <li><svg viewBox="0 0 54 40"><circle cx="20" cy="26" r="2.4" fill="#3f9a58"/><circle cx="27" cy="22" r="2.4" fill="#3f9a58"/><circle cx="33" cy="27" r="2.4" fill="#3f9a58"/><circle cx="25" cy="30" r="2.4" fill="#3f9a58"/></svg><span><b>绿点</b>植物，按真实位置分布。</span></li>
-          <li><svg viewBox="0 0 54 40"><path d="M27 34 V10" stroke="#3b3a37" stroke-width="2"/><circle cx="27" cy="9" r="3" fill="#c98a2b"/></svg><span><b>竖线加琥珀尖</b>天线。有几根，就是还能发几次信号。</span></li>
-          <li><svg viewBox="0 0 54 40"><circle cx="27" cy="20" r="9" fill="#e0b070" fill-opacity=".3"/><circle cx="27" cy="20" r="4" fill="#e0b070"/></svg><span><b>暖色光点</b>居民，会随它们躲藏、移动而变化。</span></li>
-          <li><svg viewBox="0 0 54 40"><circle cx="27" cy="20" r="4.5" fill="#c98a2b"/><circle cx="27" cy="20" r="10" fill="none" stroke="#c98a2b" stroke-opacity=".5"/></svg><span><b>闪烁的琥珀灯</b>机器人正在工作。暂停的世界灯是灭的。</span></li>
-          <li><svg viewBox="0 0 54 40"><circle cx="27" cy="20" r="14" fill="none" stroke="#8a887f"/><path d="M13 20 H41 M27 6 V34 M17 10 Q27 20 17 30 M37 10 Q27 20 37 30" fill="none" stroke="#8a887f" stroke-opacity=".6"/></svg><span><b>线框</b>只收到信号、还没去过。只有真实大小，没有地形。</span></li>
+          <li><svg viewBox="0 0 54 40"><circle cx="27" cy="20" r="15" fill="none" stroke="#3b3a37" stroke-opacity=".35" stroke-dasharray="2 3"/><path d="M27 8 A12 12 0 1 1 15.5 23" fill="#8a887f" fill-opacity=".5" stroke="#454641" stroke-width="2"/></svg><span><b>Ghost shell</b>The original spherical outline. How much rock is left shows at a glance how much has been dug away.</span></li>
+          <li><svg viewBox="0 0 54 40"><circle cx="20" cy="26" r="2.4" fill="#3f9a58"/><circle cx="27" cy="22" r="2.4" fill="#3f9a58"/><circle cx="33" cy="27" r="2.4" fill="#3f9a58"/><circle cx="25" cy="30" r="2.4" fill="#3f9a58"/></svg><span><b>Green dots</b>Plants, distributed at their real positions.</span></li>
+          <li><svg viewBox="0 0 54 40"><path d="M27 34 V10" stroke="#3b3a37" stroke-width="2"/><circle cx="27" cy="9" r="3" fill="#c98a2b"/></svg><span><b>Vertical line with an amber tip</b>An antenna. As many as there are is how many more signals can be sent.</span></li>
+          <li><svg viewBox="0 0 54 40"><circle cx="27" cy="20" r="9" fill="#e0b070" fill-opacity=".3"/><circle cx="27" cy="20" r="4" fill="#e0b070"/></svg><span><b>Warm points of light</b>Residents, changing as they hide and move.</span></li>
+          <li><svg viewBox="0 0 54 40"><circle cx="27" cy="20" r="4.5" fill="#c98a2b"/><circle cx="27" cy="20" r="10" fill="none" stroke="#c98a2b" stroke-opacity=".5"/></svg><span><b>Blinking amber light</b>A robot is working. The lights of a paused world are off.</span></li>
+          <li><svg viewBox="0 0 54 40"><circle cx="27" cy="20" r="14" fill="none" stroke="#8a887f"/><path d="M13 20 H41 M27 6 V34 M17 10 Q27 20 17 30 M37 10 Q27 20 37 30" fill="none" stroke="#8a887f" stroke-opacity=".6"/></svg><span><b>Wireframe</b>Only a signal received, not yet visited. It has only its real size, with no terrain.</span></li>
         </ul>
       </div>
       <div class="block">
-        <h3>2 · 出发是一个动作，不是两个窗口</h3>
-        <p style="color:var(--soft); font-size:14px">现在是 Travel → 然后再弹确认框。改成“按住”：松手就取消，所以不再需要二次确认。原来确认框里的话（“这个星球会暂停，资金会带走”）直接写在聚焦的说明里。</p>
+        <h3>2 · Setting off is one action, not two windows</h3>
+        <p style="color:var(--soft); font-size:14px">Today it is Travel → and then a confirmation box pops up. Change it to "hold": letting go cancels, so a second confirmation is no longer needed. The words that were in the confirmation box ("this planet will pause, and your funds come with you") are written directly into the focused description.</p>
         <div class="demo"><button class="hold" id="holdDemo"><svg viewBox="0 0 30 30"><circle class="track" cx="15" cy="15" r="14"/><circle class="prog" cx="15" cy="15" r="14"/></svg><span>Hold to travel</span></button></div>
-        <p style="color:var(--soft); font-size:14px">试试按住它。0.9 秒是我的起点，太短会误触，太长会烦，需要你上手感受后定。</p>
-        <p style="color:var(--soft); font-size:14px">另外两种出发动作：沿信号线拖那枚小标（B 很适合）；或者继续往星球里滚轮放大，直到“落”进去。</p>
+        <p style="color:var(--soft); font-size:14px">Try holding it. 0.9 seconds is my starting point: too short and it is triggered by mistake, too long and it is annoying, so you need to feel it by hand and decide.</p>
+        <p style="color:var(--soft); font-size:14px">Two other ways of setting off: drag that small marker along the signal line (B suits this well); or keep scrolling in toward the planet until you "land" in it.</p>
       </div>
     </div>
   </section>
 
   <section id="compare" style="display:grid; gap:18px" aria-labelledby="h-compare">
-    <h2 id="h-compare">对比与我的建议</h2>
+    <h2 id="h-compare">Comparison and my recommendation</h2>
     <div class="tbl"><table>
-      <thead><tr><th>&nbsp;</th><th>A 拉远</th><th>B 信号星图</th><th>C 漂流</th></tr></thead>
+      <thead><tr><th>&nbsp;</th><th>A · Pull back</th><th>B · Signal chart</th><th>C · Drift</th></tr></thead>
       <tbody>
-        <tr><td>沉浸感</td><td>最强。同一片宇宙，没有切换</td><td>较弱。是一张图</td><td>强。像翻看收藏</td></tr>
-        <tr><td>看清关系</td><td>弧线，但会被视角遮挡</td><td>最好。一眼看到信号链</td><td>最弱。一次只看一个</td></tr>
-        <tr><td>比较大小和状态</td><td>能同时看，但要转视角</td><td>最好。并排、真实大小</td><td>要来回切换</td></tr>
-        <tr><td>和现有玩法的联系</td><td>最紧。天空里的远行星直接变成目标</td><td>信号和广播被画出来</td><td>适合慢慢看每个世界的变化</td></tr>
-        <tr><td>实现成本</td><td>中到高</td><td>低到中</td><td>中</td></tr>
-        <tr><td>需要改的 spec</td><td>基本不用（SYS-01 仍是 3D）</td><td>SYS-01 要改</td><td>SYS-01 要改</td></tr>
+        <tr><td>Immersion</td><td>The strongest. The same universe, with no switching</td><td>Weaker. It is a chart</td><td>Strong. Like browsing a collection</td></tr>
+        <tr><td>Seeing relations clearly</td><td>Arcs, but they can be blocked by the viewpoint</td><td>The best. The signal chain is seen at a glance</td><td>The weakest. Only one is seen at a time</td></tr>
+        <tr><td>Comparing size and state</td><td>Can be seen at once, but the view has to be turned</td><td>The best. Side by side, at real size</td><td>Switching back and forth is needed</td></tr>
+        <tr><td>Link to the existing gameplay</td><td>The tightest. A distant planet in the sky directly becomes the target</td><td>Signals and broadcasts are drawn</td><td>Good for looking slowly at how each world changes</td></tr>
+        <tr><td>Implementation cost</td><td>medium to high</td><td>low to medium</td><td>medium</td></tr>
+        <tr><td>Spec to change</td><td>Basically none (SYS-01 is still 3D)</td><td>SYS-01 must change</td><td>SYS-01 must change</td></tr>
       </tbody>
     </table></div>
     <div class="rec">
-      <h3>我的建议：以 A 为骨架，借 B 的线、借 C 的读法</h3>
+      <h3>My recommendation: use A as the skeleton, borrow B's lines and C's way of reading</h3>
       <ol>
-        <li><b>用 A 的拉远</b>当入口和结构：没有弹窗，镜头直接拉出去，你的“自然、流动、沉浸”主要靠这一点。</li>
-        <li><b>用 B 的信号弧线</b>：弧线本来就是游戏的核心故事（你发出信号，宇宙回应），值得画出来，还能在每次广播时亮一下。</li>
-        <li><b>用 C 的方式读星球</b>：幽灵外壳、绿点、天线、居民光点，直接画在星球上，列表可以整个删掉。</li>
-        <li><b>用“按住出发”</b>替掉现在的两步弹窗。</li>
+        <li><b>Use A's pull-back</b> as the entry and the structure: no pop-up, the camera pulls straight out, and your "natural, flowing, immersive" feeling comes mainly from this.</li>
+        <li><b>Use B's signal arcs</b>: the arcs are the game's core story anyway (you send a signal and the universe answers), and are worth drawing, and can also light up at each broadcast.</li>
+        <li><b>Read planets the way C does</b>: ghost shell, green dots, antennas and resident lights drawn right on the planet, so the list can be deleted altogether.</li>
+        <li><b>Use "hold to set off"</b> to replace today's two-step pop-up.</li>
       </ol>
-      <p style="color:var(--soft); font-size:14px">如果你更看重“一眼看懂全局”，B 是最便宜、也最容易先做出来试的版本。如果更看重“一颗一颗地看”，选 C。</p>
+      <p style="color:var(--soft); font-size:14px">If you value "understanding the whole at a glance" more, B is the cheapest and the easiest to try out first. If you value "looking one by one" more, choose C.</p>
     </div>
-    <h3>想先请你定的几件事</h3>
+    <h3>A few things I would like you to decide first</h3>
     <ol class="qs">
-      <li>三个方向里，你更想要哪一种感觉？或者就按上面的组合？</li>
-      <li>拉远的时候，当前星球上的机器人还要继续动吗？（我建议继续，只是变成小光点。）</li>
-      <li>按住出发的时间长度，和要不要保留“这个星球会暂停”的提示。</li>
-      <li>只收到信号的星球，要不要在聚焦时慢慢“固化”成一个简单的球，还是始终保持线框？</li>
+      <li>Of the three directions, which feeling do you want more? Or just the combination above?</li>
+      <li>While pulling back, should the robots on the current planet keep moving? (I suggest yes, just turned into small points of light.)</li>
+      <li>The length of the hold to set off, and whether to keep the notice "this planet will pause".</li>
+      <li>For a planet that has only sent a signal, should it slowly "solidify" into a plain ball when focused, or always stay a wireframe?</li>
     </ol>
   </section>
 </div>

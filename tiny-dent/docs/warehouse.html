@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>仓库 · 小仓库和它的扩建</title>
+<title>Warehouse · The small warehouse and its extension</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Outfit:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -12,8 +12,8 @@
 :root {
   --paper: #F3F1EB; --card: #FBFAF6; --ink: #353632; --ink-soft: #62635c; --line: #d6d3ca; --accent: #c98a2b;
   --font-title: 'Audiowide', 'Outfit', ui-sans-serif, sans-serif;
-  --font-display: 'Outfit', 'Noto Sans SC', ui-sans-serif, sans-serif;
-  --font-ui: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Outfit', ui-sans-serif, sans-serif;
+  --font-ui: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   --ease: cubic-bezier(0.2, 0, 0, 1);
   color-scheme: light;
 }
@@ -82,26 +82,26 @@ code { font-size: 12.5px; background: var(--paper); padding: 0 4px; border-radiu
 </head>
 <body>
 <div class="app">
-  <section class="stage" aria-label="仓库预览">
+  <section class="stage" aria-label="Warehouse preview">
     <header>
-      <h1>Tiny Dent<small>仓库 · 小仓库和扩建</small></h1>
-      <p>仓库是公司的设施，每颗星球都一样。Rigger 先在车站货运一侧的后面盖一座小仓库（拱棚）。小仓库装满了，Rigger 回来把它扩建成大仓库（矿仓）。Miner 把矿卸在这里，等公司的货运来取；偷采者地里没矿可挖时，就来这里下手。</p>
+      <h1>Tiny Dent<small>Warehouse · Small warehouse and extension</small></h1>
+      <p>The warehouse is a company facility, the same on every planet. The Rigger first builds a small warehouse (an arched shed) behind the freight side of the station. When the small warehouse is full, the Rigger comes back and extends it into a large warehouse (an ore silo). The Miner unloads ore here and waits for the company's freight to collect it; when the Poacher has no ore left to dig on his own ground, he comes here to steal.</p>
     </header>
-    <div class="tabs" id="designs" role="group" aria-label="看哪一座"><span class="lbl">仓库</span></div>
-    <div class="tabs" id="planets" role="group" aria-label="放在哪颗星球上"><span class="lbl">星球</span></div>
+    <div class="tabs" id="designs" role="group" aria-label="Which one to look at"><span class="lbl">Warehouse</span></div>
+    <div class="tabs" id="planets" role="group" aria-label="Which planet to put it on"><span class="lbl">Planet</span></div>
     <div class="canvas-wrap">
-      <canvas id="c" aria-label="仓库的 3D 预览"></canvas>
+      <canvas id="c" aria-label="3D preview of the warehouse"></canvas>
       <div class="phases" id="phases" aria-live="polite"></div>
       <div class="controls">
-        <button type="button" class="btn" id="unload">Miner 卸货</button>
-        <button type="button" class="btn" id="steal">偷采者来偷</button>
-        <button type="button" class="btn" id="freight">货运取走</button>
-        <button type="button" class="btn" id="expand">Rigger 扩建</button>
-        <span class="stock">矿石 <input type="range" id="ore" min="0" max="6" step="1" value="5" aria-label="矿石数量"><b id="oreN">5</b>
-          材料 <input type="range" id="mat" min="0" max="3" step="1" value="2" aria-label="材料数量"><b id="matN">2</b></span>
-        <button type="button" class="btn" id="view" aria-pressed="false">轨道俯视</button>
-        <button type="button" class="btn" id="ghost" aria-pressed="true">车站位置</button>
-        <span class="hint">拖动旋转 · 滚轮缩放</span>
+        <button type="button" class="btn" id="unload">Miner unloads</button>
+        <button type="button" class="btn" id="steal">Poacher steals</button>
+        <button type="button" class="btn" id="freight">Freight collects</button>
+        <button type="button" class="btn" id="expand">Rigger extends</button>
+        <span class="stock">Ore <input type="range" id="ore" min="0" max="6" step="1" value="5" aria-label="Amount of ore"><b id="oreN">5</b>
+          Material <input type="range" id="mat" min="0" max="3" step="1" value="2" aria-label="Amount of material"><b id="matN">2</b></span>
+        <button type="button" class="btn" id="view" aria-pressed="false">Orbit top-down</button>
+        <button type="button" class="btn" id="ghost" aria-pressed="true">Station position</button>
+        <span class="hint">Drag to rotate · scroll to zoom</span>
       </div>
     </div>
   </section>
@@ -216,33 +216,33 @@ const lampOn = (col) => new THREE.MeshStandardMaterial({ color: col, emissive: c
 
 /* ================================================================== planets (the ground changes; the warehouse does not) */
 const PLANETS = {
-  rock: { zh: '岩石', ground: '#bdbab3', kind: 'body', bale: '#a59aac' },
-  metal: { zh: '金属', ground: '#d3d6d9', kind: 'metal', bale: '#9aa0a8' },
-  plastic: { zh: '塑料', ground: '#e29400', kind: 'glossy', bale: '#1a48bd' },
-  fur: { zh: '绒毛', ground: '#ecd3b3', kind: 'body', bale: '#e6c2ad' },
-  ice: { zh: '冰晶', ground: '#a9d7e8', kind: 'ice', bale: '#cfeaf5' },
+  rock: { zh: 'Rock', ground: '#bdbab3', kind: 'body', bale: '#a59aac' },
+  metal: { zh: 'Metal', ground: '#d3d6d9', kind: 'metal', bale: '#9aa0a8' },
+  plastic: { zh: 'Plastic', ground: '#e29400', kind: 'glossy', bale: '#1a48bd' },
+  fur: { zh: 'Fur', ground: '#ecd3b3', kind: 'body', bale: '#e6c2ad' },
+  ice: { zh: 'Ice', ground: '#a9d7e8', kind: 'ice', bale: '#cfeaf5' },
 };
 
 /* ================================================================== the three designs: text */
 const DESIGNS = {
-  shed: { zh: '小仓库', en: 'Secure Storage', role: 'B · 先盖的那座', sign: ['SECURE STORAGE', 'Nothing leaves without a receipt.'],
-    one: '一座波纹钢拱棚。正面的卷帘门朝着车站，屋脊是一条采光玻璃，顶上开一个投料舱口。Rigger 盖完车站就盖它。',
-    form: '半圆拱顶，二十多道细波纹，再加四道石墨粗肋，两侧各一道琥珀腰线。正面是石墨卷帘门，门下一条警示条，门两边各一列指示灯。屋脊是一整条玻璃，靠后开一个能翻起来的琥珀舱盖。后墙左下角有一块松了的钢板，颜色发灰，还歪着。里面左边码矿箱（两层，每层三个），右边码材料包（一层三个）。门左前方立一块 SECURE STORAGE 的牌子。',
-    unload: '舱盖翻开，Miner 悬停在舱口上方把矿投进去，舱盖再合上。',
-    stock: '门右边六盏琥珀灯表示矿：亮几盏就是装了几成。门左边三盏表示材料，灯的颜色跟着星球变。从轨道上俯视，能透过屋脊的玻璃看到里面的箱子。',
-    full: '六盏矿灯全亮，就是装满了。这时 Rigger 会来把它扩建成大仓库。',
-    poacher: '他绕到后墙，掀起那块松了的钢板，挤进去，抱着一块矿出来，钢板再啪地落回去。公司的牌子上还写着 SECURE STORAGE。',
-    freight: '卷帘门卷起，矿箱一个个滑出来，送往车站。',
-    size: '世界单位约 0.36 宽 × 0.39 深，高 0.21（偷采者高 0.15）' },
-  silo: { zh: '大仓库', en: 'Ore Bank', role: 'A · 扩建以后', sign: ['ORE BANK', 'Deposits welcome.'],
-    one: '一只站在四条腿上的大存钱罐。Miner 从头顶的漏斗投矿，正面一条玻璃窗看得见矿堆有多高。',
-    form: '圆筒仓身，下面是漏斗底和四条石墨支腿，腰上一圈琥珀色。正面竖着一条观察窗，旁边刻六道刻度。顶上是琥珀色进料口，口沿有四盏落点灯。正面下方是出料口、闸门和扳手，接一段通向车站的传送带。右边搭一个小棚架放材料包。',
-    unload: 'Miner 悬停在进料口正上方，落点灯一盏盏亮起来，矿从口里掉进去。',
-    stock: '观察窗里的矿堆往上涨，快满时进料口里也会露出矿尖。从轨道上俯视，是一个圆点加一圈琥珀环。',
-    full: '矿堆涨到观察窗顶就满了，只能等货运来取。大仓库不会再扩建。',
-    poacher: '他不爬，走到漏斗底下拉一下出料口的扳手。闸门一开，一块矿滚进他怀里，他再把闸门推回去。',
-    freight: '出料口打开，矿顺着传送带滑向车站。',
-    size: '世界单位约 0.39 宽 × 0.30 深，高 0.51（偷采者高 0.15，Miner 直径约 0.21）' },
+  shed: { zh: 'Small warehouse', en: 'Secure Storage', role: 'B · The one built first', sign: ['SECURE STORAGE', 'Nothing leaves without a receipt.'],
+    one: 'An arched shed of corrugated steel. The roller door on the front faces the station, the ridge is a strip of skylight glass, and a loading hatch opens on top. The Rigger builds it as soon as the station is done.',
+    form: 'A semicircular vault with twenty-odd fine corrugations plus four heavy graphite ribs, and one amber waist line on each side. The front is a graphite roller door, with a warning strip below it and a column of indicator lights on each side. The ridge is one long strip of glass, with an amber hatch cover that can be lifted open towards the back. At the lower left of the back wall there is a loose steel plate, grey in colour and hanging crooked. Inside, ore crates are stacked on the left (two layers of three) and material bales on the right (one layer of three). A SECURE STORAGE sign stands at the front left of the door.',
+    unload: 'The hatch cover opens, the Miner hovers above the hatch and drops the ore in, and the cover closes again.',
+    stock: 'The six amber lights on the right of the door show ore: as many lit as tenths filled. The three on the left of the door show material, the colour of the lights following the planet. Looking down from orbit, the crates inside can be seen through the glass of the ridge.',
+    full: 'All six ore lights lit means it is full. The Rigger then comes to extend it into the large warehouse.',
+    poacher: 'He goes round to the back wall, lifts the loose steel plate, squeezes in, comes out hugging a piece of ore, and the plate drops back with a clap. The company sign still reads SECURE STORAGE.',
+    freight: 'The roller door rolls up and the crates slide out one by one, off to the station.',
+    size: 'About 0.36 wide × 0.39 deep in world units, 0.21 high (the Poacher is 0.15 high)' },
+  silo: { zh: 'Large warehouse', en: 'Ore Bank', role: 'A · After the extension', sign: ['ORE BANK', 'Deposits welcome.'],
+    one: 'A big piggy bank standing on four legs. The Miner drops ore in from the hopper on top, and a glass window on the front shows how high the ore heap is.',
+    form: 'A cylindrical silo body with a funnel bottom and four graphite legs, and a ring of amber round its waist. A viewing window runs up the front, with six scale marks cut beside it. On top is an amber feed mouth with four landing lights on its rim. Below the front are the outlet, the gate and a lever, joined to a length of conveyor belt to the station. A small rack on the right holds the material bales.',
+    unload: 'The Miner hovers directly above the feed mouth, the landing lights come on one by one, and the ore drops in through the mouth.',
+    stock: 'The ore heap in the viewing window rises, and when nearly full the tip of the ore also shows in the feed mouth. From orbit it looks like a dot with an amber ring round it.',
+    full: 'When the heap reaches the top of the viewing window it is full and can only wait for freight to collect it. The large warehouse is not extended any further.',
+    poacher: 'He does not climb; he walks under the funnel and pulls the outlet lever. The gate opens, a piece of ore rolls into his arms, and he pushes the gate shut again.',
+    freight: 'The outlet opens and the ore slides along the conveyor belt to the station.',
+    size: 'About 0.39 wide × 0.30 deep in world units, 0.51 high (the Poacher is 0.15 high, the Miner about 0.21 across)' },
 };
 const ORDER = ['shed', 'silo'];
 const ORE_MAX = 6, MAT_MAX = 3;
@@ -590,7 +590,7 @@ function buildGhost(parent) {
   for (const x of [-3.5, -1.75, 0, 1.75, 3.5]) for (const z of [2.1, -1.45]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.12), mat); p.position.set(x, 0.2, z); gh.add(p); }
   const rail = new THREE.Mesh(new THREE.BoxGeometry(9, 0.06, 0.12), new THREE.MeshBasicMaterial({ color: C.amber, transparent: true, opacity: 0.5 })); rail.position.set(0, 0.56, 0); gh.add(rail);
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const k = cv.getContext('2d');
-  k.fillStyle = '#62635c'; k.font = '500 44px Outfit, "Noto Sans SC", sans-serif'; k.textAlign = 'center'; k.fillText('车站（示意）· 货运一侧 →', 256, 62);
+  k.fillStyle = '#62635c'; k.font = '500 44px Outfit, sans-serif'; k.textAlign = 'center'; k.fillText('Station (schematic) · freight side →', 256, 62);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.49), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
   label.rotation.x = -Math.PI / 2; label.position.set(-2.4, 0.55, -1.0); gh.add(label);
@@ -629,13 +629,13 @@ const MINER_FROM = V(-6, 5.5, -3), MINER_TO = V(6, 6, -4);
 const SEQ = {
   unload() {
     if (state.ore >= CAP[state.design]) {
-      if (state.design === 'shed') return [{ d: 1.4, label: '小仓库满了：叫 Rigger 来扩建', f() {} }, ...SEQ.expand()];
-      return [{ d: 1.6, label: '大仓库满了：等货运来取', f() {} }];
+      if (state.design === 'shed') return [{ d: 1.4, label: 'Small warehouse full: call the Rigger to extend it', f() {} }, ...SEQ.expand()];
+      return [{ d: 1.6, label: 'Large warehouse full: wait for freight to collect', f() {} }];
     }
     const H = D.hover, idx = state.ore;
     const steps = [
-      { d: 2.2, label: 'Miner 飞回仓库', f(k) { miner.g.visible = true; miner.load.visible = true; miner.g.position.lerpVectors(MINER_FROM, H, ease(k)); miner.g.position.y += Math.sin(k * Math.PI) * 0.6; D.intake(k * 0.4); } },
-      { d: 1.6, label: '卸货', f(k) {
+      { d: 2.2, label: 'Miner flies back to the warehouse', f(k) { miner.g.visible = true; miner.load.visible = true; miner.g.position.lerpVectors(MINER_FROM, H, ease(k)); miner.g.position.y += Math.sin(k * Math.PI) * 0.6; D.intake(k * 0.4); } },
+      { d: 1.6, label: 'Unload', f(k) {
         miner.g.position.copy(H); miner.g.position.y += Math.sin(T * 3) * 0.05; D.intake(0.4 + k * 0.6);
         const f = seg01(k, 0.25, 0.75); miner.load.visible = f <= 0;
         if (!this.drops) { this.drops = [0, 1, 2].map(i => gem(W, 0.7)); }
@@ -643,14 +643,14 @@ const SEQ = {
         if (k >= 1) { this.drops.forEach(m => W.remove(m)); }
       }, end() { D.intake(1.2); } },
     ];
-    if (D.place) steps.push({ d: 2.6, label: '吊车放进空格', f(k) { D.place(k, idx); if (k > 0.66 && state.ore === idx) setOre(idx + 1); } });
-    steps.push({ d: 2.0, label: 'Miner 回去干活', f(k) {
+    if (D.place) steps.push({ d: 2.6, label: 'Crane places it in an empty slot', f(k) { D.place(k, idx); if (k > 0.66 && state.ore === idx) setOre(idx + 1); } });
+    steps.push({ d: 2.0, label: 'Miner goes back to work', f(k) {
       if (!D.place && state.ore === idx) setOre(idx + 1);
       D.intake(1 + k); miner.g.position.lerpVectors(H, MINER_TO, ease(k)); }, end() { miner.g.visible = false; D.intake(5); } });
     return steps;
   },
   steal() {
-    if (state.ore <= 0) return [{ d: 1.6, label: '仓库里没矿：他会转去偷材料（D-114）', f() {} }];
+    if (state.ore <= 0) return [{ d: 1.6, label: 'No ore in the warehouse: he turns to stealing material (D-114)', f() {} }];
     const st = D.steal, from = V(-4.2, 0, 3.4), at = V(st.stand[0], 0, st.stand[1]);
     at.y = gy(at.x, at.z);
     const walk = (a, b, k) => {
@@ -661,26 +661,26 @@ const SEQ = {
     };
     const mid = st.stand[1] < -1 ? V(-1.7, 0, -1.9) : null;
     const steps = [{ d: 0.1, f() { P.holder.visible = true; P.holding = false; P.ore.visible = false; if (st.cam) { stealCam = true; camTo(st.cam); } } }];
-    if (mid) { steps.push({ d: 2.0, label: '偷采者踮着脚过来', f(k) { walk(from, mid, k); } }, { d: 1.2, f(k) { walk(mid, at, k); } }); }
-    else steps.push({ d: 2.8, label: '偷采者踮着脚过来', f(k) { walk(from, at, k); } });
+    if (mid) { steps.push({ d: 2.0, label: 'The Poacher tiptoes over', f(k) { walk(from, mid, k); } }, { d: 1.2, f(k) { walk(mid, at, k); } }); }
+    else steps.push({ d: 2.8, label: 'The Poacher tiptoes over', f(k) { walk(from, at, k); } });
     steps.push(
       { d: 0.5, f(k) { P.legs.forEach(l => l.rotation.x = 0); P.body.rotation.x = 0; P.root.rotation.y = lerp(P.root.rotation.y, st.face, ease(k)); } },
-      { d: 3.6, label: '下手', start() { st._z0 = P.holder.position.z; st._y0 = P.holder.position.y; }, f(k) { st.run(k, P); P.ore.visible = P.holding; P.ore.scale.setScalar(P.holding ? 0.9 : 0.01); },
+      { d: 3.6, label: 'Makes his move', start() { st._z0 = P.holder.position.z; st._y0 = P.holder.position.y; }, f(k) { st.run(k, P); P.ore.visible = P.holding; P.ore.scale.setScalar(P.holding ? 0.9 : 0.01); },
         end() { st.done?.(); P.arms.forEach(a => a.userData.lock = false); P.body.position.y = 0.06; P.legs.forEach(l => l.position.y = 0.19); P.body.scale.set(1, 1, 1); if (state.ore === D.level) setOre(state.ore - 1); else setOre(D.level); } },
-      { d: 0.8, label: '得手', f(k) { P.root.position.y = Math.sin(k * Math.PI) * 0.15; P.eyes.forEach(e => e.g.scale.setScalar(1 + 0.3 * Math.sin(k * Math.PI))); } },
-      { d: 2.6, label: '溜走', start() { this.a = P.holder.position.clone(); }, f(k) { walk(this.a, V(-4.8, 0, 3.6), k); }, end() { P.holder.visible = false; P.holding = false; if (st.cam) { stealCam = false; } if (st.cam) camTo(viewBtn.getAttribute('aria-pressed') === 'true' ? VIEWS.orbit : VIEWS.near); } },
+      { d: 0.8, label: 'Got it', f(k) { P.root.position.y = Math.sin(k * Math.PI) * 0.15; P.eyes.forEach(e => e.g.scale.setScalar(1 + 0.3 * Math.sin(k * Math.PI))); } },
+      { d: 2.6, label: 'Slips away', start() { this.a = P.holder.position.clone(); }, f(k) { walk(this.a, V(-4.8, 0, 3.6), k); }, end() { P.holder.visible = false; P.holding = false; if (st.cam) { stealCam = false; } if (st.cam) camTo(viewBtn.getAttribute('aria-pressed') === 'true' ? VIEWS.orbit : VIEWS.near); } },
     );
     return steps;
   },
   // The small warehouse grows into the large one where it stands: the Rigger hovers over it, the shed folds down into
   // its pad while the silo rises out of the same ground. What was in the shed is in the silo afterwards.
   expand() {
-    if (state.design !== 'shed') return [{ d: 1.6, label: '已经是大仓库了', f() {} }];
+    if (state.design !== 'shed') return [{ d: 1.6, label: 'It is already the large warehouse', f() {} }];
     const H = V(0, 6.0, 0.2), FROM = V(7, 7.5, -5), OUT = V(-7, 8, -5);
     let A = null, scaffold = null, dust = [];
     return [
-      { d: 2.4, label: 'Rigger 飞来', f(k) { rigger.g.visible = true; rigger.g.position.lerpVectors(FROM, H, ease(k)); rigger.g.position.y += Math.sin(k * Math.PI) * 0.6; rigger.head.rotation.y = T * 0.6; } },
-      { d: 6.0, label: '扩建成大仓库',
+      { d: 2.4, label: 'The Rigger flies in', f(k) { rigger.g.visible = true; rigger.g.position.lerpVectors(FROM, H, ease(k)); rigger.g.position.y += Math.sin(k * Math.PI) * 0.6; rigger.head.rotation.y = T * 0.6; } },
+      { d: 6.0, label: 'Extending into the large warehouse',
         start() {
           A = makeDesign('silo', PLANETS[state.planet]); A.g.scale.set(K, 0.001, K); A.D.setStock(state.ore, state.mat);
           scaffold = new THREE.Group(); W.add(scaffold);
@@ -702,13 +702,13 @@ const SEQ = {
           dust = dust.filter(d => { d.life -= 1 / 60; d.m.position.addScaledVector(d.v, 1 / 60); d.m.scale.setScalar(1 + (1 - d.life) * 1.5); d.m.material.opacity = 0.8 * d.life; if (d.life <= 0) { W.remove(d.m); return false; } return true; });
         },
         end() { dust.forEach(d => W.remove(d.m)); W.remove(scaffold); W.remove(G); G = A.g; D = A.D; } },
-      { d: 2.2, label: 'Rigger 回去立天线', f(k) { rigger.head.rotation.y = T * 0.6; rigger.lamp.emissiveIntensity = 1; rigger.g.position.lerpVectors(H, OUT, ease(k)); },
+      { d: 2.2, label: 'The Rigger goes back to raise an antenna', f(k) { rigger.head.rotation.y = T * 0.6; rigger.lamp.emissiveIntensity = 1; rigger.g.position.lerpVectors(H, OUT, ease(k)); },
         end() { rigger.g.visible = false; select('design', 'silo'); } },
     ];
   },
   freight() {
-    if (state.ore <= 0) return [{ d: 1.6, label: '没有矿可运', f() {} }];
-    return [{ d: 4.5, label: '公司货运取走全部矿石', start() { D.startLevel = state.ore; }, f(k) { D.freight(k); }, end() { flowGems.forEach(m => m.visible = false); setOre(0); } }];
+    if (state.ore <= 0) return [{ d: 1.6, label: 'No ore to carry', f() {} }];
+    return [{ d: 4.5, label: 'Company freight takes all the ore', start() { D.startLevel = state.ore; }, f(k) { D.freight(k); }, end() { flowGems.forEach(m => m.visible = false); setOre(0); } }];
   },
 };
 function run(name) { queue.push(...SEQ[name]()); }
@@ -766,34 +766,34 @@ function renderGuide() {
       <h3>${d.zh}<span class="en">${d.en} · ${d.role}</span></h3>
       <p class="one">${d.one}</p>
       ${on ? `<dl>
-        <dt>外形</dt><dd>${d.form}</dd>
-        <dt>卸货</dt><dd>${d.unload}</dd>
-        <dt>库存</dt><dd>${d.stock}</dd>
-        <dt>装满</dt><dd>${d.full}</dd>
-        <dt>偷采者</dt><dd>${d.poacher}</dd>
-        <dt>货运</dt><dd>${d.freight}</dd>
-        <dt>尺寸</dt><dd>${d.size}</dd>
+        <dt>Shape</dt><dd>${d.form}</dd>
+        <dt>Unloading</dt><dd>${d.unload}</dd>
+        <dt>Stock</dt><dd>${d.stock}</dd>
+        <dt>When full</dt><dd>${d.full}</dd>
+        <dt>The Poacher</dt><dd>${d.poacher}</dd>
+        <dt>Freight</dt><dd>${d.freight}</dd>
+        <dt>Size</dt><dd>${d.size}</dd>
       </dl>` : ''}
     </article>`;
   }).join('');
   document.getElementById('guide').innerHTML = `
-    <h2>仓库<span>每颗星球都一样</span></h2>
-    <p class="lede">仓库是公司的东西，不是居民用本地材料造的，所以不分材质，五颗星球上用的是同一套。颜色沿用列车 A 和收容车：奶白、石墨，加一道琥珀腰线。脚下的地面和材料包的颜色跟着星球变（上面可以切星球看）。</p>
-    <div class="rule"><strong>它会长大</strong>
+    <h2>Warehouse<span>The same on every planet</span></h2>
+    <p class="lede">The warehouse belongs to the company; it is not built by residents from local material, so it does not vary with the material, and the same set is used on all five planets. Its colours follow Train A and the holding car: cream and graphite, with an amber waist line. The ground at its foot and the colour of the material bales follow the planet (the planet can be switched above).</p>
+    <div class="rule"><strong>It grows</strong>
       <ol>
-        <li>Rigger 盖完车站，就在车站货运一侧的后面盖一座<b>小仓库</b>（拱棚）。</li>
-        <li>Miner 每挖完一处，飞回来把矿卸进小仓库，等公司的货运来取。</li>
-        <li>小仓库<b>装满</b>时（六盏矿灯全亮），Rigger 放下手里的天线，飞回来在原地把它<b>扩建成大仓库</b>（矿仓）：拱棚往下收进地基，矿仓从同一块地上升起来，里面的东西一样不少。</li>
-        <li>大仓库能装的矿是小仓库的两倍。装满了就等货运，不会再扩建。</li>
+        <li>When the Rigger has finished the station, it builds a<b>small warehouse</b> (an arched shed) behind the freight side of the station.</li>
+        <li>Each time the Miner finishes a spot it flies back and unloads the ore into the small warehouse, to wait for the company's freight to collect it. When it is full</li>
+        <li>small warehouse<b>When full</b> (all six ore lights lit), the Rigger puts down the antenna in its hand, flies back and extends it on the spot into the<b>large warehouse</b> (the ore silo): the arched shed sinks down into the foundation, and the silo rises from the same ground with everything inside kept.</li>
+        <li>The large warehouse holds twice as much ore as the small one. When full it waits for freight and is not extended again.</li>
       </ol></div>
     ${cards}
-    <div class="rule"><strong>还要你定的</strong>（接入说明里标了【待 daisy 确认】）
+    <div class="rule"><strong>Still to be decided by you</strong>(marked "awaiting daisy's confirmation" in the integration notes)
       <ul>
-        <li>小仓库满了、Rigger 还没扩建完的时候，Miner 怎么办？我建议：带着矿停在仓库旁边等，扩建完了再卸。</li>
-        <li>两座的容量：我建议小仓库 12 块矿，大仓库 24 块，先这样，再边玩边调。</li>
-        <li>扩建要不要花钱或材料？我建议先不花，和盖小仓库一样，只花 Rigger 的时间。</li>
+        <li>When the small warehouse is full and the Rigger has not yet finished extending it, what does the Miner do? I suggest: it waits beside the warehouse with its ore and unloads once the extension is done.</li>
+        <li>Capacity of the two: I suggest 12 pieces of ore for the small warehouse and 24 for the large, to start with, then adjust while playing.</li>
+        <li>Should the extension cost money or material? I suggest not at first: like building the small warehouse, it costs only the Rigger's time.</li>
       </ul></div>
-    <p class="note">这一页是设计源文件：外形、颜色、尺寸、动作都以它为准。仓库的地基要按大仓库留：<code>warehouseClear</code> 从 0.12 改成 0.2，这样扩建时不用再清一次地。</p>`;
+    <p class="note">This page is the design source file: shape, colour, size and motion all follow it. The warehouse's foundation is to be left for the large warehouse:<code>warehouseClear</code> from 0.12 to 0.2, so that the ground need not be cleared again at the extension.</p>`;
   document.querySelectorAll('.card').forEach(c => c.onclick = () => { if (c.dataset.id !== state.design) select('design', c.dataset.id); });
 }
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>材质居民性格图鉴</title>
+<title>Material Residents: Personality Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Outfit:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -17,8 +17,8 @@
   --line: #d6d3ca;
   --accent: #c98a2b;
   --font-title: 'Audiowide', 'Outfit', ui-sans-serif, sans-serif;
-  --font-display: 'Outfit', 'Noto Sans SC', ui-sans-serif, sans-serif;
-  --font-ui: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Outfit', ui-sans-serif, sans-serif;
+  --font-ui: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   --ease: cubic-bezier(0.2, 0, 0, 1);
   color-scheme: light;
 }
@@ -112,19 +112,19 @@ h2 span { font-size: 14px; font-weight: 500; color: var(--ink-soft); margin-left
 </head>
 <body>
 <div class="app">
-  <section class="stage" aria-label="居民预览">
+  <section class="stage" aria-label="Resident preview">
     <header>
-      <h1>Tiny Dent<small>材质居民 · 性格图鉴</small></h1>
-      <p>五种星球材质各有一种原住民，用粘土风格呈现。它们共用一套身体，性格、喜好和表达情绪的方式各不相同。点右侧卡片上的按钮，看它们的情绪动作；切到某个物种，可以看它的三种变体。</p>
+      <h1>Tiny Dent<small>Material Residents · Personality Guide</small></h1>
+      <p>Each of the five planet materials has one kind of native resident, shown in a clay style. They share one body, but differ in personality, likes and the way they show emotion. Press the buttons on the cards at the right to see their emotion actions; switch to one species to see its three variants.</p>
     </header>
-    <div class="tabs" id="modes" role="group" aria-label="舞台上看什么"></div>
+    <div class="tabs" id="modes" role="group" aria-label="What to look at on the stage"></div>
     <div class="canvas-wrap">
-      <canvas id="c" aria-label="五个居民站成一排，点击某个居民会看到它的招牌动作"></canvas>
+      <canvas id="c" aria-label="Five residents standing in a row; clicking one shows its signature action"></canvas>
       <div class="controls">
-        <button type="button" class="btn" id="scare">吓一下全部</button>
-        <button type="button" class="btn" id="cheer">大家一起开心</button>
-        <button type="button" class="btn" id="reroll">随机颜色和大小</button>
-        <span class="hint" id="hint">点居民看它的招牌动作 · 拖动旋转 · 滚轮缩放</span>
+        <button type="button" class="btn" id="scare">Scare them all</button>
+        <button type="button" class="btn" id="cheer">Everyone happy together</button>
+        <button type="button" class="btn" id="reroll">Random colours and sizes</button>
+        <span class="hint" id="hint">Click a resident to see its signature action · drag to rotate · scroll to zoom</span>
       </div>
     </div>
   </section>
@@ -138,90 +138,90 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 
 /* ------------------------------------------------------------------ content */
 const STYLES = {
-  clay: { zh: '粘土', en: 'Clay',
-    pro: '圆润、带指纹和小凹凸，动作按每秒 12 帧跳动，像定格动画。最有温度，也最贴合“挖坑”的手感。',
-    con: '需要更多面数；金属和冰会被画成“涂了颜色的粘土”，材质差异要靠颜色和形状撑。' },
-  ink: { zh: '手绘线条', en: 'Hand-drawn',
-    pro: '卡通分色加会“抖”的描边，暗部有排线，像手绘动画。居民在复杂地形上也一眼能认出来。',
-    con: '描边要多画一遍，所有居民和植被要一起换成这种画法才统一。' },
-  lowpoly: { zh: '低多边形', en: 'Low-poly', note: '现有',
-    pro: '和现在的地形、机器人、居民模型一致，面数最少，性能最好。',
-    con: '和新的分叉植被、圆润的材质放在一起会显得偏硬。' },
-  paper: { zh: '纸雕', en: 'Papercraft',
-    pro: '折纸平面、纸纹和折痕线，和现在的纸色背景最协调，安静又精致。',
-    con: '动作表现力弱一点，挤压、晃动这类软的动作不太像纸。' },
+  clay: { zh: 'Clay', en: 'Clay',
+    pro: 'Rounded, with fingerprints and small bumps, and the motion steps at 12 frames a second like stop-motion. The warmest, and the best fit for the feel of "digging a hole".',
+    con: 'Needs more faces; metal and ice get drawn as "clay with colour on it", so material differences have to be carried by colour and shape.' },
+  ink: { zh: 'Hand-drawn', en: 'Hand-drawn',
+    pro: 'Cartoon colour blocks with a "shaky" outline and hatching in the shadows, like hand-drawn animation. A resident can be recognised at a glance even on complex terrain.',
+    con: 'The outline needs an extra pass, and all residents and vegetation must change to this style together to be consistent.' },
+  lowpoly: { zh: 'Low-poly', en: 'Low-poly', note: 'Existing',
+    pro: 'Matches the current terrain, robot and resident models, with the fewest faces and the best performance.',
+    con: 'Placed beside the new forked vegetation and rounded materials it looks rather hard.' },
+  paper: { zh: 'Papercraft', en: 'Papercraft',
+    pro: 'Folded flat planes, paper grain and crease lines, the best match for the current paper-coloured background, quiet and refined.',
+    con: 'Weaker for expressive motion; soft motions such as squashing and swaying do not read as paper.' },
 };
 
 const CREATURES = [
-  { id: 'pebble', zh: '石豆', en: 'Facet Pebble', mat: '岩石', swatch: '#bdbab3',
-    keywords: '好奇、合群、胆小', move: '小碎步', robot: '躲进最近的空洞', want: '树下的洞和邻居',
-    persona: '热心肠的小区八卦王。好奇心比胆子大一圈：什么新鲜事都想凑近看，可真有动静，又是第一个躲起来的。',
-    story: 'Ares-9 最早的居民。石豆一直以为自己就是普通石头，直到有一天发现石头不会眨眼。从那以后，它们特别在意“有没有人看见我”：爱串门，爱扎堆晒太阳，还会把捡到的亮晶晶的矿渣放在邻居洞口当见面礼。公司把这颗星球登记成“空无一物”，石豆们并不知道。',
-    up: ['附近有 2 到 4 个同伴，可以扎堆聊天', '自己的洞在冠树底下，有树荫，还能看风景', '附近出现新东西：刚长出的植物、刚停下的机器人（远远地看）', '洞口有邻居送来的矿渣'],
-    down: ['附近一个同伴都没有：孤独，开始一个洞一个洞地串门找伴', '机器人在附近工作：害怕，躲进最近的空洞，机器人走后很久才敢出来', '要走很远才找到新洞：累了，下次出门变慢，坐在洞口发呆', '自己的洞被挖掉：最大的打击，会在原地徘徊很久'],
+  { id: 'pebble', zh: 'Facet Pebble', en: 'Facet Pebble', mat: 'Rock', swatch: '#bdbab3',
+    keywords: 'Curious, sociable, timid', move: 'Tiny quick steps', robot: 'Hides in the nearest hollow', want: 'A hole under a tree, and neighbours',
+    persona: 'The warm-hearted gossip of the neighbourhood. Its curiosity is a size bigger than its courage: it wants to go and look at anything new, yet at the first real disturbance it is the first to hide.',
+    story: 'The earliest residents of Ares-9. The Pebbles always thought they were ordinary stones, until one day they found that stones do not blink. Since then they care a great deal about "whether anyone sees me": they love to visit, love to huddle and sun themselves, and will leave a glittering bit of slag they found at a neighbour’s hole as a greeting gift. The company registered this planet as "empty", and the Pebbles do not know.',
+    up: ['2 to 4 companions nearby, so they can huddle and chat', 'Its own hole is under a crown tree, with shade and a view', 'Something new nearby: a freshly grown plant, a robot that has just stopped (watched from a distance)', 'A neighbour has left slag at the hole'],
+    down: ['Not one companion nearby: lonely, and it starts going from hole to hole looking for company', 'A robot working nearby: afraid, hides in the nearest hollow, and only dares come out long after the robot has gone', 'Has to walk far to find a new hole: tired, slower to go out next time, sits at the hole mouth in a daze', 'Its own hole is dug away: the biggest blow, and it lingers on the spot for a long time'],
     weights: 'fit 0.5 · stable 0.1 · quiet 0.15 · company 0.15 · plants 0.1',
-    actions: [['happy', '开心', '原地小跳三下，眼睛笑成弯月'], ['hide', '害怕', '收腿闭眼，变回一块石头'], ['lonely', '孤独', '左右张望找同伴'], ['tired', '累', '一屁股坐下，眼皮打架']] },
-  { id: 'nut', zh: '螺母哨兵', en: 'Nut Sentinel', mat: '金属', swatch: '#b9bdc2',
-    keywords: '守规矩、记仇、独居', move: '竖起来沿棱边滚', robot: '不躲，站过去瞪着它', want: '一条完整的巡逻路线',
-    persona: '一丝不苟的“社区保安”。爱规矩、爱巡逻、有点官僚，嘴硬心软。它不怕机器人，反而会站出来跟机器人对视。',
-    story: '据说第一家来金属星球开矿的公司掉了一颗螺母。它在导电的地壳里听了几百年无线电，听着听着就长出了一只眼睛。所以哨兵认得公司的机器人，也最记仇。每只哨兵都有一条自己的巡逻路线，每天竖起来沿着棱边滚一圈，滚过的地方就算它的“辖区”。',
-    up: ['巡逻路线平整连贯：它热爱秩序，Builder 平整过的路反而让它开心', '辖区里有天线：它把广播当收音机听，天线越多越安心', '有弹簧草丛：巡逻间隙可以靠着歇一会儿的岗亭', '辖区里没有别的哨兵（领地意识强）'],
-    down: ['巡逻路线被挖断：滚不过去，原地生气，把自己越拧越紧', '机器人挡路：它不躲，会站到机器人面前瞪着；挡太久就罢工，把自己拧进地里', '附近有水或冰：会生锈，走起来嘎吱响，满意度慢慢往下掉', '别的哨兵闯进辖区'],
-    weights: 'fit 0.6 · stable 0.25 · quiet 0 · company 0.15（独居：奖励身边没有同类）',
-    actions: [['patrol', '巡逻', '竖起来，沿着棱边滚过去再滚回来'], ['tune', '调频', '头顶螺栓转圈，像在调收音机'], ['angry', '生气', '眯眼，原地抖着拧紧自己'], ['hide', '罢工', '像拧螺丝一样把自己拧进地里']] },
-  { id: 'stack', zh: '瓶盖堆', en: 'Cap Cairn', mat: '塑料', swatch: '#e29400',
-    keywords: '兴奋、爱收集、群居', move: '蹦跳', robot: '塌成一堆假装是垃圾', want: '更多瓶盖、更多同伴',
-    persona: '永远兴奋的派对动物。爱收集、爱炫耀、爱热闹，一开心就转圈蹦高。心思简单，情绪来得快去得也快。',
-    story: '塑料星球是公司的“回收中心”，瓶盖堆是从回收线上逃出来的。它们相信叠得越高越受尊敬，所以一辈子都在找新瓶盖往头上加，部落里最高的那一堆就是首领。瓶盖花是它们垒给喜欢的人的礼物。',
-    up: ['同伴越多越好：5 只以上就开派对，一起转圈', '捡到新的塑料碎片：Miner 挖出来的碎屑在它们眼里是宝贝，挖掘反而让它们高兴', '附近开满瓶盖花', '地面有起伏可以爬高：站得高显得自己更高'],
-    down: ['落单：会把最上面一层摘下来抱着发呆', '被震动震掉一层：哭完自己一层一层叠回去', 'Builder 把地面压平、把“垃圾”清走：收藏全没了', '瓶盖花被拆'],
-    weights: 'fit 0.5 · stable 0.05 · quiet 0.05 · company 0.3 · plants 0.1（只认瓶盖花）',
-    actions: [['excited', '兴奋', '原地转两圈，然后高高蹦起来'], ['sad', '伤心', '最上面一层掉下来，再自己爬回去'], ['hide', '害怕', '塌成一地瓶盖，假装是垃圾']] },
-  { id: 'fluff', zh: '绒绒', en: 'Fluff', mat: '绒毛', swatch: '#ecd3b3',
-    keywords: '慵懒、恋家、怕冷', move: '滚', robot: '缩成紧紧一小团，线头绷得老长', want: '安静和“被子”',
-    persona: '慵懒的撒娇鬼，一团会眨眼的毛线球。恋家、怕冷、爱睡觉，能滚绝不走。脾气很好，最怕的是“秃”和被人扯线头。',
-    story: '绒毛星球每年换一次毛，掉下来的毛被风搓成线，又一圈圈缠成了毛线球，滚着滚着就睁开了一双棕色的眼睛。身上总有几根线头呲出来，那是它还没缠完的部分。所以绒绒把整颗星球当成妈妈，地上的毛就是它们的被子。公司那句“每季度剪一次星球”，对它们来说就是每三个月被掀一次被子。',
-    up: ['安静：绒毛星球的噪音本来只有一半，它们最喜欢', '附近有雪绒花或毛毡球，像盖了被子', '能晒到太阳（星球朝向恒星的一面）', '和 1 到 2 个同伴挤在一起取暖（太多会热）'],
-    down: ['附近被剪秃：又冷又暴露，会一直发抖', '有噪音：把自己缠得又紧又小，线头全被扯直', '离家太远：懒得走，会一路滚回去', '附近有水：毛一湿就塌，最难受'],
+    actions: [['happy', 'Happy', 'Hops three times on the spot, eyes crinkled like crescent moons'], ['hide', 'Scared', 'Tucks its legs and shuts its eyes, turning back into a stone'], ['lonely', 'Lonely', 'Looks left and right for a companion'], ['tired', 'Tired', 'Plops down, eyelids drooping']] },
+  { id: 'nut', zh: 'Nut Sentinel', en: 'Nut Sentinel', mat: 'Metal', swatch: '#b9bdc2',
+    keywords: 'Rule-keeping, holds grudges, solitary', move: 'Stands up and rolls along an edge', robot: 'Does not hide; stands over and glares at it', want: 'A complete patrol route',
+    persona: 'A meticulous "neighbourhood guard". It loves rules, loves patrolling, is a little bureaucratic, and is tough in speech but soft in heart. It is not afraid of robots, and will step up to face a robot eye to eye.',
+    story: 'It is said that the first company to mine on the metal planet dropped a nut. It listened to radio for hundreds of years in the conducting crust, and while listening grew an eye. So the Sentinels know the company’s robots, and hold the longest grudges. Each Sentinel has its own patrol route, and every day it stands up and rolls a circuit along the edges; the ground it has rolled over counts as its "district".',
+    up: ['A smooth, continuous patrol route: it loves order, and a path the Builder has levelled actually makes it happy', 'An antenna in its district: it listens to the broadcast like a radio, and the more antennas the safer it feels', 'A spring tuft: a sentry box to lean on and rest in between patrols', 'No other Sentinel in the district (a strong sense of territory)'],
+    down: ['The patrol route is dug through: it cannot roll across, gets angry on the spot and tightens itself more and more', 'A robot in the way: it does not hide but stands in front of the robot and glares; if blocked too long it goes on strike and screws itself into the ground', 'Water or ice nearby: it rusts, creaks when it walks, and satisfaction slowly falls', 'Another Sentinel enters the district'],
+    weights: 'fit 0.6 · stable 0.25 · quiet 0 · company 0.15 (solitary: rewards having no one of its kind nearby)',
+    actions: [['patrol', 'Patrol', 'Stands up and rolls along the edge and back again'], ['tune', 'Tune', 'The bolt on its head spins, as if tuning a radio'], ['angry', 'Angry', 'Narrows its eye and shakes in place, tightening itself'], ['hide', 'Strike', 'Screws itself into the ground like a screw']] },
+  { id: 'stack', zh: 'Cap Cairn', en: 'Cap Cairn', mat: 'Plastic', swatch: '#e29400',
+    keywords: 'Excitable, collector, gregarious', move: 'Bounces', robot: 'Collapses into a heap pretending to be rubbish', want: 'More caps, more companions',
+    persona: 'A party animal who is always excited. It loves collecting, loves showing off, loves a crowd, and spins and jumps high when happy. Simple-minded, with feelings that come quickly and go quickly.',
+    story: 'The plastic planet is the company’s "recycling centre", and the Cairns escaped from the recycling line. They believe that the higher you stack the more you are respected, so they spend their whole lives looking for new caps to add to their heads, and the tallest heap in the tribe is the chief. A cap flower is a gift they build for someone they like.',
+    up: ['The more companions the better: with 5 or more they hold a party and spin together', 'Finding new bits of plastic: the debris the Miner digs out is treasure in their eyes, so digging actually makes them happy', 'Cap flowers in bloom nearby', 'Uneven ground to climb: standing high makes it look even taller'],
+    down: ['Left alone: takes the top layer off and hugs it in a daze', 'Shaken by a tremor and a layer knocked off: after crying it stacks itself back up layer by layer', 'The Builder presses the ground flat and clears away the "rubbish": the collection is gone', 'A cap flower is torn down'],
+    weights: 'fit 0.5 · stable 0.05 · quiet 0.05 · company 0.3 · plants 0.1 (it only recognises cap flowers)',
+    actions: [['excited', 'Excited', 'Spins twice on the spot, then jumps high'], ['sad', 'Sad', 'The top layer falls off, and it climbs back by itself'], ['hide', 'Scared', 'Collapses into a pile of caps, pretending to be rubbish']] },
+  { id: 'fluff', zh: 'Fluff', en: 'Fluff', mat: 'Fur', swatch: '#ecd3b3',
+    keywords: 'Lazy, homebody, feels the cold', move: 'Rolls', robot: 'Curls into a tight little ball, its loose threads pulled long', want: 'Quiet and "a blanket"',
+    persona: 'A lazy, clingy one, a ball of wool that blinks. A homebody that feels the cold and loves to sleep, and rolls rather than walks whenever it can. Good-tempered; what it fears most is "going bald" and having its threads pulled.',
+    story: 'The fur planet changes its fur once a year; the fallen fur is rubbed into thread by the wind and wound round and round into a ball of wool, which rolls and rolls until it opens a pair of brown eyes. A few threads always stick out of its body, the part it has not finished winding. So Fluff takes the whole planet for its mother, and the fur on the ground is its blanket. The company’s line "shear the planet once a quarter" means, to them, having the blanket pulled off once every three months.',
+    up: ['Quiet: the fur planet’s noise is only half of normal to begin with, and they love it', 'Snow-fluff flowers or felt balls nearby, like being covered by a blanket', 'Able to catch the sun (the side of the planet facing the star)', 'Huddled with 1 or 2 companions for warmth (too many gets hot)'],
+    down: ['The area nearby is sheared bald: cold and exposed, it shivers constantly', 'Noise: it winds itself tight and small, and all its threads are pulled straight', 'Too far from home: too lazy to walk, and rolls all the way back', 'Water nearby: once its fur is wet it collapses, the worst feeling'],
     weights: 'fit 0.5 · stable 0.1 · quiet 0.25 · company 0.05 · plants 0.1',
-    actions: [['roll', '打滚', '滚到旁边，再滚回来'], ['cold', '怕冷', '毛炸起来，直发抖'], ['sleepy', '犯困', '闭眼歪头，身子一起一伏'], ['hide', '害怕', '身体缩成紧紧的一小团，线头被拉得老长']] },
-  { id: 'crown', zh: '冰晶冠', en: 'Crystal Crown', mat: '冰晶', swatch: '#a9d7e8',
-    keywords: '敏感、诗意、最胆小', move: '贴地滑行', robot: '化成雾，换个地方再凝结', want: '阴凉和冰晶花',
-    persona: '敏感又诗意的艺术家。情绪全写在身上：开心会发光，难过会化成水，受惊会化成雾。最胆小，也最美。',
-    story: '冰晶冠是冰星球凝结出来的“记忆”。头顶每一根冰晶记着它经历过的一个寒冬，所以年纪越大，冠越华丽。它们的体温跟着情绪走，情绪一激动，身体就换一种物态。它们从不挖洞，因为化成一滩水或一团雾，谁也找不到它们。',
-    up: ['寒冷、安静、阴凉：冰塔林的影子底下最好', '附近有冰晶花丛：同类的结构，看着就安心', '夜晚，星光会让冠上的冰晶闪光', '附近没有停着的机器人'],
-    down: ['机器人停太久：热量把地面融化，它也会难过得化成一滩水', '挖掘的震动：受惊化成雾，过一阵在别处凝结', '附近的冰晶花被打碎', '阳光直射'],
+    actions: [['roll', 'Roll', 'Rolls aside and rolls back'], ['cold', 'Cold', 'Its fur bristles and it shivers'], ['sleepy', 'Sleepy', 'Shuts its eyes and tilts its head, its body rising and falling'], ['hide', 'Scared', 'Its body curls into a tight little ball, its threads pulled long']] },
+  { id: 'crown', zh: 'Crystal Crown', en: 'Crystal Crown', mat: 'Ice', swatch: '#a9d7e8',
+    keywords: 'Sensitive, poetic, the most timid', move: 'Glides along the ground', robot: 'Turns to mist and condenses somewhere else', want: 'Shade and ice-crystal flowers',
+    persona: 'A sensitive, poetic artist. Its feelings are all written on its body: when happy it glows, when sad it melts into water, when startled it turns to mist. The most timid, and the most beautiful.',
+    story: 'The Crystal Crown is a "memory" condensed out of the ice planet. Each ice crystal on its head remembers a winter it has lived through, so the older it is the more splendid its crown. Its body temperature follows its mood, and when its feelings run high its body changes to another state of matter. They never dig holes, because turning into a pool of water or a puff of mist means no one can find them.',
+    up: ['Cold, quiet, shade: best under the shadow of an ice-spire forest', 'Ice-crystal flower clusters nearby: a structure of its own kind, comforting to look at', 'At night, starlight makes the crystals on the crown sparkle', 'No robot standing still nearby'],
+    down: ['A robot stays too long: the heat melts the ground, and it too becomes sad and melts into a pool of water', 'The tremor of digging: startled, it turns to mist and condenses elsewhere after a while', 'Ice-crystal flowers nearby are smashed', 'Direct sunlight'],
     weights: 'fit 0.55 · stable 0.1 · quiet 0.3 · company 0.05',
-    actions: [['shine', '开心', '冠上的冰晶转圈发光'], ['melt', '伤心', '融化成一滩水，再慢慢冻回来'], ['vapor', '受惊', '化成一团雾消失，再重新凝结'], ['angry', '生气', '冰晶变长变尖']] },
+    actions: [['shine', 'Happy', 'The ice crystals on the crown spin and glow'], ['melt', 'Sad', 'Melts into a pool of water, then slowly freezes back'], ['vapor', 'Startled', 'Turns into a puff of mist and vanishes, then condenses again'], ['angry', 'Angry', 'The ice crystals grow longer and sharper']] },
 ];
 
 // Variants: each species comes in three typical builds, plus a color and a size picked per individual.
 const VARIANTS = {
-  pebble: { note: '发型就是头顶的叶子数，叶子越少越年轻。',
-    list: [['一根呆毛', '头顶一片叶子，翘得老高。最常见，多半是刚成年的石豆，什么都想凑过去看。'],
-           ['双叶小辫', '两片叶子往两边分开，像扎了两个小辫。爱串门的那几只大多是这个发型。'],
-           ['三叶草', '三片小叶围成一圈，石豆们认为这是“好运发型”。邻居送矿渣，总是先送到它家门口。']],
-    colorNote: '颜色跟着它出生的岩层走' },
-  nut: { note: '螺母家族的三个型号，滚法各不一样。',
-    list: [['六角螺母', '标准款，竖起来沿棱边滚着巡逻，滚得又快又稳。'],
-           ['方螺母', '老型号，四条棱，滚起来一下一下“咚、咚”地翻面。脾气比六角的更倔，最不肯让路。'],
-           ['钉子', '圆杆子没法滚，只能踩着钉尖一蹦一蹦地巡逻。调频时转的是钉帽，罢工时把自己钉进地里。']],
-    colorNote: '颜色取决于它是从哪家公司的机器上掉下来的' },
-  stack: { note: '变体就是叠了几层、按什么顺序叠。',
-    list: [['三层', '普通成员，红蓝橙三层是最经典的叠法。'],
-           ['两层小矮个', '刚凑齐两个瓶盖的年轻人，找新瓶盖最拼命，一捡到就往头上加。'],
-           ['五层首领', '部落里最高的一堆。中间夹着一个捡来的大号瓶盖，上大下小，走起路来一直晃，但它很得意。']],
-    colorNote: '每一层的颜色和顺序都随机，按“随机颜色和大小”会重新洗牌' },
-  fluff: { note: '变体是缠得多紧、线头呲出来多少。',
-    list: [['标准毛线团', '松紧刚好，身上七根线头，滚起来最顺。'],
-           ['紧实团', '缠得又紧又小，几乎看不到线头。最爱干净，也最怕冷，总想往被子里钻。'],
-           ['炸毛团', '缠得松松垮垮，线圈鼓起来，呲出十几根卷卷的线头。刚睡醒，或者刚被风吹过。']],
-    colorNote: '毛色跟着它掉毛那一季的星球毛色' },
-  crown: { note: '变体是它最初冻成的形状。',
-    list: [['圆冰', '由一滴水冻成，圆润，五根冰晶。最常见的形态。'],
-           ['方冰', '在冰缝里冻成的方块，棱角后来被磨圆了。比较稳重，化成水也化得慢一点。'],
-           ['冰柱', '在冰塔林里长成的六棱柱，个子最高，头顶只有三根长冰晶。']],
-    colorNote: '体内那颗“核”的颜色，记着它经历的是哪一种寒冬' },
+  pebble: { note: 'The hairstyle is the number of leaves on its head: the fewer leaves, the younger.',
+    list: [['One stray hair', 'One leaf on its head, sticking up high. The most common, mostly a Pebble just come of age that wants to go and look at everything.'],
+           ['Twin-leaf pigtails', 'Two leaves parted to the sides, like two little pigtails. Most of the ones who love visiting have this hairstyle.'],
+           ['Clover', 'Three small leaves in a ring, which the Pebbles consider the "lucky hairstyle". When neighbours bring slag, they always bring it to this one’s door first.']],
+    colorNote: 'The colour follows the rock layer it was born in' },
+  nut: { note: 'Three models of the nut family, each rolling differently.',
+    list: [['Hex nut', 'The standard model, patrolling by rolling upright along its edges, quick and steady.'],
+           ['Square nut', 'The old model with four edges, which turns over with a "thump, thump" as it rolls. More stubborn than the hex nut, and the least willing to give way.'],
+           ['Nail', 'A round shaft cannot roll, so it patrols hopping on the nail point. When tuning it spins its head, and on strike it drives itself into the ground.']],
+    colorNote: 'The colour depends on which company’s machine it fell from' },
+  stack: { note: 'A variant is how many layers are stacked and in what order.',
+    list: [['Three layers', 'An ordinary member; red, blue and orange layers are the classic stack.'],
+           ['Two-layer shorty', 'A young one that has just got two caps together, the keenest at looking for new caps, and adds one to its head the moment it finds one.'],
+           ['Five-layer chief', 'The tallest heap in the tribe. A large cap it picked up is wedged in the middle, big on top and small below; it keeps swaying as it walks, but it is very proud.']],
+    colorNote: 'The colour and order of each layer are random, and pressing "Random colours and sizes" reshuffles them' },
+  fluff: { note: 'A variant is how tightly it is wound and how many threads stick out.',
+    list: [['Standard ball of wool', 'Just the right tightness, with seven threads sticking out, rolling the smoothest.'],
+           ['Tight ball', 'Wound tight and small, with almost no threads showing. The cleanest, and the most afraid of cold, always wanting to burrow under a blanket.'],
+           ['Fuzzy ball', 'Wound loosely, with the coils puffed up and a dozen or so curly threads sticking out. Just woken up, or just blown by the wind.']],
+    colorNote: 'The fur colour follows the planet’s fur colour in the season it shed' },
+  crown: { note: 'A variant is the shape it first froze into.',
+    list: [['Round ice', 'Frozen from one drop of water, rounded, with five ice crystals. The most common form.'],
+           ['Square ice', 'A block frozen in an ice crack, its corners later worn round. Steadier, and slower to melt into water.'],
+           ['Ice column', 'A hexagonal column grown in an ice-spire forest, the tallest, with only three long ice crystals on its head.']],
+    colorNote: 'The colour of the "core" inside it remembers which kind of winter it lived through' },
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -390,11 +390,11 @@ function makeLegs(parent, color, spread = 0.17, len = 0.2) {
 
 // Colors each species can come in. Index 0 is the default look.
 const PALETTES = {
-  pebble: [['#a59aac', '灰紫'], ['#d9b079', '砂岩黄'], ['#d68f83', '红陶'], ['#7289a8', '板岩蓝'], ['#98705b', '赭石'], ['#85a486', '玉绿']],
-  nut: [['#9aa0a8', '钢灰'], ['#c9a54a', '黄铜'], ['#b87745', '紫铜'], ['#6f8794', '蓝钢']],
-  stack: [['#c4200e', '红'], ['#e29400', '橙'], ['#008a74', '绿'], ['#1a48bd', '蓝'], ['#d9468f', '粉'], ['#fff8e8', '白']],
-  fluff: [[['#ecd3b3', '#e6c2ad', '#d7b48f', '#f2dcc0'], '奶茶'], [['#f2c4c8', '#e9a9b2', '#f7d9da', '#dca0a8'], '樱粉'], [['#c9d6b8', '#b3c49f', '#dde6cf', '#a5b78f'], '抹茶'], [['#d9cde6', '#c6b5d9', '#e8e0f0', '#b8a5cf'], '香芋']],
-  crown: [[['#cfeaf5', '#79cde0'], '冰蓝'], [['#e9dff5', '#b59ad9'], '紫晶'], [['#d9f2e4', '#88d59f'], '薄荷'], [['#f6e3ec', '#df82c1'], '樱冻']],
+  pebble: [['#a59aac', 'Grey violet'], ['#d9b079', 'Sandstone yellow'], ['#d68f83', 'Terracotta'], ['#7289a8', 'Slate blue'], ['#98705b', 'Ochre'], ['#85a486', 'Jade green']],
+  nut: [['#9aa0a8', 'Steel grey'], ['#c9a54a', 'Brass'], ['#b87745', 'Copper'], ['#6f8794', 'Blue steel']],
+  stack: [['#c4200e', 'Red'], ['#e29400', 'Orange'], ['#008a74', 'Green'], ['#1a48bd', 'Blue'], ['#d9468f', 'Pink'], ['#fff8e8', 'White']],
+  fluff: [[['#ecd3b3', '#e6c2ad', '#d7b48f', '#f2dcc0'], 'Milk tea'], [['#f2c4c8', '#e9a9b2', '#f7d9da', '#dca0a8'], 'Cherry pink'], [['#c9d6b8', '#b3c49f', '#dde6cf', '#a5b78f'], 'Matcha'], [['#d9cde6', '#c6b5d9', '#e8e0f0', '#b8a5cf'], 'Taro']],
+  crown: [[['#cfeaf5', '#79cde0'], 'Ice blue'], [['#e9dff5', '#b59ad9'], 'Amethyst'], [['#d9f2e4', '#88d59f'], 'Mint'], [['#f6e3ec', '#df82c1'], 'Cherry frost']],
 };
 const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
 function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -782,8 +782,8 @@ function buildWorld() {
     return c;
   });
   const hint = document.getElementById('hint');
-  if (mode === 'all') hint.textContent = '点居民看它的招牌动作 · 拖动旋转 · 滚轮缩放';
-  else hint.textContent = '从左到右：' + slots.map(sl => VARIANTS[sl.id].list[sl.variant][0] + (sl.color || sl.size !== 1 ? `（${PALETTES[sl.id][sl.color][1]} · ${sl.size.toFixed(2)} 倍）` : '')).join(' · ');
+  if (mode === 'all') hint.textContent = 'Click a resident to see its signature action · drag to rotate · scroll to zoom';
+  else hint.textContent = 'From left to right: ' + slots.map(sl => VARIANTS[sl.id].list[sl.variant][0] + (sl.color || sl.size !== 1 ? ` (${PALETTES[sl.id][sl.color][1]} · ${sl.size.toFixed(2)}×)` : '')).join(' · ');
   // Outlines for the hand-drawn style; fold lines for paper.
   world.traverse(o => {
     if (!o.isMesh || o.userData.decor) return;
@@ -812,7 +812,7 @@ function setMode(m) {
   mode = m; defaultSlots(); buildWorld(); fitCamera();
   document.querySelectorAll('#modes .tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
 }
-document.getElementById('modes').innerHTML = [['all', '全家福'], ...CREATURES.map(c => [c.id, c.zh])]
+document.getElementById('modes').innerHTML = [['all', 'Family portrait'], ...CREATURES.map(c => [c.id, c.zh])]
   .map(([m, zh]) => `<button type="button" class="tab" data-mode="${m}" aria-pressed="${m === 'all'}">${zh}</button>`).join('');
 document.querySelectorAll('#modes .tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 document.getElementById('reroll').addEventListener('click', reroll);
@@ -828,27 +828,27 @@ function renderGuide() {
       <p class="persona">${c.persona}</p>
       <p class="story">${c.story}</p>
       <div class="mood">
-        <div class="up"><h4>满意度上升</h4><ul>${li(c.up)}</ul></div>
-        <div class="down"><h4>满意度下降</h4><ul>${li(c.down)}</ul></div>
+        <div class="up"><h4>Satisfaction rises</h4><ul>${li(c.up)}</ul></div>
+        <div class="down"><h4>Satisfaction falls</h4><ul>${li(c.down)}</ul></div>
       </div>
-      <div class="acts" role="group" aria-label="${c.zh}的情绪动作">${c.actions.map(([a, zh, tip]) => `<button type="button" class="act" data-c="${c.id}" data-a="${a}" title="${tip}">${zh}：${tip}</button>`).join('')}</div>
+      <div class="acts" role="group" aria-label="Emotion actions of ${c.zh}">${c.actions.map(([a, zh, tip]) => `<button type="button" class="act" data-c="${c.id}" data-a="${a}" title="${tip}">${zh}: ${tip}</button>`).join('')}</div>
       <div class="variants">
-        <h4>变体 · ${VARIANTS[c.id].note}<button type="button" class="act show" data-show="${c.id}">在舞台上看三种变体</button></h4>
-        <ol>${VARIANTS[c.id].list.map(([n, d]) => `<li><b>${n}</b>：${d}</li>`).join('')}</ol>
-        <div class="swatches">颜色（${VARIANTS[c.id].colorNote}）：${PALETTES[c.id].map(([col, zh]) => `<span><i style="background:${Array.isArray(col) ? `linear-gradient(135deg, ${col[0]} 50%, ${col[1]} 50%)` : col}"></i>${zh}</span>`).join('')}</div>
-        <div class="swatches">大小：每只随机 0.82 到 1.18 倍，年纪越大个头越大。</div>
+        <h4>Variants · ${VARIANTS[c.id].note}<button type="button" class="act show" data-show="${c.id}">See the three variants on the stage</button></h4>
+        <ol>${VARIANTS[c.id].list.map(([n, d]) => `<li><b>${n}</b>: ${d}</li>`).join('')}</ol>
+        <div class="swatches">Colours (${VARIANTS[c.id].colorNote}): ${PALETTES[c.id].map(([col, zh]) => `<span><i style="background:${Array.isArray(col) ? `linear-gradient(135deg, ${col[0]} 50%, ${col[1]} 50%)` : col}"></i>${zh}</span>`).join('')}</div>
+        <div class="swatches">Size: each is random from 0.82 to 1.18 times, and the older it is the bigger it grows.</div>
       </div>
-      <div class="weights">数值建议（species.ts 的 comfort weights）：${c.weights}</div>
+      <div class="weights">Suggested values (comfort weights in species.ts): ${c.weights}</div>
     </article>`).join('');
   const rows = CREATURES.map(c => `<tr><td><b>${c.zh}</b></td><td>${c.keywords}</td><td>${c.move}</td><td>${c.robot}</td><td>${c.want}</td></tr>`).join('');
   document.getElementById('guide').innerHTML = `
-    <h2>五种材质的原住民<span>粘土 · Clay</span></h2>
+    <h2>The native residents of the five materials<span>Clay · Clay</span></h2>
     <div class="table-wrap"><table class="overview">
-      <thead><tr><th>居民</th><th>性格</th><th>怎么移动</th><th>遇到机器人</th><th>最想要</th></tr></thead>
+      <thead><tr><th>Resident</th><th>Personality</th><th>How it moves</th><th>On meeting a robot</th><th>Wants most</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <div class="rule"><strong>同一个家族，不同的脾气。</strong>五个居民共用一套身体（石子大小、同一种眼睛、两条短腿），所以一眼能看出是一家。差异来自三处：材质决定外壳，性格决定什么让它开心或难过，材质的物理特性决定它怎么表达情绪。所以不是每个都会躲：螺母哨兵会站出来瞪机器人，冰晶冠直接化成雾。每个物种还有三种典型变体，再叠加颜色和大小，所以同一种居民走在一起也不会长得一模一样。上方切到某个物种可以看它的三种变体，点“随机颜色和大小”可以随机换一批（在全家福里也会随机换变体）。</div>
+    <div class="rule"><strong>One family, different tempers.</strong>The five residents share one body (stone-sized, the same kind of eyes, two short legs), so they are plainly one family at a glance. The differences come from three places: the material decides the shell, the personality decides what makes it happy or sad, and the physics of the material decides how it shows emotion. So not every one hides: the Nut Sentinel steps up and glares at the robot, and the Crystal Crown turns straight to mist. Each species also has three typical variants, with colour and size layered on top, so even the same kind of resident does not look identical when walking together. Switch to a species above to see its three variants, and press "Random colours and sizes" to swap in a random batch (in the family portrait the variants are swapped at random too).</div>
     <div class="cards">${cards}</div>
-    <p class="footer-note">五个物种分别接替现有的 Facet Pebble、Cyclops Sentinel、Cairn、Moss Cap 和 Crystal Crown。满意度加减项都能接到现有系统：同伴数量、植物覆盖、噪音、机器人位置、洞的距离，以及剪毛、水、挖掘等事件。数值建议是起点，需要在游戏里实测调整。</p>`;
+    <p class="footer-note">The five species take over from the existing Facet Pebble, Cyclops Sentinel, Cairn, Moss Cap and Crystal Crown respectively. The satisfaction additions and subtractions can all be wired to existing systems: number of companions, plant cover, noise, robot position, distance from the hole, and events such as shearing, water and digging. The suggested values are a starting point and need to be tuned by measuring in the game.</p>`;
   document.querySelectorAll('.card').forEach(el => {
     const c = () => creatures.find(x => x.def.id === el.dataset.id);
     el.addEventListener('mouseenter', () => { highlight = el.dataset.id; el.classList.add('active'); });

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>材质星球植被图鉴</title>
+<title>Material Planet Vegetation Guide</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Outfit:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -17,8 +17,8 @@
   --line: #d6d3ca;
   --accent: #c98a2b;
   --font-title: 'Audiowide', 'Outfit', ui-sans-serif, sans-serif;
-  --font-display: 'Outfit', 'Noto Sans SC', ui-sans-serif, sans-serif;
-  --font-ui: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Outfit', ui-sans-serif, sans-serif;
+  --font-ui: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   --ease: cubic-bezier(0.2, 0, 0, 1);
   color-scheme: light;
 }
@@ -92,24 +92,24 @@ canvas:active { cursor: grabbing; }
 </head>
 <body>
 <div class="app">
-  <section class="stage" aria-label="星球预览">
+  <section class="stage" aria-label="Planet preview">
     <header>
-      <h1>Tiny Dent<small>材质植被图鉴</small></h1>
-      <p>每种植被都回答两个问题：这种材质上，什么东西会“长”出来？它和游戏里哪条现有规则联动？</p>
+      <h1>Tiny Dent<small>Material Vegetation Guide</small></h1>
+      <p>Each kind of vegetation answers two questions: what can "grow" on this material? And which existing rule in the game does it link to?</p>
     </header>
-    <div class="tabs" id="tabs" role="group" aria-label="选择材质"></div>
+    <div class="tabs" id="tabs" role="group" aria-label="Choose a material"></div>
     <div class="canvas-wrap">
-      <canvas id="c" aria-label="可拖动旋转的星球，点击地面可以戳一下"></canvas>
+      <canvas id="c" aria-label="A planet that can be dragged to rotate; clicking the ground gives a poke"></canvas>
       <div class="controls">
-        <div class="seg" id="stages" role="group" aria-label="生长阶段">
-          <button type="button" data-stage="0">幼苗</button>
-          <button type="button" data-stage="1">生长</button>
-          <button type="button" data-stage="2">成熟</button>
-          <button type="button" data-stage="-1" aria-pressed="true">混合</button>
+        <div class="seg" id="stages" role="group" aria-label="Growth stage">
+          <button type="button" data-stage="0">Seedling</button>
+          <button type="button" data-stage="1">Growing</button>
+          <button type="button" data-stage="2">Mature</button>
+          <button type="button" data-stage="-1" aria-pressed="true">Mixed</button>
         </div>
-        <button type="button" class="btn" id="grow">播放生长</button>
-        <button type="button" class="btn" id="poke">戳一下整个星球</button>
-        <span class="hint">拖动旋转 · 滚轮缩放 · 点地面戳附近的植物 · 悬停卡片高亮</span>
+        <button type="button" class="btn" id="grow">Play growth</button>
+        <button type="button" class="btn" id="poke">Poke the whole planet</button>
+        <span class="hint">Drag to rotate · scroll to zoom · click the ground to poke nearby plants · hover a card to highlight</span>
       </div>
     </div>
   </section>
@@ -125,123 +125,123 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 // Rule numbers mirror tiny-dent/src/content/surfaces.ts; colors come from config/palette.ts.
 const MATERIALS = {
   rock: {
-    zh: '岩石', en: 'Rock', swatch: '#9c9993',
+    zh: 'Rock', en: 'Rock', swatch: '#9c9993',
     tone: { low: '#6b6964', high: '#bdbab3', steep: '#4a4946', contour: '#3b3a37' },
-    rules: ['硬度 1', '噪音 ×1', '可种植'],
+    rules: ['Hardness 1', 'Noise ×1', 'Plantable'],
     company: 'Empty. Awaiting development.',
-    gardener: '<strong>沿用现有的 L 系统，但长得更丰富。</strong>Gardener 照常在最平的地面播种。原来的地衣小树长成了大树冠，另外加上灌木和小花。三种都按分叉一级级长大：幼苗只有一根茎，每长一级多分一次叉。',
+    gardener: '<strong>It keeps the existing L-system, but grows richer.</strong>The Gardener sows on the flattest ground as usual. The old lichen sapling grows into a big canopy tree, with shrubs and small flowers added. All three grow up level by level through branching: a seedling has only one stem, and each level of growth adds another fork.',
     species: ['tree', 'shrub', 'flower'],
   },
   metal: {
-    zh: '金属', en: 'Metal', swatch: '#b9bdc2',
+    zh: 'Metal', en: 'Metal', swatch: '#b9bdc2',
     tone: { low: '#868b92', high: '#d3d6d9', steep: '#62666d', contour: '#3f4247' },
-    rules: ['硬度 2', '噪音 ×2', '导电 ×2', '产出 scrap'],
+    rules: ['Hardness 2', 'Noise ×2', 'Conductive ×2', 'Yields scrap'],
     company: 'Premium alloy world. Ideal for luxury estates.',
-    gardener: '<strong>“种植”就是电镀结晶。</strong>Gardener 播下的是金属种子，长出来的东西一半是植物、一半是工业品。金属星球最吵，所以植被的价值主要是减震和导电。',
+    gardener: '<strong>"Planting" is electroplated crystallisation.</strong>What the Gardener sows is a metal seed, and what grows is half plant and half industrial product. The metal planet is the noisiest, so vegetation is valued mainly for damping vibration and conducting.',
     species: ['tincap', 'coil', 'spark'],
   },
   plastic: {
-    zh: '塑料', en: 'Plastic', swatch: '#e29400',
+    zh: 'Plastic', en: 'Plastic', swatch: '#e29400',
     tone: { bands: ['#c4200e', '#e29400', '#008a74', '#1a48bd'], contour: '#fff8e8' },
-    rules: ['硬度 0.6', 'Builder 快 2 倍', '原本不可种植', '产出 plastic'],
+    rules: ['Hardness 0.6', 'Builder 2× faster', 'Not plantable at first', 'Yields plastic'],
     company: 'Planet™. 100% recyclable*', fine: '*not really',
-    gardener: '<strong>什么都种不活，只能“拼”。</strong>现在塑料星球 plantable = false。建议保留这个规则：Gardener 在这里没活干，换成效率最高的 Builder 把塑料压成积木拼出“树”来。报表上的绿化率涨了，生态值一分没涨。真正自己会“长”的只有垃圾。',
+    gardener: '<strong>Nothing can be made to live; things can only be "assembled".</strong>At present the plastic planet has plantable = false. It is suggested to keep this rule: the Gardener has no work here, and the most efficient Builder presses plastic into bricks and assembles "trees" from them. The green-coverage rate on the report rises while the ecology value does not rise at all. The only thing that really "grows" by itself is rubbish.',
     species: ['brick', 'straw', 'cap'],
   },
   fur: {
-    zh: '绒毛', en: 'Fur', swatch: '#ecd3b3',
+    zh: 'Fur', en: 'Fur', swatch: '#ecd3b3',
     tone: { low: '#b98f69', high: '#ecd3b3', steep: '#9a7355', contour: '#7f5f47' },
-    rules: ['硬度 0.7', '噪音 ×0.5', 'Gardener 剪毛', '产出 fiber'],
+    rules: ['Hardness 0.7', 'Noise ×0.5', 'Gardener shears', 'Yields fiber'],
     company: 'Wool futures: shear the planet every quarter.',
-    gardener: '<strong>剪毛和种花连成一个循环。</strong>现在 Gardener 在毛星球上只剪毛。建议剪秃的地方可以补种：秃斑会暴露居民，植物能把它重新盖上，剪下来的毛渣也会自己变成植被。',
+    gardener: '<strong>Shearing and flower planting are joined into one cycle.</strong>At present the Gardener only shears on the fur planet. It is suggested that sheared bald spots can be replanted: a bald patch exposes the residents, plants can cover it again, and the shorn fur scraps will themselves become vegetation.',
     species: ['edelweiss', 'puff', 'felt'],
   },
   ice: {
-    zh: '冰晶', en: 'Ice', swatch: '#a9d7e8',
+    zh: 'Ice', en: 'Ice', swatch: '#a9d7e8',
     tone: { low: '#6fb1cf', high: '#a9d7e8', steep: '#4d94b8', contour: '#3f7f9f' },
-    rules: ['硬度 1.2', '脆性 1（会崩裂）', '售价 ×1.3', '产出 ice'],
+    rules: ['Hardness 1.2', 'Brittleness 1 (it cracks)', 'Sells ×1.3', 'Yields ice'],
     company: 'Natural premium drinking water resource.',
-    gardener: '<strong>植物就是结晶。</strong>冰星球上的“生长”是水汽凝华，三种植被都对应真实的冰现象，并且都和脆性有关：会碎、会记住裂纹、会指向恒星。',
+    gardener: '<strong>A plant is a crystal.</strong>"Growth" on the ice planet is water vapour freezing straight onto ice; all three kinds of vegetation correspond to real ice phenomena, and all relate to brittleness: they break, they remember cracks, and they point at the star.',
     species: ['fern', 'penitente', 'prism'],
   },
 };
 
 const SPECIES = {
-  tree: { zh: '冠树', en: 'Canopy Tree', keep: true, dots: ['#56624b', '#63a455', '#86b85f', '#3f9a58'],
-    why: '从现在的地衣小树长大而来：同一套 L 系统，多分两级叉，每个枝头顶一团叶子。地衣先把岩石变成土，土够厚了才长得出大树。',
-    play: '生长阶段就是分叉层数：幼苗是一根顶着叶子的茎，生长期分出几根枝，成熟后枝头连成一整片树冠。树冠遮住的地面最多，害羞的物种最愿意在树下露面；Builder 平整地面时得先砍树。',
-    poke: '整棵树摇一摇。',
-    line: '“绿化达标，可以开盘了。”' },
-  shrub: { zh: '灌木', en: 'Shrub', dots: ['#4f814e', '#86b85f', '#c87378'],
-    why: '岩石缝里水少风大，又矮、又从根部就分出很多枝的灌木最能活下来。成熟时结出小红果。',
-    play: '从根部同时长出几根枝条，每根再分叉，越长越密。适合围在居民洞口附近，长成后能挡掉一部分干扰，像一道篱笆。',
-    poke: '枝叶抖一抖。',
-    line: '“天然绿篱，物业省心。”' },
-  flower: { zh: '小野花', en: 'Wildflowers', dots: ['#df76ad', '#f0ca55', '#fff8e9'],
-    why: '有了地衣和灌木之后，土层够了就会冒出成片的小花。花茎顶端分叉，每个分叉开一朵。',
-    play: '花茎先长出花苞，最后一级分叉长完才开花，所以玩家能看到花一朵一朵开出来。花丛加的生态值最少，但居民最喜欢待在花旁边。',
-    poke: '花丛轻轻点头。',
-    line: '“花园洋房，即将交付。”' },
-  tincap: { zh: '罐头菇', en: 'Tin Cap', dots: ['#c9ccd0', '#c98a2b', '#6fa58f'],
-    why: '金属上的“生长”是电镀结晶，一层层镀上去就成了一个封口的罐子。成熟时拉环弹开，里面卷出铜绿色的叶子（铜锈本来就是绿色的）。',
-    play: '成熟的罐头可以被 Collector 收走当 scrap，种植第一次也能产出建材。但收走就没有生态值了，玩家要选“种来卖”还是“种来住”。',
-    poke: '盖子会被弹开再合上。',
-    line: '“自带包装的农产品，省去一道工序。”' },
-  coil: { zh: '弹簧草', en: 'Coil Grass', dots: ['#868b92', '#b87745'],
-    why: 'Miner 在金属上挖掘会卷出螺旋状的金属屑（材质文档里的切口效果），金属屑落地扎根，就成了一丛丛弹簧草。挖得越多，周围长得越多。',
-    play: '金属噪音是 ×2，弹簧草吸收振动：草丛里的干扰值减半，是金属星球上居民唯一安静的角落。挖掘的“伤口”本身变成了庇护所。',
-    poke: '整丛上下弹跳。',
-    line: '“减震绿化带，豪宅标配。”' },
-  spark: { zh: '电花树', en: 'Spark Tree', dots: ['#b8743f', '#e0a43a'],
-    why: '高压放电会在导体表面烧出树枝状的利希滕贝格纹（雷击留下的就是这种纹路）。金属星球导电性 ×2，放电纹立起来，就长成了枝头一闪一闪的铜树。它和放电一样是一级级分叉长出来的，亮着的永远是最新的枝头。',
-    play: '长在天线附近时广播更强，但也更容易被“听见”，把曝光值推向 Erased 结局。它是一个好看又危险的诱惑。',
-    poke: '枝头同时亮起。',
-    line: '“天然信号增强器，免费的。”' },
-  brick: { zh: '积木树', en: 'Brick Tree', dots: ['#5fb04a', '#9a5b2e', '#008a74', '#c4200e'],
-    why: '塑料星球上的东西不会长，只会被“拼”出来。Builder 在塑料星球上效率最高（工作时间 ×0.5），它把挖出来的塑料压成带凸点的积木，一块块扣起来，就成了一棵方方正正的树。',
-    play: '积木树的“生长阶段”其实是“拼装进度”：Builder 每路过一次就多扣一层。生态值为 0，但报表的绿化率照算。拆掉能原样拿回 plastic，是唯一能 100% 回收的植物，正好回应星球标语下面那行“*not really”。',
-    poke: '树冠上半截弹起来，再“咔哒”扣回去。',
-    line: '“绿化率 100%。” 小字：*以覆盖面积计' },
-  straw: { zh: '吸管芦苇', en: 'Straw Reeds', dots: ['#c4200e', '#fff8e8', '#1a48bd'],
-    why: '塑料“长”不出来，但会堆积。弯头吸管插在地上越积越多，远看就是一片芦苇丛。',
-    play: '吸管丛会随时间自己变多（垃圾会累积），是塑料星球上唯一会“生长”的东西。挖掉它能拿到 plastic 材料，玩家清理得越勤，星球越干净。',
-    poke: '弯头来回甩。',
-    line: '“自生长景观，零维护成本。”' },
-  cap: { zh: '瓶盖花', en: 'Cap Bloom', dots: ['#e29400', '#008a74', '#1a48bd'],
-    why: '瓶盖是最常见、颜色最鲜艳的塑料垃圾，几个叠在一根吸管上就是一朵花。颜色直接取塑料星球的四色分层。',
-    play: '玩家种不了，只能由居民垒出来：偏爱塑料、喜欢垒石的 Cairn 会把瓶盖叠成花。花越多说明 Cairn 越安心，这是“居民的园艺”。',
-    poke: '瓶盖花瓣转起来。',
-    line: '“居民自发美化社区，感谢配合。”' },
-  edelweiss: { zh: '雪绒花', en: 'Edelweiss', dots: ['#fbf4e6', '#e6d28a', '#a7ab95'],
-    why: '真实的雪绒花全身长绒毛来保温防晒，本来就是“毛茸茸的花”。在毛星球上它和地表是同一种材料，花瓣就是一撮被梳成星形的毛。',
-    play: '种在剪秃的斑块上：秃斑会暴露居民，雪绒花能把它盖回来。于是“剪毛赚 fiber → 补种雪绒花”成为一个循环，剪出的图案也能被花点缀。',
-    poke: '花瓣害羞地合拢，再慢慢张开。',
-    line: '“高山同款，限量供应。”' },
-  puff: { zh: '蒲公英绒球', en: 'Puff Ball', dots: ['#ffffff', '#e8c84a', '#8fa06e'],
-    why: '毛星球上的种子都靠绒毛飞。有动静时绒球就散开，种子飘进大气，过一会儿在别处落地。',
-    play: '直接接到噪音系统：干扰会把绒球吹散，于是吵的地方植被会搬到安静的地方。玩家从绒球的分布就能读出哪里被打扰过，和居民“用脚投票”是同一个逻辑。',
-    poke: '种子飞散，几秒后重新长出绒球。',
-    line: '“自动扩张的绿化，不用管。”' },
-  felt: { zh: '毛毡球', en: 'Felt Bush', dots: ['#ecd3b3', '#b98f69', '#e6c2ad'],
-    why: '羊毛被反复揉搓就会毡化结团。Gardener 剪下的毛渣在地上滚来滚去，慢慢结成一团团毛毡灌木。',
-    play: '剪毛越多，毛毡球越多。它是 fiber 的第二个来源，也能给居民当掩体。剪得太狠时星球会秃，但毛毡球会留下来，变成“剪过”的记忆。',
-    poke: '被压扁再弹回。',
-    line: '“副产品再利用，ESG 加分。”' },
-  fern: { zh: '霜花蕨', en: 'Frost Fern', dots: ['#eef8fc', '#bfe3f2'],
-    why: '冬天窗户上的霜花本来就长得像蕨叶，是水汽沿着冰的晶格分叉长出来的。实现上直接复用现在的 L 系统，只把分叉角改成冰晶的 60°。',
-    play: '和脆性联动：裂纹附近霜花长得最快（裂纹是水汽的出口），所以玩家挖过的地方反而先长满霜花，冰会用霜花把伤痕“记住”。',
-    poke: '闪一下霜光。',
-    line: '“天然冰雕，免费观赏。”' },
-  penitente: { zh: '冰塔林', en: 'Penitentes', dots: ['#cfeaf5', '#6fb1cf'],
-    why: '安第斯高原真实存在的冰塔林：阳光让冰直接升华，雕出一片片朝向太阳的冰刀。所以整颗星球上的冰塔都朝同一个方向倾斜，指向恒星。',
-    play: '天然指南针：一眼看出星球哪边朝着恒星。冰塔很硬，Builder 平整地面时要绕开，玩家得在“保留风景”和“平整工地”之间取舍。',
-    poke: '纹丝不动，只闪一下冰光。',
-    line: '“自然生长的防盗围栏。”' },
-  prism: { zh: '冰晶花', en: 'Prism Bloom', dots: ['#e7f6ff', '#df82c1', '#79cde0'],
-    why: '冰晶天然是六角形，六片棱柱花瓣会把光折射出彩虹色。它也非常脆，机器人路过或附近一挖就碎，过一阵再重新结晶。',
-    play: '最直观地表现脆性：碎掉的冰晶花要很久才长回来，期间只剩一圈闪光碎屑。Crystal Crown 物种喜欢住在花丛下，碎花会让它们搬家。',
-    poke: '碎成一地，再慢慢重新结晶。',
-    line: '“高端饮用水的瓶装艺术品。”' },
+  tree: { zh: 'Canopy Tree', en: 'Canopy Tree', keep: true, dots: ['#56624b', '#63a455', '#86b85f', '#3f9a58'],
+    why: 'It grows up from today’s lichen sapling: the same L-system with two more levels of forking, a clump of leaves at the tip of every branch. Lichen first turns the rock into soil, and only when the soil is thick enough can a big tree grow.',
+    play: 'The growth stage is the number of branching levels: a seedling is one stem topped with leaves, the growing stage splits into a few branches, and when mature the branch tips join into a whole canopy. The canopy shades the most ground, and shy species are most willing to show themselves under a tree; the Builder has to fell the tree before it can level the ground.',
+    poke: 'The whole tree shakes.',
+    line: '“Greening target met, ready to open for sale.”' },
+  shrub: { zh: 'Shrub', en: 'Shrub', dots: ['#4f814e', '#86b85f', '#c87378'],
+    why: 'In the cracks of rock, with little water and strong wind, a shrub that is low and forks into many branches right from the root survives best. When mature it bears small red berries.',
+    play: 'Several branches grow from the root at the same time, each forking again and growing denser. It suits being planted round a resident’s hole mouth, and when grown it blocks part of the disturbance, like a hedge.',
+    poke: 'The branches and leaves shake.',
+    line: '“A natural hedge, easy for property management.”' },
+  flower: { zh: 'Wildflowers', en: 'Wildflowers', dots: ['#df76ad', '#f0ca55', '#fff8e9'],
+    why: 'Once there are lichen and shrubs and the soil layer is enough, clusters of small flowers will spring up. The flower stem forks at the top, and each fork opens one flower.',
+    play: 'The flower stem grows buds first, and only when the last level of forking has grown do they open, so the player can see the flowers open one by one. A flower bed adds the least ecology value, but residents like to stay beside flowers most.',
+    poke: 'The flower bed nods gently.',
+    line: '“Garden homes, about to be delivered.”' },
+  tincap: { zh: 'Tin Cap', en: 'Tin Cap', dots: ['#c9ccd0', '#c98a2b', '#6fa58f'],
+    why: '"Growth" on metal is electroplated crystallisation, and plating on layer by layer ends as a sealed can. When mature the ring-pull pops open and copper-green leaves curl out of it (verdigris is green by nature).',
+    play: 'A mature can may be taken by a Collector as scrap, and planting for the first time can also yield building material. But once taken it has no ecology value, so the player must choose "grow to sell" or "grow to live with".',
+    poke: 'The lid is popped open and closes again.',
+    line: '“Farm produce with its own packaging, one process saved.”' },
+  coil: { zh: 'Coil Grass', en: 'Coil Grass', dots: ['#868b92', '#b87745'],
+    why: 'When the Miner digs on metal it curls out spiral metal shavings (the cut effect in the material document); the shavings take root where they land and become clumps of coil grass. The more is dug, the more grows around it.',
+    play: 'Metal noise is ×2, and coil grass absorbs vibration: the disturbance value in a clump is halved, making it the only quiet corner for residents on the metal planet. The "wound" of digging itself becomes a shelter.',
+    poke: 'The whole clump bounces up and down.',
+    line: '“A shock-absorbing green belt, standard in luxury homes.”' },
+  spark: { zh: 'Spark Tree', en: 'Spark Tree', dots: ['#b8743f', '#e0a43a'],
+    why: 'High-voltage discharge burns branching Lichtenberg patterns on a conductor’s surface (lightning leaves just this kind of mark). The metal planet’s conductivity is ×2, and when the discharge pattern stands up it grows into a copper tree that flickers at its branch tips. Like the discharge, it grows by forking level by level, and what is lit is always the newest branch tip.',
+    play: 'Growing near an antenna it makes the broadcast stronger, but it is also more easily "heard", pushing the exposure value towards the Erased ending. It is a temptation that is both pretty and dangerous.',
+    poke: 'The branch tips light up together.',
+    line: '“A natural signal booster, and free.”' },
+  brick: { zh: 'Brick Tree', en: 'Brick Tree', dots: ['#5fb04a', '#9a5b2e', '#008a74', '#c4200e'],
+    why: 'Things on the plastic planet do not grow; they can only be "assembled". The Builder is the most efficient on the plastic planet (work time ×0.5), pressing the plastic it digs out into bricks with studs and snapping them together one by one until they become a square-cut tree.',
+    play: 'The "growth stage" of the brick tree is really "assembly progress": each time the Builder passes it snaps on another layer. Ecology value is 0, but the report’s green-coverage rate is still counted. Taking it apart returns the plastic as it was, so it is the only plant that is 100% recyclable, which answers the line "*not really" under the planet’s slogan.',
+    poke: 'The top half of the crown pops up and snaps back with a click.',
+    line: '“Green coverage 100%.” Small print: *by area covered' },
+  straw: { zh: 'Straw Reeds', en: 'Straw Reeds', dots: ['#c4200e', '#fff8e8', '#1a48bd'],
+    why: 'Plastic cannot "grow", but it does pile up. Bent-neck straws stuck in the ground accumulate more and more, and from a distance look like a patch of reeds.',
+    play: 'Straw clumps multiply by themselves over time (rubbish accumulates), the only thing on the plastic planet that "grows". Digging them out yields plastic material, and the more diligently the player clears, the cleaner the planet.',
+    poke: 'The bent necks swing back and forth.',
+    line: '“A self-growing landscape with zero maintenance cost.”' },
+  cap: { zh: 'Cap Bloom', en: 'Cap Bloom', dots: ['#e29400', '#008a74', '#1a48bd'],
+    why: 'Bottle caps are the commonest and brightest-coloured plastic rubbish, and a few stacked on a straw make a flower. The colours come directly from the four colour layers of the plastic planet.',
+    play: 'The player cannot plant it; only residents can build it up: a Cairn, which prefers plastic and likes to stack things, piles caps into flowers. The more flowers, the more at ease the Cairns are; this is the "residents’ gardening".',
+    poke: 'The cap petals spin.',
+    line: '“Residents are beautifying the community on their own, thank you for your cooperation.”' },
+  edelweiss: { zh: 'Edelweiss', en: 'Edelweiss', dots: ['#fbf4e6', '#e6d28a', '#a7ab95'],
+    why: 'A real edelweiss is covered in fuzz all over to keep warm and block the sun, a "furry flower" by nature. On the fur planet it is the same material as the ground, and its petals are a tuft of fur combed into a star.',
+    play: 'Planted on sheared bald patches: a bald patch exposes the residents, and edelweiss can cover it again. So "shear for fiber → replant edelweiss" becomes a cycle, and the patterns that were sheared can be dotted with flowers too.',
+    poke: 'The petals close shyly, then slowly open again.',
+    line: '“The alpine original, in limited supply.”' },
+  puff: { zh: 'Puff Ball', en: 'Puff Ball', dots: ['#ffffff', '#e8c84a', '#8fa06e'],
+    why: 'On the fur planet seeds all fly on fluff. At any disturbance the puff ball bursts apart, the seeds drift into the atmosphere, and after a while land somewhere else.',
+    play: 'Wired straight into the noise system: disturbance blows the puff balls apart, so vegetation in noisy places moves to quiet ones. From where the puff balls are, the player can read where has been disturbed, the same logic as residents "voting with their feet".',
+    poke: 'The seeds scatter and, a few seconds later, grow into a puff ball again.',
+    line: '“Self-expanding greening, no need to look after it.”' },
+  felt: { zh: 'Felt Bush', en: 'Felt Bush', dots: ['#ecd3b3', '#b98f69', '#e6c2ad'],
+    why: 'Wool rubbed over and over will felt and clump. The fur scraps the Gardener shears roll about on the ground and slowly clot into felt bushes.',
+    play: 'The more is sheared, the more felt balls. It is the second source of fiber and can also serve residents as cover. When sheared too hard the planet goes bald, but the felt balls remain and become the memory of having been "sheared".',
+    poke: 'Squashed flat and springing back.',
+    line: '“By-products reused, with ESG points.”' },
+  fern: { zh: 'Frost Fern', en: 'Frost Fern', dots: ['#eef8fc', '#bfe3f2'],
+    why: 'The frost flowers on a window in winter already look like fern fronds, grown as water vapour forks along the ice’s crystal lattice. In implementation it directly reuses the present L-system, changing only the fork angle to the 60° of an ice crystal.',
+    play: 'Linked to brittleness: frost grows fastest near cracks (a crack is the vapour’s way out), so the places the player has dug fill with frost first, and the ice "remembers" the scar with frost.',
+    poke: 'A flash of frost light.',
+    line: '“A natural ice sculpture, free to view.”' },
+  penitente: { zh: 'Penitentes', en: 'Penitentes', dots: ['#cfeaf5', '#6fb1cf'],
+    why: 'The penitentes that really exist on the Andean plateau: sunlight sublimates the ice directly and carves sheets of ice blades facing the sun. So all the ice spires on the whole planet lean in the same direction, pointing at the star.',
+    play: 'A natural compass: at a glance you see which side of the planet faces the star. The spires are very hard and the Builder must go round them when levelling, so the player has to choose between "keeping the view" and "levelling the site".',
+    poke: 'It does not move at all, only a flash of ice light.',
+    line: '“A self-growing anti-theft fence.”' },
+  prism: { zh: 'Prism Bloom', en: 'Prism Bloom', dots: ['#e7f6ff', '#df82c1', '#79cde0'],
+    why: 'Ice crystals are naturally hexagonal, and six prism petals refract light into rainbow colours. It is also very brittle: a robot passing or a dig nearby shatters it, and after a while it crystallises again.',
+    play: 'The most direct display of brittleness: a shattered ice flower takes a long time to grow back, leaving only a ring of glittering fragments meanwhile. The Crystal Crown species likes to live under the flower beds, and shattered flowers make them move house.',
+    poke: 'Shatters over the ground, then slowly crystallises again.',
+    line: '“Bottled art from premium drinking water.”' },
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -1001,23 +1001,23 @@ function renderGuide(kind) {
   const M = MATERIALS[kind];
   const cards = M.species.map(sid => { const s = SPECIES[sid]; return `
     <article class="card" tabindex="0" data-sid="${sid}">
-      <h3>${s.zh}<em>${s.en}</em>${s.keep ? '<span class="tag keep">由现有小树升级</span>' : ''}<span class="dots">${s.dots.map(c => `<i style="background:${c}"></i>`).join('')}</span></h3>
+      <h3>${s.zh}<em>${s.en}</em>${s.keep ? '<span class="tag keep">Upgraded from the existing sapling</span>' : ''}<span class="dots">${s.dots.map(c => `<i style="background:${c}"></i>`).join('')}</span></h3>
       <dl>
-        <dt>为什么长这个</dt><dd>${s.why}</dd>
-        <dt>怎么玩</dt><dd>${s.play}</dd>
-        <dt>戳一下</dt><dd>${s.poke}</dd>
+        <dt>Why it looks like this</dt><dd>${s.why}</dd>
+        <dt>How to play</dt><dd>${s.play}</dd>
+        <dt>Poke</dt><dd>${s.poke}</dd>
       </dl>
       <div class="line">${s.line}</div>
     </article>`; }).join('');
   document.getElementById('guide').innerHTML = `
     <div class="mat-head">
-      <h2>${M.zh}星球<span>${M.en}</span></h2>
+      <h2>${M.zh} planet<span>${M.en}</span></h2>
       <p class="quote">“${M.company}”${M.fine ? `<small>${M.fine}</small>` : ''}</p>
       <div class="chips">${M.rules.map(r => `<span class="chip">${r}</span>`).join('')}</div>
     </div>
     <p class="rule">${M.gardener}</p>
     <div class="cards">${cards}</div>
-    <p class="footer-note">规则数值取自 <code>content/surfaces.ts</code>，颜色取自 <code>config/palette.ts</code>。植物在预览里按种类放大了 1 到 3 倍以便观看。“怎么玩”里的联动是设计建议，游戏里还没有实现。</p>`;
+    <p class="footer-note">Rule values come from <code>content/surfaces.ts</code>, colours from <code>config/palette.ts</code>. In the preview the plants are enlarged 1 to 3 times by kind, for viewing. The links in "How to play" are design suggestions, not yet implemented in the game.</p>`;
   document.querySelectorAll('.card').forEach(c => {
     const on = () => { highlight = c.dataset.sid; c.classList.add('active'); };
     const off = () => { highlight = null; c.classList.remove('active'); };

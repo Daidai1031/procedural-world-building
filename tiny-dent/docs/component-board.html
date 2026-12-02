@@ -1,4 +1,4 @@
-<title>Ares-9 组件样板</title>
+<title>Ares-9 Component Board</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,8 +15,8 @@
   --signal: #a8732a;
   --positive: #3f8a52;
   --negative: #a83a72;
-  --f-display: "Archivo", "Noto Sans SC", system-ui, sans-serif;
-  --f-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --f-display: "Archivo", system-ui, sans-serif;
+  --f-body: system-ui, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
   color-scheme: light;
 }
@@ -113,100 +113,100 @@ th { font-family: var(--f-mono); font-weight: 500; font-size: 11.5px; color: var
 
 <div class="wrap">
   <header>
-    <div class="eyebrow">Terraforming Contractor #1380 · 组件选型 第 5 轮 · 2026-10-14</div>
-    <h1>Ares-9 组件样板</h1>
-    <p class="lede">Gardener 定为 G3 背篓工匠。这一轮设计第三种机器人 Builder：它负责填土、铲平地形，为天线铲出平台。四个方案都和前两台一样用体素球壳，但要有第三种轮廓：Miner 是一圈环，Gardener 是背篓加手臂，Builder 需要另一个一眼能认出的形状。卡片里的 Builder 会实际堆出土丘、再把土丘压平。</p>
-    <div class="locked" aria-label="已定组件">
-      <span class="chip"><b>已定</b>机器人 E 体素浮游球</span>
-      <span class="chip"><b>已定</b>地表 C 等高线</span>
-      <span class="chip"><b>已定</b>渲染 实体</span>
-      <span class="chip"><b>已定</b>植被 A + D</span>
-      <span class="chip"><b>已定</b>天线 A 桁架塔</span>
-      <span class="chip"><b>已定</b>资源 B 晶簇</span>
-      <span class="chip"><b>已定</b>大气 C4 贴地 + 团块 · 冷灰 · 23%</span>
-      <span class="chip"><b>已定</b>工作区 D 等高线加深</span>
-      <span class="chip"><b>已定</b>Gardener G3 背篓工匠</span>
+    <div class="eyebrow">Terraforming Contractor #1380 · Component selection, round 5 · 2026-10-14</div>
+    <h1>Ares-9 Component Board</h1>
+    <p class="lede">The Gardener is fixed as G3, the Backpack Artisan. This round designs the third robot, the Builder: it fills in soil, levels terrain and flattens a platform for each antenna. All four options use the voxel spherical shell like the first two, but the third needs its own silhouette: the Miner is a ring, the Gardener is a backpack with arms, and the Builder needs another shape that can be told apart at a glance. The Builder in the card really heaps up a mound and then presses it flat.</p>
+    <div class="locked" aria-label="Decided components">
+      <span class="chip"><b>Decided</b>Robot E: voxel floating sphere</span>
+      <span class="chip"><b>Decided</b>Surface C: contour lines</span>
+      <span class="chip"><b>Decided</b>Rendering: solid</span>
+      <span class="chip"><b>Decided</b>Vegetation A + D</span>
+      <span class="chip"><b>Decided</b>Antenna A: truss tower</span>
+      <span class="chip"><b>Decided</b>Resource B: crystal cluster</span>
+      <span class="chip"><b>Decided</b>Atmosphere C4: ground-hugging + clumps · cool grey · 23%</span>
+      <span class="chip"><b>Decided</b>Work area D: deepened contour lines</span>
+      <span class="chip"><b>Decided</b>Gardener G3: Backpack Artisan</span>
     </div>
     <div class="facts">
-      <span>星球半径 <b class="num">2.04</b></span>
-      <span>地形起伏 <b class="num">±0.34</b>（此预览）</span>
-      <span>体素间距 <b class="num">0.095</b></span>
-      <span>工作区半径 <b class="num">≈ 0.37</b>（示意）</span>
-      <span>机器人 <b class="num">Miner · Builder · Gardener</b></span>
+      <span>Planet radius <b class="num">2.04</b></span>
+      <span>Terrain relief <b class="num">±0.34</b>Preview scale </span>
+      <span>Voxel spacing <b class="num">0.095</b></span>
+      <span>Work-area radius <b class="num">≈ 0.37</b>(schematic)</span>
+      <span>Robot <b class="num">Miner · Builder · Gardener</b></span>
     </div>
   </header>
 
   <section class="plate" aria-labelledby="h-hero">
-    <h2 id="h-hero">星球预览</h2>
+    <h2 id="h-hero">Planet preview</h2>
     <div class="hero">
-      <canvas id="heroCanvas" aria-label="星球预览：体素浮游球、等高线地表、当前选择的大气和工作区标记"></canvas>
-      <div class="hero-tag" id="heroTag">轨道视角 · 拖动旋转</div>
+      <canvas id="heroCanvas" aria-label="Planet preview: voxel floating sphere, contour-line surface, the currently chosen atmosphere and work-area marker"></canvas>
+      <div class="hero-tag" id="heroTag">Orbit view · drag to rotate</div>
       <div class="hero-state" id="heroState"></div>
     </div>
     <div class="controls">
-      <div><span class="seg-label">视距</span><span class="seg" id="segView"><button type="button" id="v-orbit" data-v="orbit" aria-pressed="true">轨道 8.0</button><button type="button" id="v-near" data-v="near" aria-pressed="false">近景 4.0</button></span></div>
-      <div><span class="seg-label">渲染语言</span><span class="seg" id="segMode"><button type="button" id="m-solid" data-m="solid" aria-pressed="true">实体</button><button type="button" id="m-outline" data-m="outline" aria-pressed="false">实体 + 描边</button><button type="button" id="m-line" data-m="line" aria-pressed="false">线稿</button></span></div>
+      <div><span class="seg-label">View distance</span><span class="seg" id="segView"><button type="button" id="v-orbit" data-v="orbit" aria-pressed="true">Orbit 8.0</button><button type="button" id="v-near" data-v="near" aria-pressed="false">Close-up 4.0</button></span></div>
+      <div><span class="seg-label">Rendering style</span><span class="seg" id="segMode"><button type="button" id="m-solid" data-m="solid" aria-pressed="true">Solid</button><button type="button" id="m-outline" data-m="outline" aria-pressed="false">Solid + outline</button><button type="button" id="m-line" data-m="line" aria-pressed="false">Line art</button></span></div>
     </div>
     <div class="controls">
-      <div><span class="seg-label">大气浓度</span><input type="range" id="atmoStrength" min="0" max="100" value="23" aria-label="大气浓度"> <span class="num" id="atmoVal">23%</span></div>
-      <div><span class="seg-label">大气色</span><span class="swatch" id="atmoColors"></span></div>
-      <label class="chk"><input type="checkbox" id="xray" checked> 透视地下晶簇</label>
-      <label class="chk"><input type="checkbox" id="area" checked> 显示工作区</label>
+      <div><span class="seg-label">Atmosphere density</span><input type="range" id="atmoStrength" min="0" max="100" value="23" aria-label="Atmosphere density"> <span class="num" id="atmoVal">23%</span></div>
+      <div><span class="seg-label">Atmosphere colour</span><span class="swatch" id="atmoColors"></span></div>
+      <label class="chk"><input type="checkbox" id="xray" checked> See through to the underground crystals</label>
+      <label class="chk"><input type="checkbox" id="area" checked> Show the work area</label>
     </div>
     <div class="readout" id="readout">—</div>
   </section>
 
   <section class="cat" id="cat-builder" aria-labelledby="h-builder">
-    <div class="cat-head"><span class="eyebrow">01 · Builder</span><h2 id="h-builder">第三种机器人</h2><p class="q">Builder 的五个状态：勘测（找要填的坑或要平的地）、移动、填充（Add，堆出土丘）、铲平（Flatten，把凸起压平）、受阻。它的腰带和工具用赭灰色，和 Miner 的石墨、Gardener 的苔绿分开。</p></div>
+    <div class="cat-head"><span class="eyebrow">01 · Builder</span><h2 id="h-builder">The third robot</h2><p class="q">The Builder's five states: survey (finding a pit to fill or ground to level), move, fill (Add, heaping up a mound), level (Flatten, pressing a bump flat) and blocked. Its belt and tool are ochre-grey, to keep it apart from the Miner's graphite and the Gardener's moss green.</p></div>
     <div class="cards" data-cat="builder"></div>
   </section>
 
   <section class="plate" aria-labelledby="h-roles">
-    <div class="cat-head"><span class="eyebrow">02 · 分工</span><h2 id="h-roles">三种机器人怎么分工</h2><p class="q">三台机器人都只通过同一个密度场和地表物体来影响彼此，没有直接通信。下表是初版规则，重点是避免 Miner 挖、Builder 填，两边无限互相抵消。</p></div>
+    <div class="cat-head"><span class="eyebrow">02 · Division of labour</span><h2 id="h-roles">How the three robots divide the work</h2><p class="q">The three robots affect each other only through the same density field and the objects on the surface, with no direct communication. The table below is the first-version rules; the point is to avoid the Miner digging and the Builder filling in an endless cancelling-out.</p></div>
     <div class="tbl">
       <table>
-        <thead><tr><th>机器人</th><th>做什么</th><th>改变什么</th><th>和其他机器人的关系</th><th>防止冲突的规则</th></tr></thead>
+        <thead><tr><th>Robot</th><th>What it does</th><th>What it changes</th><th>Relation to the other robots</th><th>Rule that prevents conflict</th></tr></thead>
         <tbody>
-          <tr><td>Miner · E 体素浮游球</td><td>扫描、挖到晶簇、采集</td><td>删除密度：隧道和矿坑</td><td>挖出的岩石以后可以给 Builder 当填料</td><td>只在自己的工作区里挖</td></tr>
-          <tr><td>Builder · 本轮选择</td><td>填坑、铲平、为天线铲出平台</td><td>增加 / 重塑密度：土丘、平台、填平的坑</td><td>为 Gardener 准备平地；可以封住废弃的隧道口</td><td>不进入正在工作的 Miner 工作区；只填玩家标记的或已废弃的坑</td></tr>
-          <tr><td>Gardener · G3 背篓工匠</td><td>种植被、建天线</td><td>只加地表物体，不改密度</td><td>优先在 Builder 铲平的平台上建天线</td><td>不在隧道口、陡坡和 Miner 工作区里种</td></tr>
+          <tr><td>Miner · E voxel floating sphere</td><td>Scans, digs to crystal clusters, collects</td><td>Removes density: tunnels and pits</td><td>The rock it digs out can later serve the Builder as fill</td><td>Digs only inside its own work area</td></tr>
+          <tr><td>Builder · chosen this round</td><td>Fills pits, levels, and flattens platforms for antennas</td><td>Adds / reshapes density: mounds, platforms, filled pits</td><td>Prepares flat ground for the Gardener; can seal an abandoned tunnel mouth</td><td>Does not enter the work area of a Miner that is working; fills only pits the player marked or that are abandoned</td></tr>
+          <tr><td>Gardener · G3 Backpack Artisan</td><td>Plants vegetation, builds antennas</td><td>Adds only surface objects, not density</td><td>Prefers to build antennas on platforms the Builder has levelled</td><td>Does not plant at tunnel mouths, on steep slopes or inside a Miner's work area</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="note">一条可以自然形成的流程：Miner 挖出矿坑 → Builder 把废弃的坑填平并铲出平台 → Gardener 在平台上种地衣、立天线。这正好对应 design §2.1「星球记住一切」。</p>
+    <p class="note">A flow that can arise naturally: the Miner digs a pit → the Builder fills the abandoned pit and levels a platform → the Gardener plants lichen on the platform and raises an antenna. This matches design §2.1, "the planet remembers everything".</p>
   </section>
 
   <section class="cat" id="cat-locked" aria-labelledby="h-locked">
-    <div class="cat-head"><span class="eyebrow">03 · 已定组件</span><h2 id="h-locked">前几轮已选</h2><p class="q">备查。Miner 和 Gardener 都按各自的五个状态循环播放。</p></div>
+    <div class="cat-head"><span class="eyebrow">03 · Decided components</span><h2 id="h-locked">Chosen in earlier rounds</h2><p class="q">For reference. The Miner and the Gardener each play in a loop through their own five states.</p></div>
     <div class="cards" data-cat="locked"></div>
   </section>
 
   <section class="plate" aria-labelledby="h-more">
-    <div class="cat-head"><span class="eyebrow">04 · 还没回答的问题</span><h2 id="h-more">写 R1 之前还要你定的</h2><p class="q">这些问题都有默认做法。不回答的话，我就按「初版提案」那一列去做。</p></div>
+    <div class="cat-head"><span class="eyebrow">04 · Questions not yet answered</span><h2 id="h-more">What I still need you to decide before writing R1</h2><p class="q">All these questions have a default. If you do not answer, I will do what the "first-version proposal" column says.</p></div>
     <div class="tbl">
       <table>
-        <thead><tr><th>要素</th><th>优先级</th><th>初版提案</th><th>需要你定的</th></tr></thead>
+        <thead><tr><th>Element</th><th>Priority</th><th>First-version proposal</th><th>Needs your decision</th></tr></thead>
         <tbody>
-          <tr><td>状态灯 · AUT-10</td><td><span class="pri must">R1 必需</span></td><td><span class="dot" style="background:#ece7da"></span>扫描 白色脉冲　<span class="dot" style="background:#c98a2b"></span>移动 琥珀常亮　<span class="dot" style="background:#c98a2b"></span>挖掘 琥珀快闪　<span class="dot" style="background:#cfa726"></span>采集 金色　<span class="dot" style="background:#9c3d22"></span>受阻 锈红慢闪</td><td>只靠眼睛这一盏灯够不够？要不要在头顶加文字标签？</td></tr>
-          <tr><td>扫描表现 · AUT-02</td><td><span class="pri must">R1 必需</span></td><td>脚下展开一圈细线并淡出，半径等于扫描范围；被发现的晶簇亮起点标记。</td><td>扫描圈也要改成点阵，和大气、工作区统一吗？</td></tr>
-          <tr><td>挖掘碎屑 · AUT-05</td><td><span class="pri">R1 推荐</span></td><td>8–12 个小方块从钻头喷出，落地即消失。</td><td>是否留在地上一段时间作为痕迹？</td></tr>
-          <tr><td>暴露晶体与采集 · AUT-06</td><td><span class="pri must">R1 必需</span></td><td>晶体逐颗飞向机器人，再用现有的收集动画飞到 HUD 计数。</td><td>逐颗结算，还是一个矿床采完一起结算？</td></tr>
-          <tr><td>机器人面板 · AUT-10</td><td><span class="pri must">R1 必需</span></td><td>屏幕角落固定一张卡片：状态、目标、已采数、停止原因、开始 / 暂停。</td><td>固定在角落，还是跟随机器人？</td></tr>
-          <tr><td>Gardener 在哪里种</td><td><span class="pri">R3</span></td><td>工作区内、坡度小、已暴露的地表，离 Miner 的隧道口有一段距离。</td><td>Gardener 也用工作区吗？能不能种在 Miner 挖过的坑里？</td></tr>
-          <tr><td>天线建在哪里</td><td><span class="pri">R3</span></td><td>玩家点一个位置，Gardener 过去建。</td><td>天线由玩家指定位置，还是 Gardener 自己选（例如工作区内的最高点）？</td></tr>
-          <tr><td>建天线要不要材料</td><td><span class="pri">之后</span></td><td>R3 先不需要材料；以后可以消耗 Miner 挖出的岩石。</td><td>Gardener 和 Miner 之间要不要有材料依赖？</td></tr>
-          <tr><td>Builder 的填料</td><td><span class="pri">之后</span></td><td>先不需要材料，填多少都可以；以后从 Miner 挖出的岩石里扣。</td><td>要不要做成 Miner → Builder 的材料依赖？</td></tr>
-          <tr><td>Builder 填哪里</td><td><span class="pri">R3</span></td><td>玩家在地表上标记一个区域（填坑或铲平），Builder 去做。</td><td>Builder 是只执行玩家标记，还是自己找「不平整」的地方？</td></tr>
-          <tr><td>隧道内壁</td><td><span class="pri">R1 推荐</span></td><td>挖开的面按低于原地表的深度变暗。等高线地表下，隧道壁还会出现密集的等高线。</td><td>接受吗？需要多存一份原始表面半径。</td></tr>
+          <tr><td>State light · AUT-10</td><td><span class="pri must">Required for R1</span></td><td><span class="dot" style="background:#ece7da"></span>Scan: white pulse <span class="dot" style="background:#c98a2b"></span>Move: steady amber <span class="dot" style="background:#c98a2b"></span>Dig: fast amber flash <span class="dot" style="background:#cfa726"></span>Collect: gold <span class="dot" style="background:#9c3d22"></span>Blocked: slow rust-red flash</td><td>Is the single eye light enough? Should a text label be added overhead?</td></tr>
+          <tr><td>Scan appearance · AUT-02</td><td><span class="pri must">Required for R1</span></td><td>A ring of thin lines spreads out beneath it and fades, its radius equal to the scan range; discovered crystal clusters light up with a marker.</td><td>Should the scan ring also become a dot matrix, to match the atmosphere and the work area?</td></tr>
+          <tr><td>Digging debris · AUT-05</td><td><span class="pri">Recommended for R1</span></td><td>8–12 small cubes spray from the drill and vanish when they land.</td><td>Should they stay on the ground for a while as a trace?</td></tr>
+          <tr><td>Exposed crystals and collecting · AUT-06</td><td><span class="pri must">Required for R1</span></td><td>Crystals fly to the robot one by one, then to the HUD count with the existing collect animation.</td><td>Settle one by one, or all together when a deposit is finished?</td></tr>
+          <tr><td>Robot panel · AUT-10</td><td><span class="pri must">Required for R1</span></td><td>One card fixed in a corner of the screen: state, target, number collected, reason for stopping, start / pause.</td><td>Fixed in the corner, or following the robot?</td></tr>
+          <tr><td>Where the Gardener plants</td><td><span class="pri">R3</span></td><td>On exposed surface inside the work area, with a small slope, some distance from the Miner's tunnel mouth.</td><td>Does the Gardener use the work area too? May it plant in pits the Miner dug?</td></tr>
+          <tr><td>Where antennas are built</td><td><span class="pri">R3</span></td><td>The player clicks a position and the Gardener goes to build.</td><td>Does the player specify the antenna position, or does the Gardener choose it itself (for example the highest point in the work area)?</td></tr>
+          <tr><td>Whether building an antenna needs material</td><td><span class="pri">Later</span></td><td>R3 needs no material at first; later it can use the rock the Miner dug out.</td><td>Should there be a material dependency between the Gardener and the Miner?</td></tr>
+          <tr><td>The Builder's fill</td><td><span class="pri">Later</span></td><td>No material needed at first, fill as much as you like; later it is taken from the rock the Miner dug out.</td><td>Should it become a Miner → Builder material dependency?</td></tr>
+          <tr><td>Where the Builder fills</td><td><span class="pri">R3</span></td><td>The player marks an area on the surface (fill a pit or level), and the Builder goes to do it.</td><td>Does the Builder only carry out the player's marks, or find "uneven" places by itself?</td></tr>
+          <tr><td>Tunnel walls</td><td><span class="pri">Recommended for R1</span></td><td>The dug face darkens with its depth below the original surface. With the contour-line surface, dense contour lines also appear on the tunnel wall.</td><td>Accepted? It needs an extra copy of the original surface radius to be stored.</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 </div>
 
-<div class="slip" role="region" aria-label="当前选择">
+<div class="slip" role="region" aria-label="Current selection">
   <span class="sel" id="selText">—</span>
-  <button type="button" id="copyBtn">复制选择</button>
+  <button type="button" id="copyBtn">Copy selection</button>
   <textarea id="copyArea" aria-hidden="true" tabindex="-1"></textarea>
 </div>
 
@@ -273,11 +273,11 @@ const groundY = (x, z) => Math.sqrt(Math.max(0, R_PLANET * R_PLANET - x * x - z 
 
 // ---------- robot E with R1 states ----------
 const STATES = [
-  { k: 'scan', name: '扫描', color: '#ece7da' },
-  { k: 'move', name: '移动', color: '#c98a2b' },
-  { k: 'dig', name: '挖掘', color: '#c98a2b' },
-  { k: 'collect', name: '采集', color: '#cfa726' },
-  { k: 'blocked', name: '受阻', color: '#9c3d22' },
+  { k: 'scan', name: 'Scan', color: '#ece7da' },
+  { k: 'move', name: 'Move', color: '#c98a2b' },
+  { k: 'dig', name: 'Dig', color: '#c98a2b' },
+  { k: 'collect', name: 'Collect', color: '#cfa726' },
+  { k: 'blocked', name: 'Blocked', color: '#9c3d22' },
 ]
 const STATE_LEN = 2.4
 const cubeGeo = new THREE.BoxGeometry(1, 1, 1)
@@ -334,11 +334,11 @@ function makeRobot() {
 
 // ---------- Gardener: same voxel shell, different silhouette ----------
 const G_STATES = [
-  { k: 'scan', name: '扫描', color: '#ece7da' },
-  { k: 'move', name: '移动', color: '#c98a2b' },
-  { k: 'plant', name: '种植', color: '#7fa36b' },
-  { k: 'build', name: '建造', color: '#c98a2b' },
-  { k: 'blocked', name: '受阻', color: '#9c3d22' },
+  { k: 'scan', name: 'Scan', color: '#ece7da' },
+  { k: 'move', name: 'Move', color: '#c98a2b' },
+  { k: 'plant', name: 'Plant', color: '#7fa36b' },
+  { k: 'build', name: 'Build', color: '#c98a2b' },
+  { k: 'blocked', name: 'Blocked', color: '#9c3d22' },
 ]
 function orbShell(put, lamp, band) {
   for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) for (let z = -4; z <= 4; z++) {
@@ -421,20 +421,20 @@ function makeGardener(kind) {
   return { obj: root, tick }
 }
 const GARDENERS = [
-  { k: 'G1', name: '同壳换色', d: '和 Miner 完全同形，只把腰带和扫描环换成苔绿色，顶上长两颗芽，下方钻头换成播种嘴。', spec: [['与 Miner 的差别', '颜色 + 顶芽 + 播种嘴'], ['碰撞', '球 r ≈ 0.10']], pro: ['最省事，一套代码换材质', '近看很清楚是同一个公司的产品'], con: ['轨道视角下几乎只能靠颜色分辨，环的轮廓和 Miner 一样'] },
-  { k: 'G2', name: '竖环播种球', d: '扫描环立起来，绕水平轴转动，环上挂四颗种子舱。Miner 像「土星」，Gardener 像「陀螺仪」。', spec: [['与 Miner 的差别', '环竖起 + 种子舱 + 播种嘴'], ['碰撞', '球 r ≈ 0.11']], pro: ['轮廓差别大，轨道视角下也能分开', '零件和 Miner 共用，只是环的方向不同'], con: ['竖环在建造时会挡住一部分桁架'], tag: '推荐' },
-  { k: 'G3', name: '背篓工匠', d: '球体后面背一个装着种子的方块篓，两侧伸出两只体素小臂，种植和建造时会动。', spec: [['与 Miner 的差别', '背篓 + 双臂，没有环'], ['碰撞', '包围球 r ≈ 0.13']], pro: ['「会干活的手」最能读出「建造」', '不对称的轮廓，一看就不是 Miner'], con: ['外形更复杂，包围球变大', '有前后之分，移动时最好转向'] },
-  { k: 'G4', name: '叶冠球', d: '头顶一圈八片可开合的叶片：平时半开，种植时贴下，受阻时竖起合拢，像一朵花。', spec: [['与 Miner 的差别', '叶冠代替环 + 播种嘴'], ['碰撞', '球 r ≈ 0.10']], pro: ['最有「生命」的感觉', '叶片开合本身就是状态显示'], con: ['偏可爱，和 Miner 的工业感差距较大', '叶片很薄，远看容易消失'] },
+  { k: 'G1', name: 'Same shell, new colour', d: 'Exactly the same shape as the Miner; only the belt and the scan ring change to moss green, two sprouts grow on top, and the drill below becomes a seeding nozzle.', spec: [['Difference from the Miner', 'Colour + top sprouts + seeding nozzle'], ['Collision', 'Sphere r ≈ 0.10']], pro: ['The least work: one set of code, a swapped material', 'Up close it is clearly a product of the same company'], con: ['From orbit it can be told apart almost only by colour, and the ring outline is the same as the Miner\'s'] },
+  { k: 'G2', name: 'Vertical-ring seeder', d: 'The scan ring stands upright and turns about a horizontal axis, with four seed pods hung on it. The Miner is like "Saturn" and the Gardener like a "gyroscope".', spec: [['Difference from the Miner', 'Upright ring + seed pods + seeding nozzle'], ['Collision', 'Sphere r ≈ 0.11']], pro: ['A big difference in outline, still separable from orbit', 'Parts shared with the Miner; only the ring direction differs'], con: ['The upright ring blocks part of the truss while building'], tag: 'Recommended' },
+  { k: 'G3', name: 'Backpack Artisan', d: 'A square basket of seeds is carried behind the sphere, with two small voxel arms out at the sides, which move when planting and building.', spec: [['Difference from the Miner', 'Backpack + two arms, no ring'], ['Collision', 'Bounding sphere r ≈ 0.13']], pro: ['"Hands that work" read best as "building"', 'An asymmetric outline that is plainly not a Miner'], con: ['A more complex shape and a bigger bounding sphere', 'It has a front and back, so it is best to turn when moving'] },
+  { k: 'G4', name: 'Leaf-crown sphere', d: 'A ring of eight openable leaves on the head: half open normally, folded down when planting, standing up and closing when blocked, like a flower.', spec: [['Difference from the Miner', 'Leaf crown in place of the ring + seeding nozzle'], ['Collision', 'Sphere r ≈ 0.10']], pro: ['The strongest feeling of "life"', 'The leaves opening and closing are themselves the state display'], con: ['Leans cute, far from the Miner\'s industrial feel', 'The leaves are thin and easily vanish from a distance'] },
 ]
 
 
 // ---------- Builder: voxel shell with an earthworks tool ----------
 const B_STATES = [
-  { k: 'scan', name: '勘测', color: '#ece7da' },
-  { k: 'move', name: '移动', color: '#c98a2b' },
-  { k: 'fill', name: '填充', color: '#c98a2b' },
-  { k: 'flatten', name: '铲平', color: '#c98a2b' },
-  { k: 'blocked', name: '受阻', color: '#9c3d22' },
+  { k: 'scan', name: 'Survey', color: '#ece7da' },
+  { k: 'move', name: 'Move', color: '#c98a2b' },
+  { k: 'fill', name: 'Fill', color: '#c98a2b' },
+  { k: 'flatten', name: 'Level', color: '#c98a2b' },
+  { k: 'blocked', name: 'Blocked', color: '#9c3d22' },
 ]
 const B_BODY = {
   B1: (hold, lamp) => {
@@ -521,10 +521,10 @@ function makeBuilder(kind) {
   return { obj: root, tick }
 }
 const BUILDERS = [
-  { k: 'B1', name: '压路滚筒球', d: '球体下方挂一根方块滚筒，铲平时滚筒转动压过地面。', spec: [['轮廓', '球 + 横向滚筒'], ['碰撞', '包围球 r ≈ 0.12']], pro: ['「铲平」最好读，一看就是压路机', '滚筒转动本身就是工作中的信号'], con: ['填充时没有明显的工具，要靠落下的方块表现', '滚筒和 Miner 的钻头都在下方，远看有点像'] },
-  { k: 'B2', name: '吊斗漏斗', d: '球体坐在一个装满碎石的方块漏斗上。填充时碎石从漏斗口落下，铲平时用漏斗的平底压。', spec: [['轮廓', '上球下锥，沙漏形'], ['碰撞', '胶囊 r ≈ 0.10，高 0.36']], pro: ['沙漏轮廓和环、背篓都完全不同', '漏斗里看得见料，「搬运材料」一目了然'], con: ['最高的一台，包围形状从球变成胶囊'], tag: '推荐' },
-  { k: 'B3', name: '推土铲', d: '球体前方装一块宽方块铲板，填充时铲板上扬，铲平时铲板压低前推。', spec: [['轮廓', '球 + 前方宽板'], ['碰撞', '包围球 r ≈ 0.14']], pro: ['最像工程车辆', '铲板角度直接显示是在填还是在铲'], con: ['有前后之分，需要转向', '宽板在远处可能和 Miner 的水平环混淆'] },
-  { k: 'B4', name: '三脚夯机', d: '三条方块腿撑在地上，中间一根夯锤上下敲击。工作时站着，不再悬浮。', spec: [['轮廓', '球 + 三脚架'], ['碰撞', '包围球 r ≈ 0.15']], pro: ['轮廓最特别，三台机器人里最不会认错', '站住干活和悬浮移动形成节奏'], con: ['和「机器人悬浮」的设计不一致', '腿要贴合起伏地形，实现最复杂'] },
+  { k: 'B1', name: 'Road-roller drum sphere', d: 'A square drum hangs below the sphere; when levelling the drum turns and presses the ground.', spec: [['Outline', 'Sphere + horizontal drum'], ['Collision', 'Bounding sphere r ≈ 0.12']], pro: ['"Levelling" reads best: it is plainly a road roller', 'The drum turning is itself a signal of working'], con: ['No clear tool when filling, so it relies on falling cubes', 'The drum and the Miner\'s drill are both below, a little alike from afar'] },
+  { k: 'B2', name: 'Hopper funnel', d: 'The sphere sits on a square funnel full of rubble. When filling, the rubble drops from the funnel mouth; when levelling, the funnel\'s flat bottom presses.', spec: [['Outline', 'Sphere above, cone below, hourglass shape'], ['Collision', 'Capsule r ≈ 0.10, height 0.36']], pro: ['The hourglass outline is quite different from the ring and the backpack', 'The material can be seen in the funnel, so "carrying material" is plain at a glance'], con: ['The tallest of the three, and the bounding shape changes from a sphere to a capsule'], tag: 'Recommended' },
+  { k: 'B3', name: 'Bulldozer blade', d: 'A wide square blade is fitted in front of the sphere; when filling the blade tilts up, and when levelling the blade goes low and pushes forward.', spec: [['Outline', 'Sphere + wide plate in front'], ['Collision', 'Bounding sphere r ≈ 0.14']], pro: ['The most like a construction vehicle', 'The blade angle shows directly whether it is filling or cutting'], con: ['It has a front and back and needs to turn', 'From far away the wide plate may be confused with the Miner\'s horizontal ring'] },
+  { k: 'B4', name: 'Tripod rammer', d: 'Three square legs brace on the ground with a rammer hammer striking up and down in the middle. It stands to work and no longer floats.', spec: [['Outline', 'Sphere + tripod'], ['Collision', 'Bounding sphere r ≈ 0.15']], pro: ['The most distinctive outline, the least likely to be mistaken among the three robots', 'Standing to work against floating while moving makes a rhythm'], con: ['Inconsistent with the design of "robots float"', 'The legs must fit the uneven terrain, the most complex to implement'] },
 ]
 
 // ---------- locked components ----------
@@ -613,10 +613,10 @@ LOCK.resB = () => {
 
 // ---------- planet surface: contour shader (surface C) with work-area uniforms ----------
 const ATMO_COLORS = [
-  { k: 'cool', name: '冷灰', hex: '#9fadb5' },
-  { k: 'dust', name: '尘土', hex: '#c2ad8f' },
-  { k: 'rose', name: '灰玫', hex: '#b9a1a2' },
-  { k: 'graphite', name: '石墨', hex: '#7d7b77' },
+  { k: 'cool', name: 'Cool grey', hex: '#9fadb5' },
+  { k: 'dust', name: 'Dust', hex: '#c2ad8f' },
+  { k: 'rose', name: 'Grey rose', hex: '#b9a1a2' },
+  { k: 'graphite', name: 'Graphite', hex: '#7d7b77' },
 ]
 const atmoU = { color: { value: new THREE.Color(ATMO_COLORS[0].hex) }, strength: { value: 0.23 } }
 const makeArea = (dir, ang, mode) => ({ dir: { value: dir.clone().normalize() }, ang: { value: ang }, mode: { value: mode } })
@@ -710,13 +710,13 @@ function layered(n, seed, place, speeds = [0.03, 0.012]) {
   return { group: g, movers: [{ o: a, s: speeds[0] }, { o: b, s: speeds[1] }] }
 }
 const ATMOS = [
-  { k: 'C', name: '点阵（上一版）', d: '点按完美球壳撒开，外轮廓是一个正圆。留作对照。', spec: [['点数', '≈ 4200'], ['外形', '球壳']], pro: ['最均匀'], con: ['太规则，像一层罩子'],
+  { k: 'C', name: 'Dot matrix (previous version)', d: 'Dots are scattered over a perfect spherical shell, and the outer outline is a perfect circle. Kept for comparison.', spec: [['Points', '≈ 4200'], ['Shape', 'Spherical shell']], pro: ['The most even'], con: ['Too regular, like a cover'],
     build: () => { const g = new THREE.Group(), { inner, outer } = scatter(4200, 77, (d, r) => 2.38 + expo(r, 0.17)); const p = pointsFrom([...inner, ...outer]); g.add(p); return { group: g, movers: [{ o: p, s: 0.02 }] } } },
-  { k: 'C1', name: '贴地起伏', d: '每个点的高度从它下方的地表算起，所以大气外轮廓跟着山和谷一起起伏。', spec: [['点数', '≈ 4200'], ['高度', '地表 + e^(−h/0.13)']], pro: ['轮廓不再是正圆，和星球形状一致', '低洼处显得更「满」'], con: ['整体仍然均匀，没有聚散'],
+  { k: 'C1', name: 'Ground-hugging relief', d: 'Each point\'s height is measured from the ground beneath it, so the atmosphere\'s outer outline rises and falls with the hills and valleys.', spec: [['Points', '≈ 4200'], ['Height', 'Ground + e^(−h/0.13)']], pro: ['The outline is no longer a perfect circle and matches the planet\'s shape', 'Low-lying spots look "fuller"'], con: ['Still even overall, with no gathering and scattering'],
     build: () => layered(4200, 78, (d, r) => planetRadius(d) + 0.02 + expo(r, 0.13)) },
-  { k: 'C2', name: '团块尘云', d: '用低频噪声决定哪里有尘、哪里没有，尘多的地方也飘得更高。一侧是厚厚的尘团，另一侧几乎是空的。', spec: [['点数', '≈ 3600'], ['分布', '噪声遮罩 + 浓处更高']], pro: ['最不规则，有「尘暴」的感觉', '疏密节奏对应 design §14「这里密、那里疏」'], con: ['空的那一侧看起来像没有大气'],
+  { k: 'C2', name: 'Clumpy dust cloud', d: 'Low-frequency noise decides where there is dust and where there is none, and where the dust is thick it also drifts higher. One side is a thick dust mass and the other is almost empty.', spec: [['Points', '≈ 3600'], ['Distribution', 'Noise mask + higher where dense']], pro: ['The most irregular, with the feel of a "dust storm"', 'The rhythm of thick and thin matches design §14, "dense here, sparse there"'], con: ['The empty side looks as if it has no atmosphere'],
     build: () => layered(3600, 79, (d, r) => { const m = noise3(d.x * 2 + 7, d.y * 2, d.z * 2 + 3); if (r() > smooth(0.42, 0.68, m)) return null; return 2.36 + expo(r, 0.06 + 0.3 * m * m) }) },
-  { k: 'C3', name: '风带拖尾', d: '点变成沿经度方向的短线，聚在几条纬度带里，每条带以不同速度转动，像风带。', spec: [['短线', '≈ 1800 条，长 0.03–0.1'], ['分带', '6 条，转速各不相同']], pro: ['看得出风向和流动', '转动时的星球最有「活」的感觉'], con: ['线比点更显眼，10% 浓度下也可能抢戏', '方向感很强，有点像气象图'],
+  { k: 'C3', name: 'Wind-band trails', d: 'The points become short lines along the longitude, gathered into a few latitude bands, each turning at a different speed, like wind bands.', spec: [['Short lines', '≈ 1800, length 0.03–0.1'], ['Bands', '6, each with its own rotation speed']], pro: ['The direction of the wind and the flow can be seen', 'A turning planet feels most "alive"'], con: ['The lines are more conspicuous than dots and may steal the scene even at 10% density', 'A strong sense of direction, a little like a weather map'],
     build: () => {
       const g = new THREE.Group(), r = rng(80), bands = Array.from({ length: 6 }, () => [])
       for (let i = 0; i < 1800;) {
@@ -735,7 +735,7 @@ const ATMOS = [
       })
       g.add(irregularHalo(0.5)); return { group: g, movers }
     } },
-  { k: 'C4', name: '贴地 + 团块', d: 'C1 和 C2 合在一起：高度跟着地形，密度跟着噪声，薄的地方也保留一层稀疏的点。内外两层以不同速度漂移。', spec: [['点数', '≈ 4200'], ['分布', '地表高度 + 噪声遮罩（最低 15%）']], pro: ['不规则但不会出现「完全没有大气」的一侧', '两层速度不同，轮廓会慢慢变化'], con: ['参数最多，进游戏时要调'], tag: '推荐',
+  { k: 'C4', name: 'Ground-hugging + clumps', d: 'C1 and C2 together: height follows the terrain, density follows the noise, and the thin places keep a layer of sparse points. The inner and outer layers drift at different speeds.', spec: [['Points', '≈ 4200'], ['Distribution', 'Ground height + noise mask (minimum 15%)']], pro: ['Irregular, yet no side with "no atmosphere at all"', 'The two layers at different speeds make the outline change slowly'], con: ['The most parameters, to be tuned when it goes into the game'], tag: 'Recommended',
     build: () => layered(4200, 81, (d, r) => { const m = noise3(d.x * 2 + 7, d.y * 2, d.z * 2 + 3); if (r() > 0.15 + 0.85 * smooth(0.4, 0.66, m)) return null; return planetRadius(d) + 0.02 + expo(r, 0.05 + 0.24 * m) }) },
 ]
 function syncAtmoMaterials() { for (const { m, base } of pointMats) { m.color.copy(atmoU.color.value); m.opacity = Math.min(1, base * atmoU.strength.value) } }
@@ -744,21 +744,21 @@ function syncAtmoMaterials() { for (const { m, base } of pointMats) { m.color.co
 function areaFrame(centre) { const c = centre.clone().normalize(); const t1 = (Math.abs(c.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).cross(c).normalize(); return { c, t1, t2: c.clone().cross(t1) } }
 function circleDir(f, a, ang) { return f.c.clone().multiplyScalar(Math.cos(ang)).addScaledVector(f.t1, Math.cos(a) * Math.sin(ang)).addScaledVector(f.t2, Math.sin(a) * Math.sin(ang)).normalize() }
 const AREAS = [
-  { k: 'A', name: '虚线圈（现状）', d: '贴地的石墨虚线圈。上一版的做法，留作对照。', spec: [['元素', '1 条虚线']], pro: ['边界最明确'], con: ['在起伏地形上虚线断得不均匀，显得廉价'], mode: 0,
+  { k: 'A', name: 'Dashed ring (current)', d: 'A graphite dashed ring hugging the ground. The previous version\'s approach, kept for comparison.', spec: [['Elements', '1 dashed line']], pro: ['The clearest boundary'], con: ['On uneven terrain the dashes break unevenly and look cheap'], mode: 0,
     build: (f) => { const pts = []; for (let i = 0; i <= 128; i++) pts.push(surfPoint(circleDir(f, i / 128 * Math.PI * 2, AREA_ANG), 0.012)); const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: '#2b2a27', dashSize: 0.05, gapSize: 0.035 })); l.computeLineDistances(); return l } },
-  { k: 'B', name: '点阵圈', d: '边界是一圈等距小点，四个方位各有一个大点。和点阵大气用同一种语言。', spec: [['元素', '72 小点 + 4 大点']], pro: ['和大气、扫描点统一', '在起伏地形上也很均匀'], con: ['点太小时，轨道视角下会消失'], mode: 0,
+  { k: 'B', name: 'Dot ring', d: 'The boundary is a ring of equally spaced small dots, with one large dot at each of the four compass points. It uses the same language as the dot-matrix atmosphere.', spec: [['Elements', '72 small dots + 4 large dots']], pro: ['Matches the atmosphere and the scan dots', 'Even on uneven terrain too'], con: ['When the dots are small they vanish from orbit view'], mode: 0,
     build: (f) => { const g = new THREE.Group(), small = [], big = []
       for (let i = 0; i < 72; i++) (i % 18 === 0 ? big : small).push(surfPoint(circleDir(f, i / 72 * Math.PI * 2, AREA_ANG), 0.012))
       g.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(small), new THREE.PointsMaterial({ color: '#2b2a27', size: 3, sizeAttenuation: false })))
       g.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(big), new THREE.PointsMaterial({ color: '#2b2a27', size: 7, sizeAttenuation: false }))); return g } },
-  { k: 'C', name: '测量角标', d: '不画完整的圈，只在四角画短弧，在四个方位画刻度，像测绘图上的取景框。', spec: [['元素', '4 段弧 + 4 条刻度']], pro: ['最像仪器，最「工程」', '线少，不会切碎地形'], con: ['边界要靠脑补，没有完整的圈'], mode: 0,
+  { k: 'C', name: 'Survey corner marks', d: 'No full ring is drawn; short arcs are drawn at the four corners and ticks at the four compass points, like the viewfinder on a survey drawing.', spec: [['Elements', '4 arcs + 4 ticks']], pro: ['The most like an instrument, the most "engineered"', 'Few lines, so it does not chop up the terrain'], con: ['The boundary has to be imagined, as there is no full ring'], mode: 0,
     build: (f) => { const segs = [], mat = new THREE.LineBasicMaterial({ color: '#2b2a27' })
       for (let q = 0; q < 4; q++) { const a0 = Math.PI / 4 + q * Math.PI / 2; for (let i = 0; i < 12; i++) { const a = a0 - 0.22 + i / 12 * 0.44, b = a0 - 0.22 + (i + 1) / 12 * 0.44; segs.push(surfPoint(circleDir(f, a, AREA_ANG), 0.012), surfPoint(circleDir(f, b, AREA_ANG), 0.012)) } }
       for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; segs.push(surfPoint(circleDir(f, a, AREA_ANG * 0.88), 0.012), surfPoint(circleDir(f, a, AREA_ANG * 1.12), 0.012)) }
       return new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(segs), mat) } },
-  { k: 'D', name: '等高线加深', d: '不另画标记。圈内的等高线加密一倍并加深，地面略暗；圈外的等高线变淡；边界本身就是一条和等高线一样细的线。工作区就是「被测绘过的那一块」。', spec: [['元素', '只改地表着色器，圈内线距 0.0225'], ['依赖', '地表 C 等高线']], pro: ['最融入地形，不会显得像贴上去的 UI', '机器人挖出的坑在圈内会出现密集的深色等高线'], con: ['边界比其他方案柔和，地形平坦时不太明显'], mode: 1, tag: '推荐',
+  { k: 'D', name: 'Deepened contour lines', d: 'No separate marker is drawn. Inside the circle the contour lines are made twice as dense and darker and the ground a little darker; outside the circle the contours get paler; the boundary itself is a line as thin as a contour. The work area is "the patch that has been surveyed".', spec: [['Elements', 'Only the surface shader changes, line spacing 0.0225 inside the circle'], ['Depends on', 'Surface C contour lines']], pro: ['Blends into the terrain best and does not look like UI stuck on', 'Pits the robot digs show dense dark contours inside the circle'], con: ['A softer boundary than the other options, and less obvious on flat terrain'], mode: 1, tag: 'Recommended',
     build: () => new THREE.Group() },
-  { k: 'E', name: '体素网格', d: '圈内铺一层按体素间距 0.095 的细网格，贴着地形。玩家能直接看到机器人工作的「单位」。', spec: [['元素', '网格线，间距 0.095']], pro: ['直接显示体素尺度，和体素机器人呼应'], con: ['线多，容易和等高线打架'], mode: 0,
+  { k: 'E', name: 'Voxel grid', d: 'A fine grid at the voxel spacing of 0.095 is laid inside the circle, hugging the terrain. The player can see directly the "unit" the robots work in.', spec: [['Elements', 'Grid lines, spacing 0.095']], pro: ['Shows the voxel scale directly and echoes the voxel robots'], con: ['Many lines, which easily clash with the contours'], mode: 0,
     build: (f) => { const segs = [], half = Math.sin(AREA_ANG) * 2.1, n = Math.ceil(half / VOXEL)
       for (const [ta, tb] of [[f.t1, f.t2], [f.t2, f.t1]]) for (let j = -n; j <= n; j++) {
         let prev = null
@@ -812,13 +812,13 @@ if (renderer) renderer.setSize(CW, CH, false)
 const cards = []
 function makeCard(host, { id, letter, title, tag, d, spec, pro, con, pickable, onPick, withState }) {
   const el = document.createElement('article'); el.className = 'card'; el.id = id
-  el.innerHTML = `<div class="vis"><canvas width="${CW}" height="${CH}" aria-label="${title}，可拖动旋转"></canvas>${withState ? '<span class="state"><i></i><b>—</b></span>' : ''}</div>
+  el.innerHTML = `<div class="vis"><canvas width="${CW}" height="${CH}" aria-label="${title}, drag to rotate"></canvas>${withState ? '<span class="state"><i></i><b>—</b></span>' : ''}</div>
     <div class="card-title"><span class="letter">${letter}</span><h3>${title}</h3>${tag ? `<span class="tag">${tag}</span>` : ''}</div>
     <div class="card-body"><p>${d}</p>
       ${spec ? `<dl class="spec">${spec.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''}
       ${pro ? `<div class="pc">${pro.map((t) => `<span class="pro">${t}</span>`).join('')}${con.map((t) => `<span class="con">${t}</span>`).join('')}</div>` : ''}
     </div>
-    ${pickable ? `<button type="button" class="pick" id="${id}-pick">选择 ${letter}</button>` : '<span></span>'}`
+    ${pickable ? `<button type="button" class="pick" id="${id}-pick">Choose ${letter}</button>` : '<span></span>'}`
   host.appendChild(el)
   if (pickable) el.querySelector('.pick').addEventListener('click', onPick)
   return el
@@ -845,16 +845,16 @@ for (const g of BUILDERS) {
 }
 // locked cards
 const LOCKED = [
-  { k: 'E', id: 'robot', title: 'Miner E · 体素浮游球', d: '0.02 体素的中空球体，方块扫描环，阶梯钻头。碰撞是 r ≈ 0.10 的球，不需要计算朝向。', cam: { pos: [0.42, 0.3, 0.44], look: [0, 0.11, 0] }, state: true },
-  { k: 'G3', id: 'gardener', title: 'Gardener G3 · 背篓工匠', d: '背着种子篓、两侧有体素小臂。种植地衣和线枝，建造桁架塔。', cam: { pos: [0.5, 0.36, 0.54], look: [0, 0.21, 0] }, state: true },
-  { k: 'A', id: 'vegA', title: '植被 A · 地衣斑', d: '贴地低饱和斑块，单斑 0.02–0.06，存成表面点列表。', cam: { pos: [0.5, 0.42, 0.55], look: [0, 0.02, 0] } },
-  { k: 'D', id: 'vegD', title: '植被 D · 程序化线枝', d: 'L-system 分叉枝，高 0.18–0.28，逐级生长。', cam: { pos: [0.5, 0.42, 0.55], look: [0, 0.08, 0] } },
-  { k: 'A', id: 'antA', title: '天线 A · 桁架塔', d: '高 0.45 的三角桁架，顶部小碟和闪烁灯。', cam: { pos: [0.85, 0.5, 0.9], look: [0, 0.23, 0] } },
-  { k: 'B', id: 'resB', title: '资源 B · 晶簇', d: '每个矿床 6–10 颗晶体，r 0.035–0.07，按晶体逐个采集。', cam: { pos: [1.3, 0.95, 1.45], look: [0, 0, 0] } },
-  { k: 'C', id: 'surface', title: '地表 C · 等高线 + 工作区 D', d: '高度 + 坡度明暗，每 0.045 一条等高线。工作区内线距加密一倍并加深，边界是一条细线。', cam: { pos: [0, 0.9, 6.2], look: [0, 0, 0] } },
+  { k: 'E', id: 'robot', title: 'Miner E · Voxel floating sphere', d: 'A hollow sphere of 0.02 voxels, a square scan ring and a stepped drill. Collision is a sphere of r ≈ 0.10, so no heading needs to be computed.', cam: { pos: [0.42, 0.3, 0.44], look: [0, 0.11, 0] }, state: true },
+  { k: 'G3', id: 'gardener', title: 'Gardener G3 · Backpack Artisan', d: 'Carries a seed basket on its back with small voxel arms at the sides. Plants lichen and branching twigs, and builds the truss tower.', cam: { pos: [0.5, 0.36, 0.54], look: [0, 0.21, 0] }, state: true },
+  { k: 'A', id: 'vegA', title: 'Vegetation A · Lichen patches', d: 'Low-saturation patches hugging the ground, each 0.02–0.06, stored as a list of surface points.', cam: { pos: [0.5, 0.42, 0.55], look: [0, 0.02, 0] } },
+  { k: 'D', id: 'vegD', title: 'Vegetation D · Procedural branching twigs', d: 'L-system forked branches, height 0.18–0.28, growing level by level.', cam: { pos: [0.5, 0.42, 0.55], look: [0, 0.08, 0] } },
+  { k: 'A', id: 'antA', title: 'Antenna A · Truss tower', d: 'A triangular truss 0.45 high, with a small dish and a blinking light on top.', cam: { pos: [0.85, 0.5, 0.9], look: [0, 0.23, 0] } },
+  { k: 'B', id: 'resB', title: 'Resource B · Crystal cluster', d: '6–10 crystals per deposit, r 0.035–0.07, collected crystal by crystal.', cam: { pos: [1.3, 0.95, 1.45], look: [0, 0, 0] } },
+  { k: 'C', id: 'surface', title: 'Surface C · Contour lines + work area D', d: 'Height + slope shading, one contour line every 0.045. Inside the work area the line spacing is twice as dense and darker, and the boundary is a thin line.', cam: { pos: [0, 0.9, 6.2], look: [0, 0, 0] } },
 ]
 for (const l of LOCKED) {
-  const el = makeCard(document.querySelector('.cards[data-cat="locked"]'), { id: `card-locked-${l.id}`, letter: l.k, title: l.title, tag: '已定', d: l.d, withState: l.state })
+  const el = makeCard(document.querySelector('.cards[data-cat="locked"]'), { id: `card-locked-${l.id}`, letter: l.k, title: l.title, tag: 'Decided', d: l.d, withState: l.state })
   const scene = new THREE.Scene(); scene.background = new THREE.Color(l.id === 'surface' ? '#F3F1EB' : '#FBFAF6'); lights(scene, l.id === 'surface' ? 3.2 : 0.7)
   let b
   if (l.id === 'robot') b = makeRobot()
@@ -925,8 +925,8 @@ function heroSize() {
 }
 function updateReadout(h) {
   const dist = state.view === 'orbit' ? 8 : 4.0, k = h / (2 * (dist - R_PLANET) * Math.tan(THREE.MathUtils.degToRad(21)))
-  document.getElementById('readout').textContent = `此画布高 ${Math.round(h)} px，正面地表 1 单位 ≈ ${Math.round(k)} px · 体素 ≈ ${(VOXEL * k).toFixed(1)} px · 机器人 ≈ ${Math.round(0.21 * k)} px · 工作区直径 ≈ ${Math.round(2 * Math.sin(AREA_ANG) * R_PLANET * k)} px`
-  document.getElementById('heroTag').textContent = state.view === 'orbit' ? '轨道视角（游戏默认相机）· 拖动旋转' : '近景 · 拖动旋转'
+  document.getElementById('readout').textContent = `This canvas is ${Math.round(h)} px high, 1 unit of front-facing ground ≈ ${Math.round(k)} px · voxel ≈ ${(VOXEL * k).toFixed(1)} px · robot ≈ ${Math.round(0.21 * k)} px · work-area diameter ≈ ${Math.round(2 * Math.sin(AREA_ANG) * R_PLANET * k)} px`
+  document.getElementById('heroTag').textContent = state.view === 'orbit' ? 'Orbit view (the game\'s default camera) · drag to rotate' : 'Close-up · drag to rotate'
 }
 function aimNear() { if (!hero) return; const d = new THREE.Vector3(...SLOT.robot).normalize(); hero.yaw = Math.atan2(d.x, d.z); hero.pitch = Math.asin(d.y) * 0.8 }
 if (renderer) {
@@ -938,20 +938,20 @@ if (renderer) {
     heroCanvas.addEventListener('pointerup', () => { drag = null }); heroCanvas.addEventListener('pointercancel', () => { drag = null })
   }
 } else {
-  document.querySelector('.hero').innerHTML = '<p class="fallback">这个浏览器没有启用 WebGL，3D 预览无法显示。文字说明和选择功能仍然可以用。</p>'
+  document.querySelector('.hero').innerHTML = '<p class="fallback">This browser has WebGL disabled, so the 3D preview cannot be shown. The text and the selection functions still work.</p>'
 }
 
 // ---------- UI sync ----------
 const swHost = document.getElementById('atmoColors')
 for (const c of ATMO_COLORS) {
-  const b = document.createElement('button'); b.type = 'button'; b.id = `atmo-${c.k}`; b.style.background = c.hex; b.title = c.name; b.setAttribute('aria-label', `大气色：${c.name}`)
+  const b = document.createElement('button'); b.type = 'button'; b.id = `atmo-${c.k}`; b.style.background = c.hex; b.title = c.name; b.setAttribute('aria-label', `Atmosphere colour: ${c.name}`)
   b.addEventListener('click', () => { state.color = c.k; refresh() }); swHost.appendChild(b)
 }
 function setPressed(segId, attr, val) { document.querySelectorAll(`#${segId} button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === val))) }
-const MODE_NAME = { solid: '实体', outline: '实体+描边', line: '线稿' }
+const MODE_NAME = { solid: 'Solid', outline: 'Solid+outline', line: 'Line art' }
 function selectionText() {
   const g = BUILDERS.find((x) => x.k === state.builder), a = ATMOS.find((x) => x.k === state.atmo), c = ATMO_COLORS.find((x) => x.k === state.color)
-  return `Builder ${g.k} ${g.name}；已定：Miner E 体素浮游球、Gardener G3 背篓工匠、大气 ${a.k}（${c.name} ${state.strength}%）、工作区 D、地表 C、渲染 ${MODE_NAME[state.mode]}、植被 A+D、天线 A、资源 B`
+  return `Builder ${g.k} ${g.name}; decided: Miner E voxel floating sphere, Gardener G3 Backpack Artisan, atmosphere ${a.k} (${c.name} ${state.strength}%), work area D, surface C, rendering ${MODE_NAME[state.mode]}, vegetation A+D, antenna A, resource B`
 }
 function refresh() {
   atmoU.color.value.set(ATMO_COLORS.find((x) => x.k === state.color).hex); atmoU.strength.value = state.strength / 100
@@ -978,9 +978,9 @@ document.getElementById('xray').addEventListener('change', (e) => { state.xray =
 document.getElementById('area').addEventListener('change', (e) => { state.area = e.target.checked; refresh() })
 document.getElementById('copyBtn').addEventListener('click', async (e) => {
   const text = selectionText(), btn = e.currentTarget
-  try { await navigator.clipboard.writeText(text); btn.textContent = '已复制' }
-  catch { const ta = document.getElementById('copyArea'); ta.value = text; ta.select(); try { document.execCommand('copy'); btn.textContent = '已复制' } catch { btn.textContent = '请手动复制' } }
-  setTimeout(() => { btn.textContent = '复制选择' }, 1600)
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied' }
+  catch { const ta = document.getElementById('copyArea'); ta.value = text; ta.select(); try { document.execCommand('copy'); btn.textContent = 'Copied' } catch { btn.textContent = 'Copy it by hand' } }
+  setTimeout(() => { btn.textContent = 'Copy selection' }, 1600)
 })
 
 // ---------- loop ----------
@@ -1010,7 +1010,7 @@ function frame(now) {
     for (const m of hero.movers) m.o.rotation.y = t * m.s
     const st = hero.robot.tick(t); const gs = hero.gardener?.tick(t + 1.2); const bs = hero.builder?.tick(t + 3.6); for (const b of hero.items) b.tick(t)
     const el = document.getElementById('heroState'); if (el.dataset.k !== st.k) { el.dataset.k = st.k }
-    if (gs && bs) el.textContent = `Miner：${st.name} · Builder：${bs.name} · Gardener：${gs.name}`
+    if (gs && bs) el.textContent = `Miner: ${st.name} · Builder: ${bs.name} · Gardener: ${gs.name}`
     hero.r.render(hero.scene, hero.cam)
     if (!frame.readoutAt || now - frame.readoutAt > 500) { updateReadout(h); frame.readoutAt = now }
   }

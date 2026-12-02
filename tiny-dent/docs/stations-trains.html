@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>车站与星际列车</title>
+<title>Stations and Interplanetary Trains</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Outfit:wght@400;500;600&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -12,8 +12,8 @@
 :root {
   --paper: #F3F1EB; --card: #FBFAF6; --ink: #353632; --ink-soft: #62635c; --line: #d6d3ca; --accent: #c98a2b;
   --font-title: 'Audiowide', 'Outfit', ui-sans-serif, sans-serif;
-  --font-display: 'Outfit', 'Noto Sans SC', ui-sans-serif, sans-serif;
-  --font-ui: 'Bricolage Grotesque', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Outfit', ui-sans-serif, sans-serif;
+  --font-ui: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   --ease: cubic-bezier(0.2, 0, 0, 1);
   color-scheme: light;
 }
@@ -101,19 +101,19 @@ code { font-size: 12.5px; background: var(--paper); border: 1px solid var(--line
 </head>
 <body>
 <div class="app">
-  <section class="stage" aria-label="车站预览">
+  <section class="stage" aria-label="Station preview">
     <header>
-      <h1>Tiny Dent<small>车站与星际列车</small></h1>
-      <p>五种材质的星球各有一座车站，用本地材料造成。列车是公司的，从天上的轨道滑下来停靠。每一站演一趟完整的进出站：先下后上，每种居民按自己的性格候车和上车。</p>
+      <h1>Tiny Dent<small>Stations and Interplanetary Trains</small></h1>
+      <p>Each planet of the five materials has a station built from local material. The train belongs to the company and slides down from the orbit in the sky to stop. Each station plays out a full arrival and departure: off first, then on, and each kind of resident waits for and boards the train according to its own personality.</p>
     </header>
-    <div class="tabs" id="modes" role="group" aria-label="看哪一站"></div>
+    <div class="tabs" id="modes" role="group" aria-label="Which station to look at"></div>
     <div class="canvas-wrap">
-      <canvas id="c" aria-label="车站、列车和居民的 3D 预览"></canvas>
+      <canvas id="c" aria-label="3D preview of the station, the train and the residents"></canvas>
       <div class="phases" id="phases" aria-live="polite"></div>
       <div class="controls">
-        <button type="button" class="btn" id="replay">再来一趟</button>
-        <button type="button" class="btn" id="cut" aria-pressed="false">剖开客车</button>
-        <span class="hint" id="hint">拖动旋转 · 滚轮缩放</span>
+        <button type="button" class="btn" id="replay">Run it again</button>
+        <button type="button" class="btn" id="cut" aria-pressed="false">Cut open the carriage</button>
+        <span class="hint" id="hint">Drag to rotate · scroll to zoom</span>
       </div>
     </div>
   </section>
@@ -128,46 +128,46 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 /* ------------------------------------------------------------------ copied verbatim from the resident guide (creatures-clay.html) */
 const CREATURES = [
-  { id: 'pebble', zh: '石豆', en: 'Facet Pebble', mat: '岩石', swatch: '#bdbab3',
-    keywords: '好奇、合群、胆小', move: '小碎步', robot: '躲进最近的空洞', want: '树下的洞和邻居',
-    persona: '热心肠的小区八卦王。好奇心比胆子大一圈：什么新鲜事都想凑近看，可真有动静，又是第一个躲起来的。',
-    story: 'Ares-9 最早的居民。石豆一直以为自己就是普通石头，直到有一天发现石头不会眨眼。从那以后，它们特别在意“有没有人看见我”：爱串门，爱扎堆晒太阳，还会把捡到的亮晶晶的矿渣放在邻居洞口当见面礼。公司把这颗星球登记成“空无一物”，石豆们并不知道。',
-    up: ['附近有 2 到 4 个同伴，可以扎堆聊天', '自己的洞在冠树底下，有树荫，还能看风景', '附近出现新东西：刚长出的植物、刚停下的机器人（远远地看）', '洞口有邻居送来的矿渣'],
-    down: ['附近一个同伴都没有：孤独，开始一个洞一个洞地串门找伴', '机器人在附近工作：害怕，躲进最近的空洞，机器人走后很久才敢出来', '要走很远才找到新洞：累了，下次出门变慢，坐在洞口发呆', '自己的洞被挖掉：最大的打击，会在原地徘徊很久'],
+  { id: 'pebble', zh: 'Facet Pebble', en: 'Facet Pebble', mat: 'Rock', swatch: '#bdbab3',
+    keywords: 'Curious, sociable, timid', move: 'Tiny quick steps', robot: 'Hides in the nearest hollow', want: 'A hole under a tree, and neighbours',
+    persona: 'The warm-hearted gossip of the neighbourhood. Its curiosity is a size bigger than its courage: it wants to go and look at anything new, yet at the first real disturbance it is the first to hide.',
+    story: 'The earliest residents of Ares-9. The Pebbles always thought they were ordinary stones, until one day they found that stones do not blink. Since then they care a great deal about "whether anyone sees me": they love to visit, love to huddle and sun themselves, and will leave a glittering bit of slag they found at a neighbour’s hole as a greeting gift. The company registered this planet as "empty", and the Pebbles do not know.',
+    up: ['2 to 4 companions nearby, so they can huddle and chat', 'Its own hole is under a crown tree, with shade and a view', 'Something new nearby: a freshly grown plant, a robot that has just stopped (watched from a distance)', 'A neighbour has left slag at the hole'],
+    down: ['Not one companion nearby: lonely, and it starts going from hole to hole looking for company', 'A robot working nearby: afraid, hides in the nearest hollow, and only dares come out long after the robot has gone', 'Has to walk far to find a new hole: tired, slower to go out next time, sits at the hole mouth in a daze', 'Its own hole is dug away: the biggest blow, and it lingers on the spot for a long time'],
     weights: 'fit 0.5 · stable 0.1 · quiet 0.15 · company 0.15 · plants 0.1',
-    actions: [['happy', '开心', '原地小跳三下，眼睛笑成弯月'], ['hide', '害怕', '收腿闭眼，变回一块石头'], ['lonely', '孤独', '左右张望找同伴'], ['tired', '累', '一屁股坐下，眼皮打架']] },
-  { id: 'nut', zh: '螺母哨兵', en: 'Nut Sentinel', mat: '金属', swatch: '#b9bdc2',
-    keywords: '守规矩、记仇、独居', move: '竖起来沿棱边滚', robot: '不躲，站过去瞪着它', want: '一条完整的巡逻路线',
-    persona: '一丝不苟的“社区保安”。爱规矩、爱巡逻、有点官僚，嘴硬心软。它不怕机器人，反而会站出来跟机器人对视。',
-    story: '据说第一家来金属星球开矿的公司掉了一颗螺母。它在导电的地壳里听了几百年无线电，听着听着就长出了一只眼睛。所以哨兵认得公司的机器人，也最记仇。每只哨兵都有一条自己的巡逻路线，每天竖起来沿着棱边滚一圈，滚过的地方就算它的“辖区”。',
-    up: ['巡逻路线平整连贯：它热爱秩序，Builder 平整过的路反而让它开心', '辖区里有天线：它把广播当收音机听，天线越多越安心', '有弹簧草丛：巡逻间隙可以靠着歇一会儿的岗亭', '辖区里没有别的哨兵（领地意识强）'],
-    down: ['巡逻路线被挖断：滚不过去，原地生气，把自己越拧越紧', '机器人挡路：它不躲，会站到机器人面前瞪着；挡太久就罢工，把自己拧进地里', '附近有水或冰：会生锈，走起来嘎吱响，满意度慢慢往下掉', '别的哨兵闯进辖区'],
-    weights: 'fit 0.6 · stable 0.25 · quiet 0 · company 0.15（独居：奖励身边没有同类）',
-    actions: [['patrol', '巡逻', '竖起来，沿着棱边滚过去再滚回来'], ['tune', '调频', '头顶螺栓转圈，像在调收音机'], ['angry', '生气', '眯眼，原地抖着拧紧自己'], ['hide', '罢工', '像拧螺丝一样把自己拧进地里']] },
-  { id: 'stack', zh: '瓶盖堆', en: 'Cap Cairn', mat: '塑料', swatch: '#e29400',
-    keywords: '兴奋、爱收集、群居', move: '蹦跳', robot: '塌成一堆假装是垃圾', want: '更多瓶盖、更多同伴',
-    persona: '永远兴奋的派对动物。爱收集、爱炫耀、爱热闹，一开心就转圈蹦高。心思简单，情绪来得快去得也快。',
-    story: '塑料星球是公司的“回收中心”，瓶盖堆是从回收线上逃出来的。它们相信叠得越高越受尊敬，所以一辈子都在找新瓶盖往头上加，部落里最高的那一堆就是首领。瓶盖花是它们垒给喜欢的人的礼物。',
-    up: ['同伴越多越好：5 只以上就开派对，一起转圈', '捡到新的塑料碎片：Miner 挖出来的碎屑在它们眼里是宝贝，挖掘反而让它们高兴', '附近开满瓶盖花', '地面有起伏可以爬高：站得高显得自己更高'],
-    down: ['落单：会把最上面一层摘下来抱着发呆', '被震动震掉一层：哭完自己一层一层叠回去', 'Builder 把地面压平、把“垃圾”清走：收藏全没了', '瓶盖花被拆'],
-    weights: 'fit 0.5 · stable 0.05 · quiet 0.05 · company 0.3 · plants 0.1（只认瓶盖花）',
-    actions: [['excited', '兴奋', '原地转两圈，然后高高蹦起来'], ['sad', '伤心', '最上面一层掉下来，再自己爬回去'], ['hide', '害怕', '塌成一地瓶盖，假装是垃圾']] },
-  { id: 'fluff', zh: '绒绒', en: 'Fluff', mat: '绒毛', swatch: '#ecd3b3',
-    keywords: '慵懒、恋家、怕冷', move: '滚', robot: '缩成紧紧一小团，线头绷得老长', want: '安静和“被子”',
-    persona: '慵懒的撒娇鬼，一团会眨眼的毛线球。恋家、怕冷、爱睡觉，能滚绝不走。脾气很好，最怕的是“秃”和被人扯线头。',
-    story: '绒毛星球每年换一次毛，掉下来的毛被风搓成线，又一圈圈缠成了毛线球，滚着滚着就睁开了一双棕色的眼睛。身上总有几根线头呲出来，那是它还没缠完的部分。所以绒绒把整颗星球当成妈妈，地上的毛就是它们的被子。公司那句“每季度剪一次星球”，对它们来说就是每三个月被掀一次被子。',
-    up: ['安静：绒毛星球的噪音本来只有一半，它们最喜欢', '附近有雪绒花或毛毡球，像盖了被子', '能晒到太阳（星球朝向恒星的一面）', '和 1 到 2 个同伴挤在一起取暖（太多会热）'],
-    down: ['附近被剪秃：又冷又暴露，会一直发抖', '有噪音：把自己缠得又紧又小，线头全被扯直', '离家太远：懒得走，会一路滚回去', '附近有水：毛一湿就塌，最难受'],
+    actions: [['happy', 'Happy', 'Hops three times on the spot, eyes crinkled like crescent moons'], ['hide', 'Scared', 'Tucks its legs and shuts its eyes, turning back into a stone'], ['lonely', 'Lonely', 'Looks left and right for a companion'], ['tired', 'Tired', 'Plops down, eyelids drooping']] },
+  { id: 'nut', zh: 'Nut Sentinel', en: 'Nut Sentinel', mat: 'Metal', swatch: '#b9bdc2',
+    keywords: 'Rule-keeping, holds grudges, solitary', move: 'Stands up and rolls along an edge', robot: 'Does not hide; stands over and glares at it', want: 'A complete patrol route',
+    persona: 'A meticulous "neighbourhood guard". It loves rules, loves patrolling, is a little bureaucratic, and is tough in speech but soft in heart. It is not afraid of robots, and will step up to face a robot eye to eye.',
+    story: 'It is said that the first company to mine on the metal planet dropped a nut. It listened to radio for hundreds of years in the conducting crust, and while listening grew an eye. So the Sentinels know the company’s robots, and hold the longest grudges. Each Sentinel has its own patrol route, and every day it stands up and rolls a circuit along the edges; the ground it has rolled over counts as its "district".',
+    up: ['A smooth, continuous patrol route: it loves order, and a path the Builder has levelled actually makes it happy', 'An antenna in its district: it listens to the broadcast like a radio, and the more antennas the safer it feels', 'A spring tuft: a sentry box to lean on and rest in between patrols', 'No other Sentinel in the district (a strong sense of territory)'],
+    down: ['The patrol route is dug through: it cannot roll across, gets angry on the spot and tightens itself more and more', 'A robot in the way: it does not hide but stands in front of the robot and glares; if blocked too long it goes on strike and screws itself into the ground', 'Water or ice nearby: it rusts, creaks when it walks, and satisfaction slowly falls', 'Another Sentinel enters the district'],
+    weights: 'fit 0.6 · stable 0.25 · quiet 0 · company 0.15 (solitary: rewards having no one of its kind nearby)',
+    actions: [['patrol', 'Patrol', 'Stands up and rolls along the edge and back again'], ['tune', 'Tune', 'The bolt on its head spins, as if tuning a radio'], ['angry', 'Angry', 'Narrows its eye and shakes in place, tightening itself'], ['hide', 'Strike', 'Screws itself into the ground like a screw']] },
+  { id: 'stack', zh: 'Cap Cairn', en: 'Cap Cairn', mat: 'Plastic', swatch: '#e29400',
+    keywords: 'Excitable, collector, gregarious', move: 'Bounces', robot: 'Collapses into a heap pretending to be rubbish', want: 'More caps, more companions',
+    persona: 'A party animal who is always excited. It loves collecting, loves showing off, loves a crowd, and spins and jumps high when happy. Simple-minded, with feelings that come quickly and go quickly.',
+    story: 'The plastic planet is the company’s "recycling centre", and the Cairns escaped from the recycling line. They believe that the higher you stack the more you are respected, so they spend their whole lives looking for new caps to add to their heads, and the tallest heap in the tribe is the chief. A cap flower is a gift they build for someone they like.',
+    up: ['The more companions the better: with 5 or more they hold a party and spin together', 'Finding new bits of plastic: the debris the Miner digs out is treasure in their eyes, so digging actually makes them happy', 'Cap flowers in bloom nearby', 'Uneven ground to climb: standing high makes it look even taller'],
+    down: ['Left alone: takes the top layer off and hugs it in a daze', 'Shaken by a tremor and a layer knocked off: after crying it stacks itself back up layer by layer', 'The Builder presses the ground flat and clears away the "rubbish": the collection is gone', 'A cap flower is torn down'],
+    weights: 'fit 0.5 · stable 0.05 · quiet 0.05 · company 0.3 · plants 0.1 (it only recognises cap flowers)',
+    actions: [['excited', 'Excited', 'Spins twice on the spot, then jumps high'], ['sad', 'Sad', 'The top layer falls off, and it climbs back by itself'], ['hide', 'Scared', 'Collapses into a pile of caps, pretending to be rubbish']] },
+  { id: 'fluff', zh: 'Fluff', en: 'Fluff', mat: 'Fur', swatch: '#ecd3b3',
+    keywords: 'Lazy, homebody, feels the cold', move: 'Rolls', robot: 'Curls into a tight little ball, its loose threads pulled long', want: 'Quiet and "a blanket"',
+    persona: 'A lazy, clingy one, a ball of wool that blinks. A homebody that feels the cold and loves to sleep, and rolls rather than walks whenever it can. Good-tempered; what it fears most is "going bald" and having its threads pulled.',
+    story: 'The fur planet changes its fur once a year; the fallen fur is rubbed into thread by the wind and wound round and round into a ball of wool, which rolls and rolls until it opens a pair of brown eyes. A few threads always stick out of its body, the part it has not finished winding. So Fluff takes the whole planet for its mother, and the fur on the ground is its blanket. The company’s line "shear the planet once a quarter" means, to them, having the blanket pulled off once every three months.',
+    up: ['Quiet: the fur planet’s noise is only half of normal to begin with, and they love it', 'Snow-fluff flowers or felt balls nearby, like being covered by a blanket', 'Able to catch the sun (the side of the planet facing the star)', 'Huddled with 1 or 2 companions for warmth (too many gets hot)'],
+    down: ['The area nearby is sheared bald: cold and exposed, it shivers constantly', 'Noise: it winds itself tight and small, and all its threads are pulled straight', 'Too far from home: too lazy to walk, and rolls all the way back', 'Water nearby: once its fur is wet it collapses, the worst feeling'],
     weights: 'fit 0.5 · stable 0.1 · quiet 0.25 · company 0.05 · plants 0.1',
-    actions: [['roll', '打滚', '滚到旁边，再滚回来'], ['cold', '怕冷', '毛炸起来，直发抖'], ['sleepy', '犯困', '闭眼歪头，身子一起一伏'], ['hide', '害怕', '身体缩成紧紧的一小团，线头被拉得老长']] },
-  { id: 'crown', zh: '冰晶冠', en: 'Crystal Crown', mat: '冰晶', swatch: '#a9d7e8',
-    keywords: '敏感、诗意、最胆小', move: '贴地滑行', robot: '化成雾，换个地方再凝结', want: '阴凉和冰晶花',
-    persona: '敏感又诗意的艺术家。情绪全写在身上：开心会发光，难过会化成水，受惊会化成雾。最胆小，也最美。',
-    story: '冰晶冠是冰星球凝结出来的“记忆”。头顶每一根冰晶记着它经历过的一个寒冬，所以年纪越大，冠越华丽。它们的体温跟着情绪走，情绪一激动，身体就换一种物态。它们从不挖洞，因为化成一滩水或一团雾，谁也找不到它们。',
-    up: ['寒冷、安静、阴凉：冰塔林的影子底下最好', '附近有冰晶花丛：同类的结构，看着就安心', '夜晚，星光会让冠上的冰晶闪光', '附近没有停着的机器人'],
-    down: ['机器人停太久：热量把地面融化，它也会难过得化成一滩水', '挖掘的震动：受惊化成雾，过一阵在别处凝结', '附近的冰晶花被打碎', '阳光直射'],
+    actions: [['roll', 'Roll', 'Rolls aside and rolls back'], ['cold', 'Cold', 'Its fur bristles and it shivers'], ['sleepy', 'Sleepy', 'Shuts its eyes and tilts its head, its body rising and falling'], ['hide', 'Scared', 'Its body curls into a tight little ball, its threads pulled long']] },
+  { id: 'crown', zh: 'Crystal Crown', en: 'Crystal Crown', mat: 'Ice', swatch: '#a9d7e8',
+    keywords: 'Sensitive, poetic, the most timid', move: 'Glides along the ground', robot: 'Turns to mist and condenses somewhere else', want: 'Shade and ice-crystal flowers',
+    persona: 'A sensitive, poetic artist. Its feelings are all written on its body: when happy it glows, when sad it melts into water, when startled it turns to mist. The most timid, and the most beautiful.',
+    story: 'The Crystal Crown is a "memory" condensed out of the ice planet. Each ice crystal on its head remembers a winter it has lived through, so the older it is the more splendid its crown. Its body temperature follows its mood, and when its feelings run high its body changes to another state of matter. They never dig holes, because turning into a pool of water or a puff of mist means no one can find them.',
+    up: ['Cold, quiet, shade: best under the shadow of an ice-spire forest', 'Ice-crystal flower clusters nearby: a structure of its own kind, comforting to look at', 'At night, starlight makes the crystals on the crown sparkle', 'No robot standing still nearby'],
+    down: ['A robot stays too long: the heat melts the ground, and it too becomes sad and melts into a pool of water', 'The tremor of digging: startled, it turns to mist and condenses elsewhere after a while', 'Ice-crystal flowers nearby are smashed', 'Direct sunlight'],
     weights: 'fit 0.55 · stable 0.1 · quiet 0.3 · company 0.05',
-    actions: [['shine', '开心', '冠上的冰晶转圈发光'], ['melt', '伤心', '融化成一滩水，再慢慢冻回来'], ['vapor', '受惊', '化成一团雾消失，再重新凝结'], ['angry', '生气', '冰晶变长变尖']] },
+    actions: [['shine', 'Happy', 'The ice crystals on the crown spin and glow'], ['melt', 'Sad', 'Melts into a pool of water, then slowly freezes back'], ['vapor', 'Startled', 'Turns into a puff of mist and vanishes, then condenses again'], ['angry', 'Angry', 'The ice crystals grow longer and sharper']] },
 ];
 
 // Variants: each species comes in three typical builds, plus a color and a size picked per individual.
@@ -318,11 +318,11 @@ function makeLegs(parent, color, spread = 0.17, len = 0.2) {
 
 // Colors each species can come in. Index 0 is the default look.
 const PALETTES = {
-  pebble: [['#a59aac', '灰紫'], ['#d9b079', '砂岩黄'], ['#d68f83', '红陶'], ['#7289a8', '板岩蓝'], ['#98705b', '赭石'], ['#85a486', '玉绿']],
-  nut: [['#9aa0a8', '钢灰'], ['#c9a54a', '黄铜'], ['#b87745', '紫铜'], ['#6f8794', '蓝钢']],
-  stack: [['#c4200e', '红'], ['#e29400', '橙'], ['#008a74', '绿'], ['#1a48bd', '蓝'], ['#d9468f', '粉'], ['#fff8e8', '白']],
-  fluff: [[['#ecd3b3', '#e6c2ad', '#d7b48f', '#f2dcc0'], '奶茶'], [['#f2c4c8', '#e9a9b2', '#f7d9da', '#dca0a8'], '樱粉'], [['#c9d6b8', '#b3c49f', '#dde6cf', '#a5b78f'], '抹茶'], [['#d9cde6', '#c6b5d9', '#e8e0f0', '#b8a5cf'], '香芋']],
-  crown: [[['#cfeaf5', '#79cde0'], '冰蓝'], [['#e9dff5', '#b59ad9'], '紫晶'], [['#d9f2e4', '#88d59f'], '薄荷'], [['#f6e3ec', '#df82c1'], '樱冻']],
+  pebble: [['#a59aac', 'Grey violet'], ['#d9b079', 'Sandstone yellow'], ['#d68f83', 'Terracotta'], ['#7289a8', 'Slate blue'], ['#98705b', 'Ochre'], ['#85a486', 'Jade green']],
+  nut: [['#9aa0a8', 'Steel grey'], ['#c9a54a', 'Brass'], ['#b87745', 'Copper'], ['#6f8794', 'Blue steel']],
+  stack: [['#c4200e', 'Red'], ['#e29400', 'Orange'], ['#008a74', 'Green'], ['#1a48bd', 'Blue'], ['#d9468f', 'Pink'], ['#fff8e8', 'White']],
+  fluff: [[['#ecd3b3', '#e6c2ad', '#d7b48f', '#f2dcc0'], 'Milk tea'], [['#f2c4c8', '#e9a9b2', '#f7d9da', '#dca0a8'], 'Cherry pink'], [['#c9d6b8', '#b3c49f', '#dde6cf', '#a5b78f'], 'Matcha'], [['#d9cde6', '#c6b5d9', '#e8e0f0', '#b8a5cf'], 'Taro']],
+  crown: [[['#cfeaf5', '#79cde0'], 'Ice blue'], [['#e9dff5', '#b59ad9'], 'Amethyst'], [['#d9f2e4', '#88d59f'], 'Mint'], [['#f6e3ec', '#df82c1'], 'Cherry frost']],
 };
 const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
 function shuffle(arr, rnd) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -625,51 +625,51 @@ const glassMat = () => new THREE.MeshStandardMaterial({ color: '#cfe6ee', roughn
 
 /* ------------------------------------------------------------------ the five stations: text */
 const MATS = {
-  rock: { zh: '岩石', swatch: '#bdbab3', station: '岩石站', name: '石洞候车室', company: 'Empty. Awaiting development.',
-    lede: '石豆的车站是挖出来、种出来的，不是盖出来的。',
-    form: '站台是一块块叠起来的石板，压在石墩上。候车室是从一整块大石头里掏出来的：朝站台掏了三个圆洞，大小正好是石豆的洞，石头顶上种一棵冠树遮阴。岩石硬度 1、可以种植，所以这一站用的就是“挖”和“种”这两种本地手艺。',
-    place: '平地，离任何居民洞口至少 0.9（扰动半径之外，列车的噪音不会惊动整个小区）；离最近的冠树不超过 1.2，石豆才愿意走过来。站台沿当地最平的方向摆。',
-    wait: '要走的那只（D-091：最孤独的那只）提前到，站在候车室门口。邻居们陪它来，钻进石洞里等。汽笛一响全都缩成石头，过一会儿才探头。',
-    board: '先下后上。石豆胆小，要等下车的瓶盖堆都走开、车门口空了，才小碎步过去。上车前在车门边放一块亮晶晶的矿渣，这是它的见面礼。它坐中间的座位，两边留给“可能的新朋友”。邻居看见新来的瓶盖堆会很开心，列车开走后又左右张望找它。',
-    train: '普通刹车，轮下扬起一阵石粉。鸣一声笛。',
-    cargo: '散装敞车，装的是土和碎石。',
-    arrive: '一个瓶盖堆旅行团（三只）：它们出门就是为了交新朋友，所以挑有别的物种的星球。' },
-  metal: { zh: '金属', swatch: '#c9ccd0', station: '金属站', name: '信号塔', company: 'Premium alloy world. Ideal for luxury estates.',
-    lede: '哨兵的车站讲规矩：一条线、一个圈、一座塔。',
-    form: '铆钉钢板铺的站台，架在工字钢上。站台边漆一条黄色虚线，就是哨兵的巡逻线；正对车门画一个“在此等候”的圆圈。站尾立一座天线塔。金属导电 ×2，所以列车还没进站，轨旁的灯就随车头一盏一盏亮起来。两头的车挡用弹簧草：这里噪音 ×2，最需要减震。',
-    place: '高处的平地，天线收得清楚。站台不能切断任何一只哨兵的巡逻路线：要么绕开，要么让站台本身成为路线的一段。',
-    wait: '哨兵很早就到，站在圆圈里一动不动。汽笛一响，它转头顶的螺栓“调频”，它把列车时刻当广播听。没有人来送行：它独居，也不需要。',
-    board: '列车停稳后，它先转过去瞪着车头，那是公司的机器，它记仇。等下车的人走完，它竖起来沿着黄线滚到车门口，再滚进去。它坐第一个座位：离车头最近，面朝前方，一个人占一排。',
-    train: '刹车时钢轮擦出火花，轨旁的灯随车头逐个点亮。鸣一声笛。',
-    cargo: '平板车，废金属条一层层码好。',
-    arrive: '一只石豆：家里太挤，它来找新邻居。金属星球没什么同伴，它下车后左右张望。' },
-  plastic: { zh: '塑料', swatch: '#e29400', station: '塑料站', name: '瓶盖拱门', company: 'Planet™. 100% recyclable*',
-    lede: '塑料站是拼出来的，最快建成，也最吵。',
-    form: '站台是 Builder 压出来的积木板，红橙绿蓝一段一段拼，表面有凸点。塑料原本不能种植，Builder 在这里快 2 倍，所以这一站是“拼”出来的。候车区头顶是瓶盖堆自己垒的瓶盖拱门，公司站牌上也被粘满了瓶盖。站台有弹性，列车停下时整块站台会弹一下。',
-    place: '地势起伏的低处，旁边要有高地：瓶盖堆喜欢站在高处看车。离瓶盖花不超过 1.2。',
-    wait: '瓶盖堆凑齐三只才出发（D-091：三只成团，一只不走）。三只在拱门下挤成一团，汽笛一响就原地转圈。',
-    board: '首领（最高的那一堆）抢着第一个上车，另外两只排成一列，一蹦一蹦跟进去。每一只坐下时再转一圈。三个座位正好坐满：一节客车就是一个旅行团。',
-    train: '停车时站台一弹，溅起几片塑料屑。鸣一声笛。',
-    cargo: '敞车，压好的塑料块堆成小山。',
-    arrive: '一只螺母哨兵：塑料星球上还没有哨兵，这正是它要的。它嫌派对太吵，下车先生气，然后去巡逻。' },
-  fur: { zh: '绒毛', swatch: '#ecd3b3', station: '绒毛站', name: '毛毡小窝', company: 'Wool futures: shear the planet every quarter.',
-    lede: '整个星系最安静的一站：这里不鸣笛。',
-    form: '站台是一格格缝起来的软垫，柱子缠着毛线。候车的地方是一顶毛毡伞下的一只毛线篮。车挡是两个大绒球，列车贴着绒球停下。站牌被套上了一层针织套。绒毛硬度 0.7、噪音 ×0.5，所以这一站用的是“缝”和“织”。',
-    place: '朝阳的一面（绒绒要晒太阳），远离水，远离 Gardener 的剪毛路线（剪秃的地方又冷又暴露）。离绒绒的家要近，它懒得走。',
-    wait: '这一站用一盏暖光灯笼代替汽笛：列车快到时，灯笼慢慢亮起来。绒绒在篮子里睡觉，车门开了好一会儿才醒。',
-    board: '下车的乘客轻手轻脚地走开。绒绒醒了也不走路，直接滚过去，滚进车门，坐最后一个座位：离车头最远，也最安静。它坐下就接着睡。它总是最后一个上车，列车会等它。',
-    train: '提前减速，滑行进站，贴着绒球停下，飘起几团绒毛。不鸣笛。',
-    cargo: '敞车，装着一卷卷纤维。',
-    arrive: '一只石豆：它在别的星球上被吵得睡不好，听说这里最安静。' },
-  ice: { zh: '冰晶', swatch: '#a9d7e8', station: '冰晶站', name: '冰塔林荫', company: 'Natural premium drinking water resource.',
-    lede: '冰晶冠不走车门。',
-    form: '站台是半透明的冰板，冰柱撑着，边上挂着冰凌。候车区是用冰塔林搭成的阴凉棚：冰晶冠要阴凉、安静，附近不能停着机器人。冰晶脆性为 1，站台经不起急刹，所以列车在这里最早减速，进站最慢。',
-    place: '背阴的一面（背对恒星），选裂纹少的厚冰。离冰晶花丛不远。机器人装卸的那一侧朝外，热量吹不到候车区。',
-    wait: '要走的那只在阴影里等。汽笛一响，胆小的同伴先化成雾躲起来，过一会儿又在原地凝结。',
-    board: '冰晶冠在站台上化成一团雾，从车窗缝飘进去，在车厢里重新凝结，那扇车窗随之结霜。回家的冰晶冠下车后走进阴影，冠上的冰晶转圈发光。送行的同伴等列车开走，难过得化成一滩水，再慢慢冻回来。',
-    train: '最慢的一次进站，刹车时冒一阵冷雾。鸣一声笛。',
-    cargo: '保温罐车：冰要保冷，不能露天装。',
-    arrive: '一只回家的冰晶冠：在外面待不惯，坐免费的返程车回来（D-068）。' },
+  rock: { zh: 'Rock', swatch: '#bdbab3', station: 'Rock Station', name: 'Stone Cave Waiting Room', company: 'Empty. Awaiting development.',
+    lede: 'The Pebbles’ station is dug out and grown, not built.',
+    form: 'The platform is slabs of stone stacked up and resting on stone piers. The waiting room is hollowed out of one big rock: three round holes dug facing the platform, exactly the size of a Pebble’s hole, with a crown tree planted on top of the rock for shade. Rock has hardness 1 and can be planted, so this station uses the two local crafts of "digging" and "planting".',
+    place: 'Level ground at least 0.9 from any resident’s hole mouth (outside the disturbance radius, so the train’s noise does not startle the whole neighbourhood); no more than 1.2 from the nearest crown tree, or the Pebbles will not walk over. The platform is laid in the flattest local direction.',
+    wait: 'The one that is leaving (D-091: the loneliest one) arrives early and stands at the waiting-room door. Its neighbours come along to keep it company and wait inside the stone holes. When the whistle blows they all shrink into stones, and only peek out after a while.',
+    board: 'Off first, then on. The Pebbles are timid, and only go over in tiny steps once the Cap Cairns that got off have all moved away and the door is clear. Before boarding it puts a glittering bit of slag beside the door, as its greeting gift. It takes the middle seat, leaving the sides for "possible new friends". The neighbours are delighted to see the new Cap Cairns, and after the train leaves they look left and right for it.',
+    train: 'An ordinary brake, with a puff of stone dust kicked up under the wheels. One whistle.',
+    cargo: 'Open bulk wagons, loaded with soil and crushed rock.',
+    arrive: 'A tour group of Cap Cairns (three): they go out just to make new friends, so they pick planets that have other species.' },
+  metal: { zh: 'Metal', swatch: '#c9ccd0', station: 'Metal Station', name: 'Signal Tower', company: 'Premium alloy world. Ideal for luxury estates.',
+    lede: 'The Sentinels’ station is all rules: one line, one circle, one tower.',
+    form: 'A platform laid with riveted steel plate, carried on I-beams. A yellow dashed line is painted along the platform edge, which is the Sentinels’ patrol line; a circle marked "wait here" faces the door. An antenna tower stands at the tail of the station. Metal conducts ×2, so before the train enters the station the lights beside the track come on one by one with the locomotive’s head. The buffers at both ends use coil grass: noise here is ×2, so damping is needed most.',
+    place: 'Level ground on a height, where the antenna receives clearly. The platform must not cut any Sentinel’s patrol route: it either goes round, or the platform itself becomes a section of the route.',
+    wait: 'The Sentinel arrives very early and stands motionless in the circle. When the whistle blows it turns the bolt on its head to "tune"; it listens to the train timetable like a broadcast. Nobody comes to see it off: it lives alone, and does not need to.',
+    board: 'When the train has stopped, it first turns to glare at the front of the train, the company’s machine, for it holds grudges. When those getting off have all gone, it stands up and rolls along the yellow line to the door, then rolls in. It takes the first seat: nearest the front of the train, facing forward, one person to a row.',
+    train: 'The steel wheels strike sparks on braking, and the lights beside the track come on one by one with the train’s head. One whistle.',
+    cargo: 'A flatbed wagon with scrap-metal bars stacked layer on layer.',
+    arrive: 'A Pebble: its home is too crowded, and it comes to look for new neighbours. The metal planet has few companions, and after getting off it looks left and right.' },
+  plastic: { zh: 'Plastic', swatch: '#e29400', station: 'Plastic Station', name: 'Cap Arch', company: 'Planet™. 100% recyclable*',
+    lede: 'The plastic station is assembled, the fastest to build and the noisiest.',
+    form: 'The platform is brick boards pressed by the Builder, assembled in red, orange, green and blue sections, with studs on the surface. Plastic could not be planted at first, and the Builder is 2× faster here, so this station is "assembled". Over the waiting area is a cap arch the Cap Cairns piled up themselves, and the company’s station sign is also stuck all over with caps. The platform is springy, and the whole platform bounces once when the train stops.',
+    place: 'Low ground that is uneven, with a height beside it: Cap Cairns like to stand high to watch the train. No more than 1.2 from a cap flower.',
+    wait: 'The Cap Cairns set off only when three are gathered (D-091: three make a group, one does not go). The three crowd together under the arch and spin on the spot when the whistle blows.',
+    board: 'The chief (the tallest heap) scrambles to board first, and the other two line up and hop in after it. Each spins once more as it sits down. The three seats are exactly filled: one carriage is one tour group.',
+    train: 'On stopping the platform bounces and a few bits of plastic debris splash up. One whistle.',
+    cargo: 'An open wagon with pressed plastic blocks piled into a small hill.',
+    arrive: 'A Nut Sentinel: the plastic planet has no Sentinel yet, which is just what it wants. It finds the party too noisy, gets angry on getting off, and then goes to patrol.' },
+  fur: { zh: 'Fur', swatch: '#ecd3b3', station: 'Fur Station', name: 'Felt Nest', company: 'Wool futures: shear the planet every quarter.',
+    lede: 'The quietest station in the whole system: there is no whistle here.',
+    form: 'The platform is soft cushions sewn together square by square, with yarn wound round the posts. The place to wait is a yarn basket under a felt umbrella. The buffers are two big fluff balls, and the train stops against the balls. The station sign has been put in a knitted cover. Fur has hardness 0.7 and noise ×0.5, so this station uses "sewing" and "knitting".',
+    place: 'The side facing the sun (Fluff wants to sunbathe), away from water, and away from the Gardener’s shearing route (a sheared bald patch is cold and exposed). Close to Fluff’s home, since it is too lazy to walk.',
+    wait: 'This station uses a warm lantern in place of the whistle: as the train nears, the lantern slowly lights up. Fluff sleeps in the basket and only wakes some time after the door has opened.',
+    board: 'The passengers getting off tiptoe away. Fluff, once awake, does not walk either, but rolls straight over and into the door and takes the last seat: the farthest from the front of the train, and the quietest. It goes on sleeping as it sits down. It is always the last to board, and the train waits for it.',
+    train: 'It slows early, glides into the station and stops against the fluff balls, raising a few tufts of down. No whistle.',
+    cargo: 'An open wagon carrying rolls of fibre.',
+    arrive: 'A Pebble: it cannot sleep for the noise on other planets, and has heard this one is the quietest.' },
+  ice: { zh: 'Ice', swatch: '#a9d7e8', station: 'Ice Station', name: 'Spire Shade', company: 'Natural premium drinking water resource.',
+    lede: 'The Crystal Crowns do not use the doors.',
+    form: 'The platform is translucent ice boards propped on ice pillars, with icicles hanging at the sides. The waiting area is a shady shelter built from an ice-spire forest: Crystal Crowns need shade and quiet, and no robot may stand still nearby. Ice brittleness is 1 and the platform cannot take a hard stop, so the train slows earliest here and enters the station slowest.',
+    place: 'The shaded side (facing away from the star), on thick ice with few cracks. Not far from an ice-crystal flower cluster. The side where robots load and unload faces outward, so heat does not blow onto the waiting area.',
+    wait: 'The one that is leaving waits in the shadow. When the whistle blows, its timid companions first turn to mist and hide, then condense again on the spot after a while.',
+    board: 'The Crystal Crown turns to a puff of mist on the platform, drifts in through the crack of a carriage window and condenses again inside the carriage, and that window frosts over. A Crown going home walks into the shadow after getting off, and the ice crystals on its crown spin and glow. The companions seeing it off wait until the train has gone, then sadly melt into a pool of water and slowly freeze back.',
+    train: 'The slowest arrival, with a burst of cold mist when braking. One whistle.',
+    cargo: 'Insulated tank wagons: ice must be kept cold and cannot be loaded in the open.',
+    arrive: 'A Crystal Crown going home: it could not get used to being away, and comes back on the free return train (D-068).' },
 };
 const STAGE_ORDER = ['rock', 'metal', 'plastic', 'fur', 'ice'];
 
@@ -680,47 +680,47 @@ const SCRIPTS = {
   rock: {
     tarr: 4.6, close: 8.6,
     people: [
-      ...[0, 1, 2].map(i => ({ id: 'stack', look: { variant: [2, 0, 1][i], color: [0, 0, 3][i], size: 1, seed: 4 + i }, seat: i, role: '下车',
+      ...[0, 1, 2].map(i => ({ id: 'stack', look: { variant: [2, 0, 1][i], color: [0, 0, 3][i], size: 1, seed: 4 + i }, seat: i, role: 'Gets off',
         plan: [{ at: 'open+' + (0.2 + i * 0.55) }, { alight: 1 }, { stand: 1 }, { go: [0, 0.4] }, { go: [0, 1.5] }, { go: [[1.9, 2.75, 2.35][i], [1.95, 2.45, 1.45][i]] }, { face: 'cam' }, { act: 'excited' }] })),
-      { id: 'pebble', look: { variant: 1, color: 0, size: 1.04, seed: 2 }, at: [-1.1, 2.1], role: '上车',
+      { id: 'pebble', look: { variant: 1, color: 0, size: 1.04, seed: 2 }, at: [-1.1, 2.1], role: 'Boards',
         plan: [{ face: 'cam' }, { at: 'whistle' }, { hide: 2.2 }, { at: 'open+3.3' }, { go: [-0.55, 1.35] }, { gift: [-0.62, 1.08] }, { go: [0, 1.3] }, { go: [0, 0.4] }, { go: [0, -0.05] }, { sit: 1 }] },
-      { id: 'pebble', look: { variant: 0, color: 2, size: 0.92, seed: 5 }, at: [-1.8, 1.45], role: '送行',
+      { id: 'pebble', look: { variant: 0, color: 2, size: 0.92, seed: 5 }, at: [-1.8, 1.45], role: 'Sees off',
         plan: [{ face: [1, 0.3] }, { at: 'whistle+0.1' }, { hide: 2.8 }, { at: 'open+2.2' }, { act: 'happy' }, { at: 'open+4.4' }, { go: [-1.1, 1.6] }, { face: [0, 0.6] }, { at: 'depart+1.2' }, { act: 'lonely' }] },
-      { id: 'pebble', look: { variant: 2, color: 1, size: 0.86, seed: 8 }, at: [-1.85, 2.7], role: '送行',
+      { id: 'pebble', look: { variant: 2, color: 1, size: 0.86, seed: 8 }, at: [-1.85, 2.7], role: 'Sees off',
         plan: [{ face: [1, -0.2] }, { at: 'whistle+0.2' }, { hide: 3.6 }, { at: 'open+4.8' }, { go: [-1.45, 2.55] }, { face: 'cam' }, { at: 'depart+0.6' }, { act: 'happy' }] },
     ] },
   metal: {
     tarr: 4.6, close: 8.4,
     people: [
-      { id: 'pebble', look: { variant: 0, color: 3, size: 1, seed: 3 }, seat: 1, role: '下车',
+      { id: 'pebble', look: { variant: 0, color: 3, size: 1, seed: 3 }, seat: 1, role: 'Gets off',
         plan: [{ at: 'open+0.3' }, { alight: 1 }, { stand: 1 }, { go: [0, 0.6] }, { hide: 1.0 }, { wait: 1.2 }, { go: [0, 1.5] }, { go: [-1.7, 2.25] }, { face: 'cam' }, { act: 'lonely' }, { at: 'depart+1.5' }, { act: 'tired' }] },
-      { id: 'nut', look: { variant: 0, color: 1, size: 1.06, seed: 1 }, at: [1.6, 1.95], role: '上车',
+      { id: 'nut', look: { variant: 0, color: 1, size: 1.06, seed: 1 }, at: [1.6, 1.95], role: 'Boards',
         plan: [{ face: 'cam' }, { at: 'whistle+0.3' }, { act: 'tune' }, { at: 'stop+0.3' }, { face: [1, -1.6] }, { act: 'angry' }, { face: 'cam' }, { at: 'open+3.2' }, { go: [1.6, 1.15] }, { go: [0, 1.15] }, { go: [0, 0.35] }, { go: [1.0, -0.05] }, { sit: 2 }] },
     ] },
   plastic: {
     tarr: 4.6, close: 9.2,
     people: [
-      { id: 'nut', look: { variant: 1, color: 2, size: 1, seed: 6 }, seat: 2, role: '下车',
+      { id: 'nut', look: { variant: 1, color: 2, size: 1, seed: 6 }, seat: 2, role: 'Gets off',
         plan: [{ at: 'open+0.3' }, { alight: 1 }, { stand: 1 }, { go: [0, 0.4] }, { go: [0, 1.25] }, { go: [2.3, 1.25] }, { face: 'cam' }, { act: 'angry' }, { act: 'patrol' }] },
-      ...[0, 1, 2].map(i => ({ id: 'stack', look: { variant: [2, 0, 1][i], color: [0, 4, 2][i], size: [1, 0.95, 1.05][i], seed: 11 + i }, at: [[-2.2, 2.0], [-2.75, 2.35], [-1.7, 2.55]][i], role: ['上车 · 首领', '上车', '上车'][i],
+      ...[0, 1, 2].map(i => ({ id: 'stack', look: { variant: [2, 0, 1][i], color: [0, 4, 2][i], size: [1, 0.95, 1.05][i], seed: 11 + i }, at: [[-2.2, 2.0], [-2.75, 2.35], [-1.7, 2.55]][i], role: ['Boards · Chief', 'Boards', 'Boards'][i],
         plan: [{ face: 'cam' }, { at: 'whistle+' + (0.2 + i * 0.25) }, { act: 'excited' }, { at: 'open+' + (3.0 + i * 0.75) }, { go: [-0.25, 1.45] }, { go: [0, 0.4] }, { go: [SEATS[i], -0.05] }, { sit: i }, { act: 'excited' }] })),
     ] },
   fur: {
     tarr: 5.4, close: 10.2, silent: true,
     people: [
-      { id: 'pebble', look: { variant: 2, color: 4, size: 0.95, seed: 9 }, seat: 1, role: '下车',
+      { id: 'pebble', look: { variant: 2, color: 4, size: 0.95, seed: 9 }, seat: 1, role: 'Gets off',
         plan: [{ at: 'open+0.4' }, { alight: 1 }, { stand: 1 }, { go: [0, 0.4] }, { go: [0, 1.5] }, { go: [1.7, 2.3] }, { face: 'cam' }, { act: 'happy' }] },
-      { id: 'fluff', look: { variant: 0, color: 0, size: 1, seed: 1 }, at: [-2.45, 2.15], basket: true, role: '上车',
+      { id: 'fluff', look: { variant: 0, color: 0, size: 1, seed: 1 }, at: [-2.45, 2.15], basket: true, role: 'Boards',
         plan: [{ face: [1, 0.5] }, { sleep: 'open+3.2' }, { wait: 0.5 }, { go: [-1.1, 1.65] }, { go: [0, 1.35] }, { go: [0, 0.4] }, { go: [-1.0, -0.05] }, { sit: 0 }, { sleep: 'never' }] },
     ] },
   ice: {
     tarr: 6.4, close: 8.6,
     people: [
-      { id: 'crown', look: { variant: 2, color: 0, size: 1.05, seed: 2 }, seat: 1, role: '下车 · 回家',
+      { id: 'crown', look: { variant: 2, color: 0, size: 1.05, seed: 2 }, seat: 1, role: 'Gets off · Home',
         plan: [{ at: 'open+0.3' }, { alight: 1 }, { stand: 1 }, { go: [0, 0.4] }, { go: [0, 1.5] }, { go: [-1.9, 2.5] }, { face: 'cam' }, { act: 'shine' }] },
-      { id: 'crown', look: { variant: 0, color: 3, size: 1, seed: 3 }, at: [-2.55, 1.75], role: '上车',
+      { id: 'crown', look: { variant: 0, color: 3, size: 1, seed: 3 }, at: [-2.55, 1.75], role: 'Boards',
         plan: [{ face: 'cam' }, { at: 'open+3.0' }, { go: [-1.6, 1.45] }, { mist: 2 }] },
-      { id: 'crown', look: { variant: 1, color: 1, size: 0.9, seed: 4 }, at: [-2.85, 2.5], role: '送行',
+      { id: 'crown', look: { variant: 1, color: 1, size: 0.9, seed: 4 }, at: [-2.85, 2.5], role: 'Sees off',
         plan: [{ face: 'cam' }, { at: 'whistle+0.15' }, { act: 'vapor' }, { at: 'depart+1.0' }, { act: 'melt' }] },
     ] },
 };
@@ -836,7 +836,7 @@ function seatsIn(g, cushion, frame) {
     M(rb(0.84, 0.66, 0.12, 0.05).translate(x, 0.64, -0.8), cushion, g);
   }
 }
-const TRAINS = { a: { zh: 'A · 公司小电车', loco: buildLoco, pass: buildPassenger, cargo: { wall: TM.body, rib: TM.frame, stripe: TM.amber, frame: TM.frame, round: 0.02, ribs: true } } };
+const TRAINS = { a: { zh: 'A · Company Mini Tram', loco: buildLoco, pass: buildPassenger, cargo: { wall: TM.body, rib: TM.frame, stripe: TM.amber, frame: TM.frame, round: 0.02, ribs: true } } };
 
 /* ------------------------------------------------------------------ station helpers */
 function slabs(W, { x0, x1, z0, z1, nx, nz, color, kind = 'body', gap = 0.04, r = 0.05, jitter = 0.02, seed = 1, tint = 0.06 }) {
@@ -891,7 +891,7 @@ const STATION = {
     const tree = new THREE.Group(); tree.position.set(-0.15, 1.45, -0.25); tree.scale.setScalar(2.2); rockG.add(tree);
     M(new THREE.CylinderGeometry(0.03, 0.045, 0.42, 10).translate(0, 0.21, 0), '#56624b', tree);
     [[0, 0.5, 0, 0.16], [-0.11, 0.42, 0.05, 0.11], [0.11, 0.44, -0.04, 0.12], [0.02, 0.6, 0.02, 0.1]].forEach(([x, y, z, r], i) => M(new THREE.IcosahedronGeometry(r, 2).translate(x, y, z), ['#63a455', '#86b85f', '#4f814e', '#3f9a58'][i], tree));
-    sign(W, 'Ares-9 · 石洞候车室', MATS.rock.company);
+    sign(W, 'Ares-9 · Stone Cave Waiting Room', MATS.rock.company);
     // Gifts left by earlier travellers at the foot of the company's sign.
     for (let i = 0; i < 3; i++) M(new THREE.IcosahedronGeometry(0.08, 0).translate(-0.95 + i * 0.15, DECK + 0.05, 1.12 + (i % 2) * 0.1), '#e0b070', W, 'glossy', 0);
     S.lamp = lampAt(W, 2.62, 2.55, '#e0b070');
@@ -920,7 +920,7 @@ const STATION = {
     S.coils = [-1, 1].map(s => { const g = new THREE.Group(); g.position.set(s * 3.55, DECK + 0.32, 0); g.scale.x = s; W.add(g); M(new THREE.TubeGeometry(new Helix(), 160, 0.022, 6), '#b87745', g, 'metal', 0); return g; });
     // Lamps along the rail that light up as the current runs ahead of the locomotive.
     S.railLamps = Array.from({ length: 9 }, (_, i) => { const x = PIER0 + 0.3 + i * 0.9; const m = new THREE.MeshStandardMaterial({ color: '#8a6a2a', emissive: '#ffcf6a', emissiveIntensity: 0, roughness: 0.4 }); const o = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), m); o.position.set(x, DECK + 0.05, 1.03); W.add(o); return { x, m }; });
-    sign(W, 'Mettalis · 信号塔', MATS.metal.company);
+    sign(W, 'Mettalis · Signal Tower', MATS.metal.company);
   },
   plastic(W, S) {
     const bands = ['#c4200e', '#e29400', '#008a74', '#1a48bd'];
@@ -940,7 +940,7 @@ const STATION = {
     // The cap arch the Cairns stacked over their waiting spot.
     const pal = ['#c4200e', '#e29400', '#008a74', '#1a48bd', '#d9468f', '#fff8e8'];
     for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI, x = -2.3 + Math.cos(a) * 1.05, y = DECK + Math.sin(a) * 1.7; M(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 20).rotateZ(a - Math.PI / 2).translate(x, y, 2.95), pal[i % 6], W, 'glossy', 0.002); }
-    const S2 = sign(W, 'Planet™ · 瓶盖拱门', MATS.plastic.company);
+    const S2 = sign(W, 'Planet™ · Cap Arch', MATS.plastic.company);
     for (let i = 0; i < 5; i++) M(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 16).rotateX(Math.PI / 2).translate(-0.6 + i * 0.3, 3.18 - (i % 2) * 0.05, 0.02), pal[i], S2, 'glossy', 0);
     S.lamp = lampAt(W, 2.62, 2.55, '#e29400');
     // Cap Blooms along the edge.
@@ -973,7 +973,7 @@ const STATION = {
     yarnPost(1.95, 2.85, DECK, DECK + 1.3, '#c9d6b8');
     const lantern = new THREE.MeshStandardMaterial({ color: '#ffe8c0', emissive: '#ffb75a', emissiveIntensity: 0, roughness: 0.6 });
     const lm = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14).scale(1, 1.2, 1), lantern); lm.position.set(1.95, DECK + 1.48, 2.85); W.add(lm); S.lantern = lantern;
-    const sg = sign(W, 'Fleece · 毛毡小窝 · 请勿鸣笛', MATS.fur.company, { post: '#9a7355' });
+    const sg = sign(W, 'Fleece · Felt Nest · No whistling', MATS.fur.company, { post: '#9a7355' });
     for (const s of [-1, 1]) for (let y = 0.15; y < 1.15; y += 0.08) M(new THREE.TorusGeometry(0.05, 0.02, 6, 14).rotateX(Math.PI / 2).translate(s * 0.6, y, -0.06), ['#e9a9b2', '#c9d6b8', '#d9cde6'][Math.floor(y * 10) % 3], sg, 'body', 0.002);
   },
   ice(W, S) {
@@ -990,7 +990,7 @@ const STATION = {
     for (const [x, z] of [[-3.75, 1.4], [-2.0, 1.4]]) pillar(x, z, DECK, DECK + 1.9);
     M(rb(2.2, 0.08, 1.9, 0.04).translate(-2.85, DECK + 1.93, 2.15), '#e7f6ff', W, 'ice', 0.004);
     for (let i = 0; i < 10; i++) M(new THREE.ConeGeometry(0.03, 0.2 + (i % 3) * 0.07, 6).rotateX(Math.PI).translate(-3.85 + i * 0.22, DECK + 1.79, 1.22), '#e7f6ff', W, 'ice', 0);
-    const sg = sign(W, 'Frostline · 冰塔林荫', MATS.ice.company, { bg: '#eef7fb' });
+    const sg = sign(W, 'Frostline · Spire Shade', MATS.ice.company, { bg: '#eef7fb' });
     for (let i = 0; i < 7; i++) M(new THREE.ConeGeometry(0.025, 0.1 + (i % 3) * 0.05, 6).rotateX(Math.PI).translate(-0.7 + i * 0.23, 2.3, 0), '#e7f6ff', sg, 'ice', 0);
     S.lamp = lampAt(W, 2.62, 2.55, '#a9d7e8');
   },
@@ -1125,13 +1125,13 @@ function buildScale() {
   const rx = 3.45, rz = 1.35;
   T_(new THREE.CylinderGeometry(0.02, 0.02, 2.5, 8).translate(rx, DECK + 1.25, rz), TM.frame, W);
   for (let i = 0; i <= 4; i++) { T_(rb(0.22, 0.02, 0.02, 0.005).translate(rx + 0.1, DECK + i * 0.5, rz), TM.frame, W); if (i) W.add(label(`${(i / 10).toFixed(1)}`, rx + 0.42, DECK + i * 0.5, rz)); }
-  W.add(label('车门 0.34', 0.0, DECK + 1.86, 1.15), label('车内净高 0.37', -1.2, DECK + 2.55, 0.2), label('漂流者 0.38', -2.9, DECK + 2.15, 2.1), label('最高的居民 0.31', 1.75, DECK + 1.75, 1.9));
+  W.add(label('Door 0.34', 0.0, DECK + 1.86, 1.15), label('Inside clear height 0.37', -1.2, DECK + 2.55, 0.2), label('The Drifter 0.38', -2.9, DECK + 2.15, 2.1), label('Tallest resident 0.31', 1.75, DECK + 1.75, 1.9));
 }
 function label(text, x, y, z) {
-  const cv = document.createElement('canvas'); const k = cv.getContext('2d'); k.font = '500 40px Outfit, "Noto Sans SC", sans-serif';
+  const cv = document.createElement('canvas'); const k = cv.getContext('2d'); k.font = '500 40px Outfit, sans-serif';
   const w = Math.ceil(k.measureText(text).width) + 28; cv.width = w; cv.height = 64;
   k.fillStyle = 'rgba(251,250,246,0.92)'; k.beginPath(); k.roundRect(0, 4, w, 56, 14); k.fill();
-  k.font = '500 40px Outfit, "Noto Sans SC", sans-serif'; k.fillStyle = '#353632'; k.textBaseline = 'middle'; k.fillText(text, 14, 33);
+  k.font = '500 40px Outfit, sans-serif'; k.fillStyle = '#353632'; k.textBaseline = 'middle'; k.fillText(text, 14, 33);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sp.scale.set(w / 64 * 0.3, 0.3, 1); sp.position.set(x, y, z); sp.renderOrder = 10; return sp;
 }
@@ -1363,12 +1363,12 @@ function stationFx(dt, real) {
 }
 
 /* ------------------------------------------------------------------ phases strip */
-const PHASES = [['whistle', '鸣笛'], ['a0', '进站'], ['open', '开门 · 先下'], ['board', '再上'], ['close', '关门'], ['depart', '出站']];
+const PHASES = [['whistle', 'Whistle'], ['a0', 'Arrives'], ['open', 'Doors open · off first'], ['board', 'Then on'], ['close', 'Doors close'], ['depart', 'Departs']];
 function renderPhases() {
   const el = document.getElementById('phases');
   if (!sched) { el.innerHTML = ''; return; }
   if (sched.patrol) { el.innerHTML = PATROL_PHASES.map(([, zh]) => `<span class="phase">${zh}</span>`).join(''); return; }
-  el.innerHTML = PHASES.map(([k, zh]) => `<span class="phase" data-k="${k}">${k === 'whistle' && sched.silent ? '灯笼亮起（不鸣笛）' : zh}</span>`).join('');
+  el.innerHTML = PHASES.map(([k, zh]) => `<span class="phase" data-k="${k}">${k === 'whistle' && sched.silent ? 'Lantern lights (no whistle)' : zh}</span>`).join('');
 }
 function tickPhases() {
   if (!sched) return;
@@ -1384,8 +1384,8 @@ function tickPhases() {
 
 
 /* ================================================================== the pilferer, the sentinel and the containment rover (option C) */
-CREATURES.push({ id: 'poacher', zh: '偷采者', en: 'Ore Pilferer', mat: '无（外来者）', swatch: '#5d5f6e',
-  keywords: '贪心、机灵、嘴硬', move: '踮着脚弯腰走，被发现就装石头', robot: '躲开机器人，专挑机器人刚挖开的坑', want: '亮晶晶的矿石，越大越好' });
+CREATURES.push({ id: 'poacher', zh: 'Ore Pilferer', en: 'Ore Pilferer', mat: 'None (an outsider)', swatch: '#5d5f6e',
+  keywords: 'Greedy, quick-witted, tough talker', move: 'Walks bent over on tiptoe, and pretends to be a stone when seen', robot: 'Avoids robots, and picks the pits that robots have just dug open', want: 'Glittering ore, the bigger the better' });
 const PO = { body: '#5d5f6e', dark: '#3a3a44', mask: '#26252b', hat: '#e0b23a', sack: '#b08d5a', wood: '#8c6a45', steel: '#868b92', ore: '#e0b070' };
 BUILD.poacher = (c, v) => {
   const body = new THREE.Group(); body.position.y = 0.06; c.root.add(body);
@@ -1494,7 +1494,7 @@ function buildRover() {
 }
 
 const PATROL = { roverZ: -0.3, stopX: 0.85, a0: 15.8, stop: 19.0, open: 19.2, close: 23.6, depart: 24.4, gone: 29, end: 32 };
-const PATROL_PHASES = [[0, '巡逻'], [3.6, '偷挖'], [10.2, '被发现'], [12.3, '想跑'], [15.8, '叫车'], [19.2, '收容'], [24.4, '送走']];
+const PATROL_PHASES = [[0, 'Patrol'], [3.6, 'Stealing'], [10.2, 'Spotted'], [12.3, 'Tries to flee'], [15.8, 'Calls the car'], [19.2, 'Taken in'], [24.4, 'Sent away']];
 function buildPatrol() {
   sched = { patrol: true, end: PATROL.end };
   const gm = M(new THREE.SphereGeometry(GROUND.r, 180, 90).translate(0, -GROUND.r, 0).scale(1, 1, GROUND.z), '#d3d6d9', W, 'metal', 0.03); gm.castShadow = false;
@@ -1560,60 +1560,60 @@ function climbTarget(name) {
   return R.g.localToWorld(name === 'hinge' ? R.hinge.clone().add(V(0, 0.02, -0.05)) : V(-0.45, 0.77, 0.05));
 }
 const PATROL_HTML = `
-  <div><h2>巡逻抓捕<span>C · 自动收容车</span></h2></div>
-  <p class="lede">偷采者在路上撞见了巡逻的螺母哨兵。哨兵不追，也不打，它只是瞪着你，然后叫车。</p>
+  <div><h2>Patrol and capture<span>C · Automatic holding car</span></h2></div>
+  <p class="lede">On the road the Pilferer runs into a patrolling Nut Sentinel. The Sentinel neither chases nor hits; it only glares at you, and then calls a car.</p>
   <div class="card">
-    <h3>偷采者 <em>Ore Pilferer</em><span class="mat"><i style="background:#5d5f6e"></i>外来者</span></h3>
+    <h3>The Pilferer <em>Ore Pilferer</em><span class="mat"><i style="background:#5d5f6e"></i>Outsider</span></h3>
     <dl>
-      <dt>关键词</dt><dd>贪心、机灵、嘴硬</dd>
-      <dt>移动</dt><dd>踮着脚弯腰走；被发现就装石头；跑起来两只手乱甩</dd>
-      <dt>遇到机器人</dt><dd>躲开。它专挑机器人刚挖开的坑，等机器人走远再来</dd>
-      <dt>想要</dt><dd>亮晶晶的矿石，越大越好</dd>
+      <dt>Keywords</dt><dd>Greedy, quick-witted, tough talker</dd>
+      <dt>Movement</dt><dd>Walks bent over on tiptoe; pretends to be a stone when seen; when it runs, both hands flail</dd>
+      <dt>On meeting a robot</dt><dd>Avoids it. It picks the pits a robot has just dug open, and comes only after the robot is far away</dd>
+      <dt>Wants</dt><dd>Glittering ore, the bigger the better</dd>
     </dl>
-    <p class="persona" style="margin:0;font-family:var(--font-display);font-weight:500">小个子的惯偷，自以为是“捡漏的”。戴一顶公司扔掉的旧安全帽，脸上一圈黑，像戴着眼罩。它是唯一长了手的居民，因为它要拿东西。被抓到以后它不会再跑第二次，只会抱紧矿石，抬起眼睛装无辜。</p>
-    <p style="margin:0;font-size:14px">它们没有自己的星球，住在小行星带的碎石里。公司的机器人每挖开一个坑，就像在宇宙里点亮一盏灯，偷采者顺着灯光找过来。它们不觉得自己在偷：公司把这些星球登记成“空无一物”，那拿走一点也不算什么。头上的安全帽、背上的麻袋，全是从公司的回收线上捡的。</p>
+    <p class="persona" style="margin:0;font-family:var(--font-display);font-weight:500">A small habitual thief who thinks of himself as someone who "picks up bargains". He wears an old safety helmet the company threw away, and has a ring of black round his face like a mask. He is the only resident with hands, because he needs to take things. Once caught he does not run a second time, only hugs the ore tight and raises his eyes to look innocent.</p>
+    <p style="margin:0;font-size:14px">They have no planet of their own, and live in the rubble of the asteroid belt. Every pit the company’s robots dig is like lighting a lamp in the universe, and the Pilferers follow the light. They do not think they are stealing: the company registered these planets as "empty", so taking a little is nothing. The helmet on the head and the sack on the back were all picked up from the company’s recycling line.</p>
     <dl>
-      <dt>动作</dt><dd><b>潜行</b>：弯着腰，一步抬得老高。<b>偷挖</b>：镐头敲三下，溅出火星和碎矿。<b>拿矿</b>：一把抱进怀里。<b>装石头</b>：收腿闭眼，可是帽子还戴着，头灯还亮着。<b>逃跑</b>：两只手乱甩。<b>装无辜</b>：抱紧矿石，左右晃，眼睛往上看，慢慢眨眼。</dd>
-      <dt>满意度</dt><dd>它不住在任何星球上，不算满意度，也不坐客运列车。</dd>
+      <dt>Actions</dt><dd><b>Sneaking</b>: bent over, each step lifted high.<b>Stealing ore</b>: the pick strikes three times, splashing sparks and broken ore.<b>Taking the ore</b>: hugs it into his arms in one grab.<b>Playing stone</b>: tucks his legs and shuts his eyes, but the helmet is still on and the headlamp still lit.<b>Running away</b>: both hands flailing.<b>Looking innocent</b>: hugs the ore tight, sways from side to side, eyes turned up, blinking slowly.</dd>
+      <dt>Satisfaction</dt><dd>It does not live on any planet, so it has no satisfaction and does not ride passenger trains.</dd>
     </dl>
   </div>
   <div class="card">
-    <h3>自动收容车 <em>方案 C</em></h3>
-    <p style="margin:0">灰白色的小型月球车，六个轮子，车头一只灯眼，和列车、机器人是一家。车身后部是一只圆胖的收容舱，近侧一扇翻板门，放下来就是坡道，门上开一扇圆窗：关上门以后还能看见里面的偷采者抱着矿石装无辜。警示黄只用在三处：车头保险杠、舱门上下两道边、车顶的旋转警灯。舱身上印着 <b>ASSET RECOVERY</b>，公司管抓偷采者叫“资产找回”。它不走铁轨，沿着居民踩出来的路开。</p>
+    <h3>Automatic holding car <em>Option C</em></h3>
+    <p style="margin:0">A small grey-white moon buggy with six wheels and a single lamp eye on the front, of one family with the trains and the robots. At the back of the body is a round, plump holding bay, with a flap door on the near side that lowers into a ramp and a round window in the door: after the door is shut you can still see the Pilferer inside hugging his ore and looking innocent. Warning yellow is used in only three places: the front bumper, the two edges above and below the bay door, and the rotating beacon on the roof. The bay is printed with <b>ASSET RECOVERY</b>, for the company calls catching Pilferers "asset recovery". It does not run on rails, but drives along the paths the residents have trodden.</p>
     <div class="table-wrap"><table class="t">
-      <tr><th>东西</th><th>尺寸（游戏世界单位）</th></tr>
-      <tr><td>整车</td><td>长 0.62，宽 0.37，高 0.43（到警灯顶）</td></tr>
-      <tr><td>轮子</td><td>直径 0.12，六个</td></tr>
-      <tr><td>收容舱</td><td>内长 0.36，净高 0.2；门洞宽 0.17</td></tr>
-      <tr><td>偷采者</td><td>高约 0.15（比石豆还矮一点）</td></tr>
+      <tr><th>Thing</th><th>Size (game world units)</th></tr>
+      <tr><td>Whole car</td><td>Length 0.62, width 0.37, height 0.43 (to the top of the beacon)</td></tr>
+      <tr><td>Wheels</td><td>Diameter 0.12, six of them</td></tr>
+      <tr><td>Holding bay</td><td>Inside length 0.36, clear height 0.2; door opening width 0.17</td></tr>
+      <tr><td>The Pilferer</td><td>About 0.15 high (a little shorter than a Pebble)</td></tr>
     </table></div>
   </div>
   <div class="card">
-    <h3>一次抓捕 <em>舞台上演的这一段，大约 30 秒</em></h3>
+    <h3>One capture <em>The stretch played on the stage, about 30 seconds</em></h3>
     <ol class="steps">
-      <li><b>巡逻</b>：螺母哨兵沿着自己的路线来回滚。</li>
-      <li><b>偷挖</b>：偷采者踮着脚溜到 Miner 刚挖开的矿脉边，敲三下，抱走最大的一块。</li>
-      <li><b>被发现</b>：它抱着矿石上路，迎面撞见哨兵，吓得原地装成石头。哨兵停下来瞪着它。</li>
-      <li><b>想跑</b>：偷采者转身就跑，哨兵竖起来一滚就绕到它前面堵住。</li>
-      <li><b>叫车</b>：哨兵转头顶的螺栓“调频”，一圈圈电波升上去。收容车闪着警灯从路上开过来。</li>
-      <li><b>收容</b>：舱门放下成坡道。偷采者一直抱着矿石装无辜，最后自己慢吞吞地走上去。门一关，圆窗里还是那张无辜的脸。</li>
-      <li><b>送走</b>：收容车开走，哨兵调一下频，接着巡逻。</li>
+      <li><b>Patrol</b>: the Nut Sentinel rolls back and forth along its own route.</li>
+      <li><b>Stealing ore</b>: the Pilferer tiptoes over to the vein the Miner has just dug open, strikes three times, and makes off with the biggest piece.</li>
+      <li><b>Spotted</b>: carrying the ore down the road he runs head-on into the Sentinel, and freezes on the spot, pretending to be a stone. The Sentinel stops and glares at him.</li>
+      <li><b>Tries to flee</b>: the Pilferer turns and runs, and the Sentinel stands up and with one roll gets round in front of him and blocks the way.</li>
+      <li><b>Calls the car</b>: the Sentinel turns the bolt on its head to "tune", and rings of radio waves rise up. The holding car comes along the road with its beacon flashing.</li>
+      <li><b>Taken in</b>: the bay door lowers into a ramp. The Pilferer keeps hugging the ore and looking innocent, and in the end walks up on his own, slowly. When the door shuts, the same innocent face is still in the round window.</li>
+      <li><b>Sent away</b>: the holding car drives off, the Sentinel tunes once, and goes on patrolling.</li>
     </ol>
   </div>
-  <div class="rule"><strong>放进游戏的规则（建议）</strong><ul>
-    <li><b>谁会来</b>：偷采者只去有裸露矿物、而且最近被机器人挖开过的星球；它们等机器人走远了才来。</li>
-    <li><b>谁会叫车</b>：只有螺母哨兵会叫车。哨兵的巡逻路线就是这颗星球的“治安范围”：路线完整、哨兵满意时，偷采者一上路就被抓；路线被挖断了，它们就从缺口溜进来。这让“让哨兵开心”有了实际的好处。</li>
-    <li><b>别的居民看见它</b>：石豆躲起来；瓶盖堆以为来了新朋友，想去打招呼；绒绒睡着了，根本没发现；冰晶冠化成雾。</li>
-    <li><b>没被抓到</b>：偷采者带走这颗星球的一份矿物库存，账上记一笔“被偷”。<b>被抓到</b>：收容车把它送回小行星带，不惩罚，它也不会消失，下次还会来。它怀里那块矿石它一直抱着，会一起被送走。</li>
-    <li><b>收容车从哪来</b>：从车站出发，沿居民踩出来的路开（D-070）。没有车站的星球没有收容车，哨兵只能瞪着它走掉。</li>
+  <div class="rule"><strong>Rules for putting it in the game (suggested)</strong><ul>
+    <li><b>Who comes</b>: Pilferers go only to planets that have exposed minerals and where a robot has dug something open recently; they come only after the robots are far away.</li>
+    <li><b>Who calls the car</b>: only a Nut Sentinel calls a car. The Sentinel’s patrol route is this planet’s "policing range": when the route is complete and the Sentinel content, a Pilferer is caught as soon as he sets out; when the route has been dug through, they slip in through the gap. This gives "keeping the Sentinel happy" a practical benefit.</li>
+    <li><b>How other residents see him</b>: Pebbles hide; Cap Cairns think a new friend has come and want to say hello; Fluff is asleep and never notices; Crystal Crowns turn to mist.</li>
+    <li><b>If he is not caught</b>: the Pilferer takes away a share of this planet’s mineral stock, and a "stolen" entry is written in the books.<b>If he is caught</b>: the holding car sends him back to the asteroid belt, with no punishment, and he does not vanish; he will come again next time. The ore he has been hugging goes with him.</li>
+    <li><b>Where the holding car comes from</b>: it sets out from the station and drives along the paths the residents have trodden (D-070). A planet without a station has no holding car, and the Sentinel can only glare at him as he walks away.</li>
   </ul></div>
   <div class="card">
-    <h3>接进游戏 <em>对应现有代码</em></h3>
+    <h3>Wiring into the game <em>Matching existing code</em></h3>
     <dl>
-      <dt>偷采者</dt><dd>新的外来物种，不进 <code>content/species.ts</code> 的满意度，不订车票。模型放在 <code>render/models/poacher.ts</code>，沿用居民的粘土身体（同样的眼睛和腿），多一双手、一顶安全帽、一只麻袋。</dd>
-      <dt>出现与逃走</dt><dd>新建 <code>systems/poachers.ts</code>：按矿物和最近挖掘的位置刷出偷采者；它沿路网（<code>traffic.ts</code>）走向矿脉，再走向星球边缘离开。</dd>
-      <dt>被发现</dt><dd>哨兵巡逻路线附近一定距离内看见偷采者，就进入“瞪 → 叫车”；收容车是一辆车站出发的车辆，像机器人一样走路网。</dd>
-      <dt>账目</dt><dd>逃走时从这颗星球的 stock 里扣矿物；被抓时什么都不扣。公告栏写：“哨兵在巡逻线上抓到一只偷采者”。</dd>
+      <dt>The Pilferer</dt><dd>A new outside species, not part of the <code>content/species.ts</code> satisfaction, and with no ticket booked. The model goes in <code>render/models/poacher.ts</code>, reusing the residents’ clay body (the same eyes and legs), with an extra pair of hands, a safety helmet and a sack.</dd>
+      <dt>Appearing and fleeing</dt><dd>Create <code>systems/poachers.ts</code>: spawns Pilferers by mineral and recent dig position; he walks along the road network (<code>traffic.ts</code>) to the vein, then on to the edge of the planet to leave.</dd>
+      <dt>Spotted</dt><dd>Seeing a Pilferer within a certain distance of the Sentinel’s patrol route sets off "glare → call the car"; the holding car is a vehicle that sets out from the station and walks the road network like a robot.</dd>
+      <dt>The books</dt><dd>On fleeing, minerals are deducted from this planet’s stock; on being caught, nothing is deducted. The bulletin board reads: "A Sentinel caught a Pilferer on its patrol line".</dd>
     </dl>
   </div>`;
 
@@ -1625,97 +1625,97 @@ function renderGuide() {
   if (mode === 'patrol') { g.innerHTML = PATROL_HTML; return; }
   const m = MATS[mode], sc = SCRIPTS[mode];
   const groups = [];
-  for (const p of sc.people) { const key = p.id + p.role.replace(' · 首领', ''); const g0 = groups.find(x => x.key === key); if (g0) g0.n++; else groups.push({ key, p, n: 1 }); }
-  const who = groups.map(({ p, n }) => { const d = CREATURES.find(c => c.id === p.id); return `<div class="person"><b>${d.zh}${n > 1 ? ' × ' + n : ''}</b><span class="role">${p.role.replace(' · 首领', '')}</span> · ${d.keywords}</div>`; }).join('');
+  for (const p of sc.people) { const key = p.id + p.role.replace(' · Chief', ''); const g0 = groups.find(x => x.key === key); if (g0) g0.n++; else groups.push({ key, p, n: 1 }); }
+  const who = groups.map(({ p, n }) => { const d = CREATURES.find(c => c.id === p.id); return `<div class="person"><b>${d.zh}${n > 1 ? ' × ' + n : ''}</b><span class="role">${p.role.replace(' · Chief', '')}</span> · ${d.keywords}</div>`; }).join('');
   g.innerHTML = `
     <div><h2>${m.station}<span>${m.name}</span></h2></div>
     <p class="lede">${m.lede}</p>
     <div class="card">
       <h3>${m.station} <em>${m.name}</em><span class="mat"><i style="background:${m.swatch}"></i>${m.zh}</span></h3>
-      <span class="tag">公司站牌：“${m.company}”</span>
+      <span class="tag">Company station sign: "${m.company}"</span>
       <dl>
-        <dt>形式</dt><dd>${m.form}</dd>
-        <dt>位置</dt><dd>${m.place}</dd>
-        <dt>候车</dt><dd>${m.wait}</dd>
-        <dt>上下车</dt><dd>${m.board}</dd>
-        <dt>列车在这里</dt><dd>${m.train}</dd>
-        <dt>货车</dt><dd>${m.cargo}</dd>
-        <dt>这一趟来的</dt><dd>${m.arrive}</dd>
+        <dt>Form</dt><dd>${m.form}</dd>
+        <dt>Position</dt><dd>${m.place}</dd>
+        <dt>Waiting</dt><dd>${m.wait}</dd>
+        <dt>Getting on and off</dt><dd>${m.board}</dd>
+        <dt>The train here</dt><dd>${m.train}</dd>
+        <dt>Freight wagons</dt><dd>${m.cargo}</dd>
+        <dt>This trip’s arrival</dt><dd>${m.arrive}</dd>
       </dl>
       <div class="people">${who}</div>
     </div>
-    <div class="rule"><strong>所有车站共用的规矩</strong><ol>
-      <li>站台是一段直的“栈桥”，和星球表面在中点相切。星球很小，所以站台两头会悬在半空，由本地材料的柱子撑着。</li>
-      <li>站台和车厢地板一样高，上下车不用台阶。居民从正面的坡道上站台。</li>
-      <li>居民在铁轨这一侧，机器人在铁轨另一侧的窄站台装卸货车：怕机器人的石豆和冰晶冠不会和它们碰面。</li>
-      <li>先下后上。下车的人走完，候车的才动。</li>
-      <li>车站用本地材料，列车用公司的材料。整个画面里只有列车不属于这颗星球。</li>
+    <div class="rule"><strong>Rules shared by all stations</strong><ol>
+      <li>The platform is a straight "trestle", tangent to the planet’s surface at its midpoint. The planets are small, so the two ends of the platform hang in mid-air, held up by pillars of local material.</li>
+      <li>The platform is the same height as the carriage floor, so getting on and off needs no step. Residents reach the platform by the ramp at the front.</li>
+      <li>Residents are on this side of the rails, and robots load and unload the freight wagons on the narrow platform on the other side of the rails: Pebbles and Crystal Crowns, which fear robots, will not meet them.</li>
+      <li>Off first, then on. The waiting passengers move only after those getting off have gone.</li>
+      <li>The station uses local material and the train uses the company’s material. In the whole picture only the train does not belong to this planet.</li>
     </ol></div>
     ${trainCards}${IMPL_HTML}`;
 }
 const TRAIN_HTML = `
-  <div><h2>星际列车<span>公司的车</span></h2></div>
+  <div><h2>Interplanetary train<span>The company’s car</span></h2></div>
   <div class="card">
-    <h3>造型 <em>A · 公司小电车</em></h3>
-    <p style="margin:0">列车是公司的东西，不属于任何一颗星球：奶白车身、石墨色底盘，一道琥珀色腰线，和系统视图里铁轨的颜色一样（#c9892f）。车头只有一只大圆灯，和公司的机器人一样“一只眼”看人。走行部是抱轨的单轨小转向架，没有大轮子，所以同一列车既能沿着太空里的线路跑，也能停在星球的栈桥上。车厢短而胖，像玩具车，这样才放得进这么小的星球。</p>
-    <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">方案 C 不再是客运列车，改成了抓偷采者的“自动收容车”，在“巡逻抓捕”一页。</p>
+    <h3>Model <em>A · Company Mini Tram</em></h3>
+    <p style="margin:0">The train belongs to the company, not to any one planet: a cream body, a graphite chassis, and one amber waist line, the same colour as the rails in the system view (#c9892f). The front has only one big round lamp, which, like the company’s robots, looks at people with "one eye". The running gear is a small rail-gripping monorail bogie with no big wheels, so the same train can run along the lines in space and also stop on a planet’s trestle. The carriages are short and plump like a toy car, which is the only way they fit on so small a planet.</p>
+    <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">Option C is no longer a passenger train; it has become the "automatic holding car" that catches Pilferers, on the "Patrol and capture" page.</p>
   </div>
   <div class="card">
-    <h3>尺度 <em>游戏世界单位（本页 1 格 = 0.2）</em></h3>
+    <h3>Scale <em>Game world units (1 square on this page = 0.2)</em></h3>
     <div class="table-wrap"><table class="t">
-      <tr><th>东西</th><th>尺寸</th><th>为什么</th></tr>
-      <tr><td>居民</td><td>高 0.17 到 0.31</td><td>最高的是 1.18 倍的螺母哨兵和冰柱</td></tr>
-      <tr><td>漂流者</td><td>高 0.38</td><td>现有设定（tuning.drifter.height）</td></tr>
-      <tr><td>车门</td><td>净高 0.34，净宽 0.19</td><td>最高的居民也不用低头</td></tr>
-      <tr><td>客车</td><td>长 0.64，宽 0.36，高 0.45；车内净高 0.37</td><td>3 个座位，每个宽 0.17</td></tr>
-      <tr><td>车头 / 货车</td><td>长 0.34 / 0.36</td><td>货车每节装 20 单位（一个 lot）</td></tr>
-      <tr><td>整列（头 + 客 + 一节货）</td><td>长 1.41</td><td>含两处车钩，各 0.036</td></tr>
-      <tr><td>站台</td><td>长 1.56，宽 0.44</td><td>比整列长一点；高出地面 0.1</td></tr>
-      <tr><td>星球</td><td>半径 1.0 到 2.3</td><td>tuning.planets.radius × 6</td></tr>
+      <tr><th>Thing</th><th>Size</th><th>Why</th></tr>
+      <tr><td>Residents</td><td>0.17 to 0.31 high</td><td>The tallest are a 1.18× Nut Sentinel and an ice column</td></tr>
+      <tr><td>The Drifter</td><td>0.38 high</td><td>The existing setting (tuning.drifter.height)</td></tr>
+      <tr><td>Door</td><td>Clear height 0.34, clear width 0.19</td><td>Even the tallest resident need not bow his head</td></tr>
+      <tr><td>Passenger carriage</td><td>Length 0.64, width 0.36, height 0.45; inside clear height 0.37</td><td>3 seats, each 0.17 wide</td></tr>
+      <tr><td>Locomotive / freight wagon</td><td>Length 0.34 / 0.36</td><td>Each freight wagon carries 20 units (one lot)</td></tr>
+      <tr><td>The whole train (head + passenger + one freight wagon)</td><td>Length 1.41</td><td>Including two couplings, 0.036 each</td></tr>
+      <tr><td>Platform</td><td>Length 1.56, width 0.44</td><td>A little longer than the whole train; 0.1 above the ground</td></tr>
+      <tr><td>Planet</td><td>Radius 1.0 to 2.3</td><td>tuning.planets.radius × 6</td></tr>
     </table></div>
-    <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">对比：游戏里现在停靠时的列车缩到 0.3 倍，车厢只有约 0.16 高，比居民还矮，居民坐不进去。所以停靠时要按这里的尺寸 1:1 画。系统视图里的小列车是地图上的记号，缩放可以不变。</p>
+    <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">By comparison: in the game the train when docked is now shrunk to 0.3×, the carriage is only about 0.16 high, shorter than a resident, and a resident cannot get in. So when docked it must be drawn 1:1 at the sizes here. The small train in the system view is a marker on the map, and its scale need not change.</p>
   </div>
   <div class="card">
-    <h3>客货布局</h3>
+    <h3>Passenger and freight layout</h3>
     <ol class="steps">
-      <li><b>车头在前</b>：只有一只灯眼和一根天线，不载人。</li>
-      <li><b>客车在中间</b>：3 个公司标准座椅，靠后墙一排，面朝车窗和站台。车门在正中，正对坡道。3 个座位正好是一个瓶盖堆旅行团，也就是 D-091 里一列车最多的乘客数。</li>
-      <li><b>货车在最后</b>：0 到 3 节，每节 20 单位，最多 60（capacity）。货车在站台尾部，机器人从铁轨另一侧装卸。</li>
-      <li><b>只有货、没有人</b>：不挂客车，也不鸣笛（DIA-10）。<b>只有人、没有货</b>：不挂货车。</li>
+      <li><b>The locomotive at the front</b>: only one lamp eye and an antenna, carrying no one.</li>
+      <li><b>The passenger carriage in the middle</b>: 3 standard company seats in a row against the back wall, facing the window and the platform. The door is in the centre, facing the ramp. 3 seats are exactly one tour group of Cap Cairns, which is the most passengers a train carries in D-091.</li>
+      <li><b>The freight wagons at the back</b>: 0 to 3, each 20 units, at most 60 (capacity). The freight wagons are at the tail of the platform, and the robots load and unload from the other side of the rails.</li>
+      <li><b>Freight only, no people</b>: no passenger carriage is hitched, and no whistle (DIA-10).<b>People only, no freight</b>: no freight wagon is hitched.</li>
     </ol>
-    <p style="margin:0;font-size:14px">座椅都是同一款，每种居民坐法不同：石豆坐中间，两边留给新朋友；哨兵坐最前一个，离车头最近；瓶盖堆三只坐满一排；绒绒坐最后一个接着睡；冰晶冠坐窗边，那扇窗会结霜。</p>
+    <p style="margin:0;font-size:14px">The seats are all one model, but each kind of resident sits differently: a Pebble sits in the middle, leaving the sides for new friends; a Sentinel sits in the front one, nearest the front of the train; three Cap Cairns fill a row; Fluff sits in the last one and goes on sleeping; a Crystal Crown sits by the window, and that window frosts over.</p>
   </div>
   <div class="card">
-    <h3>进出站</h3>
+    <h3>Arriving and departing</h3>
     <ol class="steps">
-      <li><b>鸣笛</b>：列车还没出现，先响一声长笛，整颗星球都听得见（AUD-06）；站里的信号灯开始闪。绒毛站不鸣笛，改成灯笼慢慢亮起来。</li>
-      <li><b>天上的轨道</b>：一条琥珀色虚线从天边画到站台尽头。列车沿着它切线滑下来，就像从系统视图的线路上直接开进来。</li>
-      <li><b>减速停靠</b>：客车门停在坡道正前方。每种材质刹车的样子不同：石粉、火花、站台一弹、绒絮、冷雾。冰晶站进站最慢（6.4 秒），绒毛站其次（5.4 秒），其他站 4.6 秒。</li>
-      <li><b>开门，先下后上</b>：下车的乘客先走开（DIA-08），候车的居民再按各自的性格上车。</li>
-      <li><b>关门，出站</b>：从站台另一头沿切线升回天空，虚线随后淡去。</li>
+      <li><b>Whistle</b>: before the train appears, a long whistle sounds first, which the whole planet can hear (AUD-06); the signal lights in the station begin to flash. The fur station does not whistle, and a lantern slowly lights up instead.</li>
+      <li><b>The orbit in the sky</b>: an amber dashed line is drawn from the horizon to the end of the platform. The train slides down it tangentially, as if driving straight in from the line in the system view.</li>
+      <li><b>Slowing and stopping</b>: the carriage door stops directly in front of the ramp. Each material brakes differently: stone dust, sparks, a bounce of the platform, down, cold mist. The ice station is entered slowest (6.4 seconds), the fur station next (5.4 seconds), and the others 4.6 seconds.</li>
+      <li><b>Doors open, off first and then on</b>: the passengers getting off walk away first (DIA-08), and the waiting residents then board according to their own personalities.</li>
+      <li><b>Doors close, departs</b>: it rises back into the sky from the other end of the platform along the tangent, and the dashed line fades afterwards.</li>
     </ol>
   </div>`;
 const IMPL_HTML = `
   <div class="card">
-    <h3>接进游戏 <em>对应现有代码</em></h3>
+    <h3>Wiring into the game <em>Matching existing code</em></h3>
     <dl>
-      <dt>选址</dt><dd><code>systems/trainArrival.ts</code> 的 <code>spaceportSpot</code> 现在按种子随机取方向。改成在候选方向里按“所有车站共用的规矩”和每站的位置规则打分，并且一起返回站台朝向（沿当地最平的方向）。</dd>
-      <dt>站台</dt><dd><code>views/SpaceportView.tsx</code> 现在画一块 0.65 × 0.42 的板加一个门架。换成本页的栈桥、坡道和每种材质的候车设施。</dd>
-      <dt>列车</dt><dd><code>render/models/train.ts</code> 按本页尺寸重做车头、客车和货车；停靠时 <code>scale</code> 从 0.3 改为 1。<code>RailRoutes</code> 里的 0.45 不用动。</dd>
-      <dt>上车演出</dt><dd>现在只有下车（DIA-08，<code>stepDownSeconds</code> 1.6 秒）。上车同样只是表现：出发的记账在 <code>ship()</code> 里一次完成（LOG-04），演出被打断也不影响谁在车上。</dd>
-      <dt>候车</dt><dd>订到座位的居民在列车到站前走到站台，按本页的候车方式等。这段时间仍算在原来的星球上。</dd>
+      <dt>Choosing the site</dt><dd><code>systems/trainArrival.ts</code> — <code>spaceportSpot</code> currently takes a random direction by seed. Change it to score the candidate directions by "the rules shared by all stations" and each station’s position rules, and return the platform’s heading together (along the flattest local direction).</dd>
+      <dt>Platform</dt><dd><code>views/SpaceportView.tsx</code> currently draws a 0.65 × 0.42 board plus a gantry. Replace it with this page’s trestle, ramp and the waiting facilities for each material.</dd>
+      <dt>Train</dt><dd><code>render/models/train.ts</code> rebuilt: the locomotive, passenger carriage and freight wagon at this page’s sizes; when docked, change <code>scale</code> from 0.3 to 1.<code>RailRoutes</code> The 0.45 in it need not change.</dd>
+      <dt>Boarding performance</dt><dd> (DIA-08, <code>stepDownSeconds</code> 1.6 seconds). Boarding is likewise only presentation: the bookkeeping of departure is done in one go in <code>ship()</code> (LOG-04), and an interrupted performance does not affect who is on board.</dd>
+      <dt>Waiting</dt><dd>A resident who has booked a seat walks to the platform before the train arrives and waits in the way this page gives. During this time it still counts as being on its original planet.</dd>
     </dl>
   </div>
-  <p class="footer-note">本页的居民模型和动作，从《材质居民性格图鉴》原样复制；车站和列车是新设计。尺寸都按游戏世界单位换算：页面里 1 格 = 0.2。</p>`;
+  <p class="footer-note">The resident models and actions on this page are copied unchanged from "Material Residents: Personality Guide"; the station and the train are new designs. All sizes are converted to game world units: 1 square on the page = 0.2.</p>`;
 
 /* ------------------------------------------------------------------ page */
-document.getElementById('modes').innerHTML = [...STAGE_ORDER.map(k => [k, MATS[k].station, MATS[k].swatch]), ['scale', '列车与尺度', '#e4e1d8'], ['patrol', '巡逻抓捕 · 收容车', '#e0b23a']]
+document.getElementById('modes').innerHTML = [...STAGE_ORDER.map(k => [k, MATS[k].station, MATS[k].swatch]), ['scale', 'Train and scale', '#e4e1d8'], ['patrol', 'Patrol and capture · Holding car', '#e0b23a']]
   .map(([k, zh, sw]) => `<button type="button" class="tab" data-mode="${k}" aria-pressed="${k === mode}"><i style="background:${sw}"></i>${zh}</button>`).join('');
 document.querySelectorAll('#modes .tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 document.getElementById('replay').addEventListener('click', () => { build(); renderPhases(); braked = false; });
 function syncCut() {
   if (train) { train.pass.front.visible = !cut; train.pass.roof.visible = !cut; }
-  const b = document.getElementById('cut'); b.setAttribute('aria-pressed', String(cut)); b.textContent = cut ? '合上客车' : '剖开客车';
+  const b = document.getElementById('cut'); b.setAttribute('aria-pressed', String(cut)); b.textContent = cut ? 'Close the carriage' : 'Cut open the carriage';
 }
 document.getElementById('cut').addEventListener('click', () => { cut = !cut; syncCut(); });
 function setMode(m) {
@@ -1724,7 +1724,7 @@ function setMode(m) {
   build(); syncCut(); renderGuide(); renderPhases(); fitCamera();
   document.getElementById('replay').style.display = m === 'scale' ? 'none' : '';
   document.getElementById('cut').style.display = m === 'patrol' ? 'none' : '';
-  document.getElementById('hint').textContent = m === 'scale' ? '客车已剖开 · 拖动旋转 · 滚轮缩放' : m === 'patrol' ? '一次抓捕大约 30 秒 · 拖动旋转 · 滚轮缩放' : '每一趟大约 20 秒 · 拖动旋转 · 滚轮缩放';
+  document.getElementById('hint').textContent = m === 'scale' ? 'Carriage cut open · drag to rotate · scroll to zoom' : m === 'patrol' ? 'One capture takes about 30 seconds · drag to rotate · scroll to zoom' : 'Each run takes about 20 seconds · drag to rotate · scroll to zoom';
   document.querySelectorAll('#modes .tab').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
 }
 
