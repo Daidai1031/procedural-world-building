@@ -77,7 +77,7 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let port = null, reader = null, keepReading = false, lastPacketAt = 0;
-const log = (message) => { $('log').textContent = (message + '\\n' + $('log').textContent).slice(0,1800); };
+const log = (message) => { $('log').textContent = (message + '\n' + $('log').textContent).slice(0,1800); };
 const setStatus = (online, message) => {
   $('dot').classList.toggle('online', online);
   $('status').textContent = message;
@@ -125,7 +125,7 @@ async function connect() {
       if (done) break;
       buffer += decoder.decode(value, { stream:true });
       let newline;
-      while ((newline = buffer.indexOf('\\n')) >= 0) {
+      while ((newline = buffer.indexOf('\n')) >= 0) {
         const line = buffer.slice(0,newline).trim();
         buffer = buffer.slice(newline+1);
         if (!line) continue;
