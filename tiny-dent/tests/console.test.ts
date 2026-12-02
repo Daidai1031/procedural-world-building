@@ -24,6 +24,8 @@ test('parseLine reads hello and input and ignores the rest', () => {
   assert.equal(parsed.buttons.left_panel, true)
   assert.equal(parsed.slider.normalized, 1)
   assert.equal(parsed.status.rotary_ok, false)
+  const old = parseLine(JSON.stringify({ type: 'input', joystick: { x: 512, y: 512, pressed: false }, rotary: { position: 0, delta: 0, pressed: false }, buttons: { view: true, action: false }, slider: { raw: 0, normalized: 0.5 } })) as ConsoleInputPacket
+  assert.deepEqual(old.buttons, { left_panel: true, right_panel: false }, 'firmware that still says view / action')
   for (const bad of ['', 'Traceback (most recent call last):', '{"type": "input"', '{"type": "other"}', '{"type": "input", "joystick": {}}', '[1]']) assert.equal(parseLine(bad), null, bad)
 })
 

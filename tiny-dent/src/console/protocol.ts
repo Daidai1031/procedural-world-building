@@ -30,7 +30,8 @@ export function parseLine(line: string): ConsoleMessage | null {
     type: 'input',
     joystick: { x: j.x, y: j.y, pressed: j.pressed === true },
     rotary: { position: isNumber(r.position) ? r.position : 0, delta: r.delta, pressed: r.pressed === true },
-    buttons: { left_panel: b.left_panel === true, right_panel: b.right_panel === true },
+    // The first firmware called the buttons view and action (D-129 renamed them); a board not yet updated still says so.
+    buttons: { left_panel: (b.left_panel ?? b.view) === true, right_panel: (b.right_panel ?? b.action) === true },
     slider: { raw: isNumber(s.raw) ? s.raw : 0, normalized: Math.max(0, Math.min(1, s.normalized)) },
     status: { joystick_ok: !isObject(st) || st.joystick_ok !== false, rotary_ok: !isObject(st) || st.rotary_ok !== false },
   }

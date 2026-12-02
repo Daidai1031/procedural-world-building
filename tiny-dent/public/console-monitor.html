@@ -96,8 +96,9 @@ function show(packet) {
   $('jp').textContent = j.pressed == null ? '—' : fmtBool(j.pressed);
   $('rp').textContent = r.position ?? '—'; $('rd').textContent = r.delta ?? 0;
   $('rb').textContent = r.pressed == null ? '—' : fmtBool(r.pressed);
-  $('b1').textContent = b.left_panel == null ? '—' : fmtBool(b.left_panel);
-  $('b2').textContent = b.right_panel == null ? '—' : fmtBool(b.right_panel);
+  const left = b.left_panel ?? b.view, right = b.right_panel ?? b.action;
+  $('b1').textContent = left == null ? '—' : fmtBool(left);
+  $('b2').textContent = right == null ? '—' : fmtBool(right);
   $('sr').textContent = s.raw ?? '—';
   $('sn').textContent = s.normalized == null ? '—' : Number(s.normalized).toFixed(4);
   $('sb').style.width = Math.max(0,Math.min(100,(s.normalized ?? 0)*100)) + '%';
