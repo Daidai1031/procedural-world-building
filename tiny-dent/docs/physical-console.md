@@ -1,6 +1,6 @@
 # Tiny Dent — Physical Command Console
 
-> **Current status (2026-12-01):** the first minimal input prototype is assembled and its three input modules have passed an integrated CircuitPython bench test. Game integration, the slide potentiometer, status light and enclosure are not yet built.
+> **Current status (2026-12-01):** the Joystick, Rotary Encoder and Grove Dual Button have passed an integrated CircuitPython bench test. The 45 mm B10K slide potentiometer has also passed a separate ADC bench test on GPIO4 using temporary clip leads; it is not yet included in the combined firmware loop. Browser/game integration, status light and enclosure remain to be built.
 
 This is the hardware record for the Tiny Dent physical console: current parts, wiring, firmware, test evidence and the next design questions. The [interaction spec](interaction-spec.md) separates verified electrical input from proposed in-game mappings.
 
@@ -16,10 +16,20 @@ The current bench prototype uses one controller board and three input modules:
 | 1 | Qwiic I²C Joystick module | Bench-tested at I²C address `0x20`; X, Y and push input read successfully |
 | 1 | STEMMA QT / seesaw Rotary Encoder | Bench-tested at I²C address `0x36`; rotation and push input read successfully |
 | 1 | Seeed Grove Dual Button v1.2 | Both buttons bench-tested on separate GPIO inputs |
+| 1 | 45 mm B10K slide potentiometer | Separately bench-tested on GPIO4 ADC with temporary clip leads; not yet included in the combined firmware loop |
 | 1 | Qwiic-to-breadboard jumper cable | Used for the shared I²C/power connection |
 | 1 | Grove four-wire-to-Dupont connection | Used to connect the Dual Button to the breadboard |
 
 The first working prototype is intentionally smaller than the earlier four-role-knob concept. It proves the basic input hardware before committing to a panel layout or final interaction mapping.
+
+### 1.1 Browser input-stream prototype
+
+Two additional prototype files have been added:
+
+- [`hardware/circuitpython/dent-console-v1/code_serial.py`](../hardware/circuitpython/dent-console-v1/code_serial.py) — combined input firmware that emits newline-delimited JSON packets over USB serial at a target interval of 50 ms (20 Hz). It includes the Joystick, Rotary Encoder, both Grove buttons and the GPIO4 slide potentiometer.
+- [`public/console-monitor.html`](../public/console-monitor.html) — standalone browser monitor for checking the JSON stream with Web Serial in a supported Chromium browser.
+
+**Important:** `code_serial.py` is a new, unbench-tested integration candidate. Keep the existing `code.py` unchanged as the known-good hardware test. Do not replace it until the new script has been copied to the board as `code.py` and all channels have been checked. The monitor is a diagnostic page only; it does not yet send inputs into Three.js gameplay.
 
 ## 2. Wiring reference
 
@@ -51,7 +61,19 @@ The Grove Dual Button uses two ordinary digital GPIO inputs. It is not an I²C d
 
 Power the Grove module from 3V3 for this prototype. All modules must share a common GND. Disconnect USB power before moving wires. Avoid shorting adjacent GPIO pins.
 
-### 2.3 Pin map at a glance
+### 2.3 B10K Slide Potentiometer
+
+The 45 mm B10K slide potentiometer was checked with the multimeter before power was applied. The resistance between terminals 1 and 3 stayed approximately 10 kΩ while the slider moved; the resistance from terminal 1 to 2 and from 2 to 3 changed with slider position. The bench test then used this connection:
+
+| Slide Pot terminal | ESP32-S3 connection | Function |
+| --- | --- | --- |
+| 1 | 3V3 | Potentiometer end |
+| 2 | GPIO 4 | Wiper / analog input |
+| 3 | GND | Potentiometer end |
+
+CircuitPython `analogio.AnalogIn(board.GPIO4)` successfully read changing values as the slider moved. The exact ADC endpoints and noise range have not yet been recorded. The test used temporary clip leads; this is not the final mechanical connection. Keep all three clips insulated from one another and disconnect USB before changing wiring.
+
+### 2.4 Pin map at a glance
 
 | ESP32-S3 pin | Connected function |
 | --- | --- |
@@ -59,6 +81,7 @@ Power the Grove module from 3V3 for this prototype. All modules must share a com
 | GPIO 9 | I²C SCL — Joystick and Rotary |
 | GPIO 5 | Grove Dual Button SIG1 |
 | GPIO 6 | Grove Dual Button SIG2 |
+| GPIO 4 | B10K Slide Pot wiper — ADC input |
 | 3V3 | Shared module power |
 | GND | Shared ground |
 
@@ -73,7 +96,17 @@ The tested firmware is stored at [`hardware/circuitpython/dent-console-v1/code.p
 - Save the script as `CIRCUITPY/code.py`. CircuitPython auto-reloads it after saving; use the serial REPL/Shell to read the output.
 - The script scans for I²C addresses `0x20` and `0x36`, then reads the Joystick, Rotary Encoder and both Grove buttons in one loop. It includes a 40 ms debounce for the Grove buttons and catches transient I²C `OSError`s so one failed read does not immediately stop the whole loop.
 
-The file in the repository is the bench-test program, not yet the final game input driver. It prints diagnostic events over USB serial; it does not send commands to the browser game.
+The existing `code.py` is the known-good diagnostic bench-test program; it prints human-readable events and does not control the game. `code_serial.py` is the next integration candidate: it emits one JSON object per line and reads the slide potentiometer as well. This candidate has been committed but has not yet been run on the board. Keep `code.py` as a backup.
+
+To test the browser stream after the firmware candidate passes its board test:
+
+1. Open the game site's `/game/console-monitor.html` page in Chrome or Edge on localhost or HTTPS.
+2. Connect the ESP32-S3 over USB and click **Connect Console**.
+3. Select the ESP32-S3 USB serial port in the browser permission dialog.
+4. Move the Joystick, turn and press the Rotary Encoder, press each Grove button, and move the Slide Pot. Confirm the values update and the connection remains stable.
+5. Disconnect from the page before returning to the CircuitPython REPL or changing firmware.
+
+Web Serial requires a supported secure context (localhost or HTTPS) and a Chromium-based browser. The monitor is only for diagnostics; no gameplay actions are wired yet.
 
 ## 4. Bench-test record
 
@@ -128,7 +161,7 @@ This is a layout direction, not a measured panel drawing. Confirm the physical d
 | Rotary push | Confirm the current selection | Hardware verified; game mapping to test |
 | Grove Button 1 | Switch between orbital and surface views | Hardware verified; proposed action |
 | Grove Button 2 | Contextual action such as interact, land or execute | Hardware verified; exact contexts and hold behaviour open |
-| 45 mm B10K slide potentiometer | Directly adjust the selected robot's work range | Part on hand; not wired or tested |
+| 45 mm B10K slide potentiometer | Directly adjust the selected robot's work range | GPIO4 ADC test passed; browser-stream integration still needs bench verification |
 | RGB status light | Show a small number of system states at a glance | Desired; LED type not selected or connected |
 | Optional third momentary button | Dedicated Back / Cancel, only if tests show the two-button layout is insufficient | Optional; not required for the current bench test |
 
@@ -160,11 +193,12 @@ Pair colour with a distinct blink pattern and, where possible, a short on-screen
 ## 7. Next build sequence
 
 1. **Reliability pass:** run the integrated input test for 3–5 minutes; rotate and press controls while moving the joystick. Record any I²C errors or missed button events.
-2. **Add the slide potentiometer:** identify its exact pin order first. Connect the two ends to 3V3 and GND and the wiper to a verified free ADC pin. Do not infer the wiper from physical position alone.
-3. **Add the RGB light:** choose the actual LED/module, verify voltage and signal requirements, then test the proposed status patterns.
-4. **Define the game mapping:** test the proposed view switch, contextual action, rotary selection and joystick behaviour in the browser game. Keep physical and on-screen controls routed through the same game actions.
-5. **Choose transport:** decide how the ESP32-S3 sends input events to the browser (for example, a USB serial/Web Serial prototype) before writing the game-side bridge.
-6. **Mock up the panel:** measure the actual parts and build a cardboard or temporary panel before designing the final enclosure.
+2. **Merge the slide potentiometer into the combined firmware:** GPIO4 ADC has passed a separate test; add it to the existing Joystick / Rotary / Grove loop and record its calibrated range.
+3. **Choose transport and packet format:** use a USB serial / browser Web Serial prototype, sending structured input messages rather than diagnostic text.
+4. **Build a browser serial monitor:** confirm the browser can receive all input values before changing gameplay code.
+5. **Define and test game mappings:** start with Joystick movement, then add view switching, rotary selection/confirmation and slider work-range adjustment. Keep physical and on-screen controls routed through the same game actions.
+6. **Add the RGB light:** choose the actual LED/module, verify voltage and signal requirements, then test the proposed status patterns.
+7. **Mock up the panel:** measure the actual parts and build a cardboard or temporary panel before designing the final enclosure.
 
 ## 8. Earlier console concept — retained for comparison
 
