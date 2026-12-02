@@ -1,4 +1,5 @@
-import { smoothstep } from './model'
+// Not imported from ./model: the homepage draws the same wordmark and must not bundle the whole cinematic model.
+const smoothstep = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k) }
 
 /** Small staggered arrivals and a ripple from the shovel digging, sampled from the shot clock. */
 export function letterMotion(index: number, t: number) {

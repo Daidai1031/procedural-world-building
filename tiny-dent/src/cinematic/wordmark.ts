@@ -1,4 +1,4 @@
-import { shovelRects } from '../ui/kit/ShovelT'
+import { shovelRects } from '../ui/kit/shovelRects'
 import { letterMotion, shovelMotion } from './titleMotion'
 
 /** Match the homepage's Black Ops One wordmark and its shovel-shaped final t. */
