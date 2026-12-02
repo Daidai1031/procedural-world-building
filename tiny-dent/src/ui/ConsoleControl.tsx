@@ -58,13 +58,28 @@ function turn(target: Element | null, delta: number) {
   }
   const range = target instanceof HTMLInputElement && target.type === 'range' ? target : target.closest<HTMLInputElement>('input[type="range"]')
   if (range) {
-    const step = Number(range.step) || 1, min = Number(range.min), max = Number(range.max)
-    // React tracks inputs through the native setter, so the change must go through it to be seen.
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(range, String(Math.max(min, Math.min(max, Number(range.value) + delta * step))))
-    range.dispatchEvent(new Event('input', { bubbles: true }))
+    setRange(range, Number(range.value) + delta * (Number(range.step) || 1))
     return
   }
   scroll(target, delta * 48)
+}
+/** React tracks inputs through the native setter, so a change has to go through it to be seen. */
+function setRange(range: HTMLInputElement, value: number) {
+  const next = Math.max(Number(range.min), Math.min(Number(range.max), value))
+  if (next === Number(range.value)) return
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(range, String(next))
+  range.dispatchEvent(new Event('input', { bubbles: true }))
+}
+/** Button 2 with a layer in front puts it away, by the layer's own close key; with none, Escape. */
+function closeLayer() {
+  const layer = document.querySelector<HTMLElement>(LAYERS)
+  if (!layer) return false
+  const close = layer.querySelector<HTMLElement>('.close-x, .encounter-leave')
+  if (close) { close.click(); return true }
+  // A card with no close key of its own (the discovery guide) is not Button 2's to remove: the sidebar opens as usual.
+  if (!layer.matches('dialog')) return false
+  layer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  return true
 }
 function scroll(from: Element, by: number) {
   for (let element: Element | null = from; element; element = element.parentElement) {
@@ -86,6 +101,8 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
   const on = enabled && (link === 'live' || link === 'stale') && source === 'console'
   const cursor = useRef<HTMLDivElement>(null)
   const current = useRef<HTMLElement | null>(null)
+  // The slider only takes over a value once it has reached it (soft takeover), so it never makes a jump.
+  const engaged = useRef<HTMLInputElement | null>(null)
   const stick = useRef<Point>({ x: 0, y: 0 })
   const ring = useRef<HTMLDivElement>(null)
   const phase = useSystemView(state => state.phase)
@@ -150,11 +167,25 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
       if (event.type === 'slider.value') {
         const previous = lastSlider
         lastSlider = event.value
+        // In a sidebar the Slide Pot sets the work area of the robot the cursor is on.
+        if (active()) {
+          const target = current.current
+          const range = target instanceof HTMLInputElement && target.type === 'range' ? target : target?.closest('.crew-station')?.querySelector<HTMLInputElement>('input[type="range"]') ?? null
+          if (!range || range.disabled) return
+          const min = Number(range.min), max = Number(range.max), step = Number(range.step) || 1
+          if (engaged.current !== range) {
+            const at = (Number(range.value) - min) / (max - min)
+            if (Math.abs(event.value - at) < 0.06 || (previous !== null && (previous - at) * (event.value - at) < 0)) engaged.current = range
+            else return
+          }
+          setRange(range, min + Math.round((event.value * (max - min)) / step) * step)
+          return
+        }
         if (previous !== null && !active() && system()) systemViewFrame.wheel += sliderToWheel(event.value - previous)
         return
       }
       if (event.type === 'button.left.press') { consoleSpin.x = 0; consoleSpin.y = 0; togglePanel('left'); return }
-      if (event.type === 'button.right.press') { consoleSpin.x = 0; consoleSpin.y = 0; togglePanel('right'); return }
+      if (event.type === 'button.right.press') { consoleSpin.x = 0; consoleSpin.y = 0; if (!closeLayer()) togglePanel('right'); return }
       if (event.type === 'joystick.press') {
         if (active()) {
           const target = current.current
@@ -207,6 +238,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
     const mark = (el: HTMLElement | null) => {
       if (current.current === el) return
       current.current?.removeAttribute('data-console-hover')
+      engaged.current = null
       el?.setAttribute('data-console-hover', '')
       current.current = el
       el?.scrollIntoView({ block: 'nearest' })

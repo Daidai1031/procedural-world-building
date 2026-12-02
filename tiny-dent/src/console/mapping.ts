@@ -20,8 +20,8 @@ export type Hint = [keys: string, action: string]
 /** The line of help shown while the console is in hand: what each control does right now. */
 export function consoleHints(where: { panel: 'none' | 'left' | 'right'; layer: boolean; phase: string; focus: string | null; surface: boolean; canPull: boolean }): Hint[] {
   const panels: Hint[] = [['Button 1', 'crew panel'], ['Button 2', 'planet panel']]
-  if (where.panel !== 'none') return [['Joystick', 'choose a control'], ['Push', 'press'], ['Rotary', 'change a value / scroll'], [where.panel === 'left' ? 'Button 1' : 'Button 2', 'close'], [where.panel === 'left' ? 'Button 2' : 'Button 1', 'switch panel']]
-  if (where.layer) return [['Joystick', 'choose a control'], ['Push', 'press'], ['Rotary', 'change a value / scroll']]
+  if (where.panel !== 'none') return [['Joystick', 'choose a control'], ['Push', 'press'], ['Rotary', 'change a value / scroll'], [where.panel === 'left' ? 'Button 1' : 'Button 2', 'close'], [where.panel === 'left' ? 'Button 2' : 'Button 1', 'switch panel'], ['Slider', 'work area']]
+  if (where.layer) return [['Joystick', 'choose a control'], ['Push', 'press'], ['Rotary', 'change a value / scroll'], ['Button 2', 'close']]
   if (where.surface) return [['Push twice', 'back to orbit'], ...panels]
   if (where.phase === 'system') return [['Joystick', 'pick a world'], ['Rotary', 'next world'], ['Slider', 'zoom'],
     ...(where.focus ? [['Hold push', 'travel'] as Hint, ['Push twice', 'let go'] as Hint] : []), ...panels]
