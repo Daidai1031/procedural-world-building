@@ -91,8 +91,30 @@ body { font-family: var(--font-ui); }
 .fc-links a { display: grid; gap: 2px; color: var(--night-ink); text-decoration: underline; text-decoration-color: rgb(236 231 218 / 35%); text-underline-offset: 5px; }
 .fc-links a:hover { text-decoration-color: var(--night-ink); }
 .fc-links small { font: 400 12px var(--font-ui); color: var(--night-soft); text-decoration: none; }
-.fc-bottom { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 20px; border-top: 1px solid var(--night-line); font: 400 13px var(--font-ui); color: var(--night-soft); }
-.fc-bottom p { margin: 0; }
-.fc-bottom a { color: var(--night-ink); }
-.fc-bottom a:hover { text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 700px) { .footer-clean { grid-template-columns: 1fr; } .fc-bottom { flex-direction: column; } }
+.fc-quote { margin: -4px 0 8px !important; font: 400 13px var(--font-ui); color: var(--night-soft); }
+.fc-links .fc-author { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--night-line); width: 100%; font-weight: 600; text-decoration: none; text-align: right; }
+.fc-links .fc-author:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 700px) { .footer-clean { grid-template-columns: 1fr; } }
+
+/* Statements: how it was made, and under what licence. */
+.statements { padding: 90px 0; border-top: 1px solid var(--line); background: var(--paper); }
+.st-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-items: start; }
+.st-card { position: relative; padding: 28px 20px 20px; border: 0.15em dashed var(--dash); border-radius: 4px; background: var(--card); font: 300 14px/1.55 var(--font-ui); color: var(--ink-soft); }
+.st-tag { position: absolute; top: -12px; left: 16px; padding: 3px 14px 2px; background: var(--ink); color: var(--card); font: 400 14px/1.5 var(--font-title); letter-spacing: 0.03em;
+  clip-path: polygon(0 8%, 4% 0, 30% 6%, 58% 0, 100% 5%, 97% 50%, 100% 96%, 70% 100%, 40% 94%, 6% 100%, 2% 60%); }
+.st-card:first-child .st-tag { background: var(--gold); color: var(--gold-ink); }
+.st-card h3 { margin: 6px 0 8px; font: 400 20px/1.15 var(--font-title); letter-spacing: -0.01em; color: var(--ink); }
+.st-card h3:not(:first-of-type) { margin-top: 20px; }
+.st-card p { margin: 0 0 10px; }
+.st-card ul { display: grid; gap: 10px; margin: 0; padding-left: 18px; }
+.st-card b { font-weight: 600; color: var(--ink); }
+.st-card a { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+.st-card details { margin: 12px 0; }
+.st-card summary { cursor: pointer; font: 600 13px var(--font-ui); letter-spacing: 0.04em; color: var(--ink); }
+.st-table { margin-top: 10px; overflow-x: auto; }
+.st-table table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.4; }
+.st-table th, .st-table td { padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.st-table th { font-weight: 600; color: var(--ink); }
+.st-note { padding-top: 10px; border-top: 1px dashed var(--dash); font-size: 12.5px; }
+.st-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px !important; font-weight: 600; }
+@media (max-width: 1100px) { .st-grid { grid-template-columns: 1fr; } }
