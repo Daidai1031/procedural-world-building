@@ -35,6 +35,7 @@ import { WorldMap } from './ui/WorldMap'
 import { Icon } from './ui/kit/Icon'
 import { ShovelT } from './ui/kit/ShovelT'
 import { IntroMute, SettingsMenu } from './ui/SoundToggle'
+import { ConsoleStatus } from './ui/ConsoleStatus'
 import { QualityGovernor } from './ui/QualityGovernor'
 import { qualityDpr, useQuality } from './state/quality'
 import { useRecordFrame, useRecordFrameDocument, useRecordFrameKeys } from './state/recordFrame'
@@ -583,6 +584,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
         <nav className="project-nav" aria-label="Project navigation">
           {cloudConfigured && !introOpen && <button className="save-world topbar-icon" aria-label="Visit worlds" title="Visit worlds" onClick={() => { if (!introOpen && hasUnsavedChanges()) setLeaving('visit'); else setVisitOpen(true) }}><Icon name="globe" /></button>}
           {!visiting && !introOpen && !surfaceSite && <button type="button" className="topbar-icon" aria-label="Outfit" title="Outfit" onClick={() => setOutfitOpen(true)}><Icon name="shirt" /></button>}
+          <ConsoleStatus />
           <SettingsMenu />
           <a href="/" className="topbar-icon" aria-label={visiting ? 'Leave' : 'Home'} title={visiting ? 'Leave' : 'Home'} onClick={event => {
             if (cloudConfigured && hasUnsavedChanges()) { event.preventDefault(); setLeaving('home') }

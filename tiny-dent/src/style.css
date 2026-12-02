@@ -386,6 +386,8 @@ main[data-intro='wave'] .traffic-panel { display: none; }
 .opening-title-t { color: transparent; }
 .opening-title-t svg { height: 0.79em; width: 0.6237em; margin-left: -0.44em; margin-right: -0.11em; position: relative; top: 0.05em; vertical-align: baseline; overflow: visible; color: var(--ink); }
 .opening-title-copy em { display: block; text-align: right; white-space: nowrap; translate: var(--opening-sub-overhang, 0px) 0; margin-top: calc(var(--t-sub-gap, 27) * 1px); font-family: var(--t-sub-font, var(--font-ui)); font-size: clamp(14px, calc(var(--t-sub-size, 1.55) * 1vw), 44px); font-weight: var(--t-sub-weight, 450); line-height: var(--t-sub-lead, 1.82); letter-spacing: calc(var(--t-sub-track, 0.03) * 1em); color: var(--ink-soft); }
+.opening-tagline-muted { font-size: 0.82em; color: #808178; }
+.opening-tagline-focus { color: var(--ink); }
 /* UI restyle 5.1: the same warm yellow, now a crayon pill. The colour sits on ::before under #crayon; no shovel inside. */
 .opening-start { display: inline-flex; align-items: center; gap: 0.65em; min-height: calc(var(--t-btn-height, 2.8) * 1em); padding: 0 1.45em; border: 0; border-radius: 999px; background: transparent; color: var(--gold-ink); font-family: var(--font-display); font-size: calc(clamp(16px, calc(var(--t-btn-size, 1.55) * 1vw), 34px) * var(--opening-action-growth, 1)); font-weight: var(--t-btn-weight, 750); letter-spacing: calc(0.02em + var(--opening-action-tracking, 0em)); pointer-events: auto; cursor: pointer; box-shadow: none; transition: translate .22s var(--spring), scale .22s var(--spring); }
 .opening-start::before { content: ''; position: absolute; inset: 0; z-index: -2; border-radius: 999px; background: var(--gold); filter: url(#crayon); transition: background .16s; }
@@ -1601,3 +1603,15 @@ main[data-record] footer { margin: 0 14px; border-top: 0; }
 main[data-record] :is(.land-hint, .poacher-mark, .system-tags, .hold-travel-wrap, .system-banner, .debug, .owner-presence, .visitor-guide, .arrival-viewport) { display: none !important; }
 main[data-record] .collect-chip { visibility: hidden; }
 html[data-record] :is(.discovery-guide, .discovery-veil, .discovery-arrow, .discovery-planet-target, .discovery-target-ring) { display: none !important; }
+
+/* D-130: the console icon in the top bar. The dot is the connection; a green ring means the console, not the mouse, was used last. */
+.console-status { position: relative; }
+.console-status .console-dot { position: absolute; right: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #8a8b82; box-shadow: 0 0 0 2px var(--paper, #f6f3ea); }
+.console-status[data-link="unsupported"] { opacity: .45; cursor: default; }
+.console-status[data-link="connecting"] .console-dot, .console-status[data-link="waiting"] .console-dot { background: #d9a21b; animation: console-pulse 1s ease-in-out infinite; }
+.console-status[data-link="live"] .console-dot { background: #3f9a5a; }
+.console-status[data-link="stale"] .console-dot { background: #d9a21b; }
+.console-status[data-link="error"] .console-dot { background: #c8452f; }
+.console-status[data-source="console"] { box-shadow: inset 0 0 0 2px #3f9a5a; }
+@keyframes console-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .console-status .console-dot { animation: none !important; } }

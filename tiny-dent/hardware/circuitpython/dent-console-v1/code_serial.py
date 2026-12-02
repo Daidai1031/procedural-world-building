@@ -108,12 +108,16 @@ last_rotary_pressed = False
 joystick_ok = True
 rotary_ok = True
 
-print(json.dumps({
+HELLO_INTERVAL = 2.0
+HELLO = json.dumps({
     "type": "hello",
     "device": "DENT Console V1.1",
     "protocol": 1,
     "send_interval_ms": int(SEND_INTERVAL * 1000)
-}))
+})
+# Repeated every HELLO_INTERVAL so a browser that connects after boot still sees the handshake.
+print(HELLO)
+last_hello = time.monotonic()
 
 while True:
     loop_start = time.monotonic()
@@ -178,6 +182,9 @@ while True:
         }
     }
     print(json.dumps(packet))
+    if now - last_hello >= HELLO_INTERVAL:
+        print(HELLO)
+        last_hello = now
 
     last_rotary_pressed = rotary_pressed
     elapsed = time.monotonic() - loop_start

@@ -1864,3 +1864,37 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   | Rotary push | Enter / confirm value adjustment where applicable | Enter / confirm value adjustment where applicable |
   | Slide Pot | Manual Work: Work Range; Auto / Orbital: planet rotation; Landed / Surface: camera zoom | Retains the active gameplay-context mapping; sidebar UI sliders may be addressed by cursor if explicitly implemented later |
 - **Affects:** docs/interaction-spec.md, docs/physical-console.md, hardware/circuitpython/dent-console-v1/code_serial.py, public/console-monitor.html; future game-side input bridge and sidebar focus handling. This decision documents the interaction; it does not claim the game controls are already implemented.
+
+## D-130 — Fill the console's mapping gaps; show the connection and the active input source in the top bar
+
+- **Date:** 2026-12-01
+- **Status:** accepted for the gaps below; the cursor, the world mappings and their playtest are pending. The connection bridge and the top-bar indicator are built (see Affects).
+- **Context:** A review of D-129 against the game's real controls found operations that no console input reaches: choosing a world in the System view, the hold-to-travel press, aiming in orbit, closing the System view, the top bar, full-screen layers, and the Space, look and emote controls on the surface. The connection also had no place in the game: only the standalone monitor could connect, the firmware said `hello` once so a page opened later never saw it, and nothing told the player whether the console or the mouse was in charge.
+- **Decision:**
+  - **System view is a world-focus context** with its own map:
+
+    | Input | In the System view |
+    | --- | --- |
+    | Joystick X/Y (a flick, not continuous) | Move the focus to the nearest world in that direction (same action as clicking a world) |
+    | Joystick push, **held** | Hold to travel to the focused world, or to return home if the focused world is the current one (`HoldToTravel`). The push must reach the game as separate press and release events, never as one click, or the hold can never finish |
+    | Rotary turn | Step the focus through the known worlds in the order of `SystemWorldList` |
+    | Rotary push | Enter the System view from orbit; with no world focused, leave it for orbit; with one focused, clear the focus (the same order as `Esc`) |
+    | Slide Pot | Zoom the system, like the wheel |
+
+  - **Orbit aiming uses a screen-centre reticle.** The Joystick turns the planet under the reticle and its push acts at the reticle (the click for dig, add, flatten, scan and robot placing). The Rotary turn changes the brush size in Manual (the wheel today). This keeps "orbital observation" and the Slide Pot's planet rotation on the same view.
+  - **Surface:** Joystick deflection past a threshold means Shift (hurry). Space (jump), look-around and the 1/2/3 emotes have no input yet; a Rotary turn for look and Rotary push for jump are the first thing to try. Returning to orbit is the button in the right sidebar.
+  - **The cursor works on the topmost interactive layer, not only the open sidebar:** a dialog or overlay when there is one (World Map, resident conversation, field card, resident guide, leave and visit dialogs, the guides), otherwise the open sidebar plus the top bar (visit, outfit, settings, home) and the standalone return-to-orbit button. Typing a name in the opening keeps the keyboard as its way in.
+  - **Names must agree before building.** D-129's "Manual Work: selected robot Work Range" is the range slider that the game keeps in the Auto panel; the Manual panel holds the brush and the detector. The implementation follows the game's panels, and D-129's table is read that way.
+  - **Autopilot needs no new input.** It is reached by Button 1, the cursor and a Joystick push on the Mode switch and the Autopilot lever. The cursor must send real pointer events (down, move, up), because both controls are drag controls with a click fallback, and the Rotary adjusts the robot counts and range sliders.
+  - **The top bar gets a console indicator; it is not a mouse/console switch.** The mouse and keyboard stay live at all times (D-129). Two things are shown:
+    - **Connection state**, an icon beside Settings: unsupported browser, not connected, connecting, connected, no data, error. Clicking it connects (Web Serial needs a click for the first grant) or disconnects.
+    - **Active source**, set by whichever device moved last: a mouse move hides the virtual cursor and shows keyboard and mouse hints; a console input shows the cursor and console hints. This is automatic and has no setting.
+  - **Connection rules:**
+    - A port the player granted before is reopened on page load without a prompt, and on the browser's `connect` / `disconnect` events.
+    - The firmware repeats `hello` every 2 seconds, so a page that connects after the board booted still gets the handshake. A connection counts as live from the first `hello` or `input` packet.
+    - No packet for 1 second is "no data". A port that cannot be opened (a serial monitor or Thonny holds it) says so in plain words.
+    - On every (re)connect the bridge drops the first rotary delta, releases every held button and the joystick push, and marks the slider as needing soft takeover.
+  - **The RGB status light is a later step.** It needs a host-to-board message (`status.set`), which the firmware does not read yet.
+- **Why:** The two cost-free choices were a mode switch in the corner or nothing at all. A switch contradicts D-129 (both always available) and would be one more thing to get wrong; an automatic active source plus a connection icon gives the player the two facts they need and nothing to manage. The System, orbit and hold-to-travel rows follow the existing game actions so the console and the mouse call the same code.
+- **Known limits:** The mappings in the tables are proposals to playtest, not verified on the hardware. The slide pot endpoints are still uncalibrated. Web Serial works only in Chromium browsers on HTTPS or localhost.
+- **Affects:** docs/interaction-spec.md (§2.7, §4), docs/README.md; `hardware/circuitpython/dent-console-v1/code_serial.py` (repeated hello); `src/console/` (bridge: packet parsing, store, serial link), `src/ui/ConsoleStatus.tsx`, `src/App.tsx` (top bar), `src/style.css`, `tests/console.test.ts`. Not built: the virtual cursor, the reticle, the System-view mapping, the world mappings.

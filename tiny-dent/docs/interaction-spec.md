@@ -84,13 +84,28 @@ Manual Work and Landed / Surface are mutually exclusive active contexts; the sli
 
 **Not yet verified:** the combined JSON-stream firmware, browser serial stream with all inputs, sidebar cursor behavior, actual game actions, context-sensitive Slide Pot mappings, soft takeover, and disconnect/reconnect behavior.
 
+## 2.7 Gap fill and connection: D-130
+
+[D-130](decisions.md#d-130--fill-the-consoles-mapping-gaps-show-the-connection-and-the-active-input-source-in-the-top-bar) adds what D-129 left unmapped. The mappings are proposals to playtest; none is verified on the hardware.
+
+| Context | Joystick X/Y | Joystick push | Rotary turn | Rotary push | Slide Pot |
+| --- | --- | --- | --- | --- | --- |
+| System view | Flick: focus the nearest world in that direction | **Hold**: hold to travel (or return home) | Step the focus through the known worlds | Enter the view; clear the focus; leave it | Zoom |
+| Orbit, Manual / Auto | Turn the planet under a screen-centre reticle | Click at the reticle (dig, add, flatten, scan, place a robot) | Brush size | To be decided | Planet rotation (Manual Work: see the naming note in D-130) |
+| Surface | Walk; past a threshold, hurry | Contextual interaction | Look around (to try) | Jump (to try) | Camera zoom |
+| Dialog or overlay | Cursor on the topmost layer | Activate | Scroll / adjust | Confirm | Unchanged |
+
+- Autopilot is reached with Button 1, the cursor and a push on the Mode switch and the Autopilot lever. The cursor must send pointer down, move and up, not only a click.
+- **Top bar:** a console icon beside Settings shows the connection (unsupported, not connected, connecting, connected, no data, error) and connects on click. The active input source (mouse or console) is detected from the last device used and switches the cursor and the hint line; it is not a setting.
+- **Connection:** a granted port reopens on page load; the firmware repeats `hello` every 2 s; no packet for 1 s is "no data"; every reconnect drops the first rotary delta, releases held buttons and restarts slider soft takeover.
+
 ## 3. USB serial JSON prototype
 
 A first transport prototype has been committed:
 
 - Firmware candidate: `tiny-dent/hardware/circuitpython/dent-console-v1/code_serial.py`
 - Browser monitor: `tiny-dent/public/console-monitor.html`
-- Packet format: one newline-delimited JSON object, with `type: "hello"` once at startup and `type: "input"` for subsequent samples. Input packets contain joystick axes/push, rotary position/delta/push, Grove view/action button states, slide-pot raw/normalized values, and basic I²C health flags.
+- Packet format: one newline-delimited JSON object, with `type: "hello"` at startup and every 2 s after that (D-130), and `type: "input"` for subsequent samples. Input packets contain joystick axes/push, rotary position/delta/push, Grove view/action button states, slide-pot raw/normalized values, and basic I²C health flags.
 - Target send interval: 50 ms (20 Hz).
 
 This is a proposed transport implementation, not a verified hardware/browser connection. The next check is to run the candidate firmware on the ESP32-S3, open the monitor in Chrome/Edge on localhost or HTTPS, grant access to the USB serial port, and verify that every control updates. Do not overwrite the known-good `code.py`; copy the candidate to the board as `code.py` only for this test and keep a backup.

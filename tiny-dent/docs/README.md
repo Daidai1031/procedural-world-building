@@ -64,7 +64,7 @@ Every file in this folder, by kind. File names are lower-case words joined by hy
 
 | File | What it holds |
 | --- | --- |
-| [interaction-spec.md](interaction-spec.md) | Accepted D-129 console interaction: Joystick cursor, collapsed sidebar toggles, Rotary and context-sensitive Slide Pot mapping |
+| [interaction-spec.md](interaction-spec.md) | Accepted D-129 console interaction (Joystick cursor, collapsed sidebar toggles, Rotary and context-sensitive Slide Pot mapping) and the D-130 gap fill: System view, orbit reticle, top-bar connection and input source |
 | [physical-console.md](physical-console.md) | Current console concept, parts, wiring, CircuitPython firmware ([../hardware/circuitpython/dent-console-v1/code.py](../hardware/circuitpython/dent-console-v1/code.py)), bench-test evidence and next build steps |
 
 ### Video and web pages
