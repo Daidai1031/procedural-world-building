@@ -1,4 +1,4 @@
-import { emitConsoleEvent, setLink, setRaw, setSource, setWarning, useConsole } from './consoleStore'
+import { emitConsoleEvent, setLink, setSource, setWarning, useConsole } from './consoleStore'
 import { InputNormalizer, LineSplitter, STALE_MS, isDeliberate, parseLine, type ConsoleEvent } from './protocol'
 
 // D-130: the Web Serial side. Chromium only, and only on HTTPS or localhost. The first grant needs a click; after that
@@ -63,8 +63,6 @@ async function read(opened: SerialPortLike, mine: number) {
         if (link !== 'live') setLink('live', '', device || 'DENT Console')
         // The board says when a module stops answering on the I2C bus; the player should hear it.
         setWarning([!message.status.joystick_ok && 'Joystick is not answering (I2C)', !message.status.rotary_ok && 'Rotary is not answering (I2C)'].filter(Boolean).join(' · '))
-        const down = (on: boolean) => on ? 'DOWN' : 'up'
-        setRaw(`joystick ${down(message.joystick.pressed)} · rotary ${down(message.rotary.pressed)} · button1 ${down(message.buttons.left_panel)} · button2 ${down(message.buttons.right_panel)}`)
         deliver(normalizer.feed(message))
       }
     }
