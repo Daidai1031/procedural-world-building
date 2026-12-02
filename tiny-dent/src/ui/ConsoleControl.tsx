@@ -34,6 +34,11 @@ function clipped(el: HTMLElement, scope: HTMLElement) {
   }
   return false
 }
+/** Where the cursor lands on what just opened: the Auto / Manual switch (the mode in use) if there is one, else the first control that is not the fold key. */
+function firstIn(scope: HTMLElement): HTMLElement | null {
+  const list = targetsIn(scope)
+  return list.find(el => el.matches('[role="radio"][aria-checked="true"]')) ?? list.find(el => !el.matches('.rail-fold')) ?? list[0] ?? null
+}
 /** The controls the cursor can stop on. A dial (a row of buttons turned with the Rotary) counts once, as the row. */
 function targetsIn(scope: HTMLElement): HTMLElement[] {
   const found = [...scope.querySelectorAll<HTMLElement>(`${TARGETS}, [data-console-dial]`)]
@@ -288,13 +293,13 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
       if (key !== shown) {
         // It lands on the first control of what just opened, or of the sidebar it switched to.
         mark(null)
-        if (isActive) { const scope = scopeOf(state); mark(scope ? targetsIn(scope)[0] ?? null : null) }
+        if (isActive) { const scope = scopeOf(state); mark(scope ? firstIn(scope) : null) }
       }
       shown = key
       if (!isActive) { el.removeAttribute('data-on'); pushed = false; return }
       consoleWalk.x = 0; consoleWalk.z = 0; consoleSpin.x = 0; consoleSpin.y = 0
       if (current.current && !current.current.isConnected) mark(null)
-      if (!current.current) { const scope = scopeOf(state); if (scope) mark(targetsIn(scope)[0] ?? null) }
+      if (!current.current) { const scope = scopeOf(state); if (scope) mark(firstIn(scope)) }
       const size = Math.hypot(stick.current.x, stick.current.y)
       if (size < FLICK_OFF) pushed = false
       else if (size >= FLICK_ON && (!pushed || now >= nextStep)) {
