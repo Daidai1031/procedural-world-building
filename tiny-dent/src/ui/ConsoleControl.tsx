@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { closePanel, consoleSpin, consoleWalk, onConsoleEvent, togglePanel, useConsole } from '../console/consoleStore'
 import type { ConsoleEvent } from '../console/protocol'
-import { tuning } from '../config/tuning'
 import { AXIS_SIGN, DOUBLE_PRESS_MS, FLICK_OFF, FLICK_ON, FlickDetector, LAND_HOLD_MS, SNAP_REPEAT_FIRST_MS, SNAP_REPEAT_MS, consoleHints, pickInDirection, pickSnap, sliderToWheel, stepFocus, type Marked, type Point } from '../console/mapping'
 import type { SystemPlanet } from '../systems/system'
 import type { SystemLayout } from '../systems/systemView'
@@ -175,21 +174,8 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
         // In a sidebar the Slide Pot sets the work area of the robot the cursor is on.
         if (active()) {
           const target = current.current
-          // On a crew row the slider is the count itself: 0 at one end, the most robots at the other.
-          const dial = target?.closest<HTMLElement>('[data-console-dial]')
-          if (dial) {
-            const buttons = dial.querySelectorAll<HTMLButtonElement>('button'), most = tuning.autopilot.maxPerKind
-            const have = Number(dial.querySelector('output')?.textContent ?? 0), at = have / most
-            if (engaged.current !== dial) {
-              if (Math.abs(event.value - at) < 0.5 / most + 0.06 || (previous !== null && (previous - at) * (event.value - at) < 0)) engaged.current = dial
-              else return
-            }
-            const want = Math.round(event.value * most)
-            // One step a sample: the buttons count from the value they were drawn with, so two clicks at once make one change.
-            if (want > have) buttons[buttons.length - 1]?.click()
-            else if (want < have) buttons[0]?.click()
-            return
-          }
+          // A crew count is the Rotary's, not the slider's.
+          if (target?.closest('[data-console-dial]')) return
           const range = target instanceof HTMLInputElement && target.type === 'range' ? target : target?.closest('.crew-station')?.querySelector<HTMLInputElement>('input[type="range"]') ?? null
           if (!range || range.disabled) return
           const min = Number(range.min), max = Number(range.max), step = Number(range.step) || 1
@@ -233,7 +219,12 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
         return
       }
       if (event.type === 'rotary.delta') {
-        if (active()) turn(current.current, event.delta)
+        if (active()) {
+          // The resident manual turns its pages on the arrow keys; the Rotary is those keys.
+          const book = document.querySelector<HTMLElement>('dialog.rm-dialog[open]')
+          if (book) for (let i = 0; i < Math.abs(event.delta); i += 1) book.dispatchEvent(new KeyboardEvent('keydown', { key: event.delta > 0 ? 'ArrowRight' : 'ArrowLeft', bubbles: true }))
+          else turn(current.current, event.delta)
+        }
         else if (system()) {
           const pick = stepFocus(latest.current.planets.map(({ seed }) => seed), useSystemView.getState().focus, event.delta)
           if (pick && pick !== useSystemView.getState().focus) pickWorld(pick)
