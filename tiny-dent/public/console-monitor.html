@@ -60,8 +60,8 @@
   </section>
   <section>
     <h2>03 / GROVE BUTTONS</h2>
-    <div class="metric"><span class="label">Button 1 · View</span><span class="value" id="b1">—</span></div>
-    <div class="metric"><span class="label">Button 2 · Action</span><span class="value" id="b2">—</span></div>
+    <div class="metric"><span class="label">Button 1 · Left Panel</span><span class="value" id="b1">—</span></div>
+    <div class="metric"><span class="label">Button 2 · Right Panel</span><span class="value" id="b2">—</span></div>
   </section>
   <section>
     <h2>04 / SLIDE POTENTIOMETER</h2>
@@ -96,8 +96,8 @@ function show(packet) {
   $('jp').textContent = j.pressed == null ? '—' : fmtBool(j.pressed);
   $('rp').textContent = r.position ?? '—'; $('rd').textContent = r.delta ?? 0;
   $('rb').textContent = r.pressed == null ? '—' : fmtBool(r.pressed);
-  $('b1').textContent = b.view == null ? '—' : fmtBool(b.view);
-  $('b2').textContent = b.action == null ? '—' : fmtBool(b.action);
+  $('b1').textContent = b.left_panel == null ? '—' : fmtBool(b.left_panel);
+  $('b2').textContent = b.right_panel == null ? '—' : fmtBool(b.right_panel);
   $('sr').textContent = s.raw ?? '—';
   $('sn').textContent = s.normalized == null ? '—' : Number(s.normalized).toFixed(4);
   $('sb').style.width = Math.max(0,Math.min(100,(s.normalized ?? 0)*100)) + '%';
