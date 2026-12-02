@@ -22,33 +22,67 @@ The rules below describe that earlier four-knob concept. They remain in the deci
 - Try joystick focus between planets in System Overview and orbit camera movement in Orbit. Leave precise Manual aiming open until those two mappings have been tested.
 - Route physical and on-screen inputs through the same game actions. On disconnect, stop taking console input and keep the web controls usable. On reconnect, synchronize mode and displayed values before forwarding new knob turns.
 
-## 2. Current minimal hardware prototype V1
+## 2. Accepted interaction design: D-129
 
-**Bench status (2026-12-01):** Joystick, Rotary Encoder and Grove Dual Button have each been tested individually and then read together by one CircuitPython program on the YD-ESP32-S3 N16R8. The integrated test output confirmed all seven channels. The 45 mm B10K slide potentiometer has separately passed an ADC test on GPIO4 using `analogio.AnalogIn(board.GPIO4)`. A new combined JSON-stream firmware candidate now includes it, but that candidate has not yet been bench-tested on the board.
+**Status:** the control behavior below is accepted. The physical inputs are bench-tested as noted below, but the browser-to-game mapping has not yet been implemented or playtested.
 
-The following is a proposed game mapping for the next interaction test. It is not yet an accepted control specification:
+### 2.1 Default state and sidebar toggles
 
-| Input | Proposed game role | Open question |
+- **World Focus is the default.** Both sidebars are collapsed when the game starts and after leaving a sidebar.
+- Grove Button 1 opens the left sidebar. Pressing Button 1 again while it is open closes it and returns to World Focus.
+- Grove Button 2 opens the right sidebar. Pressing Button 2 again while it is open closes it and returns to World Focus.
+- Only one sidebar can be open at once. If the left sidebar is open, Button 2 switches directly to the right sidebar; if the right sidebar is open, Button 1 switches directly to the left sidebar.
+- No additional Back button is needed for the sidebar flow.
+
+### 2.2 Joystick is the primary navigator
+
+| Focus state | Joystick X/Y | Joystick push |
 | --- | --- | --- |
-| Joystick X/Y | Surface: move the Drifter. Orbital view: rotate or navigate the planet/camera | Which axis controls which direction, and what sensitivity/dead zone feels right? |
-| Joystick push | Context shortcut or focus action | Is this useful, or should the push be left unused? |
-| Rotary turn | Move through the current menu/selection or adjust the focused parameter | How should selection and value-adjustment modes be distinguished? |
-| Rotary push | Confirm the highlighted choice | Should confirmation also start a robot job, or should execution remain a separate action? |
-| Grove Button 1 | Switch orbital / surface view | Should this be a tap action only, with no long-press variant? |
-| Grove Button 2 | Contextual action: interact, land or execute depending on the current screen | Which contexts are safe and unambiguous? |
-| 45 mm B10K slide potentiometer | Direct work-range adjustment for the selected robot | GPIO4 ADC test passed; calibrate endpoints and implement soft-takeover before controlling a selected robot |
-| RGB status light | Ready, working, waiting, attention and error feedback | Confirm LED type, brightness and final meanings |
+| World Focus · surface | Move the Drifter | Contextual interaction with the world / resident / current prompt |
+| World Focus · orbital | Navigate the orbital observation / camera direction | Contextual selection or interaction where supported |
+| Left Sidebar Focus | Move a free virtual cursor inside the left sidebar | Activate the control under the cursor |
+| Right Sidebar Focus | Move a free virtual cursor inside the right sidebar | Activate the control under the cursor |
 
-The first physical prototype should keep the input vocabulary small. The two Grove buttons and Rotary push already provide three discrete actions; add a third Back / Cancel button only if a usability test demonstrates that Back is otherwise difficult to reach.
+The sidebar cursor is free-moving, not a sequential focus list. When either sidebar is open, the UI captures Joystick movement and push input; those inputs must not also move the Drifter or rotate the world. Closing the sidebar returns the Joystick to World Focus.
 
-### Suggested interaction principles
+### 2.3 Rotary Encoder and Grove Button roles
 
-- Use context-sensitive controls, but keep each physical control's meaning stable within a screen.
-- Avoid making the player memorize multi-click combinations.
-- Treat a long press as a deliberate destructive or high-consequence action only when the game needs protection from accidental activation.
-- A physical input must trigger the same game action as its on-screen equivalent; do not fork gameplay rules for hardware.
-- On disconnect, ignore physical input while leaving keyboard/mouse controls usable. On reconnect, synchronize current mode, selected item and parameter values before accepting new input.
-- For an absolute slider, use soft takeover or another explicit handoff so changing the selected robot does not cause its work range to jump unexpectedly.
+| Input | Accepted role |
+| --- | --- |
+| Grove Button 1 | Toggle left sidebar open / closed; switch from right sidebar to left |
+| Grove Button 2 | Toggle right sidebar open / closed; switch from left sidebar to right |
+| Rotary turn | Secondary precision input: scroll or finely adjust the currently focused/selected value |
+| Rotary push | Enter or confirm value adjustment where the active control supports it; exact per-screen behavior is to be playtested |
+
+Joystick remains the primary way to point at and choose controls. Rotary is supplementary; it must not become a competing primary cursor.
+
+### 2.4 Slide Pot: context-sensitive control
+
+The B10K Slide Pot changes its function according to the active gameplay context:
+
+| Active gameplay context | Slide Pot function | Direction |
+| --- | --- | --- |
+| Manual Work | Work Range of the currently selected robot | Left = smaller; right = larger |
+| Auto / Orbital | Precise planet rotation | Slider position maps to the chosen rotation control range |
+| Landed / Surface | Camera zoom, equivalent to mouse-wheel zoom | One end zooms in; the other zooms out; confirm direction during playtest |
+
+Manual Work and Landed / Surface are mutually exclusive active contexts; the slider never has to control both at once. On a context change or robot selection change, use **soft takeover**: do not jump the in-game value to the physical slider's current position. Wait until the physical slider reaches or crosses the currently displayed target, then resume control.
+
+**Calibration status:** the B10K was separately tested on GPIO4 and produces changing ADC values. Endpoint calibration was intentionally deferred. Use the current raw/normalized stream provisionally; filter small ADC noise and revisit endpoint calibration only if the game interaction needs more precision. Do not treat the current normalized value as a verified 0–100% mechanical calibration.
+
+### 2.5 World focus and control priority
+
+1. If a sidebar is open, sidebar focus has priority over world movement for the Joystick.
+2. If no sidebar is open, the active game context determines the Joystick's world behavior.
+3. The active gameplay context determines the Slide Pot assignment: Manual Work, Auto / Orbital, or Landed / Surface.
+4. The mouse and keyboard remain available. Physical inputs and on-screen controls must call the same game actions rather than implementing separate gameplay rules.
+5. On disconnect, ignore physical input and keep mouse/keyboard controls usable. On reconnect, synchronize the active context, open sidebar, cursor position, selected robot and current parameter values before forwarding new input.
+
+### 2.6 Current hardware verification
+
+**Bench status (2026-12-01):** Joystick, Rotary Encoder and Grove Dual Button were read together by one CircuitPython program on the YD-ESP32-S3 N16R8. The integrated output confirmed Joystick X/Y and push, Rotary position and push, and independent Grove Button 1 / Button 2 press-release events. The 45 mm B10K slide potentiometer separately passed an ADC test on GPIO4 using analogio.AnalogIn(board.GPIO4).
+
+**Not yet verified:** the combined JSON-stream firmware, browser serial stream with all inputs, sidebar cursor behavior, actual game actions, context-sensitive Slide Pot mappings, soft takeover, and disconnect/reconnect behavior.
 
 ## 3. USB serial JSON prototype
 
