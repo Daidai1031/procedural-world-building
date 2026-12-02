@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { closePanel, consoleSpin, onConsoleEvent, togglePanel, useConsole } from '../console/consoleStore'
 import type { ConsoleEvent } from '../console/protocol'
-import { DOUBLE_PRESS_MS, FlickDetector, LAND_HOLD_MS, cursorStep, pickInDirection, sliderToWheel, stepFocus, type Marked, type Point } from '../console/mapping'
+import { DOUBLE_PRESS_MS, FlickDetector, consoleHints, LAND_HOLD_MS, cursorStep, pickInDirection, sliderToWheel, stepFocus, type Marked, type Point } from '../console/mapping'
 import type { SystemPlanet } from '../systems/system'
 import type { SystemLayout } from '../systems/systemView'
 import type { ProjectSphere } from '../views/ScreenProjector'
@@ -59,6 +59,9 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
   const at = useRef<Point>({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
   const stick = useRef<Point>({ x: 0, y: 0 })
   const ring = useRef<HTMLDivElement>(null)
+  const phase = useSystemView(state => state.phase)
+  const focus = useSystemView(state => state.focus)
+  const [layer, setLayer] = useState(false)
   const [landing, setLanding] = useState(false)
   const latest = useRef({ planets, layout, sphereRef, canPull, panel, surface, onLand, onLeaveSurface })
   latest.current = { planets, layout, sphereRef, canPull, panel, surface, onLand, onLeaveSurface }
@@ -180,6 +183,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
       last = now
       const state = useConsole.getState().panel
       const layer = document.querySelector(LAYERS)
+      setLayer(was => was === !!layer ? was : !!layer)
       const isActive = state !== 'none' || !!layer
       const el = cursor.current
       if (!el) return
@@ -203,6 +207,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
   return on ? <>
     <div className="console-dim" data-open={panel !== 'none' ? '' : undefined} aria-hidden="true" />
     <div ref={ring} className="console-hold" data-on={landing ? '' : undefined} style={{ '--hold-ms': `${LAND_HOLD_MS}ms` } as CSSProperties} aria-hidden="true"><span>Land</span></div>
+    <ul className="console-hints" aria-label="Console controls">{consoleHints({ panel, layer, phase, focus, surface, canPull }).map(([keys, action]) => <li key={keys + action}><kbd>{keys}</kbd>{action}</li>)}</ul>
     <div ref={cursor} className="console-cursor" aria-hidden="true"><i /></div>
   </> : null
 }

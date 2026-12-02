@@ -13,6 +13,20 @@ export const FLICK_CONE = Math.PI / 3 // a flick reaches worlds within 60 degree
 /** One full slide of the Slide Pot, in wheel ticks of the System view's zoom. Right is in (negative ticks); confirm in playtest. */
 export const SLIDER_WHEEL_TICKS = 14
 
+export type Hint = [keys: string, action: string]
+
+/** The line of help shown while the console is in hand: what each control does right now. */
+export function consoleHints(where: { panel: 'none' | 'left' | 'right'; layer: boolean; phase: string; focus: string | null; surface: boolean; canPull: boolean }): Hint[] {
+  const panels: Hint[] = [['Button 1', 'crew panel'], ['Button 2', 'planet panel']]
+  if (where.panel !== 'none') return [['Joystick', 'move cursor'], ['Push', 'press'], ['Rotary', 'adjust / scroll'], [where.panel === 'left' ? 'Button 1' : 'Button 2', 'close'], [where.panel === 'left' ? 'Button 2' : 'Button 1', 'switch panel']]
+  if (where.layer) return [['Joystick', 'move cursor'], ['Push', 'press'], ['Rotary', 'adjust / scroll']]
+  if (where.surface) return [['Push twice', 'back to orbit'], ...panels]
+  if (where.phase === 'system') return [['Joystick', 'pick a world'], ['Rotary', 'next world'], ['Slider', 'zoom'],
+    ...(where.focus ? [['Hold push', 'travel'] as Hint, ['Push twice', 'let go'] as Hint] : []), ...panels]
+  if (where.phase === 'orbit') return [['Joystick', 'turn the planet'], ['Hold push', 'land'], ...(where.canPull ? [['Push twice', 'system view'] as Hint] : []), ...panels]
+  return panels
+}
+
 export interface Point { x: number; y: number }
 export interface Marked extends Point { seed: string }
 

@@ -1,4 +1,4 @@
-import { emitConsoleEvent, setLink, setSource, useConsole } from './consoleStore'
+import { emitConsoleEvent, setLink, setSource, setWarning, useConsole } from './consoleStore'
 import { InputNormalizer, LineSplitter, STALE_MS, isDeliberate, parseLine, type ConsoleEvent } from './protocol'
 
 // D-130: the Web Serial side. Chromium only, and only on HTTPS or localhost. The first grant needs a click; after that
@@ -61,6 +61,8 @@ async function read(opened: SerialPortLike, mine: number) {
         const { link, device } = useConsole.getState()
         if (message.type === 'hello') { if (link !== 'live' || device !== message.device) setLink('live', '', message.device); continue }
         if (link !== 'live') setLink('live', '', device || 'DENT Console')
+        // The board says when a module stops answering on the I2C bus; the player should hear it.
+        setWarning([!message.status.joystick_ok && 'Joystick is not answering (I2C)', !message.status.rotary_ok && 'Rotary is not answering (I2C)'].filter(Boolean).join(' · '))
         deliver(normalizer.feed(message))
       }
     }
@@ -69,7 +71,7 @@ async function read(opened: SerialPortLike, mine: number) {
     // Unplugging ends the stream with an error; that is "not connected", not a fault.
     if (mine === session) setLink(/NetworkError|device has been lost/i.test(String(error)) ? 'idle' : 'error', explainSerialError(error))
   } finally {
-    if (mine === session) { deliver(normalizer.reset()); await release() }
+    if (mine === session) { setWarning(''); deliver(normalizer.reset()); await release() }
   }
 }
 

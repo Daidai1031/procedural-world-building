@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CURSOR_SPEED, FlickDetector, cursorStep, pickInDirection, sliderToWheel, stepFocus } from '../src/console/mapping'
+import { CURSOR_SPEED, FlickDetector, consoleHints, cursorStep, pickInDirection, sliderToWheel, stepFocus } from '../src/console/mapping'
 import { useConsole, togglePanel, closePanel } from '../src/console/consoleStore'
 
 const world = { width: 1000, height: 600 }
@@ -71,4 +71,19 @@ test('the two buttons open, close and switch the sidebars', () => {
   togglePanel('right'); assert.equal(useConsole.getState().panel, 'right')
   togglePanel('right'); assert.equal(useConsole.getState().panel, 'none')
   togglePanel('left'); togglePanel('left'); assert.equal(useConsole.getState().panel, 'none')
+})
+
+// CON-T9: the help line follows where the player is, and only offers what the console can do there.
+test('consoleHints follows the context', () => {
+  const base = { panel: 'none' as const, layer: false, phase: 'orbit', focus: null, surface: false, canPull: true }
+  const text = (where: Parameters<typeof consoleHints>[0]) => consoleHints(where).map(([keys, action]) => `${keys}:${action}`).join('|')
+  assert.match(text(base), /Hold push:land/)
+  assert.match(text(base), /Push twice:system view/)
+  assert.doesNotMatch(text({ ...base, canPull: false }), /system view/)
+  assert.match(text({ ...base, panel: 'left' }), /Button 1:close.*Button 2:switch panel/)
+  assert.match(text({ ...base, panel: 'right' }), /Button 2:close.*Button 1:switch panel/)
+  assert.doesNotMatch(text({ ...base, layer: true }), /land/)
+  assert.match(text({ ...base, surface: true }), /back to orbit/)
+  assert.doesNotMatch(text({ ...base, phase: 'system' }), /travel/)
+  assert.match(text({ ...base, phase: 'system', focus: 'x' }), /Hold push:travel/)
 })

@@ -13,9 +13,10 @@ interface ConsoleState {
   message: string
   source: InputSource
   panel: ConsolePanel
+  warning: string
 }
 
-export const useConsole = create<ConsoleState>()(() => ({ link: 'idle', device: '', message: '', source: 'mouse', panel: 'none' }))
+export const useConsole = create<ConsoleState>()(() => ({ link: 'idle', device: '', message: '', source: 'mouse', panel: 'none', warning: '' }))
 
 export const setLink = (link: ConsoleLink, message = '', device?: string) =>
   useConsole.setState(state => ({ link, message, device: device ?? (link === 'live' || link === 'stale' || link === 'waiting' ? state.device : '') }))
@@ -24,6 +25,7 @@ export const togglePanel = (side: 'left' | 'right') => useConsole.setState(state
 export const closePanel = () => useConsole.setState({ panel: 'none' })
 /** The stick as the orbit camera reads it each frame: set while the world has the Joystick, zero otherwise. */
 export const consoleSpin = { x: 0, y: 0 }
+export const setWarning = (warning: string) => { if (useConsole.getState().warning !== warning) useConsole.setState({ warning }) }
 export const setSource = (source: InputSource) => { if (useConsole.getState().source !== source) useConsole.setState({ source }) }
 
 // The game's own handlers subscribe here; they call the same actions as the mouse does.
