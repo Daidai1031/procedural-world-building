@@ -1,7 +1,7 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { closePanel, consoleSpin, onConsoleEvent, togglePanel, useConsole } from '../console/consoleStore'
 import type { ConsoleEvent } from '../console/protocol'
-import { FlickDetector, cursorStep, pickInDirection, sliderToWheel, stepFocus, type Marked, type Point } from '../console/mapping'
+import { DOUBLE_PRESS_MS, FlickDetector, LAND_HOLD_MS, cursorStep, pickInDirection, sliderToWheel, stepFocus, type Marked, type Point } from '../console/mapping'
 import type { SystemPlanet } from '../systems/system'
 import type { SystemLayout } from '../systems/systemView'
 import type { ProjectSphere } from '../views/ScreenProjector'
@@ -46,8 +46,9 @@ function turn(target: Element | null, delta: number) {
   }
 }
 
-export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }: {
+export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, surface, onLand, onLeaveSurface }: {
   enabled: boolean; planets: SystemPlanet[]; layout: SystemLayout; sphereRef: RefObject<ProjectSphere | null>; canPull: boolean
+  surface: boolean; onLand: () => boolean; onLeaveSurface: () => void
 }) {
   const link = useConsole(state => state.link)
   const source = useConsole(state => state.source)
@@ -57,8 +58,10 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
   const cursor = useRef<HTMLDivElement>(null)
   const at = useRef<Point>({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
   const stick = useRef<Point>({ x: 0, y: 0 })
-  const latest = useRef({ planets, layout, sphereRef, canPull, panel })
-  latest.current = { planets, layout, sphereRef, canPull, panel }
+  const ring = useRef<HTMLDivElement>(null)
+  const [landing, setLanding] = useState(false)
+  const latest = useRef({ planets, layout, sphereRef, canPull, panel, surface, onLand, onLeaveSurface })
+  latest.current = { planets, layout, sphereRef, canPull, panel, surface, onLand, onLeaveSurface }
 
   // Leaving the console (unplugged, or the mouse took over) gives the sidebars back and lets go of anything held.
   useEffect(() => { if (!on) closePanel() }, [on])
@@ -67,6 +70,15 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
     if (!enabled) return
     const flick = new FlickDetector()
     let held: Element | null = null, pending: Element | null = null, lastSlider: number | null = null
+    let lastPress = 0, holdTimer = 0
+    const cancelHold = () => { window.clearTimeout(holdTimer); holdTimer = 0; setLanding(false) }
+    // One level out: the surface to orbit, orbit to the System view; in the System view, only the focus is let go.
+    const outward = () => {
+      const { phase, focus } = useSystemView.getState()
+      if (latest.current.surface) latest.current.onLeaveSurface()
+      else if (phase === 'orbit') { if (latest.current.canPull) openSystem() }
+      else if (phase === 'system' && focus) clearFocus()
+    }
     const active = () => latest.current.panel !== 'none' || layerUp()
 
     const worldsOnScreen = (): Marked[] => {
@@ -96,6 +108,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
         return
       }
       if (event.type === 'joystick.release') {
+        cancelHold()
         // Let go of whatever was held, even if the console just lost its place: a hold must never stay stuck.
         if (held) { press(held, 'pointerup'); held = null }
         else if (pending) { const target = under(at.current); if (target && pending.contains(target)) (pending as HTMLElement).click?.() }
@@ -116,9 +129,21 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
           if (!target) return
           // Hold to travel is a press-and-hold: it gets the press and the release as the page's own events.
           if (target.classList.contains('hold-travel')) { held = target; press(target, 'pointerdown') } else pending = target
-        } else if (system() && useSystemView.getState().focus) {
-          const travel = document.querySelector('.hold-travel')
-          if (travel) { held = travel; press(travel, 'pointerdown') }
+        } else {
+          const now = performance.now(), double = now - lastPress < DOUBLE_PRESS_MS
+          lastPress = double ? 0 : now
+          if (double) { cancelHold(); outward(); return }
+          const { phase, focus } = useSystemView.getState()
+          if (phase === 'system' && focus) {
+            const travel = document.querySelector('.hold-travel')
+            if (travel) { held = travel; press(travel, 'pointerdown') }
+          } else if (phase === 'orbit' && !latest.current.surface) {
+            // Hold to land on the middle of the view, or the nearest ground that can be stood on.
+            const canvas = document.querySelector('.world-canvas')?.getBoundingClientRect()
+            if (canvas && ring.current) { ring.current.style.left = `${canvas.x + canvas.width / 2}px`; ring.current.style.top = `${canvas.y + canvas.height / 2}px` }
+            setLanding(true)
+            holdTimer = window.setTimeout(() => { holdTimer = 0; setLanding(false); latest.current.onLand() }, LAND_HOLD_MS)
+          }
         }
         return
       }
@@ -139,13 +164,15 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
     const stop = onConsoleEvent(handle)
     // The link going quiet resets the slider's baseline (the first value after a reconnect is only a baseline).
     const unwatch = useConsole.subscribe(state => { if (state.link !== 'live') { lastSlider = null; flick.reset() } })
-    return () => { stop(); unwatch(); consoleSpin.x = 0; consoleSpin.y = 0; if (held) press(held, 'pointerup') }
+    return () => { stop(); unwatch(); cancelHold(); consoleSpin.x = 0; consoleSpin.y = 0; if (held) press(held, 'pointerup') }
   }, [enabled])
 
   // The cursor: moves with the stick while a sidebar or a layer is up, and marks what it would press.
   useEffect(() => {
     if (!on) return
     let frame = 0, last = performance.now(), shown = '', marked: Element | null = null
+    // A sidebar is still sliding in when the cursor lands: use where it will rest, not where it is.
+    const resting = (selector: string) => { const el = document.querySelector<HTMLElement>(selector); return el ? new DOMRect(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight) : undefined }
     const place = (rect: DOMRect | undefined) => { if (rect) at.current = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } }
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick)
@@ -159,7 +186,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
       const key = isActive ? `${state}:${layer ? 1 : 0}` : ''
       if (isActive && key !== shown) {
         // It lands in the middle of what just opened, or of the sidebar it switched to.
-        place(layer ? layer.getBoundingClientRect() : state === 'left' ? document.querySelector('.left-sidebar')?.getBoundingClientRect() : document.querySelector('.right-sidebar')?.getBoundingClientRect())
+        place(layer ? layer.getBoundingClientRect() : state === 'left' ? resting('.left-sidebar') : resting('.right-sidebar'))
       }
       shown = key
       if (isActive) el.setAttribute('data-on', '')
@@ -173,5 +200,9 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull }:
     return () => { cancelAnimationFrame(frame); marked?.removeAttribute('data-console-hover') }
   }, [on])
 
-  return on ? <div ref={cursor} className="console-cursor" aria-hidden="true"><i /></div> : null
+  return on ? <>
+    <div className="console-dim" data-open={panel !== 'none' ? '' : undefined} aria-hidden="true" />
+    <div ref={ring} className="console-hold" data-on={landing ? '' : undefined} style={{ '--hold-ms': `${LAND_HOLD_MS}ms` } as CSSProperties} aria-hidden="true"><span>Land</span></div>
+    <div ref={cursor} className="console-cursor" aria-hidden="true"><i /></div>
+  </> : null
 }

@@ -29,7 +29,7 @@ import { DiscoveryGuide } from './ui/DiscoveryGuide'
 import { ActiveReadouts } from './views/ActiveReadouts'
 import { SystemCamera, useSystemLayout } from './views/SystemCamera'
 import { useSystemPlanets } from './state/useSystemPlanets'
-import { clearFocus, escapeSystem, openSystem, resetSystem, toggleSystem, useSystemView } from './state/systemView'
+import { clearFocus, escapeSystem, openSystem, resetSystem, systemViewFrame, toggleSystem, useSystemView } from './state/systemView'
 import { showWorkArea } from './render/terrainMaterial'
 import { WorldMap } from './ui/WorldMap'
 import { Icon } from './ui/kit/Icon'
@@ -264,6 +264,18 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
   const poacherTrace = registry.poachers(ledger => ledger.lastSeen?.planet === seed)
   const poacherSeed = registry.poachers(ledger => ledger.place.kind === 'planet' ? ledger.place.seed : ledger.lastSeen?.planet ?? null)
   // Land on standable ground beside a point, not on it: first south-east of it, then the other sides, then further out.
+  // D-130: the Joystick held in orbit lands on the middle of the view, or the nearest standable ground to it.
+  const landAtCentre = useCallback(() => {
+    const { azimuth, polar } = systemViewFrame
+    const at = unit([Math.sin(polar) * Math.sin(azimuth), Math.cos(polar), Math.sin(polar) * Math.cos(azimuth)] as Vec3)
+    if (land(at)) return true
+    const { north, east } = surfaceBasis(at)
+    for (let reach = 0.06; reach <= 1.1; reach += 0.06) for (let i = 0; i < 12; i += 1) {
+      const angle = i * Math.PI / 6
+      if (land(unit([0, 1, 2].map(axis => at[axis] * Math.cos(reach) + (east.getComponent(axis) * Math.cos(angle) + north.getComponent(axis) * Math.sin(angle)) * Math.sin(reach)) as Vec3))) return true
+    }
+    return false
+  }, [land])
   const landBeside = useCallback((where: Vec3, reaches: number[]) => {
     const at = unit(where), radius = Math.hypot(...where)
     const { north, east } = surfaceBasis(at)
@@ -697,7 +709,7 @@ export function App({ useRunStore, debug, intro = true }: { useRunStore: ReturnT
       {pulledBack && <SystemLabels planets={systemWorlds} layout={layout} sphereRef={sphereRef} alert={tuning.poacher.showBeacon ? poacherSeed : null} />}
       {pulledBack && <HoldToTravel planets={systemWorlds} layout={layout} sphereRef={sphereRef} />}
       <SystemWorldList planets={systemWorlds} />
-      <ConsoleControl enabled={!introOpen && !bankrupt} planets={systemWorlds} layout={layout} sphereRef={sphereRef} canPull={canPull} />
+      <ConsoleControl enabled={!introOpen && !bankrupt} planets={systemWorlds} layout={layout} sphereRef={sphereRef} canPull={canPull} surface={!!surfaceSite} onLand={landAtCentre} onLeaveSurface={returnToOrbit} />
       {!visiting && <LogisticsPanel useRunStore={useRunStore} planets={systemWorlds} />}
       <SystemCaption planets={systemWorlds} />
       {surfaceSite && encounter && <ResidentEncounter key={encounter} store={useRunStore} world={world} creatureId={encounter} readOnly={!!visiting} onClose={() => setEncounter(null)}

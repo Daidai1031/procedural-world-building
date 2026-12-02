@@ -1624,3 +1624,15 @@ main[data-console-panel="left"] .left-sidebar, main[data-console-panel="right"] 
 .console-cursor i { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; border: 3px solid #fff; background: rgba(63, 154, 90, .75); box-shadow: 0 0 0 2px var(--ink, #353632), 0 2px 8px rgba(0,0,0,.3); }
 [data-console-hover] { outline: 3px solid #3f9a5a; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { main[data-console-panel] :is(.left-sidebar, .right-sidebar) { transition: none !important; } }
+
+/* D-130: while a sidebar is open the rest of the screen dims, so the player knows where to choose. */
+.console-dim { position: fixed; inset: 0; z-index: 20; background: rgba(34, 35, 31, .5); opacity: 0; pointer-events: none; transition: opacity 250ms var(--ease); }
+.console-dim[data-open] { opacity: 1; }
+main[data-console-panel="left"] .left-sidebar, main[data-console-panel="right"] .right-sidebar { position: relative; z-index: 21; }
+/* Held push in orbit: a ring fills over the middle of the view, then the Drifter lands. */
+.console-hold { position: fixed; z-index: 22; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; display: none; place-items: center; pointer-events: none;
+  background: conic-gradient(#3f9a5a calc(var(--p, 0) * 1turn), rgba(53, 54, 50, .25) 0); -webkit-mask: radial-gradient(circle, transparent 28px, #000 29px); mask: radial-gradient(circle, transparent 28px, #000 29px); }
+.console-hold[data-on] { display: grid; animation: console-hold var(--hold-ms) linear forwards; }
+.console-hold span { display: none; }
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+@keyframes console-hold { from { --p: 0; } to { --p: 1; } }
