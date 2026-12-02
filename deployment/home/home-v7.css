@@ -5,7 +5,10 @@
 .hero .dent-play{font-size:20px;min-height:60px;padding:14px 27px;box-shadow:0 5px 0 #181a16,0 8px 15px #35363224;border-radius:8px}
 .dent-play:active{transform:translateY(3px);box-shadow:0 2px 0 #181a16}
 .behind-link{font-size:14px;text-decoration:underline;text-underline-offset:5px}
-.what-you-do,.behind-game{padding:90px 0;border-top:1px solid var(--line)}
+.what-you-do,.behind-game,.breakdown{padding:90px 0;border-top:1px solid var(--line)}
+.breakdown .system-flow{margin-bottom:0}
+.breakdown .system-flow li{display:grid;gap:8px;align-content:start;font-size:13px;color:var(--ink-soft)}
+.breakdown .system-flow li>span:first-child{margin-bottom:-2px;font:600 12px var(--font-mono);letter-spacing:.12em;color:var(--mustard)}
 .play-sequence{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center}
 .play-sequence figure{margin:0}
 .play-sequence img{width:100%;height:auto;aspect-ratio:1;object-fit:contain;max-height:440px}
@@ -48,7 +51,7 @@
 .hero-actions{margin-top:20px}
 .hero .hero-meta{margin-top:24px}
 .hero .hero-course,.hero-author{font-size:10px}
-.what-you-do,.behind-game{padding:55px 0}
+.what-you-do,.behind-game,.breakdown{padding:55px 0}
 .play-sequence,.world-story{grid-template-columns:1fr;gap:22px}
 .play-sequence img{max-height:300px}
 .play-sequence ol{gap:24px}
