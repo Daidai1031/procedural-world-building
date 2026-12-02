@@ -1834,3 +1834,33 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   - B01 to B03 have no sound yet.
   - Like each sequence alone, it is meant to be screen recorded.
 - **Affects:** `src/cinematic/breakdown/` (new: `timeline.ts`, `BreakdownApp.tsx`, `breakdown.css`), `src/cinematic/planets/audio.ts` (new) and `PlanetsApp.tsx`, `planetgen/PlanetGenApp.tsx` and `crewwork/CrewWorkApp.tsx` (stages and hooks), `src/cinematic/main.tsx`, `tests/breakdown.test.ts`, `package.json` (test list); spec CIN-32; roadmap P15.
+
+## D-129 — Make the Joystick the primary navigator; use two buttons to summon either sidebar
+
+- **Date:** 2026-12-01
+- **Status:** accepted interaction design; runtime implementation and playtest pending.
+- **Context:** The physical console has one analog Joystick with a push switch, a Rotary Encoder with a push switch, two Grove buttons and a B10K slide potentiometer. The player should be able to navigate the world and the interface without learning complicated button combinations. The sidebars should not occupy the game view when they are not needed.
+- **Decision:**
+  - **World is the default focus.** Both sidebars start collapsed. The Joystick controls the active game-world interaction; its push switch performs the current contextual interaction.
+  - **Grove Button 1 toggles the left sidebar.** From World, it opens the left sidebar. When the left sidebar is already open, pressing it again closes the sidebar and returns focus to World.
+  - **Grove Button 2 toggles the right sidebar** with the same behavior.
+  - **Only one sidebar may be open at a time.** If the other sidebar is open, pressing the opposite button closes the current sidebar and opens the requested one directly. Pressing the button for the already-open sidebar closes it.
+  - **Joystick navigation inside a sidebar uses a free virtual cursor.** The cursor moves freely among the interactive controls in the active sidebar; it is not a sequential focus list. Joystick push activates the control under the cursor. While a sidebar is open, the Joystick is captured by the UI and must not also move the Drifter or orbit the world.
+  - **Leaving a sidebar returns control to World.** The sidebars are collapsed again; no extra Back button is required for this flow.
+  - **Rotary Encoder is secondary precision input.** Turning it can scroll or make fine adjustments to the currently focused/selected value. Its push switch enters or confirms value adjustment where appropriate. It is not the primary navigation cursor.
+  - **Slide Pot is context-sensitive:** Manual Work adjusts the selected robot's Work Range; Auto / Orbital adjusts planet rotation precisely; Landed / Surface adjusts camera zoom (the same zoom function as the mouse wheel). These are distinct active gameplay contexts; Manual Work and Landed cannot occur at the same time.
+  - **Avoid jumps when a context changes.** Use soft takeover for the absolute Slide Pot: after switching its assigned function or selected robot, ignore movement until the physical slider reaches or crosses the currently displayed target value. The exact pickup behavior can be tuned in playtests.
+  - **Do not block the first game-input prototype on perfect slider calibration.** The B10K has passed a separate GPIO4 ADC test, but its endpoints/noise have not been fully characterized. Use the current raw/normalized stream provisionally, add smoothing/deadband as needed, and revisit calibration only if gameplay precision requires it.
+  - **Keep mouse/keyboard usable.** Physical and on-screen inputs must call the same game actions. Disconnecting the console leaves ordinary web controls available.
+- **Control map:**
+
+  | Input | World focus | Left / Right sidebar focus |
+  | --- | --- | --- |
+  | Joystick X/Y | Contextual world control: surface movement or orbital observation | Free virtual cursor movement inside the active sidebar |
+  | Joystick push | Contextual world interaction | Activate the control under the cursor |
+  | Grove Button 1 | Open left sidebar | Close left sidebar, or switch from right to left |
+  | Grove Button 2 | Open right sidebar | Close right sidebar, or switch from left to right |
+  | Rotary turn | Fine adjustment where a value is active | Scroll or fine-adjust the focused value |
+  | Rotary push | Enter / confirm value adjustment where applicable | Enter / confirm value adjustment where applicable |
+  | Slide Pot | Manual Work: Work Range; Auto / Orbital: planet rotation; Landed / Surface: camera zoom | Retains the active gameplay-context mapping; sidebar UI sliders may be addressed by cursor if explicitly implemented later |
+- **Affects:** docs/interaction-spec.md, docs/physical-console.md, hardware/circuitpython/dent-console-v1/code_serial.py, public/console-monitor.html; future game-side input bridge and sidebar focus handling. This decision documents the interaction; it does not claim the game controls are already implemented.
