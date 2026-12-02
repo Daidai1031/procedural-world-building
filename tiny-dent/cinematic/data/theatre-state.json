@@ -1,7 +1,22 @@
 {
-  "sheetsById": {},
+  "sheetsById": {
+    "rock-miners-1": {
+      "staticOverrides": {
+        "byObject": {
+          "Camera": {}
+        }
+      }
+    }
+  },
   "definitionVersion": "0.4.0",
   "revisionHistory": [
+    "nmOgzRhNo7HNlV9s",
+    "XTmb85y3nSm_SgfN",
+    "4WY7plzGblYulF4e",
+    "eOcHVUl3h_5sYHy2",
+    "wozGLCZU48Dq1Y8P",
+    "gBoCWtXq3Ie6VqCQ",
+    "b3CO0gNV_WRLKvhq",
     "PnSoZYJhzAMXFt2m"
   ]
 }
