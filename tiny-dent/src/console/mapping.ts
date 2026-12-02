@@ -7,6 +7,8 @@ export const CURSOR_CURVE = 1.8 // a gentle push moves slowly; precision near th
 export const SPIN_SPEED = 1.5 // radians per second at full deflection when the Joystick turns the planet
 export const LAND_HOLD_MS = 700 // a held Joystick push in orbit lands on the middle of the view
 export const DOUBLE_PRESS_MS = 350 // two pushes this close together go out one level
+export const SNAP_REPEAT_FIRST_MS = 450 // a stick held over keeps stepping: after this long, then every SNAP_REPEAT_MS
+export const SNAP_REPEAT_MS = 220
 export const FLICK_ON = 0.65 // deflection that counts as a flick
 export const FLICK_OFF = 0.3 // deflection below which the stick is ready for the next flick
 export const FLICK_CONE = Math.PI / 3 // a flick reaches worlds within 60 degrees of its direction
@@ -18,8 +20,8 @@ export type Hint = [keys: string, action: string]
 /** The line of help shown while the console is in hand: what each control does right now. */
 export function consoleHints(where: { panel: 'none' | 'left' | 'right'; layer: boolean; phase: string; focus: string | null; surface: boolean; canPull: boolean }): Hint[] {
   const panels: Hint[] = [['Button 1', 'crew panel'], ['Button 2', 'planet panel']]
-  if (where.panel !== 'none') return [['Joystick', 'move cursor'], ['Push', 'press'], ['Rotary', 'adjust / scroll'], [where.panel === 'left' ? 'Button 1' : 'Button 2', 'close'], [where.panel === 'left' ? 'Button 2' : 'Button 1', 'switch panel']]
-  if (where.layer) return [['Joystick', 'move cursor'], ['Push', 'press'], ['Rotary', 'adjust / scroll']]
+  if (where.panel !== 'none') return [['Joystick', 'choose a control'], ['Push', 'press'], ['Rotary', 'change a value / scroll'], [where.panel === 'left' ? 'Button 1' : 'Button 2', 'close'], [where.panel === 'left' ? 'Button 2' : 'Button 1', 'switch panel']]
+  if (where.layer) return [['Joystick', 'choose a control'], ['Push', 'press'], ['Rotary', 'change a value / scroll']]
   if (where.surface) return [['Push twice', 'back to orbit'], ...panels]
   if (where.phase === 'system') return [['Joystick', 'pick a world'], ['Rotary', 'next world'], ['Slider', 'zoom'],
     ...(where.focus ? [['Hold push', 'travel'] as Hint, ['Push twice', 'let go'] as Hint] : []), ...panels]
@@ -56,7 +58,7 @@ export class FlickDetector {
  * The world a flick in `direction` (a unit vector in screen space) lands on. From a focused world: the nearest one inside
  * the cone, with sideways drift counting against it. With nothing focused: the world nearest `centre`, whichever way.
  */
-export function pickInDirection(current: string | null, worlds: Marked[], direction: Point, centre: Point): string | null {
+export function pickInDirection(current: string | null, worlds: Marked[], direction: Point, centre: Point, cone = FLICK_CONE): string | null {
   const from = worlds.find(world => world.seed === current)
   if (!from) {
     let best: Marked | null = null, bestGap = Infinity
@@ -69,11 +71,27 @@ export function pickInDirection(current: string | null, worlds: Marked[], direct
     const dx = world.x - from.x, dy = world.y - from.y, gap = Math.hypot(dx, dy)
     if (gap < 1) continue
     const angle = Math.acos(Math.max(-1, Math.min(1, (dx * direction.x + dy * direction.y) / gap)))
-    if (angle > FLICK_CONE) continue
+    if (angle > cone) continue
     const score = gap * (1 + angle * 1.5)
     if (score < bestScore) { best = world.seed; bestScore = score }
   }
   return best
+}
+
+/**
+ * Snapping: from the control the cursor is on, the nearest control in the direction of the push (a unit vector in screen
+ * space), given each control's centre. A narrow cone first, then a wider one, so a column of controls with a little
+ * sideways drift is still reached. With nothing selected yet, the first control.
+ */
+export function pickSnap(current: number | null, centres: Point[], direction: Point): number | null {
+  if (centres.length === 0) return null
+  if (current === null || current < 0 || current >= centres.length) return 0
+  const marked = centres.map((centre, index) => ({ seed: String(index), ...centre }))
+  for (const cone of [FLICK_CONE, Math.PI / 2 - 0.05]) {
+    const pick = pickInDirection(String(current), marked, direction, centres[current], cone)
+    if (pick !== null) return Number(pick)
+  }
+  return null
 }
 
 /** The next world in list order, wrapping round. With nothing focused a turn up starts at the first, a turn down at the last. */

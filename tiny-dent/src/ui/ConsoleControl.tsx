@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { closePanel, consoleSpin, onConsoleEvent, togglePanel, useConsole } from '../console/consoleStore'
 import type { ConsoleEvent } from '../console/protocol'
-import { DOUBLE_PRESS_MS, FlickDetector, consoleHints, LAND_HOLD_MS, cursorStep, pickInDirection, sliderToWheel, stepFocus, type Marked, type Point } from '../console/mapping'
+import { AXIS_SIGN, DOUBLE_PRESS_MS, FLICK_OFF, FLICK_ON, FlickDetector, LAND_HOLD_MS, SNAP_REPEAT_FIRST_MS, SNAP_REPEAT_MS, consoleHints, pickInDirection, pickSnap, sliderToWheel, stepFocus, type Marked, type Point } from '../console/mapping'
 import type { SystemPlanet } from '../systems/system'
 import type { SystemLayout } from '../systems/systemView'
 import type { ProjectSphere } from '../views/ScreenProjector'
 import { visibleRadius } from '../world/planet'
 import { clearFocus, closeSystem, openSystem, pickWorld, systemViewFrame, useSystemView } from '../state/systemView'
 
-// D-130: the console's hands in the game. The virtual cursor (a free cursor over whichever layer is on top) and the
-// System view mapping. Everything here calls the same actions as the mouse: a press goes to the page as the page's own
+// D-130: the console's hands in the game. The cursor snaps from control to control inside whichever layer is on top
+// (a free-moving cursor was too hard to steer), and the System view mapping. Everything here calls the same actions as the mouse: a press goes to the page as the page's own
 // events, and a flick or a turn calls pickWorld, openSystem and the rest.
 
 // What counts as a layer in front of the world: when one is up, the Joystick moves the cursor even with both sidebars shut.
@@ -18,10 +18,26 @@ const TARGETS = 'button, a[href], input, select, textarea, summary, [role="switc
 
 const layerUp = () => !!document.querySelector(LAYERS)
 
-/** The element under the cursor, never the canvas: the world is not clicked from here. */
-function under(at: Point): Element | null {
-  const element = document.elementFromPoint(at.x, at.y)
-  return element && !element.closest('canvas') ? element : null
+/** What the cursor is confined to: a layer in front, else the open sidebar. */
+const scopeOf = (panel: string): HTMLElement | null =>
+  document.querySelector<HTMLElement>(LAYERS) ?? document.querySelector<HTMLElement>(panel === 'left' ? '.left-sidebar' : panel === 'right' ? '.right-sidebar' : '.none')
+
+const visible = (el: HTMLElement) => el.offsetWidth > 0 && el.offsetHeight > 0 && getComputedStyle(el).visibility !== 'hidden'
+/** A control scrolled out of its panel is still in the page; it is not one the player can see. */
+function clipped(el: HTMLElement, scope: HTMLElement) {
+  const box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2
+  for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+    if (getComputedStyle(parent).overflow !== 'visible') { const r = parent.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return true }
+    if (parent === scope) break
+  }
+  return false
+}
+/** The controls the cursor can stop on. A dial (a row of buttons turned with the Rotary) counts once, as the row. */
+function targetsIn(scope: HTMLElement): HTMLElement[] {
+  const found = [...scope.querySelectorAll<HTMLElement>(`${TARGETS}, [data-console-dial]`)]
+    .filter(el => !(el as HTMLButtonElement).disabled && !el.matches('.info-button') && visible(el) && !clipped(el, scope))
+  const list = found.filter(el => el.matches('[data-console-dial]') || !el.closest('[data-console-dial]'))
+  return list.filter(el => !list.some(other => other !== el && el.contains(other)))
 }
 
 const press = (element: Element, type: 'pointerdown' | 'pointerup') => {
@@ -30,9 +46,16 @@ const press = (element: Element, type: 'pointerdown' | 'pointerup') => {
     clientX: rect.x + rect.width / 2, clientY: rect.y + rect.height / 2 }))
 }
 
-/** A turn on a slider under the cursor moves it a step; anywhere else it scrolls what is under the cursor. */
+/** A turn changes the value under the cursor: a slider one step, a dial (the crew counts) one robot; elsewhere it scrolls. */
 function turn(target: Element | null, delta: number) {
   if (!target) return
+  const dial = target.closest('[data-console-dial]')
+  if (dial) {
+    const buttons = dial.querySelectorAll<HTMLButtonElement>('button')
+    const button = delta > 0 ? buttons[buttons.length - 1] : buttons[0]
+    for (let i = 0; i < Math.abs(delta); i += 1) button?.click()
+    return
+  }
   const range = target instanceof HTMLInputElement && target.type === 'range' ? target : target.closest<HTMLInputElement>('input[type="range"]')
   if (range) {
     const step = Number(range.step) || 1, min = Number(range.min), max = Number(range.max)
@@ -41,9 +64,13 @@ function turn(target: Element | null, delta: number) {
     range.dispatchEvent(new Event('input', { bubbles: true }))
     return
   }
-  for (let element: Element | null = target; element; element = element.parentElement) {
-    if (element.scrollHeight > element.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(element).overflowY)) { element.scrollBy({ top: delta * 48 }); return }
+  scroll(target, delta * 48)
+}
+function scroll(from: Element, by: number) {
+  for (let element: Element | null = from; element; element = element.parentElement) {
+    if (element.scrollHeight > element.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(element).overflowY)) { element.scrollBy({ top: by }); return true }
   }
+  return false
 }
 
 export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, surface, onLand, onLeaveSurface }: {
@@ -58,7 +85,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
   // A short silence (stale) keeps the cursor and the open panel; unplugging, an error or the mouse taking over does not.
   const on = enabled && (link === 'live' || link === 'stale') && source === 'console'
   const cursor = useRef<HTMLDivElement>(null)
-  const at = useRef<Point>({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
+  const current = useRef<HTMLElement | null>(null)
   const stick = useRef<Point>({ x: 0, y: 0 })
   const ring = useRef<HTMLDivElement>(null)
   const phase = useSystemView(state => state.phase)
@@ -116,7 +143,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
         cancelHold()
         // Let go of whatever was held, even if the console just lost its place: a hold must never stay stuck.
         if (held) { press(held, 'pointerup'); held = null }
-        else if (pending) { const target = under(at.current); if (target && pending.contains(target)) (pending as HTMLElement).click?.() }
+        else if (pending?.isConnected) (pending as HTMLElement).click?.()
         pending = null
         return
       }
@@ -130,8 +157,8 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
       if (event.type === 'button.right.press') { consoleSpin.x = 0; consoleSpin.y = 0; togglePanel('right'); return }
       if (event.type === 'joystick.press') {
         if (active()) {
-          const target = under(at.current)?.closest<HTMLElement | SVGElement>(TARGETS) ?? null
-          if (!target) return
+          const target = current.current
+          if (!target?.isConnected || target.matches('[data-console-dial]')) return
           // Hold to travel is a press-and-hold: it gets the press and the release as the page's own events.
           if (target.classList.contains('hold-travel')) { held = target; press(target, 'pointerdown') } else pending = target
         } else {
@@ -153,7 +180,7 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
         return
       }
       if (event.type === 'rotary.delta') {
-        if (active()) turn(under(at.current), event.delta)
+        if (active()) turn(current.current, event.delta)
         else if (system()) {
           const pick = stepFocus(latest.current.planets.map(({ seed }) => seed), useSystemView.getState().focus, event.delta)
           if (pick && pick !== useSystemView.getState().focus) pickWorld(pick)
@@ -172,17 +199,30 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
     return () => { stop(); unwatch(); cancelHold(); consoleSpin.x = 0; consoleSpin.y = 0; if (held) press(held, 'pointerup') }
   }, [enabled])
 
-  // The cursor: moves with the stick while a sidebar or a layer is up, and marks what it would press.
+  // The cursor: lands on the first control of whatever just opened, snaps to the next one in the direction of a push (and keeps
+  // stepping while the stick is held over), and outlines the control it is on.
   useEffect(() => {
     if (!on) return
-    let frame = 0, last = performance.now(), shown = '', marked: Element | null = null
-    // A sidebar is still sliding in when the cursor lands: use where it will rest, not where it is.
-    const resting = (selector: string) => { const el = document.querySelector<HTMLElement>(selector); return el ? new DOMRect(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight) : undefined }
-    const place = (rect: DOMRect | undefined) => { if (rect) at.current = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } }
+    let frame = 0, shown = '', pushed = false, nextStep = 0
+    const mark = (el: HTMLElement | null) => {
+      if (current.current === el) return
+      current.current?.removeAttribute('data-console-hover')
+      el?.setAttribute('data-console-hover', '')
+      current.current = el
+      el?.scrollIntoView({ block: 'nearest' })
+    }
+    const step = (direction: Point) => {
+      const scope = scopeOf(useConsole.getState().panel)
+      if (!scope) return
+      const list = targetsIn(scope), from = current.current ? list.indexOf(current.current) : -1
+      const centres = list.map(el => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })
+      const pick = pickSnap(from < 0 ? null : from, centres, direction)
+      if (pick !== null && list[pick] !== current.current) mark(list[pick])
+      // Nothing further that way: a list that scrolls, scrolls.
+      else if (current.current && Math.abs(direction.y) > Math.abs(direction.x)) scroll(current.current, Math.sign(direction.y) * 80)
+    }
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick)
-      const dt = Math.min(0.05, (now - last) / 1000)
-      last = now
       const state = useConsole.getState().panel
       const layer = document.querySelector(LAYERS)
       setLayer(was => was === !!layer ? was : !!layer)
@@ -190,20 +230,27 @@ export function ConsoleControl({ enabled, planets, layout, sphereRef, canPull, s
       const el = cursor.current
       if (!el) return
       const key = isActive ? `${state}:${layer ? 1 : 0}` : ''
-      if (isActive && key !== shown) {
-        // It lands in the middle of what just opened, or of the sidebar it switched to.
-        place(layer ? layer.getBoundingClientRect() : state === 'left' ? resting('.left-sidebar') : resting('.right-sidebar'))
+      if (key !== shown) {
+        // It lands on the first control of what just opened, or of the sidebar it switched to.
+        mark(null)
+        if (isActive) { const scope = scopeOf(state); mark(scope ? targetsIn(scope)[0] ?? null : null) }
       }
       shown = key
-      if (isActive) el.setAttribute('data-on', '')
-      if (!isActive) { if (marked) { marked.removeAttribute('data-console-hover'); marked = null }; el.removeAttribute('data-on'); return }
-      at.current = cursorStep(at.current, stick.current, dt, { width: window.innerWidth, height: window.innerHeight })
-      el.style.transform = `translate(${at.current.x}px, ${at.current.y}px)`
-      const next = under(at.current)?.closest(TARGETS) ?? null
-      if (next !== marked) { marked?.removeAttribute('data-console-hover'); next?.setAttribute('data-console-hover', ''); marked = next }
+      if (!isActive) { el.removeAttribute('data-on'); pushed = false; return }
+      if (current.current && !current.current.isConnected) mark(null)
+      if (!current.current) { const scope = scopeOf(state); if (scope) mark(targetsIn(scope)[0] ?? null) }
+      const size = Math.hypot(stick.current.x, stick.current.y)
+      if (size < FLICK_OFF) pushed = false
+      else if (size >= FLICK_ON && (!pushed || now >= nextStep)) {
+        step({ x: (stick.current.x * AXIS_SIGN.x) / size, y: (stick.current.y * AXIS_SIGN.y) / size })
+        nextStep = now + (pushed ? SNAP_REPEAT_MS : SNAP_REPEAT_FIRST_MS)
+        pushed = true
+      }
+      const box = current.current?.getBoundingClientRect()
+      if (box) { el.setAttribute('data-on', ''); el.style.transform = `translate(${box.x + Math.min(14, box.width / 2)}px, ${box.y + box.height / 2}px)` } else el.removeAttribute('data-on')
     }
     frame = requestAnimationFrame(tick)
-    return () => { cancelAnimationFrame(frame); marked?.removeAttribute('data-console-hover') }
+    return () => { cancelAnimationFrame(frame); mark(null) }
   }, [on])
 
   return on ? <>

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CURSOR_SPEED, FlickDetector, consoleHints, cursorStep, pickInDirection, sliderToWheel, stepFocus } from '../src/console/mapping'
+import { CURSOR_SPEED, FlickDetector, consoleHints, pickSnap, cursorStep, pickInDirection, sliderToWheel, stepFocus } from '../src/console/mapping'
 import { useConsole, togglePanel, closePanel } from '../src/console/consoleStore'
 
 const world = { width: 1000, height: 600 }
@@ -86,4 +86,19 @@ test('consoleHints follows the context', () => {
   assert.match(text({ ...base, surface: true }), /back to orbit/)
   assert.doesNotMatch(text({ ...base, phase: 'system' }), /travel/)
   assert.match(text({ ...base, phase: 'system', focus: 'x' }), /Hold push:travel/)
+})
+
+// CON-T10: the cursor snaps from control to control; a column with a little sideways drift is still reached.
+test('pickSnap steps between controls', () => {
+  const column = [{ x: 100, y: 50 }, { x: 110, y: 100 }, { x: 95, y: 150 }, { x: 200, y: 100 }]
+  const down = { x: 0, y: 1 }, up = { x: 0, y: -1 }, right = { x: 1, y: 0 }, left = { x: -1, y: 0 }
+  assert.equal(pickSnap(null, column, down), 0, 'nothing selected: the first')
+  assert.equal(pickSnap(0, column, down), 1)
+  assert.equal(pickSnap(1, column, down), 2)
+  assert.equal(pickSnap(2, column, down), null, 'the end of the column')
+  assert.equal(pickSnap(2, column, up), 1)
+  assert.equal(pickSnap(1, column, right), 3)
+  assert.equal(pickSnap(3, column, left), 1)
+  assert.equal(pickSnap(0, [], down), null)
+  assert.equal(pickSnap(0, [{ x: 0, y: 0 }, { x: 100, y: 90 }], down), 1, 'a control mostly to the side is reached by the wider cone')
 })

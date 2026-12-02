@@ -40,7 +40,7 @@ function CrewRow({ useRunStore, kind }: { useRunStore: Store; kind: CrewKind }) 
   return <li className="autopilot-row">
     <RobotPreview role={kind} />
     <div><h3>{names[kind]}s</h3><p>{jobs[kind]}</p></div>
-    <div className="stepper" role="group" aria-label={`${names[kind]} count`}>
+    <div className="stepper" role="group" data-console-dial aria-label={`${names[kind]} count`}>
       <button type="button" aria-label={`Fewer ${names[kind]}s`} disabled={count <= 0} onClick={() => setAutopilotCount(useRunStore, kind, count - 1)}>−</button>
       <output aria-live="polite">{count}</output>
       <button type="button" aria-label={`More ${names[kind]}s`} disabled={count >= tuning.autopilot.maxPerKind} onClick={() => setAutopilotCount(useRunStore, kind, count + 1)}>+</button>
