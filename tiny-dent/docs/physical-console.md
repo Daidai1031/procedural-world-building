@@ -22,6 +22,10 @@ The current bench prototype uses one controller board and three input modules:
 
 The first working prototype is intentionally smaller than the earlier four-role-knob concept. It proves the basic input hardware before committing to a panel layout or final interaction mapping.
 
+![Parts laid out before assembly: ESP32-S3 on its extension board, Grove Dual Button, Qwiic Joystick, slide potentiometer and Rotary Encoder](../../docs/media/console_parts.jpg)
+
+*Parts preparation: the ESP32-S3 on its GPIO extension board and breadboard, with the Dual Button, Joystick, slide potentiometer and Rotary Encoder before they are fixed in place.*
+
 ### 1.1 Browser input-stream prototype
 
 Two additional prototype files have been added:
@@ -140,6 +144,10 @@ During breadboard changes, the prototype previously showed intermittent I²C `OS
 ## 5. Current console concept
 
 ### 5.1 Minimal physical layout direction
+
+![Breadboard layout with all four inputs wired to the ESP32-S3, slide potentiometer on temporary clip leads](../../docs/media/console_layout.jpg)
+
+*Bench layout: the Dual Button sits beside the board, the Joystick in the middle, the Rotary Encoder at lower right and the slide potentiometer at lower left, still on temporary alligator-clip leads.*
 
 Current layout proposal:
 

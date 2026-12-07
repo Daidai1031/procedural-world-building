@@ -362,6 +362,12 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
   <img src="docs/media/week14_poacher_steal.jpg" alt="The Star Poacher stealing from the ore bank" width="24%">
 </p>
 
+### Physical console
+
+A small hardware console (joystick, rotary encoder, dual button and slide potentiometer on an ESP32-S3) now drives the game in the browser. Parts, wiring and test records are in [the console notes](tiny-dent/docs/physical-console.md).
+
+![The physical console in front of a laptop running Tiny Dent](docs/media/console_demo.jpg)
+
 ## Course work behind the game
 
 The [guidebook](worldbuilding-guidebook/) is where each technique was learned and tested before it reached the game. Its week-by-week record, with demos and exercise write-ups, is in the **[guidebook log](worldbuilding-guidebook/LOG.md)**.
