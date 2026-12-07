@@ -3,7 +3,7 @@
 **Date:** 2026-09-09  
 **Course section:** Lesson 2.1 — Functions  
 **Project:** [`worldbuilding-guidebook`](../../worldbuilding-guidebook/)  
-**Main implementation:** [`src/lessons/NoiseTerrainLesson.jsx`](../../worldbuilding-guidebook/src/lessons/NoiseTerrainLesson.jsx)  
+**Main implementation:** [`src/scene/demos/proceduralMaps/NoiseTerrainDemo.jsx`](../../worldbuilding-guidebook/src/scene/demos/proceduralMaps/NoiseTerrainDemo.jsx)  
 **Status:** In progress
 
 ## Exercise goal
@@ -20,10 +20,10 @@ grid → positions → noise stack → 2D map → height field → 3D terrain
 
 | File | Why it matters in this exercise |
 | --- | --- |
-| [`src/lessons/NoiseTerrainLesson.jsx`](../../worldbuilding-guidebook/src/lessons/NoiseTerrainLesson.jsx) | React state, noise/terrain controls, and the linked 2D/3D previews |
-| [`src/lessons/proceduralMaps/noiseMath.js`](../../worldbuilding-guidebook/src/lessons/proceduralMaps/noiseMath.js) | Repeatable hash, white/value/Perlin/cellular noise, and the octave stack |
-| [`src/lessons/proceduralMaps/NoiseMapPreview.jsx`](../../worldbuilding-guidebook/src/lessons/proceduralMaps/NoiseMapPreview.jsx) | Draws the sampled values as a 2D grayscale map |
-| [`src/lessons/proceduralMaps/TerrainPreview.jsx`](../../worldbuilding-guidebook/src/lessons/proceduralMaps/TerrainPreview.jsx) | Displaces mesh vertices to show the same map as 3D terrain |
+| [`src/scene/demos/proceduralMaps/NoiseTerrainDemo.jsx`](../../worldbuilding-guidebook/src/scene/demos/proceduralMaps/NoiseTerrainDemo.jsx) | React state, noise/terrain controls, and the linked 2D/3D previews |
+| [`src/scene/demos/proceduralMaps/noiseMath.js`](../../worldbuilding-guidebook/src/scene/demos/proceduralMaps/noiseMath.js) | Repeatable hash, white/value/Perlin/cellular noise, and the octave stack |
+| [`src/scene/demos/proceduralMaps/NoiseMapPreview.jsx`](../../worldbuilding-guidebook/src/scene/demos/proceduralMaps/NoiseMapPreview.jsx) | Draws the sampled values as a 2D grayscale map |
+| [`src/scene/demos/proceduralMaps/TerrainPreview.jsx`](../../worldbuilding-guidebook/src/scene/demos/proceduralMaps/TerrainPreview.jsx) | Displaces mesh vertices to show the same map as 3D terrain |
 | [`content/lessons/02-procedural-maps/lesson.yaml`](../../worldbuilding-guidebook/content/lessons/02-procedural-maps/lesson.yaml) | Names this lesson `02 — Terrain` in the navigation |
 
 ## Required

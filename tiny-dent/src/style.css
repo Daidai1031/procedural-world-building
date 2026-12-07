@@ -380,7 +380,7 @@ main[data-intro='wave'] .site-reports, main[data-intro='wave'] .mode-switch, mai
 main[data-intro='wave'] .app-topbar, main[data-intro='wave'] .debug,
 main[data-intro='wave'] .traffic-panel { display: none; }
 .opening-title-copy p { margin: 0 0 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .18em; color: var(--ink-soft); }
-/* The numbers in var(--t-*) are the title tuner's knobs (title-tuner.html); the fallbacks are the chosen values. */
+/* The numbers in var(--t-*) are the title tuner's knobs (dev/title-tuner.html); the fallbacks are the chosen values. */
 .opening-title-copy h1 { width: max-content; max-width: none; white-space: nowrap; font-family: var(--t-title-font, var(--font-title)); font-size: clamp(62px, calc(var(--t-title-size, 6.2) * 1vw), 170px); font-weight: var(--t-title-weight, 400); line-height: var(--t-title-lead, 1.05); letter-spacing: calc(var(--t-title-track, -0.015) * 1em); }
 /* The final t is a pixel shovel: the real letter stays in the text, invisible, so the line still measures and reads as "Tiny Dent". */
 .opening-title-t { color: transparent; }

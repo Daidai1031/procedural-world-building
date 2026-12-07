@@ -10,6 +10,8 @@ Final project for DESIGN 4197/6197, Procedural World Building (Cornell, Fall 202
 
 **Play and read:** the project site is served at `/`, the game at `/game/`, and the course [guidebook](worldbuilding-guidebook/) at `/guidebook/`. To run it locally, see [Run it locally](#run-it-locally).
 
+**Documentation:** [Documentation index](docs/README.md) (every page, with a summary) · [Learning journey](docs/learning-journey.md) · [Debug layers](docs/debug-layers.md) · [Credits and disclosure](docs/credits.md)
+
 **Contents:** [The idea](#the-idea) · [System overview](#system-overview) · [How it plays](#how-it-plays) · [How it is made](#how-it-is-made) · [Design and references](#design-and-references) · [Development log](#development-log) · [Course work](#course-work-behind-the-game) · [Current state](#current-state) · [Repository](#repository) · [Run it locally](#run-it-locally)
 
 ## The idea
@@ -396,7 +398,8 @@ Not implemented, and marked as such in the [roadmap](tiny-dent/docs/roadmap.md):
 Repository
 ├── tiny-dent/                 the game (start at docs/README.md)
 ├── worldbuilding-guidebook/   interactive lessons and 3D demos (LOG.md has the weekly record)
-├── docs/                      exercise notes, tutorials, weekly media
+├── docs/                      documentation index, learning journey, debug layers, credits,
+│                              exercise notes, tutorials, and all images (docs/media/)
 └── deployment/                homepage, combined build, Hosting routes
 ```
 

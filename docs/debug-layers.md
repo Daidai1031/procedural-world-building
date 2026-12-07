@@ -87,8 +87,9 @@ Pages that run one system on its own, outside the full game.
 | `/game/cinematic/?view=crew` | Runs the four robots in turn on one work area of a real run, showing what each weighed and chose. `?view=residents` follows one resident's response to planting; `?view=planets` shows five planets and five crews |
 | `&clean` on a cinematic page | The bare 16:9 frame without the editing controls |
 | `/game/?seed=1380&record` | Scene alone in a 16:9 frame, interface in a rail beside it (D-120) |
-| `warehouse-board.html` | The warehouse and station in each size and material |
-| `component-board.html`, `creatures-clay.html`, `ares-9-residents.html` | Design boards for robots, terrain and residents, compared at game scale |
+| `/game/dev/warehouse-board.html` (dev server only) | The warehouse and station in each size and material |
+| `/game/dev/title-tuner.html`, `/game/dev/shovel-t-tuner.html` (dev server only) | Knobs for tuning the opening title and the shovel that replaces its final *t* |
+| `tiny-dent/docs/boards/` (`component-board.html`, `creatures-clay.html`, `ares-9-residents.html` and others) | Design boards for robots, terrain and residents, compared at game scale |
 | `/game/?audio-credits` | The audio credits screen |
 
 Note that the warehouse board's parameters (`design`, `planet`, `view`, `ore`, `mat`) are read in [warehouseBoard.ts](../tiny-dent/src/debug/warehouseBoard.ts).
@@ -101,7 +102,9 @@ Note that the warehouse board's parameters (`design`, `planet`, `view`, `ore`, `
 
 The lessons use visual controls to show what an algorithm did to its data ([ViewportToolbar.jsx](../worldbuilding-guidebook/src/components/ViewportToolbar.jsx)).
 
-- **Wireframe** (key `W`). Shows the faces a mesher made. Lesson 03 step 08 compares Marching Cubes and Surface Nets this way.
+- **Wireframe.** Shows the faces a mesher made. Lesson 03 step 08 compares Marching Cubes and Surface Nets this way. In the Lesson 02 terrain demos the `W` key toggles it too.
+- **Chunk outlines.** In the chunking, editing and LOD demos of Lesson 03, each chunk's box is drawn, so you can see where the volume is cut and which chunk a seam belongs to.
+- **Axes and orthographic view.** Show the world axes and remove perspective, so sizes and alignments can be compared directly.
 - **Grayscale view.** Removes colour from height-coloured terrain so the height field itself can be read.
 - **Dirty-chunk highlight.** Lesson 03 step 10 draws rebuilt chunks dark and untouched chunks pale, with a toggle between rebuilding everything and rebuilding only what changed.
 - **Step legends and a per-step note.** Name what each colour in a demo means.
