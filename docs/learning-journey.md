@@ -71,9 +71,15 @@ Not finished: the end-of-run audit and the planet endings, cosmic ending visuals
 
 ## 6. In the author's own words
 
-*This section is left for the author to write.* The records above show what happened; they do not show what it felt like. Suggested prompts:
 
-- What did you already know about 3D and procedural work in August, and what could you not do?
-- Which lesson changed how you think, and why?
-- Which removal or reversal was the hardest to accept?
-- What would you do first if you started again?
+The name *Tiny Dent* comes from a quote by Steve Jobs: “We’re here to put a dent in the universe.” This idea resonates deeply with me. I'm fascinated by how even the smallest actions can leave a mark. A single decision can trigger a chain of reactions, some intended, others unexpected.
+
+I began to see procedural world building as a reflection of our own society. Games offer a way to explore this idea. Through designing rules, state machines, and individual behaviors, I learned how these interactions shape a larger system.
+
+I learned a lot of technical concepts throughout this course, but our approach was more about understanding than memorizing. I explored unfamiliar concepts through conversations with AI, learning why they exist, how they work, and when to use them. I didn't feel pressured to remember every technical detail. What mattered was knowing what was possible and understanding the logic behind it.
+
+What I particularly appreciated about this course was the creative freedom. Few courses have given me this much room to explore my imagination. Ideas that once seemed too ambitious or unrealistic gradually became things I could actually build.
+
+The hardest part, however, was managing the development process alongside AI. As my technical understanding grew, so did my ambitions. AI made it easy to pursue new ideas, but the roadmap quickly became messy. Building more was no longer the problem. Knowing what to build, what to keep, and what to let go of was.
+
+In the age of vibe coding, I believe the ability to make critical decisions is becoming increasingly important. Otherwise, even good ideas can become a tangled mess.
