@@ -1,6 +1,6 @@
 # Tiny Dent — System Overview Redesign
 
-Planned web experiment for [D-079–D-081](decisions.md#d-079--prototype-a-precision-instrument-system-overview). Use the live 3D overview as the baseline. The [original System view brief](system-view-brief.md) provides design history and the [decision log](decisions.md#d-074--layered-space-behind-the-planet-and-finer-distant-worlds) records the current paper palette.
+Planned web experiment for [D-079–D-081](../decisions.md#d-079--prototype-a-precision-instrument-system-overview). Use the live 3D overview as the baseline. The [original System view brief](system-view-brief.md) provides design history and the [decision log](../decisions.md#d-074--layered-space-behind-the-planet-and-finer-distant-worlds) records the current paper palette.
 
 ## First pass
 
@@ -20,7 +20,7 @@ Review the overview at normal scale and check actual creature models in the exis
 | Interaction | Hover, focus and status remain legible where the current view exposes them. |
 | Fit | The models, cards and readouts feel like parts of the same world. |
 
-Record screenshots and any changes to silhouette, material, lighting or UI contrast that would help. Add model changes to [P4](roadmap.md#p4--creature-redesign). A species that the overview does not render can be reviewed in the closest existing view with a comparable background.
+Record screenshots and any changes to silhouette, material, lighting or UI contrast that would help. Add model changes to [P4](../roadmap.md#p4--creature-redesign). A species that the overview does not render can be reviewed in the closest existing view with a comparable background.
 
 ## Choose a direction
 

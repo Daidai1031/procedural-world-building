@@ -1,6 +1,6 @@
 # Tiny Dent — Multi-Planet Ecology, Migration & Emergent Roads
 
-**Status:** Accepted as the plan by D-065 (2026-11-04); built in order, see [roadmap.md](roadmap.md) E1–E6 for what exists. Names `Rubber Duck` and `Drillhead` are roles filled by Cairn and Cyclops Sentinel (D-065)  
+**Status:** Accepted as the plan by D-065 (2026-11-04); built in order, see [roadmap.md](../roadmap.md) E1–E6 for what exists. Names `Rubber Duck` and `Drillhead` are roles filled by Cairn and Cyclops Sentinel (D-065)  
 **Goal:** Connect planet materials, resource logistics, creature migration, habitat choice, colonies, and agent-made roads into one readable procedural simulation. Preserve the existing editable voxel planets, robots, residents, signal discovery, shared credits, and system overview.
 
 ## 1. Core game loop

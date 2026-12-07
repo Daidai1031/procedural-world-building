@@ -9,7 +9,7 @@ import { randomStream } from '../../world/resourceClusters'
 import type { VegetationKind } from '../../content/vegetation'
 import type { ColoredGeometry } from './surfaceModels'
 
-// D-087: the material vegetation of docs/vegetation/preview.html as geometry templates. Local +Y is the ground normal,
+// D-087: the material vegetation of docs/boards/vegetation-preview.html as geometry templates. Local +Y is the ground normal,
 // the origin is the ground point and one unit is the preview's planet radius. A template is a list of merged geometries,
 // one per palette color and finish, so the view can draw every copy with instanced meshes. Branching plants take a
 // growth 0..1 and show one more fork per step; the others switch shape at growth 0.45 and 0.8, like the preview.

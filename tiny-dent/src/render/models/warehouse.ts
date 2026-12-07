@@ -11,7 +11,7 @@ import type { ResidentKit } from './residents'
 import { tuning } from '../../config/tuning'
 import type { WarehouseSize } from '../../systems/depot'
 
-// D-114, D-118: the two warehouses of docs/warehouse.html, ported as they are drawn there: the small one (buildShed,
+// D-114, D-118: the two warehouses of docs/boards/warehouse.html, ported as they are drawn there: the small one (buildShed,
 // "B", the quonset the Rigger builds first) and the large one (buildSilo, "A", what the small one is expanded into).
 // Built in the page's model units, drawn at `warehouseScale` world units each (the page's U = 0.12 times its K = 1.25).
 // +z faces the station (the shutter, the chute and the belt are on that side), x runs along the rail, y is up; the
@@ -36,7 +36,7 @@ export const warehouseBale: Record<SurfaceKind, { bale: string; kind: ClayFinish
 }
 
 /**
- * D-118: the expansion of docs/warehouse.html (SEQ.expand, its 6-second middle part), around the small one while it
+ * D-118: the expansion of docs/boards/warehouse.html (SEQ.expand, its 6-second middle part), around the small one while it
  * folds down and the large one rises: eight graphite scaffold posts and three amber rings that rise (0 to 15%) and are
  * taken down (90 to 100%), and dust the colour of the ground. Built in the page's scene units (U = 0.12 world units),
  * as the page builds it there, not in the warehouses' K-scaled ones.

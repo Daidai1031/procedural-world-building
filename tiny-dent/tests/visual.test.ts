@@ -78,7 +78,7 @@ test('robots keep their agreed silhouettes cheap to draw and their lights follow
   }
 })
 
-// D-059: every species from docs/ares-9-residents.html builds from a seed, stays cheap and can be placed by its eyes.
+// D-059: every species from docs/boards/ares-9-residents.html builds from a seed, stays cheap and can be placed by its eyes.
 test('every resident species builds a seeded body with eyes below its top', () => {
   const kit = createResidentKit()
   for (const kind of Object.keys(residentSpecies) as ResidentKind[]) {
@@ -87,7 +87,7 @@ test('every resident species builds a seeded body with eyes below its top', () =
     const other = createResidentModel(kind, 7, kit)
     let meshes = 0
     model.object.traverse((child) => { if (child instanceof Mesh) meshes += 1 })
-    // D-093: the clay residents are built as docs/creatures-clay.html builds them; the Frizzy Ball alone draws 55.
+    // D-093: the clay residents are built as docs/boards/creatures-clay.html builds them; the Frizzy Ball alone draws 55.
     assert.ok(meshes <= (isClayKind(kind) ? 60 : 40), `${kind} draws ${meshes} meshes`)
     assert.ok(model.top > (kind === 'sentinel' ? 0.2 : 0.3) && model.top < 1.6, `${kind} top ${model.top}`)
     assert.ok(model.eyeLine > 0, `${kind} has eyes above its origin`)

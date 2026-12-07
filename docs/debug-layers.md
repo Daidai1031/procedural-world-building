@@ -75,7 +75,7 @@ With `?debug=1` the game puts objects on `window` so a browser console, or a scr
 | `__poacherStage` | What the scene framing sees, and why it sees nothing |
 | `__camera`, `__scene`, `__gl` | Aim the camera and add objects to the scene to line up variants under the game's own lights |
 
-A walkthrough that uses them is [poacher-debug.md](../tiny-dent/docs/poacher-debug.md). The cinematic pages add their own handles in dev mode only (`__cinematic`, `__crew`, `__planets`, `__planetGen`, `__breakdown`).
+A walkthrough that uses them is [poacher-debug.md](../tiny-dent/docs/briefs/poacher-debug.md). The cinematic pages add their own handles in dev mode only (`__cinematic`, `__crew`, `__planets`, `__planetGen`, `__breakdown`).
 
 ## 5. Test and cinematic pages
 
@@ -108,4 +108,4 @@ The lessons use visual controls to show what an algorithm did to its data ([View
 
 ## 8. Hardware monitor
 
-[console-monitor.html](../tiny-dent/public/console-monitor.html) reads the console's newline-delimited JSON stream over Web Serial and shows each channel (joystick, rotary, both buttons, slide potentiometer). It is a diagnostic page only; it checks that every input reaches the browser before any game mapping depends on it. Wiring, test records and the intermittent I²C faults seen on the bench are in [physical-console.md](../tiny-dent/docs/physical-console.md).
+[console-monitor.html](../tiny-dent/public/console-monitor.html) reads the console's newline-delimited JSON stream over Web Serial and shows each channel (joystick, rotary, both buttons, slide potentiometer). It is a diagnostic page only; it checks that every input reaches the browser before any game mapping depends on it. Wiring, test records and the intermittent I²C faults seen on the bench are in [physical-console.md](../tiny-dent/docs/hardware/physical-console.md).

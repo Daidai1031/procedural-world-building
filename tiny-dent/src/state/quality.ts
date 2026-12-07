@@ -5,7 +5,7 @@ export type QualityMode = 'auto' | QualityLevel
 export const qualityModes: QualityMode[] = ['auto', 'high', 'medium', 'low']
 
 // What each level changes. These numbers are predictions from reading the code, not measurements: tune them with the
-// performance log (docs/perf-log.xlsx) before treating them as settled.
+// performance log (docs/data/perf-log.xlsx) before treating them as settled.
 //  - pixelScale: share of the device's pixels the main canvas draws (the device ratio is capped at 1.5 first). A share
 //    rather than a fixed ratio, so that the levels differ on a 1x screen too.
 //  - lodFullDetail / lodBand: terrain is drawn at full detail closer than lodFullDetail world units to the camera, then

@@ -10,7 +10,7 @@ import { finish, mesh, mulberry, pebble } from './clayResidents'
 import type { ResidentKit } from './residents'
 import { tuning } from '../../config/tuning'
 
-// D-114: the five material stations of docs/stations-trains.html, ported as they are drawn there. Built in the page's
+// D-114: the five material stations of docs/boards/stations-trains.html, ported as they are drawn there. Built in the page's
 // units (drawn at `stationScale` world units each: the page's 0.2, made smaller at the author's request), with the rail along +x at z = 0, the passengers' platform toward +z
 // (z 0.98 to 3.2) with its ramp down to the ground, the robots' narrow cargo platform toward -z, and the deck at
 // `DECK` above the ground under the middle. Each post reaches down to the real ground, which the view supplies as

@@ -159,7 +159,7 @@ function warehousePath(world: PlanetWorld, state: RunState, body: PoacherBody): 
   const graph = navGraph(world, state.seed)
   const from = nearestNode(graph, body.position), to = nearestNode(graph, state.depot.warehouse)
   const route = from >= 0 && to >= 0 ? routeFor(state, graph, from, to) : null
-  // D-118: to where docs/warehouse.html has him steal (round to the small one's back wall, or by the large one's lever).
+  // D-118: to where docs/boards/warehouse.html has him steal (round to the small one's back wall, or by the large one's lever).
   const spot = warehouseStealSpot(world, state.depot)
   return route ? [...route.nodes.map(node => graph.nodes[node].pos), ...spot.via, spot.stand] : null
 }

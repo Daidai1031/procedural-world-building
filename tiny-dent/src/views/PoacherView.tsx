@@ -14,7 +14,7 @@ import { warehouseGoods, warehouseSizeOf, warehouseSteal } from '../systems/depo
 import { warehouseBale } from '../render/models/warehouse'
 
 // D-113/D-114: the Star Poacher (the Ore Pilferer) and the prison cart (the containment rover), as
-// docs/stations-trains.html designs them. Both follow the simulation and add only what is drawn: his gait and actions,
+// docs/boards/stations-trains.html designs them. Both follow the simulation and add only what is drawn: his gait and actions,
 // the hatch folding down into a ramp, his walk up it into the pod, and the round window he looks out of afterwards.
 type Store = ReturnType<typeof createRunStore>
 
@@ -52,7 +52,7 @@ const boarding = { open: 0.2, foot: 0.45, inside: 0.75, shut: 0.95 }
 const seg = (k: number, a: number, b: number) => Math.max(0, Math.min(1, (k - a) / (b - a)))
 
 /**
- * D-118: his part of docs/warehouse.html's steal.run, `k` 0 to 1 of the steal. At the small one he squeezes 0.62 model
+ * D-118: his part of docs/boards/warehouse.html's steal.run, `k` 0 to 1 of the steal. At the small one he squeezes 0.62 model
  * units forward through the flap, squashed to 0.65 and a little lower, and back out holding it (from 47%); at the large
  * one he pulls the lever with one arm (to 40%), catches what rolls out (62%), and hops.
  */
@@ -115,7 +115,7 @@ export function PoacherView({ store, headRef }: { store: Store; headRef?: Mutabl
         if (held && !memory.seized) pilferer.play('startle')
         memory.taken = body.taken
         memory.seized = held
-        // D-118: at the warehouse he steals as docs/warehouse.html has him (below), not with his pick.
+        // D-118: at the warehouse he steals as docs/boards/warehouse.html has him (below), not with his pick.
         const atWarehouse = body.targetId === warehouseTarget && (body.phase === 'stealing' || body.phase === 'lurking') && !!state.depot
         const working = body.phase === 'digging' || (body.phase === 'stealing' && !atWarehouse)
         if (working && pilferer.action() !== 'grab') pilferer.play('dig', true)

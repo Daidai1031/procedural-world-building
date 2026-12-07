@@ -86,7 +86,7 @@ The game does not share code with the guidebook. The techniques were learned the
 
 ## 6. Assets made for this project
 
-- **The Quiet Drifter.** Original character, built from an original turnaround sheet and rigged at its joints. Source in `tiny-dent/docs/drifter/`; the rig viewer is `tiny-dent/docs/drifter-rig-nodes.html`.
+- **The Quiet Drifter.** Original character, built from an original turnaround sheet and rigged at its joints. Source in `tiny-dent/docs/drifter/`; the rig viewer is `tiny-dent/docs/boards/drifter-rig-nodes.html`.
 - **Planets, plants, robots and the five clay residents.** Generated or modelled in code from seeds and parameters; no imported meshes.
 - **Hand-drawn system sketch.** `docs/media/design/system_sketch.jpg`.
 - **Interface art, icons and the paper-and-stamp style.** Drawn in code and CSS.

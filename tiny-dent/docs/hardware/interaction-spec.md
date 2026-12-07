@@ -86,7 +86,7 @@ Manual Work and Landed / Surface are mutually exclusive active contexts; the sli
 
 ## 2.7 Gap fill and connection: D-130
 
-[D-130](decisions.md#d-130--fill-the-consoles-mapping-gaps-show-the-connection-and-the-active-input-source-in-the-top-bar) adds what D-129 left unmapped. The mappings are proposals to playtest; none is verified on the hardware.
+[D-130](../decisions.md#d-130--fill-the-consoles-mapping-gaps-show-the-connection-and-the-active-input-source-in-the-top-bar) adds what D-129 left unmapped. The mappings are proposals to playtest; none is verified on the hardware.
 
 | Context | Joystick X/Y | Joystick push | Rotary turn | Rotary push | Slide Pot |
 | --- | --- | --- | --- | --- | --- |

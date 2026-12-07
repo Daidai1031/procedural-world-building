@@ -1,4 +1,4 @@
-// D-089: the field guide to the five clay residents, carried over from docs/creatures-clay.html (CREATURES, VARIANTS,
+// D-089: the field guide to the five clay residents, carried over from docs/boards/creatures-clay.html (CREATURES, VARIANTS,
 // PALETTES, STARTLE, SIGNATURE). The text there is Chinese; this is its English, sentence for sentence, nothing cut.
 // The planet handbook shows it as written. Numbers that drive the game (comfort weights) are copied here too and
 // applied in content/species.ts.

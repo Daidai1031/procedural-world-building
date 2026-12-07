@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { palette } from '../../config/palette'
 import { residentSpecies, type ResidentKind } from '../../content/residents'
 
-// D-059: the nine resident bodies tuned in docs/ares-9-residents.html, ported to the game. Each body is generated from
+// D-059: the nine resident bodies tuned in docs/boards/ares-9-residents.html, ported to the game. Each body is generated from
 // a seed, so every individual differs. Models are built in model units (a Facet Pebble is about one unit across) with
 // the origin on the ground under the body and the eyes facing +Z; ResidentsView scales and places them.
 
@@ -532,7 +532,7 @@ const builds: Record<ResidentKind, Build> = {
 
 // ─── model ───
 export function createResidentModel(kind: ResidentKind, seed: number, kit: ResidentKit): ResidentModel {
-  // D-093: the five clay residents are built from docs/creatures-clay.html; the others keep the D-059 bodies below.
+  // D-093: the five clay residents are built from docs/boards/creatures-clay.html; the others keep the D-059 bodies below.
   if (isClayKind(kind)) return createClayModel(kind, seed, kit)
   const r = random(seed)
   const rig: Rig = { kit, root: new Group(), torso: new Group(), eyes: [], legs: [], arms: [], own: [], legLen: 0, hipY: 0, bodyMinY: 0, stalkPeek: false }

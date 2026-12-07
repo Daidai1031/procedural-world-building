@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Reproduce the Star Poacher's scenes (D-113) in a browser: his digging, his card, calling a Sentinel, the cart, and the scene framing. |
 | **Last checked** | 2026-11-29, on the dev server, with the steps below (the warehouse steps added the same day, D-114). |
-| **Related** | [poacher-brief.md](poacher-brief.md), [tuning.md](tuning.md) PT-008, `src/systems/poacher.ts`, `src/views/stageFraming.ts` |
+| **Related** | [poacher-brief.md](poacher-brief.md), [tuning.md](../tuning.md) PT-008, `src/systems/poacher.ts`, `src/views/stageFraming.ts` |
 
 Without the debug handles he appears by a seeded roll, about once in six world days, so waiting for him is slow. The steps below make him appear at once.
 

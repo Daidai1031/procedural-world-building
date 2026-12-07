@@ -52,7 +52,7 @@ export const palette = {
       softBody: ['#edc7a8', '#e9bfc2', '#d8cfaa'],
       crystal: ['#f0ca55', '#79cde0', '#df82c1', '#88d59f'],
     },
-    // D-090: the fixed colours of the clay residents (docs/creatures-clay.html), as written there. Each species'
+    // D-090: the fixed colours of the clay residents (docs/boards/creatures-clay.html), as written there. Each species'
     // own colours are in content/residentGuide.ts. `eyeWhite` and `eyeInk` match the accents above; `glint` is
     // the catch-light every eye of the family shares.
     clay: {
@@ -108,7 +108,7 @@ export const palette = {
     plant: '#7fa36b',
     blocked: '#9c3d22',
   },
-  // D-087: what grows on each material, from docs/vegetation/preview.html. `tip` is the Gardener's own green.
+  // D-087: what grows on each material, from docs/boards/vegetation-preview.html. `tip` is the Gardener's own green.
   vegetation: {
     tip: '#3f9a58',
     rock: {

@@ -3,7 +3,7 @@ import type { ClayKind } from '../../content/residentGuide'
 import { ease } from './clayResidents'
 import type { ClayRig } from './clayModels'
 
-// D-095: the emotion actions of docs/creatures-clay.html (ACTIONS), ported line for line. Each runs for `dur`
+// D-095: the emotion actions of docs/boards/creatures-clay.html (ACTIONS), ported line for line. Each runs for `dur`
 // seconds on top of the idle pose. `k` is 0..1 through it; `t` is the stop-motion clock (twelve frames a second),
 // `real` the smooth one; `w` rises and falls at the ends.
 

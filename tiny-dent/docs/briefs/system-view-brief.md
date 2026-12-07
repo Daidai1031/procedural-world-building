@@ -4,9 +4,9 @@
 | --- | --- |
 | **Audience** | Claude Code (or any developer) implementing the change in `tiny-dent/` |
 | **Status** | Design decided by the project owner on 2026-10-21. **Not implemented.** |
-| **Decision record** | [`decisions.md` D-049](decisions.md) |
-| **Requirements** | [`spec.md` §4.19 SYS-05 – SYS-14](spec.md) and tests SYS-T2 – SYS-T7 |
-| **Visual reference** | [`system-view-concepts.html`](system-view-concepts.html) — open in a browser. **Concept A** is the structure to build; B's arcs and C's on-planet readouts are folded into it. It is a throwaway prototype with fake data: read it for look and feel, do not copy its code wholesale. |
+| **Decision record** | [`decisions.md` D-049](../decisions.md) |
+| **Requirements** | [`spec.md` §4.19 SYS-05 – SYS-14](../spec.md) and tests SYS-T2 – SYS-T7 |
+| **Visual reference** | [`system-view-concepts.html`](../boards/system-view-concepts.html) — open in a browser. **Concept A** is the structure to build; B's arcs and C's on-planet readouts are folded into it. It is a throwaway prototype with fake data: read it for look and feel, do not copy its code wholesale. |
 
 ---
 
@@ -21,7 +21,7 @@
 7. Follow the repo's working agreement (`docs/README.md`): keep spec IDs, mark spec rows `done` only when implemented, record measured values in `tuning.md`, and prefix commits with the IDs they touch (for example `SYS-05: pull the camera back instead of opening a dialog`).
 8. If something here conflicts with the code you find, **stop and ask** instead of guessing. Section 9 lists what is still open.
 
-Suggested first prompt: *"Read `tiny-dent/docs/system-view-brief.md` completely. Implement Phase 1 only, then stop and report."*
+Suggested first prompt: *"Read `tiny-dent/docs/briefs/system-view-brief.md` completely. Implement Phase 1 only, then stop and report."*
 
 ---
 

@@ -10,7 +10,7 @@ import { clayEnvironment, finish, mesh } from '../render/models/clayResidents'
 import { createResidentKit } from '../render/models/residents'
 import { createWarehouseModel, warehouseScale, type WarehouseModel } from '../render/models/warehouse'
 
-// Dev-only (warehouse-board.html): the game's two warehouses staged as docs/warehouse.html stages them, in world units.
+// Dev-only (warehouse-board.html): the game's two warehouses staged as docs/boards/warehouse.html stages them, in world units.
 // The page's scene is in its U = 0.12 units, so its camera positions and the ground's radius are converted by U.
 const U = 0.12
 const params = new URLSearchParams(location.search)

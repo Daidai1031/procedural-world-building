@@ -197,7 +197,7 @@ test('D-118: the warehouse is built small, on its own levelled pad, which nothin
   const frame = depot.warehouseFrame!
   const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
   assert.ok(Math.abs(dot(frame.along, frame.up)) < 1e-9 && Math.abs(dot(frame.across, frame.up)) < 1e-9)
-  // The pad of both sizes (docs/warehouse.html, model units) is level to within a pad's thickness.
+  // The pad of both sizes (docs/boards/warehouse.html, model units) is level to within a pad's thickness.
   const s = tuning.depot.warehouseScale, ground = smoothGround(world)
   const heights = [[-1.2, -1.4], [1.2, -1.4], [-0.86, 0.86], [0.86, -0.86], [2.08, -0.59], [2.08, 0.49], [0, 0]].map(([x, z]) => {
     const p = onStationGround(ground, frame, -x * s, z * s)
@@ -231,7 +231,7 @@ test('D-118: the warehouse shows its ore against its own capacity, and its mater
   assert.deepEqual([0, 1, 0.33, 0.34, 0.66, 0.67, 2].map(k => at('small', 0, k === 1 ? 1 : Math.round(k * materialShown)).materialSlots), [0, 1, 1, 2, 2, 3, 3])
 })
 
-test('D-118: a Miner unloads hovering where docs/warehouse.html puts it, over the small warehouse hatch', () => {
+test('D-118: a Miner unloads hovering where docs/boards/warehouse.html puts it, over the small warehouse hatch', () => {
   const { store, world } = setup('depot-build')
   until(store, world, () => !!store.getState().depot?.warehouseBuilt)
   until(store, world, () => store.getState().robots.some(robot => robot.phase === 'unloading'), 40000)
@@ -312,7 +312,7 @@ test('D-118: a full large warehouse is never expanded; Miners wait for the freig
   assert.ok(store.getState().economy.mineralStock <= tuning.depot.largeCapacity, 'no Miner puts in more than there is room for')
 })
 
-test('D-118: he steals where docs/warehouse.html has him: behind the small one by its flap, beside the large one lever', () => {
+test('D-118: he steals where docs/boards/warehouse.html has him: behind the small one by its flap, beside the large one lever', () => {
   for (const size of ['small', 'large'] as const) {
     const store = createRunStore('depot-thief')
     const world = registryFor(store).world('depot-thief')

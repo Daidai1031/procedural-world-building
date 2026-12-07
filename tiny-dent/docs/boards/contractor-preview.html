@@ -10,15 +10,15 @@
     <script type="module">
       import { createElement } from 'react'
       import { createRoot } from 'react-dom/client'
-      import { ContractorSetup } from '../src/ui/ContractorSetup.tsx'
+      import { ContractorSetup } from '../../src/ui/ContractorSetup.tsx'
       import '@fontsource-variable/bricolage-grotesque'
       import '@fontsource-variable/outfit'
       import '@fontsource/audiowide'
-      import '../src/style.css'
+      import '../../src/style.css'
 
       const root = createRoot(document.getElementById('root'))
       root.render(createElement(ContractorSetup, {
-        onBack: () => window.location.assign('../'),
+        onBack: () => window.location.assign('../../'),
         onComplete: () => root.render(createElement('p', { style: { padding: '32px' } }, 'Contractor preview complete.')),
       }))
     </script>

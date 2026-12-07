@@ -1,6 +1,6 @@
 import type { SurfaceKind } from './surfaces'
 
-// D-087: what grows on each planet material, one row per plant. The shapes come from docs/vegetation/preview.html,
+// D-087: what grows on each planet material, one row per plant. The shapes come from docs/boards/vegetation-preview.html,
 // where each one is built at planet radius 1; `size` is the preview's per-plant enlargement and the game multiplies it
 // by `tuning.structures.plantScale`. Which of a material's three a plant becomes is drawn from the planet seed and the
 // plant's id (systems/structures.ts, plantKind).

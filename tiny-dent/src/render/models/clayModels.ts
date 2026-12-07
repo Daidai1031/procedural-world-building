@@ -11,7 +11,7 @@ import { ACTIONS, capHop, type ClayAction } from './clayActions'
 import { tuning } from '../../config/tuning'
 import type { ResidentKit, ResidentModel, ResidentPose } from './residents'
 
-// D-093: the five clay residents of docs/creatures-clay.html, its BUILD functions ported line for line. Each takes
+// D-093: the five clay residents of docs/boards/creatures-clay.html, its BUILD functions ported line for line. Each takes
 // v = { variant, color, size, seed }, which the game draws from the resident's body seed exactly as the HTML's reroll()
 // draws them from Math.random. The HTML's `c.root` is the `act` group here.
 

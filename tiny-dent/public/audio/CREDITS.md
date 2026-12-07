@@ -105,7 +105,7 @@ Third-party music used in DENT is credited below. All asset paths are relative t
 
 Local filenames have been changed for organization. No other source-file modifications have been reported. Runtime playback may include gain adjustment, fades and looping. Document any subsequent edits, excerpts, conversions or remixes here.
 
-Background-music implementation (2026-11-30): original MP3/OGG files remain unmodified. Playback applies measured static gain, sequential fade-out and fade-in at scene changes and menu loop boundaries, dialogue ducking, and user volume. A shared output safety compressor protects music/SFX overlap without makeup gain. Measurement and runtime details are in `docs/background-music-implementation.md`; these operations are not source-file edits.
+Background-music implementation (2026-11-30): original MP3/OGG files remain unmodified. Playback applies measured static gain, sequential fade-out and fade-in at scene changes and menu loop boundaries, dialogue ducking, and user volume. A shared output safety compressor protects music/SFX overlap without makeup gain. Measurement and runtime details are in `docs/audio/background-music-implementation.md`; these operations are not source-file edits.
 
 ## Licensing and Verification Notes
 

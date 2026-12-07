@@ -115,7 +115,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 /* ================================================================== units
-   One model unit here = one unit of docs/stations-trains.html, drawn in the game at tuning.depot.stationScale = 0.12
+   One model unit here = one unit of docs/boards/stations-trains.html, drawn in the game at tuning.depot.stationScale = 0.12
    world units. So the station's pier is 7.8 long here (0.94 in the world), and the warehouse stands
    warehouseOffset = 0.45 world = 3.75 units behind the station's middle, on its cargo (-z) side. The Miner and the
    pilferer are drawn at their game sizes, converted the same way. */
@@ -326,7 +326,7 @@ function buildRigger() {
   return { g, head, lamp };
 }
 
-/* ================================================================== the pilferer (from docs/stations-trains.html, BUILD.poacher) */
+/* ================================================================== the pilferer (from docs/boards/stations-trains.html, BUILD.poacher) */
 const PO = { body: '#5d5f6e', dark: '#3a3a44', mask: '#26252b', hat: '#e0b23a', sack: '#b08d5a', wood: '#8c6a45', steel: '#868b92' };
 function makeEye(parent, r, x, y, z, iris) {
   const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);

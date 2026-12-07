@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Written 2026-11-18 before any code. Decision: [D-113](decisions.md#d-113--the-star-poacher-and-the-prison-cart). Requirements: spec §4.33 (POA). Roadmap: P13. **Built the same day, phases 1–3 and the card, with placeholder shapes; automated tests pass; not yet seen in the game window.** Code: `systems/poacherLedger.ts`, `systems/poacher.ts`, `views/PoacherView.tsx`, `tests/poacher.test.ts`; starting numbers in `config/tuning.ts` (`poacher`). |
+| **Status** | Written 2026-11-18 before any code. Decision: [D-113](../decisions.md#d-113--the-star-poacher-and-the-prison-cart). Requirements: spec §4.33 (POA). Roadmap: P13. **Built the same day, phases 1–3 and the card, with placeholder shapes; automated tests pass; not yet seen in the game window.** Code: `systems/poacherLedger.ts`, `systems/poacher.ts`, `views/PoacherView.tsx`, `tests/poacher.test.ts`; starting numbers in `config/tuning.ts` (`poacher`). |
 | **Testing it** | Steps to see him in the game window, and the debug handles: [poacher-debug.md](poacher-debug.md). |
 | **Answers the question** | *What is the smallest version of a recurring thief who digs real ground, is caught by a patrolling metal creature or by the player, and is carried off by a cart, with a record that survives travel?* |
 
@@ -221,11 +221,11 @@ Each phase ends with its tests and `npm run build` green before the next starts 
 **Phase 3: seizure and the cart.** `seize` and its gate, the Sentinel sight check, the player's catch on the card, the cart, the unreachable handling of §7, goods returned (Q8), `arrests`, going away and returning.
 *Playable when:* both catches work, and two Sentinels plus the player together cause one cart. Tests: POA-T5–T8.
 
-**Phase 4: reading and finish.** The record card with per-planet totals, copy, sound, cart model, and a playtest log entry in [tuning.md](tuning.md) that separates a plan from what was seen.
+**Phase 4: reading and finish.** The record card with per-planet totals, copy, sound, cart model, and a playtest log entry in [tuning.md](../tuning.md) that separates a plan from what was seen.
 
 ## 9. Copy and look (draft only)
 
-The tone line: a person who is entirely sure the planet will not mind. Draft lines go in [content.md](content.md) once Phase 4 starts, marked as drafts. Nothing in this brief is installed text.
+The tone line: a person who is entirely sure the planet will not mind. Draft lines go in [content.md](../content.md) once Phase 4 starts, marked as drafts. Nothing in this brief is installed text.
 
 ## 10. Left out on purpose
 

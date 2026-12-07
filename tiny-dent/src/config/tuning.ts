@@ -279,15 +279,15 @@ export const tuning = {
   // a day in 12 real minutes) and starts at `startMinute` on day 1.
   clock: { ticksPerMinute: 15, startMinute: 6 * 60 },
   // D-114: the station and the warehouse, built by the Rigger at the spaceport spot (the station first), each in
-  // `buildTicks`. A Miner unloads for `unloadTicks` after every site (D-118: 48, docs/warehouse.html's 1.6 seconds; was 20).
+  // `buildTicks`. A Miner unloads for `unloadTicks` after every site (D-118: 48, docs/boards/warehouse.html's 1.6 seconds; was 20).
   // The company's freight sells the warehouse's ore every `pickupEvery` world ticks (6 world hours). Proposed values.
   depot: { warehouseOffset: 0.45, buildTicks: 180, unloadTicks: 48, pickupEvery: 6 * 60 * 15,
-    // The station (docs/stations-trains.html) is drawn at `stationScale` world units per page unit (the page's 0.2 made
+    // The station (docs/boards/stations-trains.html) is drawn at `stationScale` world units per page unit (the page's 0.2 made
     // it 1.56 long; at 0.12 it is 0.94). It goes on the flattest open ground among `siteSamples` places (the whole
     // planet under Autopilot, the Rigger's area otherwise), the best `shortlist` judged at every one of `headings`
     // directions; ground leaning more than `maxTilt` (radians) from the radius, or within `clearOfHomes` of a
     // resident's home, is passed over. The warehouse stands `warehouseOffset` behind the robots' (cargo) side.
-    // D-118: the warehouses of docs/warehouse.html are drawn at `warehouseScale` world units per model unit: the page's
+    // D-118: the warehouses of docs/boards/warehouse.html are drawn at `warehouseScale` world units per model unit: the page's
     // U = 0.12 times its K = 1.25, so the Star Poacher (0.15 tall) can squeeze through the small one's back flap.
     warehouseScale: 0.15,
     stationScale: 0.12, siteSamples: 160, shortlist: 8, headings: 12, maxTilt: 0.35, clearOfHomes: 0.25,
@@ -300,13 +300,13 @@ export const tuning = {
     // world units across, every `levelStep` model units over the ground both sizes stand on.
     levelRadius: 0.16, levelStep: 0.8, levelPasses: 2,
     // D-118 (confirmed by the author, to be tuned by playing): the small warehouse holds `smallCapacity` ore, the large
-    // one `largeCapacity` (1 : 2, as docs/warehouse.html's CAP). Its bales show the materials in three steps of
+    // one `largeCapacity` (1 : 2, as docs/boards/warehouse.html's CAP). Its bales show the materials in three steps of
     // `materialShown` units; that number only changes what is drawn.
     smallCapacity: 12, largeCapacity: 24, materialShown: 200,
-    // D-118: a Rigger expands the full small warehouse into the large one in `expandTicks` (docs/warehouse.html's
+    // D-118: a Rigger expands the full small warehouse into the large one in `expandTicks` (docs/boards/warehouse.html's
     // 6 seconds), for nothing but its time (confirmed by the author).
     expandTicks: 180 },
-  // D-113: the Star Poacher. Every number here is a starting value (proposed in docs/poacher-brief.md), to be tuned by playing.
+  // D-113: the Star Poacher. Every number here is a starting value (proposed in docs/briefs/poacher-brief.md), to be tuned by playing.
   poacher: {
     // Per world day, rolled while he has not appeared yet.
     appearChance: 1 / 6,
@@ -336,7 +336,7 @@ export const tuning = {
     // D-114: with no undug site left he goes to the warehouse. He waits while a working robot is within `watch` of it (up to
     // `patience` ticks, then leaves), takes `stealTicks` to steal, and carries off ore first, then up to
     // `materialTake` units of the material it holds most of.
-    // D-118: `stealTicks` is docs/warehouse.html's 3.6-second steal (was 90).
+    // D-118: `stealTicks` is docs/boards/warehouse.html's 3.6-second steal (was 90).
     warehouse: { watch: 0.6, patience: 1800, stealTicks: 108, materialTake: 30 },
     // Scene framing on the surface (views/stageFraming.ts): after landing beside him by his marker until the player walks, and while a
     // Sentinel is coming or he is held, the camera frames the actors instead of following. The Drifter shrinks to

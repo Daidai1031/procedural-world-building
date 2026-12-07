@@ -3,9 +3,9 @@
 | | |
 | --- | --- |
 | **Audience** | Whoever implements or retunes planet materials |
-| **Status** | Designed and built on 2026-10-30. Open items are in [`roadmap.md`](roadmap.md) S6. |
-| **Decision record** | [`decisions.md`](decisions.md) D-060 (surfaces), D-061 (surface memory), D-062 (rename) |
-| **Requirements** | [`spec.md`](spec.md) §4.21 SUR-01 – SUR-14 and tests SUR-T1 – SUR-T8 |
+| **Status** | Designed and built on 2026-10-30. Open items are in [`roadmap.md`](../roadmap.md) S6. |
+| **Decision record** | [`decisions.md`](../decisions.md) D-060 (surfaces), D-061 (surface memory), D-062 (rename) |
+| **Requirements** | [`spec.md`](../spec.md) §4.21 SUR-01 – SUR-14 and tests SUR-T1 – SUR-T8 |
 | **Values** | Rule and visual numbers live in `src/content/surfaces.ts`; shared thresholds in `tuning.surface`; colors in `palette.surface` |
 
 ## 1. The idea
@@ -70,7 +70,7 @@ The attribute flows through `buildMarchingMeshInCells` → `buildChunk` / `build
 | Jelly | `MeshPhysicalMaterial` | `transmission` 0.9, `thickness`, `ior` 1.35, attenuation. Vertex ripples read up to 32 disturbance sources |
 | Ice | `MeshPhysicalMaterial` | Transmission, low roughness, world-space Voronoi cracks scaled by `scar` |
 
-**Cost note.** Transmissive surfaces force one more scene pass, but fur is the expensive one: see the measurements in [`tuning.md`](tuning.md). Jelly and ice lower `transmissionResolutionScale`, the system view always uses an opaque variant, and fur halves its shells whenever frames stay slow, down to the sheen alone. Frame rate on a low-end laptop is a required playtest item, not an assumption.
+**Cost note.** Transmissive surfaces force one more scene pass, but fur is the expensive one: see the measurements in [`tuning.md`](../tuning.md). Jelly and ice lower `transmissionResolutionScale`, the system view always uses an opaque variant, and fur halves its shells whenever frames stay slow, down to the sheen alone. Frame rate on a low-end laptop is a required playtest item, not an assumption.
 
 ## 6. Mechanics
 

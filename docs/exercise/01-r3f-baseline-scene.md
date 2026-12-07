@@ -20,7 +20,6 @@ This note records the implementation experience. The prerequisite concepts belon
 | [`src/main.jsx`](../../worldbuilding-guidebook/src/main.jsx) | Mounts `App` inside React `StrictMode` |
 | [`src/index.css`](../../worldbuilding-guidebook/src/index.css) | Makes `html`, `body`, and `#root` fill the window and removes scrolling |
 | [`src/App.css`](../../worldbuilding-guidebook/src/App.css) | Was still unused at the end of Exercise 01; Exercise 02 later replaced and imported it for the learning UI |
-| [`src/assets/`](../../worldbuilding-guidebook/src/assets/) | Contains starter image/SVG assets that were not imported by this exercise |
 | [`package.json`](../../worldbuilding-guidebook/package.json) | Records the React, Three.js, React Three Fiber, Drei, and Vite dependencies |
 
 > **Historical note:** an exercise note records the code state when that exercise was completed. The links above intentionally open the evolving current files, so later exercises may have changed them. At the end of Exercise 01, `App.css` and the starter assets were unused. Exercise 02 then imported `App.css` and turned it into the learning-panel stylesheet.

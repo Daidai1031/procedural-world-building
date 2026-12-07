@@ -1,6 +1,6 @@
 # Tiny Dent — Background Music Implementation and Verification
 
-Implemented 2026-11-30. Design: [background-music-design.md](background-music-design.md). Attribution: [CREDITS.md](../public/audio/CREDITS.md).
+Implemented 2026-11-30. Design: [background-music-design.md](background-music-design.md). Attribution: [CREDITS.md](../../public/audio/CREDITS.md).
 
 ## Playback
 

@@ -1,6 +1,6 @@
 # Tiny Dent — Clay Residents: Events the Game Does Not Have Yet
 
-Saved 2026-11-16 from D-096. The five clay residents ([creatures-clay.html](creatures-clay.html), [D-089 to D-096](decisions.md)) list things that raise or lower their satisfaction. The ones the game already senses are wired; the rest need an event that does not exist. Nothing here is built. Each line says which species and which guide line it belongs to, and what it would change once built.
+Saved 2026-11-16 from D-096. The five clay residents ([creatures-clay.html](../boards/creatures-clay.html), [D-089 to D-096](../decisions.md)) list things that raise or lower their satisfaction. The ones the game already senses are wired; the rest need an event that does not exist. Nothing here is built. Each line says which species and which guide line it belongs to, and what it would change once built.
 
 `content/residentMoods.ts` (`guideWiring`) holds the same list as data: every `todo` there is one item below.
 

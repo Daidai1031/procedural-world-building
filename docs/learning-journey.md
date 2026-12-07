@@ -61,7 +61,7 @@ Everything below is recorded in the decision log, the tuning log or the exercise
 
 **Claims that could not be verified.** Early test entries state that no browser was connected, so live FPS and appearance were "unverified" until a person could look. Exercise 06 leaves one checkbox open because no shader mode reads real erosion data. One lesson test (Lesson 02 frontmatter) already failed before the voxel work and is recorded as such instead of being hidden.
 
-**Hardware had loose connections.** The first breadboard prototype showed intermittent I²C `OSError` and "No pull up found" faults. They went away after reseating wires, but the cause was never isolated. The slide potentiometer passed its test on temporary clip leads and was not yet in the combined firmware when the notes were last updated ([physical-console.md](../tiny-dent/docs/physical-console.md)).
+**Hardware had loose connections.** The first breadboard prototype showed intermittent I²C `OSError` and "No pull up found" faults. They went away after reseating wires, but the cause was never isolated. The slide potentiometer passed its test on temporary clip leads and was not yet in the combined firmware when the notes were last updated ([physical-console.md](../tiny-dent/docs/hardware/physical-console.md)).
 
 ## 5. Where it ended up
 

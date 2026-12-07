@@ -256,7 +256,7 @@ Other sounds keep the game's existing low-volume style: footsteps and the exchan
 - https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/src/world/planet.ts : seed hashing, independent configuration, shape field, fractal noise.
 - https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/src/systems/miner.ts : local scanning, eligible known targets, nearest first, continuous state updates.
 - https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/src/systems/migration.ts : species weights, material, home validity, disturbance, neighbours, plants and comfort updates.
-- https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/docs/world-systems-implementation.md : how World Systems really reuses the game and where the Illustrative model's arrangement ends.
+- https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/docs/briefs/world-systems-implementation.md : how World Systems really reuses the game and where the Illustrative model's arrangement ends.
 
 - https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/src/content/crew.ts : the four display names in the game; Leveler corresponds to builder.
 - https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/src/systems/builder.ts : local ground sampling, protection checks, filling / trimming.

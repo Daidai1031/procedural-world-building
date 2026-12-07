@@ -4,7 +4,7 @@ import { clayKinds, isClayKind, residentGuide } from '../src/content/residentGui
 import { residentSpecies, type ResidentKind } from '../src/content/residents'
 import { speciesHabitat } from '../src/content/species'
 
-// D-089: the five clay residents each carry the whole guide from docs/creatures-clay.html, in English.
+// D-089: the five clay residents each carry the whole guide from docs/boards/creatures-clay.html, in English.
 test('every clay resident has its story, three variants, its actions and a palette', () => {
   assert.deepEqual(clayKinds, ['facet', 'sentinel', 'cairn', 'moss', 'crystal'])
   for (const kind of clayKinds) {

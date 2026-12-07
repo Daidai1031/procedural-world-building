@@ -5,7 +5,7 @@ import {
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { palette } from '../../config/palette'
 
-// D-090: the clay look and the shared body of the five material residents, ported from docs/creatures-clay.html
+// D-090: the clay look and the shared body of the five material residents, ported from docs/boards/creatures-clay.html
 // (its clay style only: DETAIL.clay, paint(), finish(), pebble(), makeEye(), makeLegs()). Numbers, shader and colours
 // are the HTML's. Models are in the HTML's units, which are the game's model units: the origin is on the ground under
 // the body and the eyes face +Z.

@@ -459,7 +459,7 @@ The Detector is a separate, close-range inspection tool. The later Scanner retai
 | RES-05 | Re-evaluate seeded and recently edited surface candidates from current density. | MVP | done (D-045) |
 | RES-06 | Resolve equal candidates stably and prevent conflicting occupancy. TUNE | MVP | done (D-045) |
 | RES-07 | If no home is available, keep a visible `searching` state with six bounded retries. A terrain change resets the retry budget. | MVP | done (D-045/D-046) |
-| RES-08 | Make peeking, retreat and relocation distinguishable from the normal play camera: calm residents lurk with the crown showing and periodically surface to look around, and nearby disturbance makes them tremble. Bodies are the nine seeded designs from `docs/ares-9-residents.html`. | MVP | done (D-042/D-055/D-059) |
+| RES-08 | Make peeking, retreat and relocation distinguishable from the normal play camera: calm residents lurk with the crown showing and periodically surface to look around, and nearby disturbance makes them tremble. Bodies are the nine seeded designs from `docs/boards/ares-9-residents.html`. | MVP | done (D-042/D-055/D-059) |
 | RES-09 | Each planet has one native species: the Facet Pebble at home, and on a signal planet the species whose authored native planet best matches its size, relief and minerals, never repeated among planets found by one signal or by their finder. Each species has its own temperament (speed, bravery, patience, sociability, restlessness, population, peek rhythm and gaze). | MVP | done (D-059) |
 
 ### 4.18 Planet identity and persistence (PLN) — planned
@@ -504,7 +504,7 @@ The Detector is a separate, close-range inspection tool. The later Scanner retai
 
 ### 4.21 Planet surfaces (SUR)
 
-The design and table are in [surface-brief.md](surface-brief.md). Decisions: D-060, D-061.
+The design and table are in [surface-brief.md](briefs/surface-brief.md). Decisions: D-060, D-061.
 
 | ID | Requirement | Priority | Status |
 | --- | --- | --- | --- |
@@ -677,7 +677,7 @@ Built 2026-11-16: SOC-01, 02, 04, 06, 07. SOC-03 and 05 are not built. A visit s
 
 ### 4.33 Star Poacher and prison cart (POA) — D-113
 
-Built 2026-11-18 in one pass (phases 1–3 and the card of phase 4, with placeholder shapes). Automated tests pass (`tests/poacher.test.ts`); nobody has yet watched it in the game window, so every row below is "built; not played". Rows marked **confirmed** were settled by the author on 2026-11-18. Rows marked **proposed** depend on a confirmation listed in [poacher-brief.md](poacher-brief.md) §2 and are not rules until the author confirms them.
+Built 2026-11-18 in one pass (phases 1–3 and the card of phase 4, with placeholder shapes). Automated tests pass (`tests/poacher.test.ts`); nobody has yet watched it in the game window, so every row below is "built; not played". Rows marked **confirmed** were settled by the author on 2026-11-18. Rows marked **proposed** depend on a confirmation listed in [poacher-brief.md](briefs/poacher-brief.md) §2 and are not rules until the author confirms them.
 
 | ID | Requirement | Priority | Status |
 | --- | --- | --- | --- |
@@ -713,7 +713,7 @@ Tests in `tests/poacher.test.ts`: ledger sums and arrest (POA-03), seeded appear
 | DEP-06 | The Star Poacher goes for undug ground first; with none left he goes to a warehouse that holds anything, waits while a robot at work (flying, digging, unloading, building) is near it, but not for one parked there idle, and takes ore first, then a load of the most plentiful material. | MVP | built; not played |
 | DEP-07 | What he takes from the warehouse is returned to it when he is caught on this stay. | MVP | built (POA-14's rule) |
 | DEP-09 | No plant or antenna is sown, spreads or is raised on the station's or the warehouse's ground once it is chosen; what stood there is cleared. | MVP | built |
-| DEP-08 | The station's look follows its planet's material (docs/stations-trains.html); the warehouse has a look of its own, the same on every planet but for its material bales (docs/warehouse.html: a small quonset shed, and the large ore bank it is expanded into). It shows what it holds, a Miner unloading, the Star Poacher stealing and the freight taking the ore, as the page does. | MVP | built (D-118; stations and both warehouses seen in the game window) |
+| DEP-08 | The station's look follows its planet's material (docs/boards/stations-trains.html); the warehouse has a look of its own, the same on every planet but for its material bales (docs/boards/warehouse.html: a small quonset shed, and the large ore bank it is expanded into). It shows what it holds, a Miner unloading, the Star Poacher stealing and the freight taking the ore, as the page does. | MVP | built (D-118; stations and both warehouses seen in the game window) |
 | DEP-10 | The Rigger builds the small warehouse on a pad it levels for both sizes, facing the station, tilted with its own ground. When the small one holds its capacity of ore, the first working Rigger expands it in place into the large one (twice the capacity), for nothing but its time; what it holds is unchanged. The large one is never expanded. Saves keep its size and a pending expansion; older saves read small. | MVP | built (D-118); not played |
 | DEP-11 | A Miner unloads only as much ore as there is room for; with ore and no room it waits beside the warehouse, keeping it, until there is room (an expansion, or the freight). | MVP | built (D-118); not played |
 

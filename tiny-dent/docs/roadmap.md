@@ -89,16 +89,16 @@ Recorded and built 2026-11-29. In Auto the robots used to dig everything before 
 - [x] Rigger builds the station, then the warehouse, at the spaceport spot (DEP-01/02).
 - [x] Miners carry each site back to the warehouse; ore waits for the company's freight (DEP-03–05).
 - [x] He prefers undug ground, otherwise the warehouse: waits while watched, takes ore then material (DEP-06/07).
-- [x] His look and the containment rover from `docs/stations-trains.html`, with the ramp and the round window.
+- [x] His look and the containment rover from `docs/boards/stations-trains.html`, with the ramp and the round window.
 - [x] The five material stations from the same page, on the flattest ground, smaller than the page (0.12 per page unit), marked on the maps (DEP-01/08).
-- [x] A look for the warehouse (D-118, `docs/warehouse.html`): the small shed the Rigger builds first, on a levelled pad, showing its stock, the Miners unloading, his steal and the freight taking the ore.
+- [x] A look for the warehouse (D-118, `docs/boards/warehouse.html`): the small shed the Rigger builds first, on a levelled pad, showing its stock, the Miners unloading, his steal and the freight taking the ore.
 - [x] The full small warehouse is expanded by a Rigger into the large one; Miners with no room wait beside it (DEP-10/11).
 - [ ] Show the freight's train calling (the warehouse's side is drawn), and say on the planet board when he steals.
 - [ ] A person's playtest in Auto.
 
 ### P13 — Star Poacher and prison cart (D-113)
 
-Recorded 2026-11-18. Design and the code map are in [poacher-brief.md](poacher-brief.md). Phases 1–3 and the card of phase 4 were built the same day with placeholder shapes; tests and the build pass; no one has watched it in the game window yet.
+Recorded 2026-11-18. Design and the code map are in [poacher-brief.md](briefs/poacher-brief.md). Phases 1–3 and the card of phase 4 were built the same day with placeholder shapes; tests and the build pass; no one has watched it in the game window yet.
 
 - [x] Confirmed 2026-11-18: the player's catch calls the cart; one poacher per world (`poacher-0`); patrolling means a Sentinel's standing and wandering plus a sight check; this planet's goods return, other planets' goods are confiscated.
 - [x] Confirmed 2026-11-18: after a catch he is taken to outer space and reappears on the planet with the most undug resources in the whole world.
@@ -153,15 +153,15 @@ While the Drifter is on the ground, the top-right shows this planet. Hover grows
 
 Decisions D-076–D-081. Start with the web overview, then test the console inputs at the bench.
 
-- [ ] Capture the current overview and prototype a fine-line, precision-instrument treatment for the existing planet focus and travel flow. Compare the paper background with a dark version using the same scene. See [interface-redesign.md](interface-redesign.md).
+- [ ] Capture the current overview and prototype a fine-line, precision-instrument treatment for the existing planet focus and travel flow. Compare the paper background with a dark version using the same scene. See [interface-redesign.md](briefs/interface-redesign.md).
 - [ ] Check existing creatures and their cues in both palettes. Feed concrete issues into [P4](#p4--creature-redesign).
 - [ ] Pick the fate of the dark treatment after the comparison. Try it as a timed night state if it fits, review it as a standalone direction if it works separately, or drop it if the result is weak.
-- [ ] Test the four-knob mapping in the web prototype. In Manual, tune the four roles' work-area sizes. In Autopilot, tune their target crew counts. See [interaction-spec.md](interaction-spec.md).
-- [ ] Bench-test the TFT, mode switch and encoders. Test joystick navigation and measure the layout before making the enclosure. See [physical-console.md](physical-console.md).
+- [ ] Test the four-knob mapping in the web prototype. In Manual, tune the four roles' work-area sizes. In Autopilot, tune their target crew counts. See [interaction-spec.md](hardware/interaction-spec.md).
+- [ ] Bench-test the TFT, mode switch and encoders. Test joystick navigation and measure the layout before making the enclosure. See [physical-console.md](hardware/physical-console.md).
 
 ## Ecosystem roadmap — D-065 (active)
 
-Brief: [gameplay-update-spec.md](gameplay-update-spec.md). Six slices, built strictly in order; each ends with tests and `npm run build` green. A box is ticked only when the code and its test exist. "Playable" means the stated check passes in the game, not only in unit tests.
+Brief: [gameplay-update-spec.md](briefs/gameplay-update-spec.md). Six slices, built strictly in order; each ends with tests and `npm run build` green. A box is ticked only when the code and its test exist. "Playable" means the stated check passes in the game, not only in unit tests.
 
 Phase 0 of the brief (baseline and contracts) is this documentation pass plus the baseline test run recorded in the change log below.
 
@@ -316,7 +316,7 @@ Built 2026-10-21, before S1/S2 at the user's request (D-040).
 
 **Playable when:** a signal planet's material changes how digging feels, how the crew performs and how residents react, and a pit leaves a mark that outlasts its shape.
 
-Design: [surface-brief.md](surface-brief.md) (D-060–062).
+Design: [surface-brief.md](briefs/surface-brief.md) (D-060–062).
 Built 2026-10-30.
 - [x] Surface draw, profiles and rule multipliers — SUR-01/02/03/11.
 - [x] `aEdit` surface memory — SUR-04/05.

@@ -289,7 +289,7 @@ Statuses: `accepted` · `proposed` (needs your yes) · `superseded` · `rejected
 ### D-027 Adopt the component board: voxel robots, contour terrain, point atmosphere
 - **Date:** 2026-10-14
 - **Status:** accepted
-- **Context:** Before (and alongside) the robot logic, the user compared visual options for every on-planet component over five rounds on a component board (`docs/component-board.html`, each option a 3D model at true game scale) and chose one per component.
+- **Context:** Before (and alongside) the robot logic, the user compared visual options for every on-planet component over five rounds on a component board (`docs/boards/component-board.html`, each option a 3D model at true game scale) and chose one per component.
 - **Decision:** **Robots** share one hollow voxel orb (0.02 cells, radius 3.7 cells, ~Ø0.15) with a 2 × 2 status light; each role has its own silhouette and band color. Miner **E** (voxel orb, tilted ring of 26 cubes, stepped drill, graphite band). Gardener **G3** (seed pannier behind, two voxel arms that move while working, moss band). Builder **B1** (two ochre brackets carrying a voxel roller that turns while moving or working). Silhouette, not color, tells them apart at ~28 px in orbit.
 - **Decision:** **Status light** (AUT-10): scan = pulsing scan-white, move = steady amber, work = fast amber blink, collect = mineral gold, plant = soft green, stopped = slow rust blink; idle and paused = dim steady scan-white.
 - **Decision:** **Plants** are vegetation A + D together: a lichen patch of flat low-saturation discs with an L-system branch growing out of it; each growth stage shows more branch levels and a wider patch; three branch shapes are picked per plant id. **Antennas** are A: a 0.45 three-leg lattice mast with a dish and a blinking amber lamp.
@@ -485,7 +485,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 ## D-049 — The system view becomes a camera pull-back
 
 - **Date:** 2026-10-21
-- **Status:** implemented 2026-10-21 (all four phases; frame-time and LOD-rebuild measurements still open, see `tuning.md`). Implementation brief: [`system-view-brief.md`](system-view-brief.md); visual reference: [`system-view-concepts.html`](system-view-concepts.html).
+- **Status:** implemented 2026-10-21 (all four phases; frame-time and LOD-rebuild measurements still open, see `tuning.md`). Implementation brief: [`system-view-brief.md`](briefs/system-view-brief.md); visual reference: [`system-view-concepts.html`](boards/system-view-concepts.html).
 - **Context:** The System overview (D-040, S4) is a modal `<dialog>` with its own Canvas and a side list. The owner found it rigid and wanted something natural, flowing and immersive. Three interactive concepts were compared (A pull back, B signal chart, C drift).
 - **Decision:** Build **Concept A** as the structure, with B's arcs and C's readouts. The overview stops being a dialog: *System overview ↗* (and `O`) pulls the main camera back until every known world is visible in the same scene. The active planet is not scaled or moved; other worlds sit at `planetPosition(seed) − planetPosition(active)`.
 - **Decision:** **Signal arcs:** a dashed arc from each planet to the planets its signals found; a bright pulse runs along the active planet's outgoing arcs on every broadcast.
@@ -602,7 +602,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 
 - **Date:** 2026-10-21
 - **Status:** accepted; implemented; automated checks added, checked by screenshots, not yet in a person's playtest
-- **Decision:** The nine bodies the author tuned in `docs/ares-9-residents.html` are now the game's residents, built from a seed per individual and coloured from `palette.resident`. The home planet keeps the Facet Pebble. A signal planet gets the species whose authored native planet (`content/residents.ts`, `planetNatives`) is closest to it in size, relief and mineral abundance on 1–3 scales, plus up to 1.5 steps of seeded randomness. Cubes count as rolling and tetrahedra and nails as steep, since solids have no noise relief. Planets found by the same signal never share a species with one another or with the planet that found them. The species appears in the planet's trait line in the system view.
+- **Decision:** The nine bodies the author tuned in `docs/boards/ares-9-residents.html` are now the game's residents, built from a seed per individual and coloured from `palette.resident`. The home planet keeps the Facet Pebble. A signal planet gets the species whose authored native planet (`content/residents.ts`, `planetNatives`) is closest to it in size, relief and mineral abundance on 1–3 scales, plus up to 1.5 steps of seeded randomness. Cubes count as rolling and tetrahedra and nails as steep, since solids have no noise relief. Planets found by the same signal never share a species with one another or with the planet that found them. The species appears in the planet's trait line in the system view.
 - **Character:** each species bends the shared rules through `tuning.residents.temperament`: walking speed, how often it strolls, how much noise makes it hide, how long it waits before coming back out, how long it endures noise before leaving, how much it seeks or avoids company, how much it prefers burrows and how many start on the surface. It also sets how often and how long it peeks, how it looks around (snap, sweep or dart), how hard it trembles and its stepping rate. In short: Moss Cap is a slow homebody that basks and loves plants; Tall Slab is stoic and slow to return; Crystal Crown is skittish; Cyclops Sentinel is a brave lookout; Hermit Shell is a shy loner that shuts a door stone; Cairn lives in crowds and slumps into a pile; Periscope keeps its body buried and raises only its eye stalk; Shard is restless and darts about. The Facet Pebble is the baseline.
 - **Presentation:** a calm resident lurks with 30% of its height above ground (more for the Slab, Hermit and Periscope), always deep enough to keep its eye rims buried except the Periscope's stalk eye. A peek raises it until its eyes clear the ground; hiding shuts its eyes, performs its species' hiding gesture and shows less crown. Peek cycles always keep a second below ground. Moving residents walk on their legs; searching ones stand and look around.
 - **Why:** the author wanted different planets to have different creatures, with the designs they had tuned, and each with its own personality and habits.
@@ -616,7 +616,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Readings chosen:** hardness shrinks the brush so one click removes 1/hardness of the volume, and raises the manual rate by the same factor, so a click costs the same; `price` multiplies the sale price of minerals mined on that planet; conductivity multiplies exposure and how many signals one broadcast counts as.
 - **Fur:** the Gardener shears a pattern chosen in its panel (stripes, rings, spiral) instead of planting, and Autopilot uses a seeded pattern. The Builder's Flatten becomes combing.
 - **Why:** the author wanted planets that differ in how they play, not only in how they look, and the seeded `planetConfig` already varied everything else.
-- **Details:** [surface-brief.md](surface-brief.md).
+- **Details:** [surface-brief.md](briefs/surface-brief.md).
 - **Affects:** `content/surfaces.ts` (new), `world/planet.ts`, `render/terrainMaterial.ts`, `render/atmosphere.ts`, `systems/economy.ts`, `systems/signal.ts`, `systems/residents.ts`, `systems/placer.ts`, `systems/builder.ts`, `systems/miner.ts`, `tools/terrainTool.ts`, SUR-01–14.
 
 ## D-061 — Surface memory is a monotonic field, not a density difference
@@ -669,7 +669,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 
 - **Date:** 2026-11-04
 - **Status:** accepted as the plan. Each phase below carries its own status in D-066–D-071; none is "done" because it is written down here.
-- **Context:** Planets already keep their own terrain, robots, plants and residents (D-040), have a material each (D-060) and a native species each (D-059). They do not yet exchange anything. The brief [gameplay-update-spec.md](gameplay-update-spec.md) asks for one loop: excavate a native material → ship it → move creatures → let them judge a habitat → make colonies → let repeated movement draw roads.
+- **Context:** Planets already keep their own terrain, robots, plants and residents (D-040), have a material each (D-060) and a native species each (D-059). They do not yet exchange anything. The brief [gameplay-update-spec.md](briefs/gameplay-update-spec.md) asks for one loop: excavate a native material → ship it → move creatures → let them judge a habitat → make colonies → let repeated movement draw roads.
 - **Decision:** Build it as six vertical slices, in this order, each leaving tests and build green:
   1. **Material economy** (D-066): per-planet inventories filled by excavation.
   2. **Interplanetary trains** (D-067): a graph of explicit rail routes carrying cargo and passengers.
@@ -851,7 +851,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Context:** The console sketch brings the feel of operating planetary machinery to Tiny Dent.
 - **Decision:** The console shares the game's existing actions and state with the web controls. The first hardware prototype focuses on mode selection and the four robot controls.
 - **Why:** The game can keep one set of rules across both input methods.
-- **Affects:** [interaction-spec.md](interaction-spec.md), [physical-console.md](physical-console.md), roadmap P8.
+- **Affects:** [interaction-spec.md](hardware/interaction-spec.md), [physical-console.md](hardware/physical-console.md), roadmap P8.
 
 ## D-077 — Four knobs switch between work-area sizes and crew counts
 
@@ -860,7 +860,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Context:** The panel has four knobs, one each for Miner, Builder, Gardener and Rigger.
 - **Decision:** In Manual, each knob changes its role's work-area size. In Autopilot, each knob changes its role's target crew count. The display shows the active mode and what a turn will change.
 - **Why:** The same four controls stay useful across both modes and make the mode switch visible in the readouts.
-- **Affects:** [interaction-spec.md](interaction-spec.md), [physical-console.md](physical-console.md).
+- **Affects:** [interaction-spec.md](hardware/interaction-spec.md), [physical-console.md](hardware/physical-console.md).
 
 ## D-078 — The console sketch defines the first hardware layout
 
@@ -869,7 +869,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Context:** The author sketched a single panel with the TFT at left, a vertical LED stack and mode switch to its right, four knobs along the bottom and a joystick at lower right.
 - **Decision:** Use that layout with the existing ESP32-S2 Reverse TFT. Prototype an opaque gloss-black enclosure with silver metal controls. Joystick gestures, LED meanings, extra buttons and mechanical dimensions remain open.
 - **Why:** The layout gives mode and status a fixed place and groups the four role controls.
-- **Affects:** [physical-console.md](physical-console.md).
+- **Affects:** [physical-console.md](hardware/physical-console.md).
 
 ## D-079 — Prototype a precision-instrument System Overview
 
@@ -878,7 +878,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Context:** The live 3D overview already supports seeing worlds and traveling between them.
 - **Decision:** Begin the web redesign in System Overview. Try fine orbital lines, restrained target marks and small, readable instrument-style readouts around the existing navigation.
 - **Why:** One view can show whether the new visual language makes planet selection and exploration clearer.
-- **Affects:** [interface-redesign.md](interface-redesign.md), roadmap P8.
+- **Affects:** [interface-redesign.md](briefs/interface-redesign.md), roadmap P8.
 
 ## D-080 — Evaluate a dark System Overview before choosing its place
 
@@ -887,7 +887,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Context:** D-074 establishes the low-saturation paper palette. The author wants to see how a black background feels alongside the linework.
 - **Decision:** If the dark pass fits the paper palette, explore it as a night state with a timed transition. If the pairing fails but the dark pass works on its own, explore it as a distinct visual direction and review its scope. If the pass looks weak overall, drop it and retain the paper palette.
 - **Why:** The comparison lets the linework and the background earn their place independently.
-- **Affects:** [interface-redesign.md](interface-redesign.md), roadmap P8.
+- **Affects:** [interface-redesign.md](briefs/interface-redesign.md), roadmap P8.
 
 ## D-081 — Creature fit is part of the visual review
 
@@ -896,7 +896,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Context:** Residents communicate how a planet responds to the player's work. Linework and a darker background may change how easily they read.
 - **Decision:** Include existing creatures in the visual review. Check silhouettes, contrast, identification, hover and status where those cues appear. Use the results to prioritize the creature redesign in P4.
 - **Why:** The overview and the creature designs should read as part of the same world.
-- **Affects:** [interface-redesign.md](interface-redesign.md), roadmap P4 and P8.
+- **Affects:** [interface-redesign.md](briefs/interface-redesign.md), roadmap P4 and P8.
 
 ## D-082 — A world clock, and a record of who did what on the ground
 
@@ -947,7 +947,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 
 - **Date:** 2026-11-15
 - **Status:** accepted; built 2026-11-15, not playtested
-- **Context:** Every planet grew the same lichen patch with an L-system branch (D-027 vegetation A + D), whatever its material. [vegetation/preview.html](vegetation/preview.html) proposes three plants per material, each tied to a rule the material already has. Jelly had stopped spawning (its seeded slot was already drawn as rock) but its code, colours, sound, species home and tests remained.
+- **Context:** Every planet grew the same lichen patch with an L-system branch (D-027 vegetation A + D), whatever its material. [vegetation/preview.html](boards/vegetation-preview.html) proposes three plants per material, each tied to a rule the material already has. Jelly had stopped spawning (its seeded slot was already drawn as rock) but its code, colours, sound, species home and tests remained.
 - **Decision:**
   - **Five materials.** Jelly is removed: its surface profile, `palette.surface.jelly`, the terrain recipe and its ripple shader, the dig sound, the `gel` material, its road factor and `surface.ripple`. Its slot in `planets.surfaces` stays and is drawn as rock, so no other seed changes material; rock is now 28% of signal planets, not 10%. The Periscope, whose home was jelly, now lives on rock (kin fur 0.35, plastic 0.3) and asks for soil. The elastic machinery (`elasticity`, `surface.settle`, `PlanetWorld.settle` for elastic ground) is kept but no material uses it.
   - **Plants per material**, ids as in the preview: rock tree, shrub, flower (replacing lichen + branch); metal tincap, coil, spark; plastic brick, straw, cap; fur edelweiss, puff, felt; ice fern, penitente (with a snow apron draped over the drawn ground), prism. A plant's kind is drawn from the planet seed and its id (`plantKind`), so the three mix at random and never change. Names are in `content/vegetation.ts`; the field card's kicker names the plant.
@@ -971,7 +971,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 
 - **Date:** 2026-11-15
 - **Status:** accepted; built 2026-11-15; automated checks added, checked by screenshots, not playtested
-- **Context:** D-060 made plastic barren and turned the fur Gardener into a shearer, and D-087 left those rules alone, so the six plastic and fur plants never appeared in play. The clay residents planned next (`docs/creatures-clay.html`) count on them: the Cap Cairn wants cap blooms nearby and is upset when they are knocked down, and the Fluff wants edelweiss or felt bushes nearby, while still minding being sheared bare.
+- **Context:** D-060 made plastic barren and turned the fur Gardener into a shearer, and D-087 left those rules alone, so the six plastic and fur plants never appeared in play. The clay residents planned next (`docs/boards/creatures-clay.html`) count on them: the Cap Cairn wants cap blooms nearby and is upset when they are knocked down, and the Fluff wants edelweiss or felt bushes nearby, while still minding being sheared bare.
 - **Decision:**
   - **Plastic is plantable.** Every material now has `plantable: true`. The field, the `barren` stop reason and its comms line (now "Nothing takes root in this ground.") stay, so a material can be made barren again by data alone.
   - **On fur the Gardener plants or shears.** Each planet stores `gardenerJob` (`plant` or `shear`), read only on fur. A new planet starts on `plant`. The Gardener panel on fur shows a Plant / Shear switch; the pattern choice (stripes, rings, spiral) appears only under Shear. Autopilot uses the same Gardener and so follows the switch: it plants on fur unless the player sets Shear.
@@ -986,7 +986,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 
 - **Date:** 2026-11-15
 - **Status:** accepted; step 1 of 6 built 2026-11-15; automated checks added
-- **Context:** `docs/creatures-clay.html` is the author's final design for five material residents: pebble, nut, stack, fluff and crown, in clay, each with a persona, a story, what raises and lowers its satisfaction, its emotion actions, three variants, a palette and comfort weights. It is the only reference; the game is to copy it, not redesign it. The port is in six steps (text, clay material and shared body, the five models, actions and moods, character and satisfaction, the planet handbook), each its own commit.
+- **Context:** `docs/boards/creatures-clay.html` is the author's final design for five material residents: pebble, nut, stack, fluff and crown, in clay, each with a persona, a story, what raises and lowers its satisfaction, its emotion actions, three variants, a palette and comfort weights. It is the only reference; the game is to copy it, not redesign it. The port is in six steps (text, clay material and shared body, the five models, actions and moods, character and satisfaction, the planet handbook), each its own commit.
 - **Decision:**
   - **Species mapping**, as the guide's footer says: pebble → `facet`, nut → `sentinel`, stack → `cairn`, fluff → `moss`, crown → `crystal`. The `ResidentKind` keys stay, so saved runs, `planetNatives`, `speciesHabitat` and the tests are untouched. The names change to the guide's: Facet Pebble, Nut Sentinel, Cap Cairn, Fluff, Crystal Crown. Slab, Hermit Shell, Periscope, Shard and Glassfin are not part of this and keep their D-059 bodies.
   - **`content/residentGuide.ts`** holds, keyed by `ResidentKind`: name, home material and swatch, keywords, how it moves, what it does when a robot comes, what it wants most, persona, story, four things that raise and four that lower satisfaction, the emotion actions (id, label, what it looks like), the comfort weights with their note, the three variants with the note over them and the colour note, the palette with colour names (index 0 the default look), and `startle` and `signature`. The guide's Chinese is translated sentence for sentence, nothing shortened; a test rejects any Chinese character. The guide's "Builder" is the Leveler (D-085) and its plant names are the game's (Canopy Tree, Coil Grass, Cap Bloom, Edelweiss, Felt Bush, Penitentes, Prism Bloom). The earlier Chinese names are not carried over.
@@ -999,7 +999,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 
 - **Date:** 2026-11-15
 - **Status:** accepted; step 2 of 6 built 2026-11-15; automated checks added, checked against the HTML by screenshot
-- **Context:** Step 2 of the clay residents (D-089). The game's resident bodies use one vertex-coloured, flat-shaded material per kind; `docs/creatures-clay.html` paints every colour as its own smooth clay material with thumbprints and dents in the shader, and builds every resident from the same pebble, eyes and legs.
+- **Context:** Step 2 of the clay residents (D-089). The game's resident bodies use one vertex-coloured, flat-shaded material per kind; `docs/boards/creatures-clay.html` paints every colour as its own smooth clay material with thumbprints and dents in the shader, and builds every resident from the same pebble, eyes and legs.
 - **Decision:**
   - **`render/models/clayResidents.ts`** ports, from the HTML's clay style only, `DETAIL.clay` (icosahedron detail 4, 32 segments, roughness of the shape 0.05), `seg()`, `finish()` (merged vertices, smooth normals, lumps along the normal), `pebble()`, `makeEye()` (white ball, optional iris, ink pupil, the shared catch-light) and `makeLegs()` (capsule and flattened foot under a hip one leg length up), plus `mulberry`, `hash3`, `vnoise`, `ease`, `lerp` and `shade`. Sizes, offsets and the shader are the HTML's. Units are the HTML's, which are already the game's model units: origin on the ground under the body, eyes toward +Z.
   - **Clay material:** `MeshStandardMaterial` with the HTML's roughness and metalness per finish (body and glossy 0.62/0, metal 0.42/0.18, ice 0.3/0) and its `onBeforeCompile` bump (thumbprint rings around seeded cells plus slow lumps, applied to the normal with screen-space derivatives). three.js here is 0.185, the HTML's 0.170; the three chunks the patch replaces are still present, and a test fails if they ever go.
@@ -1122,8 +1122,8 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
   - **Reopening:** the Planet handbook's "Who lives here" has an "Open the resident manual" button for the same planet.
   - **Copy:** nothing in the guide's text is reworded; the panel's own labels (Character, How it moves, When a robot comes, Wants most, Story, Satisfaction, Emotions, Variants on this planet, Colour, Put away) follow the handbook's.
 - **Checked:** in the game, landing on each of the five home planets opens its manual with the right species, material, variant counts and no errors; "Put away" closes it; clicking the stage plays the signature (the Crown melts). A planet with no available landing site was skipped for another of the same species.
-- **Not done:** the guide's comfort-weight line ("numbers for species.ts") is not shown to the player; the manual does not yet mark which of its lines the game actually senses (the TODO list is in [clay-residents-todo.md](clay-residents-todo.md)).
-- **Affects:** `ui/ResidentGuidePanel.tsx` (new), `systems/residentGuideVisit.ts` (new), `App.tsx` (first landing), `ui/PlanetBoard.tsx` (reopen button), `style.css`, `tests/residentGuideVisit.test.ts` (new), `package.json` (test list), `docs/clay-residents-todo.md` (new).
+- **Not done:** the guide's comfort-weight line ("numbers for species.ts") is not shown to the player; the manual does not yet mark which of its lines the game actually senses (the TODO list is in [clay-residents-todo.md](briefs/clay-residents-todo.md)).
+- **Affects:** `ui/ResidentGuidePanel.tsx` (new), `systems/residentGuideVisit.ts` (new), `App.tsx` (first landing), `ui/PlanetBoard.tsx` (reopen button), `style.css`, `tests/residentGuideVisit.test.ts` (new), `package.json` (test list), `docs/briefs/clay-residents-todo.md` (new).
 
 
 ## D-098 - Contractor setup follows the supplied Mission Control reference
@@ -1134,8 +1134,8 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Decision:** use the image's desktop proportions: header inset 3.5vw and height 10.5vh; character preview centered at 31vw; form starting at 51vw and ending at 85.4vw. Step number and eight short marks sit above a radio icon and cream MISSION CONTROL badge. A dotted connector runs from the character to the radio. A gold vertical rule frames the greeting and question. The name label, empty input and gold Reply button share one row. Exit and Skip stay at the upper and lower right.
 - **Retained:** the draggable yellow rotation ring, left/right controls, keyboard rotation, real-time ground shadows, live color changes, name validation, Back and Enter world. Later steps reuse the same message and response structure. Smaller screens reflow rather than crop the desktop composition.
 - **Refinement:** the yellow rotation handle follows the arc while dragging and turns the model through 360 degrees across the full track. Reply has a squared, beveled mechanical-keycap face and a short physical press. The Your name label never wraps.
-- **Review:** `docs/contractor-preview.html` loads the actual component, fonts and stylesheet directly through Vite at `/game/docs/contractor-preview.html`, without the opening sequence or world simulation. It is a development preview and is not added to the production entry points.
-- **Affects:** `ui/ContractorSetup.tsx`, the contractor setup section of `style.css`, `docs/contractor-preview.html` and this documentation.
+- **Review:** `docs/boards/contractor-preview.html` loads the actual component, fonts and stylesheet directly through Vite at `/game/docs/contractor-preview.html`, without the opening sequence or world simulation. It is a development preview and is not added to the production entry points.
+- **Affects:** `ui/ContractorSetup.tsx`, the contractor setup section of `style.css`, `docs/boards/contractor-preview.html` and this documentation.
 
 ## D-099 — A resident's card says why it is as satisfied as it is, and what it has been through
 
@@ -1147,7 +1147,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
   - **History** (`experiences`). Oldest first, from its passport: born on, left on a train, arrived on, began settling in, settled, grew homesick, came home to; a visitor's first line says which planet it is from; then how many trips it has made, how it is now (life stage and, for a clay resident, its feeling) and, when unhappy on foreign ground, the material it asks for. Planets are named as everywhere else (KX-nnn, Home site).
   - **The card** (`FieldCardPanel`) gains two sections, "Why this much" and "What it has been through". Its body is now only the species' nature, since the visitor story it used to carry is the history; a visitor's kicker says "Visitor" instead of "Native life". The facts (resident number, satisfaction) are unchanged.
   - **Plumbing.** `inspectVisit` takes the planet's `habitat` and `patches` besides what it had, and passes them with the residents and plants to `fieldCardFor`, which builds the reasons from the same `siteTerms` the migration uses, so the card and the score cannot disagree. `neighbourCount` is split out of `siteTerms` for it.
-- **Not done:** the passport has no times the player can read (its ticks are each planet's own), so the history is in order but undated; what the resident *did* (hid, was dug on) is not recorded, only where it has been; the guide's lines that need events the game lacks (water, sunlight and the rest, docs/clay-residents-todo.md) cannot show up as reasons.
+- **Not done:** the passport has no times the player can read (its ticks are each planet's own), so the history is in order but undated; what the resident *did* (hid, was dug on) is not recorded, only where it has been; the guide's lines that need events the game lacks (water, sunlight and the rest, docs/briefs/clay-residents-todo.md) cannot show up as reasons.
 - **Affects:** `systems/satisfaction.ts` (new), `systems/fieldVisit.ts`, `systems/migration.ts` (`neighbourCount`), `ui/FieldCardPanel.tsx`, `App.tsx` (passes habitat and patches), `style.css`, `tests/satisfaction.test.ts` (new), `package.json` (test list).
 
 ## D-100 — A creature's passport reads the world clock
@@ -1173,7 +1173,7 @@ Electricity was later raised from 0.25 to 0.4, then to 0.55 credits per kW-minut
 - **Start:** the six performers and scenery fade into dusk, then the Drifter appears for the handoff to customization. The Drifter is absent from the opening parade. Reduced-motion mode holds the performers, tools and scenery still and skips the moving handoff.
 - **Review:** `/game/docs/opening-preview.html` runs the real opening and Start-to-setup transition without building a planet. Tests are in `tests/openingParade.test.ts`. A sampled motion sheet from the supplied GIF is in `artifacts/opening/gif-motion-reference.png`.
 - **Supersedes:** D-094's five-resident-and-five-plant opening arrangement. The resident bodies, their game behavior and the customization flow retain their existing rules.
-- **Affects:** `render/models/openingParade.ts`, `ui/OpeningTitle.tsx`, `style.css`, `tests/openingParade.test.ts`, `package.json`, `docs/opening-preview.html`.
+- **Affects:** `render/models/openingParade.ts`, `ui/OpeningTitle.tsx`, `style.css`, `tests/openingParade.test.ts`, `package.json`, `docs/boards/opening-preview.html`.
 
 
 ## D-102 - A larger central Drifter and a rolling rocky planet
@@ -1312,7 +1312,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
 ## D-113 — The Star Poacher and the prison cart
 
 - **Date:** 2026-11-18
-- **Status:** accepted for the parts marked Decided in [poacher-brief.md](poacher-brief.md); the rest is proposed or open there. Built 2026-11-18 (phases 1–3 and the record card, placeholder shapes); tests pass; not yet played.
+- **Status:** accepted for the parts marked Decided in [poacher-brief.md](briefs/poacher-brief.md); the rest is proposed or open there. Built 2026-11-18 (phases 1–3 and the record card, placeholder shapes); tests pass; not yet played.
 - **Decision:** add one recurring character, the Star Poacher, who looks for resource sites on any planet that no player or robot has dug, goes there, and digs through the real ore and terrain systems so the pit and the loss are real. He can be caught two ways: a patrolling metal creature spots him and calls a prison cart that takes him away and then returns to its rounds, or the player catches him on a planet. His record (where he came from, which planets he has visited, what he took on each and how much, what he carries now) is built from real events and keeps growing across planets; cumulative history and carried goods are separate.
 - **Why:** a thief who changes the ground gives the Sentinel and the player something to do about the world, and a record that follows him between planets gives the system a story the player did not author.
 - **Constraints:** a stable id; reuse pathfinding, resource detection, digging, interaction and saving; one target never gets two carts or two catches; a site the cart cannot reach has a defined handling; the first version proves only *appears → finds a resource → digs and records → is spotted or caught → the cart takes him*.
@@ -1329,7 +1329,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
 ## D-114 — The warehouse, the station, and what the Star Poacher takes in Auto
 
 - **Date:** 2026-11-29
-- **Status:** accepted by the author; built 2026-11-29: mechanics, the pilferer and the containment rover, and the five material stations, all from `docs/stations-trains.html`. The warehouse has no look yet (it is marked on the map only).
+- **Status:** accepted by the author; built 2026-11-29: mechanics, the pilferer and the containment rover, and the five material stations, all from `docs/boards/stations-trains.html`. The warehouse has no look yet (it is marked on the map only).
 - **Problem:** in Auto (Autopilot) the Miners collect every site before the Star Poacher reaches it, and ore is sold the moment it is dug (D-039), so he found nothing to take and left (PT-008). D-113's rule "only what nobody has dug" left him nothing on a worked planet.
 - **Decision (the author's words, 2026-11-29):** add a warehouse. The robots get one more action, carrying to the warehouse. The Rigger, which raises the signal towers, also builds the station and the warehouse. Where ore is still in the ground he goes for it first, because fewer eyes are on the field; where none is left he steals from the warehouse.
 - **Settled with it:** the warehouse holds both ore and the planet's materials. Ore is no longer sold the moment it is dug once the warehouse stands: it waits there until the company's freight takes it, and he steals ore first, then material. A Miner flies back once per site (after each site it has dug). The Rigger builds the station first, then the warehouse, both at the spaceport spot (the warehouse beside the station), then goes back to antennas. Before the warehouse stands everything is as before.
@@ -1339,7 +1339,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
 - **Its ground stays clear (the author's request, 2026-11-29):** from the moment the ground is chosen, nothing is sown, spread or raised on the station's ground (pier, cargo side, ramp) or around the warehouse, and what stood there is cleared. Antennas are kept off it too.
 - **On the map:** the station (an amber bar) and the warehouse (a small house) are marked on the small and the large map from the moment their ground is chosen; dashed until built.
 - **Proposed numbers:** build 180 ticks each; unload 20 ticks; the freight every 6 world hours; he waits up to 1800 ticks, steals for 90 and carries off up to 3 ore and 30 units of the most plentiful material. All to tune by playing.
-- **Open:** the station's look per material (`docs/stations-trains.html` has five), the warehouse's look (no design yet), how the station relates to opening a route (D-112, P12), whether the freight is a visible train, and a planet-board line when he steals or when the freight calls.
+- **Open:** the station's look per material (`docs/boards/stations-trains.html` has five), the warehouse's look (no design yet), how the station relates to opening a route (D-112, P12), whether the freight is a visible train, and a planet-board line when he steals or when the freight calls.
 - **Supersedes:** D-039's "minerals sell on delivery" once a planet's warehouse stands (until then it holds); D-113's "only what nobody has dug" (he still prefers it).
 - **Affects:** spec §4.33 and §4.34 (DEP), roadmap P14, `systems/depot.ts` (new), `systems/miner.ts`, `systems/placer.ts`, `tools/collector.ts`, `systems/poacher.ts`, `render/models/poacher.ts` (new), `views/PoacherView.tsx`, `tests/depot.test.ts` (new).
 
@@ -1354,7 +1354,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   - **Mounds and platforms.** `RunState.mounds`, the Builder's `platform` job, the patch's `anchor` flag and the erosion of unanchored ground are gone. A patch (D-069) is a material patch only. `isSuitable` and `isSowable` no longer take the patches.
   - **Vetoes and messages.** Shipping no longer checks water; the ground graph, footprints, homes and plants no longer test for it; the robots' "everything here is under water" line, the ocean line in the system overview and the planet board's "No native residents live in this ocean" are gone. The Star Poacher's planet list no longer excludes oceans.
   - **Files.** `systems/water.ts`, `views/WaterView.tsx` and `tests/water.test.ts` are deleted; the brief moves to [archive/water-brief.md](archive/water-brief.md).
-- **Kept on purpose:** `PlanetWorld`'s original-shape field (scar and elastic ground use it); the clay residents' "water nearby" TODO (D-096, an event near a home, not a planet); the brief [gameplay-update-spec.md](gameplay-update-spec.md), which is the author's source text.
+- **Kept on purpose:** `PlanetWorld`'s original-shape field (scar and elastic ground use it); the clay residents' "water nearby" TODO (D-096, an event near a home, not a planet); the brief [gameplay-update-spec.md](briefs/gameplay-update-spec.md), which is the author's source text.
 - **Why:** dead code still had to be read, typed and tested around (every seed scan in the tests filtered oceans out), and the documents promised a slice the game no longer has.
 - **Supersedes:** D-073 entirely; the Water half of D-071. Spec WAT-01–15, WAT-T1–T9, ECO-03–06 and PAT-05 are removed; roadmap E7 is closed as removed.
 - **Affects:** `world/planet.ts`, `config/tuning.ts`, `content/residents.ts`, `content/species.ts`, `render/models/residents.ts`, `state/runState.ts`, `systems/` (builder, comms, diaspora, footprints, logistics, migration, patches, placer, poacher, residents, satisfaction, simulation, structures, system, traffic), `graph/surfaceGraph.ts`, `tools/terrainTool.ts`, `views/ResidentsView.tsx`, `views/SystemWorlds.tsx`, `ui/PlanetBoard.tsx`, `App.tsx`, `ArrivalPerfApp.tsx`, the tests that filtered oceans, spec §4.25, §4.27, §4.28, roadmap E6/E7, tuning, design §7.8, README, procedural-system §6a, poacher brief Q3/Q13.
@@ -1416,7 +1416,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
 ## D-118 — The warehouse gets its look: a small shed first, expanded into an ore bank
 
 - **Date:** 2026-11-30
-- **Source:** docs/warehouse.html is the only reference for shape, colour, size, part positions, motion, timing and text. Built step by step at the author's request; this entry grows with each step.
+- **Source:** docs/boards/warehouse.html is the only reference for shape, colour, size, part positions, motion, timing and text. Built step by step at the author's request; this entry grows with each step.
 - **Confirmed by the author (step 0):** the model's +z faces the station along `frame.across` and its x runs along `-frame.along`, as the station does (`along, up, across` is left-handed; `+along` would mirror the model and its sign text). The large warehouse's material shelf therefore stands at the rail's `-along` end. The warehouse's cleared ground gets a frame-aligned rectangle covering both sizes (like the station's), with `warehouseClear` raised to 0.2 as the round minimum. The Rigger hovers over an expansion at the page's `H = (0, 6.0, 0.2)` in its scene units (U = 0.12, not multiplied by K): 0.72 world units above the ground.
 - **Step 1, the two models:** `render/models/warehouse.ts` ports the page's `buildShed` (small, SECURE STORAGE) and `buildSilo` (large, ORE BANK) part for part, with `hazard`, `plate`, `gem`, `oreCrate` and `bale`. The same model on every planet; only the bale colour and finish (and the small one's three material lamps) follow the planet's material. One model unit is `tuning.depot.warehouseScale` = 0.15 world units (the page's U = 0.12 times K = 1.25). Clay comes from the game's `kit.clay`, company parts use the page's smooth `T_` lumps, as in `render/models/station.ts`. The flat pad stands on the lowest of its four corners. `setStock(ore01, materialSlots)` and `intake(k)` follow the page. Signs redraw once Audiowide and Outfit have loaded; the game registers Outfit as 'Outfit Variable'. Dev-only `warehouse-board.html` stages both as the page does, for comparison.
 - **Seen against the page:** geometry, proportions and parts match from the page's near and orbit views. Two differences come from the game's shared clay material, not the port: the clay bump pattern looks coarser at the warehouse's small scale (the station shares this), and the game's clay ignores the 'glossy' finish's lower roughness (0.62 instead of the page's 0.35). Both are left for the author to decide.
@@ -1435,7 +1435,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   - A Miner unloads only as much ore as there is room for (materials always go in). With ore and no room, it waits beside the warehouse (`'waiting'`, shown as "Waiting for room"), on the side away from the large one's shelf and clear of the scaffold, keeping its ore, and unloads once there is room again (expanded, or the freight came). Nothing is lost or sold meanwhile. The freight keeps calling during an expansion.
   - The expansion plays the page's SEQ.expand on the job's progress: scaffold posts and amber rings rise (0 to 15%) and come down (90 to 100%), the small one folds down into its pad (12 to 45%), the large one rises from the same ground, only along y (40 to 92%), and dust the colour of the page's ground puffs up until 92%. Both show the same goods against their own capacities while it plays.
   - Saved with the run (the whole depot record is saved): `warehouseSize` and `expandPending`; older saves read small and not pending.
-- **Step 6, the Star Poacher at each warehouse (both proposals confirmed by the author):** the D-114 rules are unchanged; only where he stands and how the taking looks follow docs/warehouse.html. His way to the warehouse now ends where the page has him steal (`warehouseSteal`, `warehouseStealSpot`): round the small one's corner (the page's `mid`, its scene units divided by K) to its back wall at (-0.43, -1.62), facing the station; or by the large one's lever at (0.62, 1.0), turned -2.2 radians. His last step is set on the ground as all his steps are, so he stands within about 0.02 of the page's point. `stealTicks` is 108, the page's 3.6 seconds (was 90). On the steal's progress:
+- **Step 6, the Star Poacher at each warehouse (both proposals confirmed by the author):** the D-114 rules are unchanged; only where he stands and how the taking looks follow docs/boards/warehouse.html. His way to the warehouse now ends where the page has him steal (`warehouseSteal`, `warehouseStealSpot`): round the small one's corner (the page's `mid`, its scene units divided by K) to its back wall at (-0.43, -1.62), facing the station; or by the large one's lever at (0.62, 1.0), turned -2.2 radians. His last step is set on the ground as all his steps are, so he stands within about 0.02 of the page's point. `stealTicks` is 108, the page's 3.6 seconds (was 90). On the steal's progress:
   - Small: the loose flap lifts (5 to 20%) and drops back (82 to 92%); he pushes 0.62 model units in, squashed to 0.65 of his height and a little lower (20 to 38%), comes back out (58 to 76%), holding it from 47%.
   - Large: he pulls the lever down with one arm (10 to 35%), the gate opens (20 to 40%), what he takes rolls along the page's arc into his arms (38 to 62%), he hops (62 to 75%), and lever and gate go back (75 to 95%).
   - Stealing material (when there is no ore), the same motion; he hugs a bale of the planet's colour, and at the large one a bale rolls out instead of an ore.
@@ -1458,7 +1458,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
     - `script`: GSAP, from the Inspector's from/to values and easing. GSAP gets tweens only for the channels the script owns.
     - `keys`: Theatre keyframes. Theatre values are read only for the channels the keys own.
     - A scripted camera moves on an arc round its look-at point, which itself moves from the first look-at to the last (`cameraAt` in `src/cinematic/model.ts`): the direction turns evenly and the distance changes evenly. With the planet's centre as the look-at, this keeps a time-lapse round the planet outside it. The first version moved in a straight line, so a time-lapse that turned 160° passed through the planet and lost it from the frame. Theatre keyframes on the camera still interpolate in a straight line. The edit camera also turns round the shot's look-at, so a close-up can be framed from near the subject.
-  - **The Drifter in space** (for the opening, A01 in `docs/final-review-storyboard.md`). A shot's Drifter is on the ground (walks between two ground points) or in space (floats between two world positions).
+  - **The Drifter in space** (for the opening, A01 in `docs/briefs/final-review-storyboard.md`). A shot's Drifter is on the ground (walks between two ground points) or in space (floats between two world positions).
     - In space its pose is read off the shot time (`clipStart` + t), so scrubbing and export give the same pose. The clip's own slow turning is damped to a quarter.
     - A scripted turn toward a point moves the head first, then the upper body, then the whole body (`drifterTurn`). The twist between them is limited: the upper body to about 34°, the head to about 57°. A turn may start before the shot (`at` < 0), so it carries across a cut.
     - Saving refuses a shot whose owner table is incomplete. Moving Theatre's playhead also moves the shared clock.
@@ -1863,7 +1863,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   | Rotary turn | Fine adjustment where a value is active | Scroll or fine-adjust the focused value |
   | Rotary push | Enter / confirm value adjustment where applicable | Enter / confirm value adjustment where applicable |
   | Slide Pot | Manual Work: Work Range; Auto / Orbital: planet rotation; Landed / Surface: camera zoom | Retains the active gameplay-context mapping; sidebar UI sliders may be addressed by cursor if explicitly implemented later |
-- **Affects:** docs/interaction-spec.md, docs/physical-console.md, hardware/circuitpython/dent-console-v1/code_serial.py, public/console-monitor.html; future game-side input bridge and sidebar focus handling. This decision documents the interaction; it does not claim the game controls are already implemented.
+- **Affects:** docs/hardware/interaction-spec.md, docs/hardware/physical-console.md, hardware/circuitpython/dent-console-v1/code_serial.py, public/console-monitor.html; future game-side input bridge and sidebar focus handling. This decision documents the interaction; it does not claim the game controls are already implemented.
 
 ## D-130 — Fill the console's mapping gaps; show the connection and the active input source in the top bar
 
@@ -1897,7 +1897,7 @@ Replaces the fixed sector ring of D-043. A Miner goes to the nearest unmined min
   - **The RGB status light is a later step.** It needs a host-to-board message (`status.set`), which the firmware does not read yet.
 - **Why:** The two cost-free choices were a mode switch in the corner or nothing at all. A switch contradicts D-129 (both always available) and would be one more thing to get wrong; an automatic active source plus a connection icon gives the player the two facts they need and nothing to manage. The System, orbit and hold-to-travel rows follow the existing game actions so the console and the mouse call the same code.
 - **Known limits:** The mappings in the tables are proposals to playtest, not verified on the hardware. The slide pot endpoints are still uncalibrated. Web Serial works only in Chromium browsers on HTTPS or localhost.
-- **Affects:** docs/interaction-spec.md (§2.7, §4), docs/README.md; `hardware/circuitpython/dent-console-v1/code_serial.py` (repeated hello); `src/console/` (bridge: packet parsing, store, serial link), `src/ui/ConsoleStatus.tsx`, `src/App.tsx` (top bar), `src/style.css`, `tests/console.test.ts`; `src/console/mapping.ts`, `src/ui/ConsoleControl.tsx`, `tests/consoleMapping.test.ts` (cursor, sidebars, System view). Not built: the orbit reticle and the surface mappings.
+- **Affects:** docs/hardware/interaction-spec.md (§2.7, §4), docs/README.md; `hardware/circuitpython/dent-console-v1/code_serial.py` (repeated hello); `src/console/` (bridge: packet parsing, store, serial link), `src/ui/ConsoleStatus.tsx`, `src/App.tsx` (top bar), `src/style.css`, `tests/console.test.ts`; `src/console/mapping.ts`, `src/ui/ConsoleControl.tsx`, `tests/consoleMapping.test.ts` (cursor, sidebars, System view). Not built: the orbit reticle and the surface mappings.
 - **Changed 2026-12-02 (author's call, replaces the orbit-reticle plan and the Rotary-push exits):** in orbit with nothing in front, the Joystick turns the planet. A **held** Joystick push lands on the middle of the view (a ring fills for 0.7 s), or on the nearest ground that can be stood on. **Two quick pushes** go out one level: surface to orbit, orbit to the System view, and in the System view they only clear the focus. While a sidebar is open the rest of the screen dims; Button 1 opens the left one, Button 2 closes it and opens the right one, and pushing a button again closes its sidebar. Clicking the canvas for dig, add, flatten, scan and robot placing has no console input yet.
 - **Changed 2026-12-02 (author's call, replaces the free cursor of D-129):** inside a sidebar or a layer in front, the Joystick **snaps** from control to control: a push moves to the nearest control in that direction (a narrow cone first, then a wider one), and a stick held over keeps stepping (after 0.45 s, then every 0.22 s). At the end of a list that scrolls, it scrolls. The cursor lands on the first control of what opened. The Rotary changes the value of the control it is on: a slider one step, and the crew counts (Miners, Gardeners, Riggers, Levelers) one robot a click, each row counting as one control (`data-console-dial`). The "How to use" info buttons are left to the mouse. `src/console/mapping.ts` (`pickSnap`), `src/ui/ConsoleControl.tsx`, `src/ui/AutopilotPanel.tsx`.
 - **Changed 2026-12-02 (layers and the Slide Pot):** Button 2, with a card in front (the handbook, the resident manual, the map, a field card), puts it away by its own close key; the sidebar it came from stays open, and Button 2 again closes the sidebar. A card with no close key of its own (the discovery guide) is left alone. In a sidebar the **Slide Pot sets the work area** of the robot the cursor is on (the slider on its card, or the card it is in), with soft takeover: it only takes over once it has reached the current value. In the world, outside the System view, it has no job yet.

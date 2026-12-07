@@ -61,7 +61,7 @@ Residents “vote with their feet.” Their hiding, return and migration make en
 Planet size, terrain and resource abundance should vary independently within feasible limits. Shared rules interact with different starting conditions and choices. Preserve outcomes so players can revisit and compare them; a different seed alone is not yet a persistent multi-planet system.
 
 ### 2.2b A material is a personality
-A planet's material changes how it plays, not only how it looks (D-060). Metal is loud and conducts signals, plastic never forgets its dust, fur is quiet and hides residents until it is shaved, jelly refuses to stay dug, ice breaks further than you meant. See [surface-brief.md](surface-brief.md).
+A planet's material changes how it plays, not only how it looks (D-060). Metal is loud and conducts signals, plastic never forgets its dust, fur is quiet and hides residents until it is shaved, jelly refuses to stay dug, ice breaks further than you meant. See [surface-brief.md](briefs/surface-brief.md).
 
 ### 2.3 Funny first, then frightening
 The final result is never "good planet / evil planet". It is an object the player can picture immediately. The player laughs at their green pineapple or corporate meatball, and only then realizes that something else in the universe has finished auditing the planet too.
@@ -206,7 +206,7 @@ In this slice Plastic's traveller is the Cairn and Metal's is the Cyclops Sentin
 
 ### 7.9 Physical command console (D-076–D-078)
 
-The earlier accepted console concept (D-076–D-078) uses four role knobs for work-area sizes in Manual and target crew counts in Autopilot. A smaller physical input prototype has now passed a CircuitPython bench test: Joystick, Rotary Encoder and two Grove buttons. Its game mapping is still proposed, and it does not yet supersede the earlier decision. See the [interaction spec](interaction-spec.md) and [hardware, wiring, tests and next steps](physical-console.md).
+The earlier accepted console concept (D-076–D-078) uses four role knobs for work-area sizes in Manual and target crew counts in Autopilot. A smaller physical input prototype has now passed a CircuitPython bench test: Joystick, Rotary Encoder and two Grove buttons. Its game mapping is still proposed, and it does not yet supersede the earlier decision. See the [interaction spec](hardware/interaction-spec.md) and [hardware, wiring, tests and next steps](hardware/physical-console.md).
 
 ## 8. Metrics
 
@@ -454,7 +454,7 @@ Fine grain, graphite scratches, dust, hairline cracks, subtle bump, uneven rough
 Scanning does not paint a bright translucent color over targets. Dot grids, short lines, local contours, and small value changes appear along the signal direction so it looks like an instrument drawing.
 
 ### Component styles (D-027)
-Chosen on the component board (`docs/component-board.html`). Exact colors live in `src/config/palette.ts`, numbers in [`tuning.md`](tuning.md#visual-style-d-027).
+Chosen on the component board (`docs/boards/component-board.html`). Exact colors live in `src/config/palette.ts`, numbers in [`tuning.md`](tuning.md#visual-style-d-027).
 
 | Component | Chosen style | Look |
 | --- | --- | --- |
@@ -491,7 +491,7 @@ Not a classic alien ship. Options: a star that starts to move by itself; a small
 
 ### System Overview visual experiment (D-079–D-081)
 
-The [first visual pass](interface-redesign.md) explores a precision-instrument treatment of the orbital view. Compare the paper palette and a dark variant with existing creatures in the review before changing the visual direction.
+The [first visual pass](briefs/interface-redesign.md) explores a precision-instrument treatment of the orbital view. Compare the paper palette and a dark variant with existing creatures in the review before changing the visual direction.
 
 ## 15. Audio direction
 
@@ -608,7 +608,7 @@ Tracked in detail in [`decisions.md`](decisions.md#open-questions). Design-level
 - **2026-11-16 / D-107:** Recorded visits that show whether the owner is home and where, sitting and walking together, a friend list, a photo album, and a world clock that waits until the owner returns. Not built.
 - **2026-11-16 / D-092:** Recorded the surface corner globe: hover to enlarge, rotate to choose another landing. Not built.
 - **2026-11-15 / D-091:** Recorded self-started travel from satisfaction, the two per-planet caps, the Cap Cairn tour of three, and the passenger train's whistle and surface step-down. Not built.
-- **2026-11-15 / D-076–D-081:** Recorded the optional console, mode-dependent knob controls, and the System Overview visual experiment with creature fit checks. See [interaction-spec.md](interaction-spec.md) and [interface-redesign.md](interface-redesign.md).
+- **2026-11-15 / D-076–D-081:** Recorded the optional console, mode-dependent knob controls, and the System Overview visual experiment with creature fit checks. See [interaction-spec.md](hardware/interaction-spec.md) and [interface-redesign.md](briefs/interface-redesign.md).
 
 - **2026-10-30 / D-060–062:** Added material personalities and surface memory; renamed the game Tiny Dent and retired the numbered-contractor identity.
 - **2026-10-21 / D-044, D-048:** Made Mineral the only resource and preserved every existing seed's mineral positions.
@@ -627,7 +627,7 @@ Tracked in detail in [`decisions.md`](decisions.md#open-questions). Design-level
 
 ### Opening parade (D-101, implemented 2026-11-16)
 
-The title sits above a line of six left-facing performers: the basic Nut Sentinel, Facet Pebble and Cap Cairn, then Miner, Gardener and Builder. Their characteristic motion loops in place while three depths of paper-toned scenery scroll right. Start remains below the cast and hands off through dusk to customization. Reduced-motion mode holds the scene still. The standalone development preview is `docs/opening-preview.html`; browser visual verification remains pending.
+The title sits above a line of six left-facing performers: the basic Nut Sentinel, Facet Pebble and Cap Cairn, then Miner, Gardener and Builder. Their characteristic motion loops in place while three depths of paper-toned scenery scroll right. Start remains below the cast and hands off through dusk to customization. Reduced-motion mode holds the scene still. The standalone development preview is `docs/boards/opening-preview.html`; browser visual verification remains pending.
 
 
 ### Opening composition refinement (D-102, implemented 2026-11-16)

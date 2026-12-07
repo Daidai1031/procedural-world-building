@@ -263,7 +263,7 @@ export function suiteReport(rows: SuiteRow[], viewRows: SuiteRow[]) {
   return out.join('\n')
 }
 
-// Tab-separated, in the column order of docs/perf-log.xlsx from Date to Hitch cause, so it can be pasted at column B.
+// Tab-separated, in the column order of docs/data/perf-log.xlsx from Date to Hitch cause, so it can be pasted at column B.
 export function suiteRowsTsv(rows: SuiteRow[], resolution: string, shadows: boolean, particles: boolean) {
   const date = new Date().toISOString().slice(0, 10)
   return rows.map(r => [date, '', r.phase, r.view, r.seed, r.material, resolution, shadows ? 'on' : 'off', particles ? 'on' : 'off',

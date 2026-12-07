@@ -15,10 +15,10 @@ interface DepotLike {
   warehouseFrame?: Frame
 }
 
-/** The station's ground in its page units (docs/stations-trains.html): the pier, the cargo side and the ramp's foot. */
+/** The station's ground in its page units (docs/boards/stations-trains.html): the pier, the cargo side and the ramp's foot. */
 const pier = { x: 4.3, zBack: -2.3, zFront: 5.6 }
 /**
- * D-118: the ground both warehouses of docs/warehouse.html stand on, in their model units (x along the model, which is
+ * D-118: the ground both warehouses of docs/boards/warehouse.html stand on, in their model units (x along the model, which is
  * -along the rail; z toward the station): the small one's pad and sign, the large one's pad, material shelf and belt.
  */
 const warehouseGround = { x0: -1.65, x1: 2.1, z0: -1.42, z1: 2.3 }

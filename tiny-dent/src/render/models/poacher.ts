@@ -9,7 +9,7 @@ import { finish, makeEye, makeLegs, mesh, mulberry, pebble, type ClayEye } from 
 import type { ResidentKit } from './residents'
 
 // D-113/D-114: the Star Poacher (the "Ore Pilferer") and the prison cart (the "containment rover"), ported from
-// docs/stations-trains.html, the patrol page (option C). Built in the page's units; the views draw them at
+// docs/boards/stations-trains.html, the patrol page (option C). Built in the page's units; the views draw them at
 // `pageScale` (one page unit is 0.2 world units, as the page says), so he stands about 0.15 tall and the rover is
 // 0.62 long. Colours, shapes and actions are the page's.
 
@@ -50,7 +50,7 @@ export interface PilfererPose {
   /** Hugging an ore to its chest. */
   holding: boolean
   /**
-   * D-118, docs/warehouse.html's steal: `squeeze` 0..1 squashes him to 0.65 of his height (through the small
+   * D-118, docs/boards/warehouse.html's steal: `squeeze` 0..1 squashes him to 0.65 of his height (through the small
    * warehouse's flap); `reach` 0..1, when given, raises his right arm to the large one's lever and pulls it down;
    * `hop` lifts him (page units); `carry` is what he hugs: the ore, or a bale of the planet's material.
    */
@@ -68,7 +68,7 @@ export interface PilfererModel {
   play(action: PilfererAction, hold?: boolean): void
   action(): PilfererAction | null
   update(pose: PilfererPose, seconds: number, delta: number): void
-  /** D-118: the colour and finish of the bale he hugs when he steals material (the planet's, docs/warehouse.html). */
+  /** D-118: the colour and finish of the bale he hugs when he steals material (the planet's, docs/boards/warehouse.html). */
   setBale(color: string, kind: ClayFinish): void
   dispose(): void
 }
@@ -115,7 +115,7 @@ export function createPilfererModel(kit: ResidentKit): PilfererModel {
   restPick()
   const oreMat = new MeshStandardMaterial({ color: PO.ore, emissive: '#c98a2b', emissiveIntensity: 0.5, roughness: 0.25 })
   const ore = new Mesh(new OctahedronGeometry(0.12).scale(1, 1.45, 1), oreMat); ore.position.set(0, 0.24, 0.38); ore.visible = false; body.add(ore)
-  // D-118: a bale of material in his arms instead of the ore (docs/warehouse.html's bale, at the ore's place).
+  // D-118: a bale of material in his arms instead of the ore (docs/boards/warehouse.html's bale, at the ore's place).
   const bale = new Group(); bale.position.copy(ore.position); bale.visible = false; body.add(bale)
   let baleParts: Mesh[] = []
   const legs = makeLegs(paint, act, PO.dark, 0.15, 0.17)
@@ -220,7 +220,7 @@ export function createPilfererModel(kit: ResidentKit): PilfererModel {
     object, head: hat, play, action: () => running?.id ?? null, update,
     setBale(color, kind) {
       baleParts.forEach(m => { bale.remove(m); m.geometry.dispose() })
-      // The page's bale (docs/warehouse.html: rounded, a graphite strap round it), at half its size: the ore's in his arms.
+      // The page's bale (docs/boards/warehouse.html: rounded, a graphite strap round it), at half its size: the ore's in his arms.
       const w = 0.22, h = 0.16, d = 0.22
       baleParts = [
         M(new RoundedBoxGeometry(w, h, d, 3, 0.05).translate(0, 0, 0), color, bale, kind, 0.01),

@@ -22,7 +22,7 @@ The current bench prototype uses one controller board and three input modules:
 
 The first working prototype is intentionally smaller than the earlier four-role-knob concept. It proves the basic input hardware before committing to a panel layout or final interaction mapping.
 
-![Parts laid out before assembly: ESP32-S3 on its extension board, Grove Dual Button, Qwiic Joystick, slide potentiometer and Rotary Encoder](../../docs/media/hardware/console_parts.jpg)
+![Parts laid out before assembly: ESP32-S3 on its extension board, Grove Dual Button, Qwiic Joystick, slide potentiometer and Rotary Encoder](../../../docs/media/hardware/console_parts.jpg)
 
 *Parts preparation: the ESP32-S3 on its GPIO extension board and breadboard, with the Dual Button, Joystick, slide potentiometer and Rotary Encoder before they are fixed in place.*
 
@@ -30,8 +30,8 @@ The first working prototype is intentionally smaller than the earlier four-role-
 
 Two additional prototype files have been added:
 
-- [`hardware/circuitpython/dent-console-v1/code_serial.py`](../hardware/circuitpython/dent-console-v1/code_serial.py) — combined input firmware that emits newline-delimited JSON packets over USB serial at a target interval of 50 ms (20 Hz). It includes the Joystick, Rotary Encoder, both Grove buttons and the GPIO4 slide potentiometer.
-- [`public/console-monitor.html`](../public/console-monitor.html) — standalone browser monitor for checking the JSON stream with Web Serial in a supported Chromium browser.
+- [`hardware/circuitpython/dent-console-v1/code_serial.py`](../../hardware/circuitpython/dent-console-v1/code_serial.py) — combined input firmware that emits newline-delimited JSON packets over USB serial at a target interval of 50 ms (20 Hz). It includes the Joystick, Rotary Encoder, both Grove buttons and the GPIO4 slide potentiometer.
+- [`public/console-monitor.html`](../../public/console-monitor.html) — standalone browser monitor for checking the JSON stream with Web Serial in a supported Chromium browser.
 
 **Important:** `code_serial.py` is a new, unbench-tested integration candidate. Keep the existing `code.py` unchanged as the known-good hardware test. Do not replace it until the new script has been copied to the board as `code.py` and all channels have been checked. The monitor is a diagnostic page only; it does not yet send inputs into Three.js gameplay.
 
@@ -91,7 +91,7 @@ CircuitPython `analogio.AnalogIn(board.GPIO4)` successfully read changing values
 
 ## 3. Firmware and setup
 
-The tested firmware is stored at [`hardware/circuitpython/dent-console-v1/code.py`](../hardware/circuitpython/dent-console-v1/code.py).
+The tested firmware is stored at [`hardware/circuitpython/dent-console-v1/code.py`](../../hardware/circuitpython/dent-console-v1/code.py).
 
 - Board: YD-ESP32-S3 N16R8 (`yd_esp32_s3_n16r8`).
 - Firmware: CircuitPython 10.3.2.
@@ -145,7 +145,7 @@ During breadboard changes, the prototype previously showed intermittent I²C `OS
 
 ### 5.1 Minimal physical layout direction
 
-![Breadboard layout with all four inputs wired to the ESP32-S3, slide potentiometer on temporary clip leads](../../docs/media/hardware/console_layout.jpg)
+![Breadboard layout with all four inputs wired to the ESP32-S3, slide potentiometer on temporary clip leads](../../../docs/media/hardware/console_layout.jpg)
 
 *Bench layout: the Dual Button sits beside the board, the Joystick in the middle, the Rotary Encoder at lower right and the slide potentiometer at lower left, still on temporary alligator-clip leads.*
 
@@ -214,6 +214,6 @@ Pair colour with a distinct blink pattern and, where possible, a short on-screen
 
 ## 8. Earlier console concept — retained for comparison
 
-[D-076–D-078](decisions.md#d-076--an-optional-physical-command-console) records the earlier accepted concept: a TFT, Manual / Autopilot mode switch, four role knobs (Miner, Builder, Gardener and Rigger), a status-LED column and a joystick. That concept remains in the decision history.
+[D-076–D-078](../decisions.md#d-076--an-optional-physical-command-console) records the earlier accepted concept: a TFT, Manual / Autopilot mode switch, four role knobs (Miner, Builder, Gardener and Rigger), a status-LED column and a joystick. That concept remains in the decision history.
 
 The current minimal V1 is a bench-tested input prototype, not a silent replacement of D-076–D-078. After the new controls have been tested in the actual game, decide whether to keep the four-role-knob concept, adapt it, or record a new decision that supersedes it.

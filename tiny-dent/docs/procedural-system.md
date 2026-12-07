@@ -27,7 +27,7 @@ A resident response follows conditions, not a predefined scene. Seeing the resul
 
 A stable planet ID and seed identify the initial world. Size, terrain variation, resource abundance and resource clustering are distinct parameters; a small world can be rich and a large world sparse. The seed does not substitute for storing subsequent edits.
 
-A planet's material is one more seeded condition (D-060). It changes the rules in the rest of this chain: how far a brush reaches, what a robot costs or can do, how much work disturbs residents, and whether a change to the ground lasts. Rule details are in [surface-brief.md](surface-brief.md).
+A planet's material is one more seeded condition (D-060). It changes the rules in the rest of this chain: how far a brush reaches, what a robot costs or can do, how much work disturbs residents, and whether a change to the ground lasts. Rule details are in [surface-brief.md](briefs/surface-brief.md).
 
 Initial residents are placed at valid, reachable habitat candidates rather than uniformly in empty space or solid rock. Individual scale, proportions and texture may vary within a species' visual rules. The same seed and generation version should reproduce the same initial conditions; runtime responses follow current conditions and commands.
 

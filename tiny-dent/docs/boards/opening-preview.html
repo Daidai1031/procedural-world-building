@@ -11,12 +11,12 @@
       import { createElement as h, Fragment, useState } from 'react'
       import { createRoot } from 'react-dom/client'
       import { Canvas } from '@react-three/fiber'
-      import { OpeningGreeting, OpeningTitle } from '../src/ui/OpeningTitle.tsx'
-      import { ContractorSetup } from '../src/ui/ContractorSetup.tsx'
+      import { OpeningGreeting, OpeningTitle } from '../../src/ui/OpeningTitle.tsx'
+      import { ContractorSetup } from '../../src/ui/ContractorSetup.tsx'
       import '@fontsource-variable/bricolage-grotesque'
       import '@fontsource-variable/outfit'
       import '@fontsource/audiowide'
-      import '../src/style.css'
+      import '../../src/style.css'
 
       function Preview() {
         const [phase, setPhase] = useState('start')
@@ -25,7 +25,7 @@
             h(Canvas, { className: 'world-canvas', camera: { position: [0, 0, 8], fov: 42 }, dpr: [1, 1.5] },
               phase !== 'setup' && h(OpeningGreeting, { dusk: phase === 'dusk' })),
             phase !== 'setup' && h(OpeningTitle, { onReveal: () => setPhase('dusk'), onComplete: () => setPhase('setup') })),
-          phase !== 'start' && h(ContractorSetup, { entering: phase === 'dusk', onBack: () => window.location.reload(), onComplete: () => window.location.assign('../') }))
+          phase !== 'start' && h(ContractorSetup, { entering: phase === 'dusk', onBack: () => window.location.reload(), onComplete: () => window.location.assign('../../') }))
       }
       createRoot(document.getElementById('root')).render(h(Preview))
     </script>

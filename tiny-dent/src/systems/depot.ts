@@ -30,7 +30,7 @@ export interface Depot {
   warehouseFrame?: StationFrame
   stationBuilt: boolean
   warehouseBuilt: boolean
-  /** D-118: the small warehouse (docs/warehouse.html's shed) or the large one it is expanded into. Older saves lack it: small. */
+  /** D-118: the small warehouse (docs/boards/warehouse.html's shed) or the large one it is expanded into. Older saves lack it: small. */
   warehouseSize?: WarehouseSize
   /** D-118: the small warehouse is full and waits for a Rigger to expand it into the large one. Older saves lack it: no. */
   expandPending?: boolean
@@ -38,7 +38,7 @@ export interface Depot {
   progress: number
   /** World tick of the freight's last call. */
   lastPickup: number
-  /** D-118: how much ore that call took away, so the warehouse can show it going (docs/warehouse.html's freight). */
+  /** D-118: how much ore that call took away, so the warehouse can show it going (docs/boards/warehouse.html's freight). */
   freightLoad?: number
 }
 
@@ -48,7 +48,7 @@ export type WarehouseSize = 'small' | 'large'
 /** Which warehouse stands (or will): an older save's is the small one. */
 export const warehouseSizeOf = (depot: Pick<Depot, 'warehouseSize'>): WarehouseSize => depot.warehouseSize ?? 'small'
 
-/** The pier's posts, in the station page's units (docs/stations-trains.html): x along the rail, z toward the passengers. */
+/** The pier's posts, in the station page's units (docs/boards/stations-trains.html): x along the rail, z toward the passengers. */
 const pagePosts: [number, number][] = []
 for (const x of [-3.5, -1.75, 0, 1.75, 3.5]) pagePosts.push([x, 2.1], [x, -1.45], [x, 0])
 const footprint = () => pagePosts.map(([x, z]) => [x * rules.stationScale, z * rules.stationScale] as const)
@@ -97,7 +97,7 @@ function unevenness(world: Pick<PlanetWorld, 'densityAt'>, frame: StationFrame, 
 }
 
 /**
- * D-118: the ground both warehouses stand on, in their model units (docs/warehouse.html: x along the model, which is
+ * D-118: the ground both warehouses stand on, in their model units (docs/boards/warehouse.html: x along the model, which is
  * -along the rail; z toward the station): from the small one's back corners to the large one's material shelf.
  */
 const warehousePad = { x0: -1.2, x1: 2.08, z0: -1.4, z1: 1.2 }
@@ -151,7 +151,7 @@ const warehouseUnevenness = (world: Pick<PlanetWorld, 'densityAt'>, frame: Stati
 
 /**
  * The station at `origin`: up is the ground's own normal there, and the rail lies along the flattest of `headings`
- * directions (docs/stations-trains.html: "along the locally flattest direction"). Null where the ground leans more
+ * directions (docs/boards/stations-trains.html: "along the locally flattest direction"). Null where the ground leans more
  * than `maxTilt` from the planet's radius (the side of a donut, a cliff): a train comes down from the sky.
  */
 export function frameAt(world: Pick<PlanetWorld, 'densityAt'>, origin: Vec3, headings: number = rules.headings,
@@ -224,7 +224,7 @@ export function depotWarehouseFrame(world: Pick<PlanetWorld, 'densityAt'>, depot
 }
 
 /**
- * D-118: the warehouse's ground is levelled to a flat pad (docs/warehouse.html stands both on flat ground) when the
+ * D-118: the warehouse's ground is levelled to a flat pad (docs/boards/warehouse.html stands both on flat ground) when the
  * Rigger starts on it: a plane through the ground under its middle, across the ground both sizes need, so the
  * expansion never levels again. The station's own ground is left as it is. Costs nothing and gives no material.
  */
@@ -273,7 +273,7 @@ export function warehouseGoods(state: Pick<RunState, 'depot' | 'economy' | 'inve
 }
 
 /**
- * D-118: where a Miner hovers to unload, in the warehouse's model units (docs/warehouse.html's D.hover): over the small
+ * D-118: where a Miner hovers to unload, in the warehouse's model units (docs/boards/warehouse.html's D.hover): over the small
  * one's roof hatch, over the large one's intake.
  */
 export const warehouseHoverModel: Record<WarehouseSize, Vec3> = { small: [0, 0.14 + 1.05 + 1.6, -0.55], large: [0, 2.9 + 1.75, 0] }
@@ -288,7 +288,7 @@ export function warehousePoint(world: Pick<PlanetWorld, 'densityAt'>, depot: Dep
 export const warehouseHover = (world: Pick<PlanetWorld, 'densityAt'>, depot: Depot) => warehousePoint(world, depot, warehouseHoverModel[warehouseSizeOf(depot)])
 
 /**
- * D-118: where the Star Poacher stands to steal from each warehouse, in its model units (docs/warehouse.html's
+ * D-118: where the Star Poacher stands to steal from each warehouse, in its model units (docs/boards/warehouse.html's
  * steal.stand and steal.face; `face` is a turn about up, 0 facing the station). At the small one he goes round to the
  * back wall by its loose flap, by way of the page's corner `via` (its scene units divided by K); at the large one he
  * stands by the chute's lever.
@@ -406,7 +406,7 @@ function build(world: PlanetWorld, store: Store, depot: Depot, job: DepotJob) {
   if (!builder || builder.phase === 'paused' || builder.phase === 'idle') return
   const spot = job === 'station' ? depot.station : depot.warehouse
   const patchRigger = (change: Partial<typeof builder>) => store.setState(now => ({ riggers: now.riggers.map(r => r.id === builder.id ? { ...r, ...change } : r) }))
-  // D-118: an expansion is worked from docs/warehouse.html's H, above the warehouse: over the planet at the usual
+  // D-118: an expansion is worked from docs/boards/warehouse.html's H, above the warehouse: over the planet at the usual
   // height first, then straight there.
   const over = job === 'expand' ? warehousePoint(world, depot, expandHoverModel) : null
   const goal = hoverGoal(world.densityAt, unit(over ?? spot), tuning.rigger.hoverHeight)

@@ -117,7 +117,7 @@ function stepRobot(world: PlanetWorld, store: RunStore, source: MiningRobotState
   const carrying = !!robot.hold && (robot.hold.ore > 0 || robot.hold.material > 0)
   if (robot.phase === 'hauling' && depot) {
     robot.phaseTicks += 1
-    // D-118: over the planet at its usual height, then straight to docs/warehouse.html's hover point (the small one's
+    // D-118: over the planet at its usual height, then straight to docs/boards/warehouse.html's hover point (the small one's
     // hatch, the large one's intake), where it unloads. With ore and no room left, to its place beside it, to wait.
     const wait = (robot.hold?.ore ?? 0) > 0 && warehouseRoom(store.getState()) <= 0
     const hover = wait ? warehousePoint(world, depot, warehouseWaitModel(slot)) : warehouseHover(world, depot)

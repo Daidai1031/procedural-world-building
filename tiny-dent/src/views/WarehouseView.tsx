@@ -13,13 +13,13 @@ import { createResidentKit } from '../render/models/residents'
 import { clayEnvironment } from '../render/models/clayResidents'
 import { createWarehouseExpansion, createWarehouseModel, expansionPhases, warehouseScale, type WarehouseModel } from '../render/models/warehouse'
 
-// D-118: the warehouse of docs/warehouse.html behind the station's cargo side: the small one until it is expanded,
+// D-118: the warehouse of docs/boards/warehouse.html behind the station's cargo side: the small one until it is expanded,
 // then the large one. Placed as SpaceportView places the station, but in its own frame (systems/depot.ts): the model's
 // +z toward the station (across), its x along -along (so it is not mirrored), y up from its own ground. While the
 // Rigger builds it, it rises out of the ground; while a Rigger expands it, the page's SEQ.expand plays on the
 // expansion's progress: the small one folds down into its pad while the large one rises out of the same ground.
 const approach = 0.6, leave = 2.0
-/** D-118: docs/warehouse.html's freight takes 4.5 seconds. */
+/** D-118: docs/boards/warehouse.html's freight takes 4.5 seconds. */
 const freightSeconds = 4.5
 
 export function WarehouseView({ world, store }: { world: PlanetWorld; store: ReturnType<typeof createRunStore> }) {
@@ -76,7 +76,7 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
     })
   }, [store])
 
-  // What it holds, as docs/warehouse.html shows it: lamps and crates (small), the heap in the sight glass (large), bales.
+  // What it holds, as docs/boards/warehouse.html shows it: lamps and crates (small), the heap in the sight glass (large), bales.
   // Both stand during an expansion, each showing the same goods against its own capacity.
   useEffect(() => {
     const shown: [WarehouseModel, WarehouseSize][] = []
@@ -101,7 +101,7 @@ export function WarehouseView({ world, store }: { world: PlanetWorld; store: Ret
     return store.subscribe(update)
   }, [model, expansion, size, store])
 
-  // D-118: a Miner unloading, as docs/warehouse.html's SEQ.unload: the intake curve runs 0 to 0.4 over the last
+  // D-118: a Miner unloading, as docs/boards/warehouse.html's SEQ.unload: the intake curve runs 0 to 0.4 over the last
   // `approach` world units of its flight, 0.4 to 1 while it unloads (the three lumps fall from 25% to 75%), and 1 to 2
   // over the `leave` seconds after.
   const leftAt = useRef(-Infinity)

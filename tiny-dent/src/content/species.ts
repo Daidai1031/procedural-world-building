@@ -26,7 +26,7 @@ const w = (fit: number, stable: number, quiet: number, company: number, plants =
 
 // Weights start from fit 0.7, stable 0.1, quiet 0.1, company 0.1 (the shared default) and move toward the species' character.
 export const speciesHabitat: Record<ResidentKind, SpeciesHabitat> = {
-  // D-096: the five clay residents carry the weights of docs/creatures-clay.html (content/residentGuide.ts).
+  // D-096: the five clay residents carry the weights of docs/boards/creatures-clay.html (content/residentGuide.ts).
   facet: { home: 'rock', kin: { metal: 0.45, fur: 0.4, plastic: 0.35, ice: 0.35 }, weights: w(0.5, 0.1, 0.15, 0.15, 0.1),
     likes: 'Plain rock, though it can make do with almost anything.' },
   moss: { home: 'fur', kin: { rock: 0.5 }, weights: w(0.5, 0.1, 0.25, 0.05, 0.1), plantKinds: ['edelweiss', 'felt'],

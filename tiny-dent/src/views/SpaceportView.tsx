@@ -17,7 +17,7 @@ import { createStationModel, stationDeck, stationScale } from '../render/models/
 import { TrainModel } from './TrainModel'
 
 // D-067: the spaceport where a route ends. D-114: once the Rigger has built it, the planet's own station from
-// docs/stations-trains.html (one design per material) stands there instead of the plain platform, its rail along the
+// docs/boards/stations-trains.html (one design per material) stands there instead of the plain platform, its rail along the
 // flattest direction; while it is being built it rises out of the ground.
 export function SpaceportView({ world, store, onSurface = false }: { world: PlanetWorld; store: ReturnType<typeof createRunStore>; onSurface?: boolean }) {
   const seed = store(state => state.seed)

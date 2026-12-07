@@ -72,14 +72,14 @@ The techniques come from the course lessons in the [guidebook](worldbuilding-gui
 
 <img src="docs/media/weekly/week06_component_board.jpg" alt="Component board: five rounds of visual options at game scale" width="45%" align="right">
 
-- **Robots, terrain, atmosphere.** Chosen on a [component board](tiny-dent/docs/component-board.html): five rounds of options, each a 3D model at game scale. Result: voxel-orb robots told apart by silhouette, contour-line terrain, a point-cloud sky, one palette file.
-- **Residents.** Nine procedural body studies first, then five clay residents ([clay field guide](tiny-dent/docs/creatures-clay.html)).
-- **The Drifter.** Built from an original turnaround sheet and rigged at its pivots ([rig viewer](tiny-dent/docs/Drifter%20Rig%20Nodes.html), [online](https://worldbuilding-guidebook.web.app/design/drifter-rig-nodes.html)).
+- **Robots, terrain, atmosphere.** Chosen on a [component board](tiny-dent/docs/boards/component-board.html): five rounds of options, each a 3D model at game scale. Result: voxel-orb robots told apart by silhouette, contour-line terrain, a point-cloud sky, one palette file.
+- **Residents.** Nine procedural body studies first, then five clay residents ([clay field guide](tiny-dent/docs/boards/creatures-clay.html)).
+- **The Drifter.** Built from an original turnaround sheet and rigged at its pivots ([rig viewer](tiny-dent/docs/boards/drifter-rig-nodes.html), [online](https://worldbuilding-guidebook.web.app/design/drifter-rig-nodes.html)).
 - **Interface.** Paper and stamps ([UI spec](tiny-dent/docs/ui-spec/ui-spec.md)).
 
 <br clear="right">
 
-[![Drifter rig viewer: joint hierarchy, character preview and rotation controls](docs/media/design/drifter_rig_viewer.webp)](tiny-dent/docs/Drifter%20Rig%20Nodes.html)
+[![Drifter rig viewer: joint hierarchy, character preview and rotation controls](docs/media/design/drifter_rig_viewer.webp)](tiny-dent/docs/boards/drifter-rig-nodes.html)
 
 ### Sound design
 
@@ -98,7 +98,7 @@ Warm, quiet, a little whimsical. The music stays in the background and leaves ro
 - **Residents.** No words. All five species share six short clips for moods (content, curious, happy, greeting, unhappy, sad); each species adds its own body sound: pebble steps, springs, clattering caps, wool, crystal chimes.
 - **Materials.** Digging sounds are synthesized live, one voice per material.
 
-Details: [music design](tiny-dent/docs/background-music-design.md), [creature audio](tiny-dent/docs/creature-audio-design.md), [audio credits](tiny-dent/public/audio/CREDITS.md).
+Details: [music design](tiny-dent/docs/audio/background-music-design.md), [creature audio](tiny-dent/docs/audio/creature-audio-design.md), [audio credits](tiny-dent/public/audio/CREDITS.md).
 
 ### References
 
@@ -364,7 +364,7 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
 
 ### Physical console
 
-A small hardware console (joystick, rotary encoder, dual button and slide potentiometer on an ESP32-S3) now drives the game in the browser. Parts, wiring and test records are in [the console notes](tiny-dent/docs/physical-console.md).
+A small hardware console (joystick, rotary encoder, dual button and slide potentiometer on an ESP32-S3) now drives the game in the browser. Parts, wiring and test records are in [the console notes](tiny-dent/docs/hardware/physical-console.md).
 
 ![The physical console in front of a laptop running Tiny Dent](docs/media/hardware/console_demo.jpg)
 
