@@ -43,7 +43,7 @@ Files live under `tiny-dent/public/audio/sfx/creatures/`.
 
 ## 3. Reference images
 
-Used for visual study only, in the root [README](../README.md#references) and in `tiny-dent/docs/reference/`. None is part of the game.
+Used for visual study only, in the root [README](../README.md#references) and in `docs/media/reference/`. None is part of the game.
 
 | Image | Owner |
 | --- | --- |
@@ -88,9 +88,9 @@ The game does not share code with the guidebook. The techniques were learned the
 
 - **The Quiet Drifter.** Original character, built from an original turnaround sheet and rigged at its joints. Source in `tiny-dent/docs/drifter/`; the rig viewer is `tiny-dent/docs/drifter-rig-nodes.html`.
 - **Planets, plants, robots and the five clay residents.** Generated or modelled in code from seeds and parameters; no imported meshes.
-- **Hand-drawn system sketch.** `docs/media/system_sketch.jpg`.
+- **Hand-drawn system sketch.** `docs/media/design/system_sketch.jpg`.
 - **Interface art, icons and the paper-and-stamp style.** Drawn in code and CSS.
-- **Hardware photographs.** `docs/media/console_*.jpg`, taken by the author.
+- **Hardware photographs.** `docs/media/hardware/`, taken by the author.
 - **Screenshots and recordings in `docs/media/`.** Captured from the running game and guidebook.
 
 ## 7. AI assistance

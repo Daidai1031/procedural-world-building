@@ -6,7 +6,7 @@ Final project for DESIGN 4197/6197, Procedural World Building (Cornell, Fall 202
 
 > “We’re here to put a dent in the universe.” —— Steve Jobs
 
-![Autopilot mode: the robot crew works a seeded planet](docs/media/week8_autopilot_mode.jpg)
+![Autopilot mode: the robot crew works a seeded planet](docs/media/weekly/week08_autopilot_mode.jpg)
 
 **Play and read:** the project site is served at `/`, the game at `/game/`, and the course [guidebook](worldbuilding-guidebook/) at `/guidebook/`. To run it locally, see [Run it locally](#run-it-locally).
 
@@ -20,9 +20,9 @@ You may chase resources, grow flourishing habitats, or pursue strange planetary 
 
 ## System overview
 
-![Hand-drawn system overview of Tiny Dent: planet generation, robot action and resident feedback](docs/media/system_sketch.jpg)
+![Hand-drawn system overview of Tiny Dent: planet generation, robot action and resident feedback](docs/media/design/system_sketch.jpg)
 
-*Hand-drawn system overview. The full-resolution scan is [tiny-dent/docs/system-sketch.png](tiny-dent/docs/system-sketch.png).*
+*Hand-drawn system overview. The full-resolution scan is [docs/media/design/system_sketch_full.png](docs/media/design/system_sketch_full.png).*
 
 The sketch reads in three rows, top to bottom:
 
@@ -56,7 +56,7 @@ Only the planet you are on runs its simulation. The others wait as saved snapsho
 - **Residents.** One species per planet, from five clay residents, each with its own character, moods and reasons to be satisfied.
 - **The Star Poacher.** A thief who digs where nobody has, or steals from the warehouse, until a Sentinel holds him for the prison cart.
 
-![The system overview shows the home planet and the planets that answered](docs/media/week8_system.jpg)
+![The system overview shows the home planet and the planets that answered](docs/media/weekly/week08_system.jpg)
 
 ## How it is made
 
@@ -70,7 +70,7 @@ The techniques come from the course lessons in the [guidebook](worldbuilding-gui
 
 ### Visual design
 
-<img src="docs/media/week6_design_decision.jpg" alt="Component board: five rounds of visual options at game scale" width="45%" align="right">
+<img src="docs/media/weekly/week06_component_board.jpg" alt="Component board: five rounds of visual options at game scale" width="45%" align="right">
 
 - **Robots, terrain, atmosphere.** Chosen on a [component board](tiny-dent/docs/component-board.html): five rounds of options, each a 3D model at game scale. Result: voxel-orb robots told apart by silhouette, contour-line terrain, a point-cloud sky, one palette file.
 - **Residents.** Nine procedural body studies first, then five clay residents ([clay field guide](tiny-dent/docs/creatures-clay.html)).
@@ -79,7 +79,7 @@ The techniques come from the course lessons in the [guidebook](worldbuilding-gui
 
 <br clear="right">
 
-[![Drifter rig viewer: joint hierarchy, character preview and rotation controls](docs/media/roledesign.webp)](tiny-dent/docs/Drifter%20Rig%20Nodes.html)
+[![Drifter rig viewer: joint hierarchy, character preview and rotation controls](docs/media/design/drifter_rig_viewer.webp)](tiny-dent/docs/Drifter%20Rig%20Nodes.html)
 
 ### Sound design
 
@@ -110,12 +110,12 @@ Details: [music design](tiny-dent/docs/background-music-design.md), [creature au
 | Rock creatures and stones | The residents’ personalities and the faceted ground | — |
 
 <p>
-  <img src="docs/media/ref_astroneer.jpg" alt="Astroneer: a base on a faceted, colourful planet" width="49%">
-  <img src="docs/media/ref_slipways.jpg" alt="Slipways: planets joined by trade routes" width="49%">
+  <img src="docs/media/reference/ref_astroneer.jpg" alt="Astroneer: a base on a faceted, colourful planet" width="49%">
+  <img src="docs/media/reference/ref_slipways.jpg" alt="Slipways: planets joined by trade routes" width="49%">
 </p>
 <p>
-  <img src="docs/media/ref_little_prince.jpg" alt="The Little Prince on his small planet" width="49%">
-  <img src="docs/media/ref_rock_creatures.jpg" alt="A sheet of small rock creatures" width="49%">
+  <img src="docs/media/reference/ref_little_prince.jpg" alt="The Little Prince on his small planet" width="49%">
+  <img src="docs/media/reference/ref_rock_creatures.jpg" alt="A sheet of small rock creatures" width="49%">
 </p>
 
 *Images used for reference only: Astroneer © System Era Softworks; Slipways © Beau Jarrett / Kitfox Games; The Little Prince, Starcatcher edition, © Succession de Antoine de Saint-Exupéry (POMASE), licensed through LPP612 and Medialink, 2024; rock-creature sheet signed “KEDO”.*
@@ -150,7 +150,7 @@ Weeks follow the course calendar. Weeks 2–5 were course lessons only; the game
 - **Learning UI.** Selecting an entity in the DOM highlights it in the 3D scene, and the reverse, through shared state.
 - **Notes.** Prerequisite concepts and hands-on observations in [Exercise 01](docs/exercise/01-r3f-baseline-scene.md) and [Exercise 02](docs/exercise/02-scene-learning-ui.md).
 
-![Week 2 practice scene](docs/media/week2.gif)
+![Week 2 practice scene](docs/media/weekly/week02_r3f_scene.gif)
 
 ### Week 3: Procedural maps and erosion
 
@@ -158,7 +158,7 @@ Weeks follow the course calendar. Weeks 2–5 were course lessons only; the game
 - **Erosion.** A simplified hydraulic-erosion simulation stores height, water and sediment per cell and updates double-buffered grids, with Start / Pause / Step / Reset.
 - **Calibration.** Simulation resolution, mesh resolution, world size and height amplitude tuned together for believable topography.
 
-![Week 3 noise and erosion demo](docs/media/week3-compressed.gif)
+![Week 3 noise and erosion demo](docs/media/weekly/week03_noise_erosion.gif)
 
 ### Week 4: Voxel terrain
 
@@ -168,8 +168,8 @@ Weeks follow the course calendar. Weeks 2–5 were course lessons only; the game
 - **Course site.** Firebase accounts and per-user saves for the guidebook.
 
 <p>
-  <img src="docs/media/week4_voxel-compressed.gif" alt="Week 4 voxel terrain demo" width="49%">
-  <img src="docs/media/week4_account_sign_in.gif" alt="Week 4 account sign-in demo" width="49%">
+  <img src="docs/media/weekly/week04_voxel_terrain.gif" alt="Week 4 voxel terrain demo" width="49%">
+  <img src="docs/media/weekly/week04_account_sign_in.gif" alt="Week 4 account sign-in demo" width="49%">
 </p>
 
 ### Week 5: Shaders and a material lab
@@ -179,8 +179,8 @@ Weeks follow the course calendar. Weeks 2–5 were course lessons only; the game
 - **Composite shader lab.** Height colours combined with rock, snow, water, scan, Fresnel, MatCap and ripple layers, with presets, JSON import / export and account saves.
 
 <p>
-  <img src="docs/media/week5_fresnel.jpg" alt="Shader lesson step 05: a distance mask around a probe point next to a Fresnel rim" width="49%">
-  <img src="docs/media/week5_lab.jpg" alt="Shader lesson step 10: the composite shader lab with layer controls" width="49%">
+  <img src="docs/media/weekly/week05_fresnel.jpg" alt="Shader lesson step 05: a distance mask around a probe point next to a Fresnel rim" width="49%">
+  <img src="docs/media/weekly/week05_shader_lab.jpg" alt="Shader lesson step 10: the composite shader lab with layer controls" width="49%">
 </p>
 
 ### Week 6: The first prototype
@@ -190,11 +190,11 @@ Weeks follow the course calendar. Weeks 2–5 were course lessons only; the game
 - **Component board.** Five rounds of visual options for every on-planet element, each a 3D model at game scale, fix the visual language (see [Visual design](#visual-design)).
 - **Distributions lesson.** Seeded placement, noise masks, slope filters and five independent layers; the Gardener’s planting rules come from here.
 
-![Week 6 game prototype](docs/media/week5_game.gif)
+![Week 6 game prototype](docs/media/weekly/week06_game.gif)
 
 <p>
-  <img src="docs/media/week5_M0.jpg" alt="Milestone M0" width="49%">
-  <img src="docs/media/week5_M1.jpg" alt="Milestone M1" width="49%">
+  <img src="docs/media/weekly/week06_milestone_m0.jpg" alt="Milestone M0" width="49%">
+  <img src="docs/media/weekly/week06_milestone_m1.jpg" alt="Milestone M1" width="49%">
 </p>
 
 ### Week 7: Robots that terraform by rules
@@ -207,7 +207,7 @@ Teacher feedback asked what would happen if the game played itself, so the game 
 - **Run around the crew.** A site economy, a three-level terrain LOD, surface exploration with a 2D world map, and a communicator whose messages lead to the fix. All colours come from one palette file, and a test fails if a model uses a colour outside it.
 - **Paths and particles lessons.** Spline paths with route validation (later robot and resident movement), and emitters with forces (later the atmosphere).
 
-![Week 7 robot crew at work](docs/media/week7_world.gif)
+![Week 7 robot crew at work](docs/media/weekly/week07_world.gif)
 
 <p>
   <img src="worldbuilding-guidebook/artifacts/lesson06/step06.png" alt="Paths lesson: choosing between candidate routes" width="49%">
@@ -224,7 +224,7 @@ Key files: [planet generation](tiny-dent/src/world/planet.ts), [LOD](tiny-dent/s
 - **Branching lesson and homepage.** L-systems and response experiments in Lesson 08; the homepage rebuilt around the game’s own planet and crew for the midterm.
 
 <p>
-  <img src="docs/media/week8_resident_design.jpg" alt="Resident design board with nine procedural body directions" width="49%">
+  <img src="docs/media/weekly/week08_resident_design.jpg" alt="Resident design board with nine procedural body directions" width="49%">
   <img src="worldbuilding-guidebook/artifacts/lesson08/step05-cave-fan.png" alt="Branching lesson: an alien cave-fan plant" width="49%">
 </p>
 
@@ -238,14 +238,14 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
 - **Tiny Dent.** The game is renamed (D-062) and the homepage hero draws the title as sand in the game’s font.
 
 <p>
-  <img src="docs/media/week9_materials_plastic.jpg" alt="A plastic planet in yellow and teal" width="32%">
-  <img src="docs/media/week9_materials_ice.jpg" alt="An ice planet with cracked blue surface" width="32%">
-  <img src="docs/media/week9_materials_jelly.jpg" alt="A pink jelly planet with dug pits" width="32%">
+  <img src="docs/media/weekly/week09_materials_plastic.jpg" alt="A plastic planet in yellow and teal" width="32%">
+  <img src="docs/media/weekly/week09_materials_ice.jpg" alt="An ice planet with cracked blue surface" width="32%">
+  <img src="docs/media/weekly/week09_materials_jelly.jpg" alt="A pink jelly planet with dug pits" width="32%">
 </p>
 
 <p>
-  <img src="docs/media/week9_plant_spread.jpg" alt="A planet covered by plants that spread from a few robot-sown ones" width="49%">
-  <img src="docs/media/week9_homepage.jpg" alt="The Tiny Dent homepage hero" width="49%">
+  <img src="docs/media/weekly/week09_plant_spread.jpg" alt="A planet covered by plants that spread from a few robot-sown ones" width="49%">
+  <img src="docs/media/weekly/week09_homepage.jpg" alt="The Tiny Dent homepage hero" width="49%">
 </p>
 
 ### Week 10: The Drifter and a multi-planet ecosystem
@@ -256,13 +256,13 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
 - **Layered space and a Water planet** (D-073, D-074). A layered backdrop behind the planet and finer distant worlds. The Water planet, an ocean with a real volume, was removed again in Week 14 (D-115).
 
 <p>
-  <img src="docs/media/week10_drifter_space.jpg" alt="The Drifter on the surface in front of the layered space backdrop" width="49%">
-  <img src="docs/media/week10_route.jpg" alt="System view: a train route from the home site to a nail-shaped planet" width="49%">
+  <img src="docs/media/weekly/week10_drifter_space.jpg" alt="The Drifter on the surface in front of the layered space backdrop" width="49%">
+  <img src="docs/media/weekly/week10_route.jpg" alt="System view: a train route from the home site to a nail-shaped planet" width="49%">
 </p>
 
 <p>
-  <img src="docs/media/week10_patches.jpg" alt="Habitat patches of imported material on a rock planet, with the roads panel" width="49%">
-  <img src="docs/media/week10_ocean.jpg" alt="The Water planet with its ocean shell" width="49%">
+  <img src="docs/media/weekly/week10_patches.jpg" alt="Habitat patches of imported material on a rock planet, with the roads panel" width="49%">
+  <img src="docs/media/weekly/week10_ocean.jpg" alt="The Water planet with its ocean shell" width="49%">
 </p>
 
 ### Week 11: A world clock, walking residents, and material plants
@@ -273,20 +273,20 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
 - **Contractor setup and clay residents** (D-089, D-090). The player designs their contractor before the run; the clay residents’ field guide becomes data, with a shared clay body.
 
 <p>
-  <img src="docs/media/week11_ground_record.jpg" alt="Ground record card: an open pit, when it was dug and by whom" width="49%">
-  <img src="docs/media/week11_third_person.jpg" alt="Third-person surface visit behind the Drifter" width="49%">
+  <img src="docs/media/weekly/week11_ground_record.jpg" alt="Ground record card: an open pit, when it was dug and by whom" width="49%">
+  <img src="docs/media/weekly/week11_third_person.jpg" alt="Third-person surface visit behind the Drifter" width="49%">
 </p>
 
 <p>
-  <img src="docs/media/week11_plants_rock.jpg" alt="Rock planet plants" width="24%">
-  <img src="docs/media/week11_plants_metal.jpg" alt="Metal planet plants made of cans and coils" width="24%">
-  <img src="docs/media/week11_plants_plastic.jpg" alt="Plastic planet plants made of bricks" width="24%">
-  <img src="docs/media/week11_plants_ice.jpg" alt="Ice planet plants" width="24%">
+  <img src="docs/media/weekly/week11_plants_rock.jpg" alt="Rock planet plants" width="24%">
+  <img src="docs/media/weekly/week11_plants_metal.jpg" alt="Metal planet plants made of cans and coils" width="24%">
+  <img src="docs/media/weekly/week11_plants_plastic.jpg" alt="Plastic planet plants made of bricks" width="24%">
+  <img src="docs/media/weekly/week11_plants_ice.jpg" alt="Ice planet plants" width="24%">
 </p>
 
 <p>
-  <img src="docs/media/week11_contractor.jpg" alt="Contractor setup: Hello, contractor" width="49%">
-  <img src="docs/media/week11_clay_body.jpg" alt="The first clay resident bodies on the surface" width="49%">
+  <img src="docs/media/weekly/week11_contractor.jpg" alt="Contractor setup: Hello, contractor" width="49%">
+  <img src="docs/media/weekly/week11_clay_body.jpg" alt="The first clay resident bodies on the surface" width="49%">
 </p>
 
 *Top: a pit's ground record; the third-person visit. Middle: plants for rock, metal, plastic and ice. Bottom: contractor setup; the first clay bodies.*
@@ -299,18 +299,18 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
 - **Arrival guide and controls.** The guide dims the screen and teaches Auto / Manual and the Autopilot lever by dragging; a Settings menu adds volume and performance levels that change more than the pixel ratio.
 - **First Star Poacher** (D-113). A thief with a ledger and a prison cart, built from real dig events; his scenes come in Week 13.
 
-![Opening title: the Drifter leads residents and robots along a planet edge](docs/media/week12_title.jpg)
+![Opening title: the Drifter leads residents and robots along a planet edge](docs/media/weekly/week12_title.jpg)
 
-![The five clay residents: Facet Pebble, Nut Sentinel, Cap Cairn, Fluff and Crystal Crown](docs/media/week12_clay_cast.jpg)
+![The five clay residents: Facet Pebble, Nut Sentinel, Cap Cairn, Fluff and Crystal Crown](docs/media/weekly/week12_clay_cast.jpg)
 
 <p>
-  <img src="docs/media/week12_manual.jpg" alt="Natives' manual archive plate for Facet Pebble" width="49%">
-  <img src="docs/media/week12_arrival.jpg" alt="Arrival guide: Your first little world" width="49%">
+  <img src="docs/media/weekly/week12_manual.jpg" alt="Natives' manual archive plate for Facet Pebble" width="49%">
+  <img src="docs/media/weekly/week12_arrival.jpg" alt="Arrival guide: Your first little world" width="49%">
 </p>
 
 <p>
-  <img src="docs/media/week12_welcome.jpg" alt="Arrival: Welcome, Contractor" width="49%">
-  <img src="docs/media/week12_settings.jpg" alt="Settings menu with sound and performance level" width="49%">
+  <img src="docs/media/weekly/week12_welcome.jpg" alt="Arrival: Welcome, Contractor" width="49%">
+  <img src="docs/media/weekly/week12_settings.jpg" alt="Settings menu with sound and performance level" width="49%">
 </p>
 
 *From the top: the opening title; the five clay residents; a natives' manual plate; the arrival guide; the landing greeting; the Settings menu with performance levels.*
@@ -323,18 +323,18 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
 - **Ground that remembers.** Footprints are pressed into the ground’s shading, and a pit remembers who lived in it.
 
 <p>
-  <img src="docs/media/week13_poacher_card.jpg" alt="The Star Poacher's record card next to the Drifter" width="49%">
-  <img src="docs/media/week13_poacher_cart.jpg" alt="The prison cart arriving for the Star Poacher" width="49%">
+  <img src="docs/media/weekly/week13_poacher_card.jpg" alt="The Star Poacher's record card next to the Drifter" width="49%">
+  <img src="docs/media/weekly/week13_poacher_cart.jpg" alt="The prison cart arriving for the Star Poacher" width="49%">
 </p>
 
 <p>
-  <img src="docs/media/week13_resident_talk.jpg" alt="The Drifter asks a resident what is making it unhappy" width="49%">
-  <img src="docs/media/week13_station.jpg" alt="A spaceport station on its pier" width="49%">
+  <img src="docs/media/weekly/week13_resident_talk.jpg" alt="The Drifter asks a resident what is making it unhappy" width="49%">
+  <img src="docs/media/weekly/week13_station.jpg" alt="A spaceport station on its pier" width="49%">
 </p>
 
 <p>
-  <img src="docs/media/week13_footprints.jpg" alt="Footprints pressed into the ground behind the Drifter" width="49%">
-  <img src="docs/media/week13_open_pit.jpg" alt="An open pit's ground record card" width="49%">
+  <img src="docs/media/weekly/week13_footprints.jpg" alt="Footprints pressed into the ground behind the Drifter" width="49%">
+  <img src="docs/media/weekly/week13_open_pit.jpg" alt="An open pit's ground record card" width="49%">
 </p>
 
 ### Week 14: Paper-and-stamp restyle and the warehouse
@@ -346,27 +346,27 @@ Key files: [game systems](tiny-dent/src/systems/), [decisions D-034 to D-059](ti
 - **Cleanup.** The Water planet is removed (D-115); the hand-drawn system sketch joins the docs.
 
 <p>
-  <img src="docs/media/week14_planet_screen.jpg" alt="Restyled planet screen with crew and planet panels" width="49%">
-  <img src="docs/media/week14_manual_book.jpg" alt="Restyled resident manual as a book" width="49%">
+  <img src="docs/media/weekly/week14_planet_screen.jpg" alt="Restyled planet screen with crew and planet panels" width="49%">
+  <img src="docs/media/weekly/week14_manual_book.jpg" alt="Restyled resident manual as a book" width="49%">
 </p>
 
 <p>
-  <img src="docs/media/week14_system_trains.jpg" alt="Restyled system view with routes and the trains panel" width="49%">
-  <img src="docs/media/week14_field_card.jpg" alt="Restyled field card for a signal tower" width="49%">
+  <img src="docs/media/weekly/week14_system_trains.jpg" alt="Restyled system view with routes and the trains panel" width="49%">
+  <img src="docs/media/weekly/week14_field_card.jpg" alt="Restyled field card for a signal tower" width="49%">
 </p>
 
 <p>
-  <img src="docs/media/week14_warehouse_small.jpg" alt="The small warehouse, Secure Storage" width="24%">
-  <img src="docs/media/week14_expand.jpg" alt="The Rigger expanding the warehouse inside a scaffold" width="24%">
-  <img src="docs/media/week14_warehouse_large.jpg" alt="The large warehouse, Ore Bank" width="24%">
-  <img src="docs/media/week14_poacher_steal.jpg" alt="The Star Poacher stealing from the ore bank" width="24%">
+  <img src="docs/media/weekly/week14_warehouse_small.jpg" alt="The small warehouse, Secure Storage" width="24%">
+  <img src="docs/media/weekly/week14_expand.jpg" alt="The Rigger expanding the warehouse inside a scaffold" width="24%">
+  <img src="docs/media/weekly/week14_warehouse_large.jpg" alt="The large warehouse, Ore Bank" width="24%">
+  <img src="docs/media/weekly/week14_poacher_steal.jpg" alt="The Star Poacher stealing from the ore bank" width="24%">
 </p>
 
 ### Physical console
 
 A small hardware console (joystick, rotary encoder, dual button and slide potentiometer on an ESP32-S3) now drives the game in the browser. Parts, wiring and test records are in [the console notes](tiny-dent/docs/physical-console.md).
 
-![The physical console in front of a laptop running Tiny Dent](docs/media/console_demo.jpg)
+![The physical console in front of a laptop running Tiny Dent](docs/media/hardware/console_demo.jpg)
 
 ## Course work behind the game
 

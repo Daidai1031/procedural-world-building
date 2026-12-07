@@ -4,7 +4,7 @@ The project is a **procedural sandbox where players freely reshape different pla
 
 **Starting conditions → player choices and robot work → environmental change → resident responses → different planetary outcomes.**
 
-![Hand-drawn system overview: planet generation (shape, material, resource distribution) feeds robot actions (Leveler, Rigger, Miner, Gardener), which change the environment that residents feel as satisfaction and answer with behaviour: hiding, moving, leaving, travelling and migrating to discovered planets](system-sketch.png)
+![Hand-drawn system overview: planet generation (shape, material, resource distribution) feeds robot actions (Leveler, Rigger, Miner, Gardener), which change the environment that residents feel as satisfaction and answer with behaviour: hiding, moving, leaving, travelling and migrating to discovered planets](../../docs/media/design/system_sketch_full.png)
 
 *System overview sketch: planet generation → robot action → resident feedback.*
 
@@ -98,7 +98,7 @@ Every file in this folder, by kind. File names are lower-case words joined by hy
 | --- | --- |
 | [natives-spec.json](natives-spec.json) | The planet natives as data (the source of truth is `src/content/residents.ts`) |
 | [perf-log.xlsx](perf-log.xlsx) | The frame-rate log |
-| [system-sketch.png](system-sketch.png) | The hand-drawn system overview sketch |
+| [system_sketch_full.png](../../docs/media/design/system_sketch_full.png) | The hand-drawn system overview sketch |
 | [reference/](reference/) | Reference images that inspired the game |
 
 ### Reviews and archive

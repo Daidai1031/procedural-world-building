@@ -57,7 +57,7 @@ if (existing?.isSymbolicLink()) throw new Error('Deployment output must not be a
 await rm(output, { recursive: true, force: true })
 await cp(home, output, { recursive: true })
 await mkdir(path.join(output, 'design'), { recursive: true })
-await cp(path.join(root, 'docs/media/roledesign.webp'), path.join(output, 'images/roledesign.webp'))
+await cp(path.join(root, 'docs/media/design/drifter_rig_viewer.webp'), path.join(output, 'images/roledesign.webp'))
 await cp(path.join(game, 'docs/drifter-rig-nodes.html'), path.join(output, 'design/drifter-rig-nodes.html'))
 await cp(path.join(game, 'docs/robot-design-choices.html'), path.join(output, 'design/robot-design-choices.html'))
 await cp(path.join(guidebook, 'dist'), path.join(output, 'guidebook'), { recursive: true })
