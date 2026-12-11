@@ -47,6 +47,7 @@ Every file in this folder, by kind. Each kind has its own sub-folder, except the
 
 | File | What it holds |
 | --- | --- |
+| [briefs/architecture-upgrade-proposal.md](briefs/architecture-upgrade-proposal.md) | Proposed phased terrain, collision, simulation and rendering architecture upgrade; AI agent execution gates (documentation only) |
 | [briefs/gameplay-update-spec.md](briefs/gameplay-update-spec.md) | The multi-planet ecology, migration and emergent roads plan (D-065) |
 | [briefs/system-view-brief.md](briefs/system-view-brief.md) | Implementation brief for the D-049 system-view redesign (built 2026-10-21) |
 | [briefs/surface-brief.md](briefs/surface-brief.md) | The D-060 planet materials: table, rule readings, surface memory and rendering recipes |
