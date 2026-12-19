@@ -1,8 +1,10 @@
-[Tiny Dent](../README.md) · [Contents](README.md)
+[Tiny Dent](../README.md) · [Contents](README.md) · [Learning journey](learning-journey.md)
 
 # Development journal
 
-Weeks follow the course calendar. Weeks 2–5 were course lessons only; the game starts in Week 6. Screenshots from Week 9 on are the ones taken while building and debugging each feature, so some show the interface as it looked that week.
+[Course studies](#week-2-react-three-fiber-fundamentals) · [First prototype](#week-6-the-first-prototype) · [Physical console](#physical-console)
+
+Screenshots show each build as it looked that week.
 
 | Week | Dates | Main work |
 | --- | --- | --- |
@@ -240,6 +242,6 @@ Key files: [game systems](../tiny-dent/src/systems/), [decisions D-034 to D-059]
 
 ## Physical console
 
-A small hardware console (joystick, rotary encoder, dual button and slide potentiometer on an ESP32-S3) now drives the game in the browser. Parts, wiring and test records are in [the console notes](../tiny-dent/docs/hardware/physical-console.md).
+I built an ESP32-S3 controller with a joystick, rotary encoder and two buttons. I also tested a slider on GPIO4. [Wiring and bench tests](../tiny-dent/docs/hardware/physical-console.md) · [Playtest story](learning-journey.md#06-controller)
 
 ![The physical console in front of a laptop running Tiny Dent](media/hardware/console_demo.jpg)
