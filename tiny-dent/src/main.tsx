@@ -12,6 +12,7 @@ import '@fontsource/black-ops-one'
 import { SvgFilters } from './ui/kit/SvgFilters'
 import { ShovelCursor } from './ui/kit/ShovelCursor'
 import { AudioCredits } from './ui/AudioCredits'
+import { StudyView } from './ui/StudyView'
 import './style.css'
 
 // DBG-01, TECH-04: initialize the one run store before mounting the view.
@@ -27,7 +28,11 @@ function Root() {
   return <App key={`${loaded}:${seed}`} useRunStore={useRunStore} debug={startup.debug} intro={intro && seed === startup.seed} />
 }
 const root = createRoot(document.getElementById('root')!)
-if (new URLSearchParams(location.search).has('audio-credits')) {
+const study = new URLSearchParams(location.search).get('ui')
+if (study) {
+  // The design pages frame this: the real interface panels with no scene behind them.
+  root.render(<><SvgFilters /><StudyView view={study} /></>)
+} else if (new URLSearchParams(location.search).has('audio-credits')) {
   root.render(<><SvgFilters /><AudioCredits onClose={() => location.assign(new URL('../#behind', location.href))} /></>)
 } else {
   startSession(startup.seed)
