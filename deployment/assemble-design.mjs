@@ -56,7 +56,7 @@ export async function assembleDesign(root, output) {
     const screenButtons = screens.map(([file, label, note], i) =>
       `<button class="shot" data-file="${file}" data-note="${note}" aria-pressed="${!i}"><img src="/images/${file}.jpg" alt="" loading="lazy"><span>${label}</span></button>`).join('')
     const more = pages.filter(([slug]) => slug !== id).map(([slug, label, , card]) =>
-      `<a class="more-card" href="/design/${slug}.html"><img src="/design/cards/${card}.webp" alt="" loading="lazy" width="960" height="600"><span>${label} <i aria-hidden="true">→</i></span></a>`).join('')
+      `<a class="more-card" href="/design/${slug}.html"><img src="/design/cards/${card}.webp" alt="" loading="lazy" width="800" height="800"><span>${label} <i aria-hidden="true">→</i></span></a>`).join('')
     const html = `<!doctype html>
 <html lang="en">
 <head>

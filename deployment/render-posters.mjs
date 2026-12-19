@@ -22,14 +22,14 @@ const executablePath = flag > 0 ? process.argv[flag + 1] : process.env.CHROME_PA
 const server = await createServer({ configFile: here + 'home-scene/posters/vite.config.mjs', server: { port: 5199 }, logLevel: 'warn' })
 await server.listen()
 const browser = await chromium.launch({ executablePath, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
-const page = await browser.newPage({ viewport: { width: 1200, height: 750 } })
+const page = await browser.newPage({ viewport: { width: 1000, height: 1000 } })
 page.on('console', m => m.type() === 'error' && console.error(m.text()))
 for (const card of ['residents', 'drifter', 'robots', 'plants', 'ui']) {
   await page.goto(`http://localhost:5199/?card=${card}`)
   await page.waitForSelector('body[data-ready]', { state: 'attached', timeout: 120000 })
   if (await page.getAttribute('body', 'data-ready') === 'error') throw new Error('Cover failed: ' + card)
-  const png = await page.locator('#card').screenshot()
-  await sharp(png).resize(960, 600).webp({ quality: 84 }).toFile(fileURLToPath(new URL(card + '.webp', out)))
+  const png = await page.locator('#card').screenshot({ omitBackground: true })
+  await sharp(png).resize(800, 800).webp({ quality: 86, alphaQuality: 90 }).toFile(fileURLToPath(new URL(card + '.webp', out)))
   console.log('rendered', card)
 }
 await browser.close()

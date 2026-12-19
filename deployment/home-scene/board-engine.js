@@ -190,9 +190,9 @@ function studio() {
   }
 
   function plants() {
-    let surface = 'metal', growth = 2, species, plant, wide = false
+    let surface = 'metal', growth = 2, species, plant, wide = true
     const view = document.createElement('button')
-    view.textContent = 'Planet'
+    view.textContent = 'Plant'
     view.onclick = () => {
       wide = !wide
       view.textContent = wide ? 'Plant' : 'Planet'
@@ -208,41 +208,60 @@ function studio() {
       const material = shell => createTerrainMaterial([], 2, surface, { env, opaque: true, shell })
       object.add(new T.Mesh(ground, material(false)))
       if (surface === 'fur') object.add(new T.InstancedMesh(ground, material(true), furShells.value))
-      const stem = new T.Group()
-      for (const { geometry, color, finish } of vegetationGeometries(plant, 'dent-' + plant, stageGrowth[growth])) {
-        const { flat, iridescence, ...props } = vegetationFinishes[finish]
-        const paint = new T.MeshPhysicalMaterial({ color, ...props, transparent: props.opacity < 1,
-          flatShading: !!flat, iridescence: Number(!!iridescence), side: T.DoubleSide })
-        stem.add(new T.Mesh(geometry, paint))
-      }
-      // Hold the same framing across all three stages, including tiny sprouts.
-      if (!scales.has(plant)) {
-        const bounds = new T.Box3()
-        for (const { geometry } of vegetationGeometries(plant, 'dent-' + plant, 1)) {
-          geometry.computeBoundingBox()
-          bounds.union(geometry.boundingBox)
-          geometry.dispose()
+      const scale = kind => {
+        // Hold the same framing across all three stages, including tiny sprouts.
+        if (!scales.has(kind)) {
+          const bounds = new T.Box3()
+          for (const { geometry } of vegetationGeometries(kind, 'dent-' + kind, 1)) {
+            geometry.computeBoundingBox()
+            bounds.union(geometry.boundingBox)
+            geometry.dispose()
+          }
+          const size = bounds.getSize(new T.Vector3())
+          scales.set(kind, 1.46 / Math.max(size.x, size.y, size.z))
         }
-        const size = bounds.getSize(new T.Vector3())
-        scales.set(plant, 1.46 / Math.max(size.x, size.y, size.z))
+        return scales.get(kind)
       }
-      stem.scale.setScalar(scales.get(plant) * (wide ? 0.32 : 1))
+      const grow = kind => {
+        const group = new T.Group()
+        for (const { geometry, color, finish } of vegetationGeometries(kind, 'dent-' + kind, stageGrowth[growth])) {
+          const { flat, iridescence, ...props } = vegetationFinishes[finish]
+          const paint = new T.MeshPhysicalMaterial({ color, ...props, transparent: props.opacity < 1,
+            flatShading: !!flat, iridescence: Number(!!iridescence), side: T.DoubleSide })
+          group.add(new T.Mesh(geometry, paint))
+        }
+        return group
+      }
+      const stem = grow(plant)
+      stem.scale.setScalar(scale(plant) * (wide ? 0.46 : 1))
       stem.position.y = 1.99
       object.add(stem)
+      const meshes = [...stem.children]
       if (wide) {
+        // The planet view grows the whole garden: the chosen plant, with the other two species of this material between.
         const up = new T.Vector3(0, 1, 0)
-        for (let i = 1; i < 30; i++) {
-          const normal = new T.Vector3().setFromSphericalCoords(1, Math.acos(1 - 2 * i / 30), i * 2.39996)
-          const copy = stem.clone()
+        const kinds = surfaceVegetation[surface]
+        const others = kinds.filter(k => k !== plant).map(k => {
+          const g = grow(k)
+          meshes.push(...g.children)
+          return g
+        })
+        const n = 60
+        for (let i = 1; i < n; i++) {
+          const normal = new T.Vector3().setFromSphericalCoords(1, Math.acos(1 - 2 * i / n), i * 2.39996)
+          const kind = i % 2 ? plant : kinds.filter(k => k !== plant)[(i >> 1) % 2]
+          const copy = (i % 2 ? stem : others[(i >> 1) % 2]).clone()
+          copy.scale.setScalar(scale(kind) * 0.42 * (0.85 + (i % 3) * 0.12))
           copy.position.copy(normal).multiplyScalar(1.99)
           copy.quaternion.setFromUnitVectors(up, normal)
+          copy.rotateY(i * 1.3)
           object.add(copy)
         }
       }
       show({ object, dispose() {
         object.removeFromParent()
         object.children.forEach(m => m.dispose?.())
-        for (const m of [object.children[0], object.children[1], ...stem.children]) {
+        for (const m of [object.children[0], object.children[1], ...meshes]) {
           m.geometry?.dispose()
           m.material?.dispose()
         }
