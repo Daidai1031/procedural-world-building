@@ -1,6 +1,12 @@
 # DENT — Audio Credits
 
-Third-party music used in DENT is credited below. All asset paths are relative to `tiny-dent/public/audio/`. Each work retains its own license, separate from DENT's source code license.
+Nine tracks play in Tiny Dent. Two reserve tracks are available here for preview. I used Cleyton Kauffman’s Exploration Theme in my final review film.
+
+The residents use 14 downloaded clips by rubberduck and UI SFX, plus 10 sounds I generated with [elevenlabs.io](https://elevenlabs.io/sound-effects) on the Free plan. The browser synthesizes digging, robot sounds and the train whistle.
+
+[Project credits and AI disclosure](https://github.com/Daidai1031/procedural-world-building/blob/main/docs/credits.md)
+
+Paths start at `tiny-dent/public/audio/`. Each work keeps its own license.
 
 ## Menu and Opening Music
 
@@ -8,7 +14,7 @@ Third-party music used in DENT is credited below. All asset paths are relative t
 
 - Artist: Kevin MacLeod (incompetech.com)
 - File: `music/menu/tranquility-base.mp3`
-- Usage: Homepage and planet customization
+- Usage: Game title and planet setup
 - Source: https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100614
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 
@@ -58,7 +64,7 @@ Third-party music used in DENT is credited below. All asset paths are relative t
 - File: `music/planets/plastic/curious-critters.mp3`
 - Source: https://opengameart.org/content/curious-critters
 - License: [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
-- Additional attribution instructions: https://www.matthewpablo.com/services
+- Artist’s services page: https://www.matthewpablo.com/services
 
 ### Lazy Day — Fur
 
@@ -101,25 +107,17 @@ Third-party music used in DENT is credited below. All asset paths are relative t
 - Source: https://opengameart.org/content/forget-me-not
 - License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 
-## Modifications
+## Playback and sources
 
-Local filenames have been changed for organization. No other source-file modifications have been reported. Runtime playback may include gain adjustment, fades and looping. Document any subsequent edits, excerpts, conversions or remixes here.
+I renamed files for the game. Volume changes, fades, loops and quieter music during conversations happen during playback. The original recordings are unchanged.
 
-Background-music implementation (2026-11-30): original MP3/OGG files remain unmodified. Playback applies measured static gain, sequential fade-out and fade-in at scene changes and menu loop boundaries, dialogue ducking, and user volume. A shared output safety compressor protects music/SFX overlap without makeup gain. Measurement and runtime details are in `docs/audio/background-music-implementation.md`; these operations are not source-file edits.
+The credits use creator pages, screenshots and attribution text. The project records CC BY 4.0 for KitFit Theme. The original download of Forget Me Not could be either version listed above.
 
-## Licensing and Verification Notes
-
-CC BY 3.0 and CC BY 4.0 permit commercial use subject to their attribution and other license conditions. CC0 assets are credited voluntarily to acknowledge their creators. Inclusion does not imply endorsement.
-
-The licenses and attribution notices for KitFit Theme, Tetra, Tranquility Base, Infinite Perspective, Lazy Day, Icy Realm, Exploration Theme and Forget Me Not are based on creator-page screenshots or attribution text supplied by the project owner. Vaporware, Curious Critters and Kalimba Relaxation Music retain the previously recorded source-page information; these three were not independently rechecked in this revision. Verify any additional creator-specific attribution instructions before publication.
-
-Implementation verification, 2026-11-30: the Curious Critters OpenGameArt page still lists Matthew Pablo and CC BY 3.0 and refers to his services page. That services page now describes professional services and does not expose the historical attribution wording. The Vaporware source returned HTTP 403 to the verification tool; the Kalimba page returned a dynamic track loader without track details. Existing attribution records are retained; these unavailable details have not been independently verified. Resolve any outstanding creator-specific requirements before public release.
-
-Both reserve OGG files are included in `public/` and therefore copied into production builds even though neither autoplays. Forget Me Not's exact downloaded variant remains unidentified. No assets were moved or deleted by this implementation, and no public release was performed.
+The November 30 review confirmed Matthew Pablo’s CC BY 3.0 listing for Curious Critters. The earlier credit wording on his services page and the source details for Vaporware could not be rechecked. Both reserve files ship with the game.
 
 ## Creature sound effects
 
-Local paths below are relative to `audio/sfx/creatures/`. All offsets are applied during playback.
+Paths below start at `audio/sfx/creatures/`. The 14 downloaded clips match the [2D Digital Sound Library](https://2d.digital/sounds) catalog by file hash.
 
 ### Shared resident calls
 
@@ -127,7 +125,7 @@ Creature SFX I (CC0 Sound Packs), by rubberduck. Original pack: [80 CC0 creature
 
 `shared/cute_01.ogg`, `shared/cute_02.ogg`, `shared/cute_03.ogg`, `shared/cute_04.ogg`, `shared/cute_07.ogg`, `shared/cute_10.ogg`
 
-Source and license verified by matching local SHA-256 digests to the [2D Digital Sound Library](https://2d.digital/sounds) catalog. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ### Cap Cairn
 
@@ -135,7 +133,7 @@ Wood + Metal (CC0 Sound Packs), by rubberduck. Original pack: [100 CC0 metal and
 
 `cairn/keys_01.ogg`, `cairn/keys_04.ogg`, `cairn/keys_05.ogg`
 
-Source and license verified by matching local SHA-256 digests to the [2D Digital Sound Library](https://2d.digital/sounds) catalog. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ### Nut Sentinel
 
@@ -143,7 +141,7 @@ The spring files retain their original basenames from Everyday SFX (CC0 Sound Pa
 
 `sentinel/release_01.ogg`, `sentinel/release_02.ogg`, `sentinel/release_03.ogg`, `sentinel/spring_01.ogg`, `sentinel/spring_05.ogg`
 
-Source and license verified by matching local SHA-256 digests to the [2D Digital Sound Library](https://2d.digital/sounds) catalog. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ### Facet Pebble
 
@@ -165,4 +163,4 @@ Crystalline resonances generated with ElevenLabs Sound Effects.
 
 ### Generated sound distribution rights
 
-The ten Pebble, Wool, Knitting and Crystalline files were generated with [ElevenLabs Sound Effects](https://elevenlabs.io/sound-effects) on the Free plan, as confirmed by the project owner. ElevenLabs describes Free-plan output as limited to non-commercial use with attribution. [ElevenLabs licensing guidance](https://elevenlabs.io/docs/overview/administration/billing)
+I used [elevenlabs.io](https://elevenlabs.io/sound-effects) on the Free plan to make all ten clips for Facet Pebble, Fluff and Crystal Crown. They are for noncommercial use. ElevenLabs asks for “elevenlabs.io” or “11.ai” in the published title. [Publishing terms](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform)

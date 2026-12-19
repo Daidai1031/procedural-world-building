@@ -99,7 +99,7 @@
 | --- | --- |
 | [media/weekly/](media/weekly/) | Screenshots and recordings from each week, named `weekNN_topic` |
 | [media/design/](media/design/) | The hand-drawn system sketch and the Drifter rig viewer |
-| [media/reference/](media/reference/) | Reference images; `source/` keeps the originals (see [credits](credits.md#3-reference-images)) |
+| [media/reference/](media/reference/) | Reference images; `source/` keeps the originals (see [credits](credits.md#reference-images)) |
 | [media/hardware/](media/hardware/) | Photographs of the physical console |
 
 ## Deployment

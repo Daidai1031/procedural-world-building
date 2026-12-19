@@ -1,107 +1,75 @@
-# Credits and Disclosure
+[Tiny Dent](../README.md) · [Learning journey](learning-journey.md) · [Audio credits](../tiny-dent/public/audio/CREDITS.md)
 
-This page lists everything in the repository that was **not** made from scratch by the author: downloaded or licensed assets, reference material, third-party software, and generated content, including the AI tools used to build the project. Each section says what was taken, where it is used, and where the full licence text lives.
+# Credits & AI disclosure
 
-| Section | What it covers |
+I designed Tiny Dent, decided how the robots and residents behave, and built the physical controller. I drew the [system map](media/design/system_sketch.jpg) and took the [hardware photos](media/hardware/).
+
+## How I used AI
+
+| Tool | What I used it for |
 | --- | --- |
-| [1. Music](#1-music) | Eleven downloaded tracks, with artists and licences |
-| [2. Resident sound effects](#2-resident-sound-effects) | CC0 library clips and AI-generated sounds |
-| [3. Reference images](#3-reference-images) | Images used only as visual reference |
-| [4. Fonts](#4-fonts) | Typefaces installed from npm |
-| [5. Software libraries](#5-software-libraries) | Runtime libraries of the game and the guidebook |
-| [6. Assets made for this project](#6-assets-made-for-this-project) | Original models, art and sounds |
-| [7. AI assistance](#7-ai-assistance) | Where Claude and ElevenLabs were used |
-| [8. Still to confirm](#8-still-to-confirm) | Gaps in this record |
+| ChatGPT | Talking through algorithms, comparing design options and editing my reflections. |
+| Claude Code and Codex | Writing much of the game code, tests, website and documentation. I chose the rules, reviewed the results and decided what to keep. |
+| [ElevenLabs Sound Effects](https://elevenlabs.io/sound-effects) | Ten sounds in the game. Three stone taps for Facet Pebble, four wool and knitting sounds for Fluff, and three chimes for Crystal Crown. |
 
-## 1. Music
+I also tried six [AI-generated rock creature concepts](../tiny-dent/docs/design.md). I didn’t use them in the game. The design notes don’t name the tool.
 
-Full attributions, original file names, source URLs and notes on how each licence was checked are in [tiny-dent/public/audio/CREDITS.md](../tiny-dent/public/audio/CREDITS.md). The game also shows them on screen at `/game/?audio-credits`. Files live under `tiny-dent/public/audio/music/`.
+[Design decisions](../tiny-dent/docs/decisions.md) · [Controller tests](../tiny-dent/docs/hardware/physical-console.md)
 
-| Track | Artist | Used for | Licence |
+## What you see
+
+The game builds the terrain from a seed. Code defines how the robots move, how plants spread and how residents react. The two videos on the [project homepage](https://worldbuilding-guidebook.web.app/) are frame-by-frame recordings of those systems.
+
+[How I recorded them](../deployment/README.md#home-page-videos) · [Character studies](design-process.md#visual-design)
+
+## What you hear
+
+- **Downloaded sounds.** The shared calls, Cap Cairn’s clatter and Nut Sentinel’s springs and releases come from rubberduck and [UI SFX](https://uisfx.com), via the [2D Digital Sound Library](https://2d.digital/sounds). The 14 clips are listed as CC0.
+- **Generated sounds.** I used the ElevenLabs Free plan for the ten clips above. They’re for noncommercial use with attribution. [File list and terms](../tiny-dent/public/audio/CREDITS.md#generated-sound-distribution-rights)
+- **In-game sounds.** The browser synthesizes digging, robot sounds and the train whistle.
+- **Music.** Nine tracks play in the game. Two more are available in the [audio credits](https://worldbuilding-guidebook.web.app/game/?audio-credits). I used Cleyton Kauffman’s *Exploration Theme* in my final review film.
+
+<details>
+<summary>All 11 tracks and sources</summary>
+
+| Track | Artist | Use | License |
 | --- | --- | --- | --- |
-| Tranquility Base | Kevin MacLeod (incompetech.com) | Title and planet setup | CC BY 4.0 |
-| Infinite Perspective | Kevin MacLeod | Departure | CC BY 4.0 |
-| Kalimba Relaxation Music | Kevin MacLeod | Ice planets | CC BY 4.0 |
-| Calm Piano 1 (Vaporware) | The Cynic Project | Space overview | CC0 |
-| Icy Realm (Seven and Eight) | The Cynic Project | Ice planets, alternate | CC0 |
-| KitFit Theme | Julie Damsgaard / Spring Spring (forest ambience by Ren Fuchsfein) | Rock planets | see CREDITS.md |
-| Tetra | Ketsa (Free Music Archive) | Metal planets | CC BY 4.0 |
-| Curious Critters | Matthew Pablo | Plastic planets | CC BY 3.0 |
-| Lazy Day | FoxSynergy | Fur planets | CC BY 3.0 |
-| Exploration Theme | Cleyton Kauffman | Reserve, not played | CC0 |
-| Forget Me Not | Kistol | Reserve, not played | CC0 |
+| [Tranquility Base](https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100614) | Kevin MacLeod (incompetech.com) | Title and planet setup | CC BY 4.0 |
+| [Infinite Perspective](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1500024) | Kevin MacLeod | Departure | CC BY 4.0 |
+| [Calm Piano 1 (Vaporware)](https://opengameart.org/content/calm-piano-1-vaporware) | The Cynic Project | Space overview | CC0 |
+| [KitFit Theme](https://opengameart.org/content/kitfit-soundtrack-cozy-soft-atmospheric-music) | Julie Damsgaard / Spring Spring (forest ambience by Ren Fuchsfein) | Rock planets | CC BY 4.0 |
+| [Tetra](https://freemusicarchive.org/music/Ketsa/lofi-downtempo/tetra/) | Ketsa (Free Music Archive) | Metal planets | CC BY 4.0 |
+| [Curious Critters](https://opengameart.org/content/curious-critters) | Matthew Pablo | Plastic planets | CC BY 3.0 |
+| [Lazy Day](https://opengameart.org/content/lazy-day) | FoxSynergy | Fur planets | CC BY 3.0 |
+| [Kalimba Relaxation Music](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1900039) | Kevin MacLeod | Ice planets | CC BY 4.0 |
+| [Icy Realm (Seven and Eight)](https://opengameart.org/content/icy-realm-seven-and-eight) | The Cynic Project | Ice planets, alternate | CC0 |
+| [Exploration Theme](https://opengameart.org/content/exploration-theme) | Cleyton Kauffman | Final review film · Reserve | CC0 |
+| [Forget Me Not](https://opengameart.org/content/forget-me-not) | Kistol | Reserve | CC0 |
 
-The two reserve tracks are shipped in the build but never autoplay.
+[File names, attribution and verification notes](../tiny-dent/public/audio/CREDITS.md)
 
-## 2. Resident sound effects
+</details>
 
-Files live under `tiny-dent/public/audio/sfx/creatures/`.
+## Reference images
 
-- **Shared resident calls, Cap Cairn and Nut Sentinel sounds.** From the [2D Digital Sound Library](https://2d.digital/sounds), CC0. The source was confirmed by matching local SHA-256 digests to the library's catalogue.
-- **Facet Pebble stone contacts, Fluff wool and knitting, Crystal Crown chimes.** Ten files **generated with ElevenLabs Sound Effects** on the Free plan. The distribution-rights note, including what the free plan allows, is in the audio CREDITS file.
-- **Digging sounds.** Synthesized live in the browser, one voice per material. Nothing downloaded.
+I used these images to study shapes, colors and scale. They appear in the [design notes](design-process.md#references), outside the playable game.
 
-## 3. Reference images
-
-Used for visual study only, in the root [README](../README.md#references) and in `docs/media/reference/`. None is part of the game.
-
-| Image | Owner |
+| Image | Credit |
 | --- | --- |
 | *Astroneer* screenshots | System Era Softworks |
 | *Slipways* screenshot | Beau Jarrett / Kitfox Games |
 | *The Little Prince*, Starcatcher edition | Succession de Antoine de Saint-Exupéry (POMASE), licensed through LPP612 and Medialink, 2024 |
 | Rock-creature sheet | Signed "KEDO" |
 
-The *Pikmin*-style rock creatures that inspired the residents are cited in the [design document](../tiny-dent/docs/design.md); the resident bodies themselves are original.
+Rock Pikmin inspired the residents’ silhouettes. [Early sketches and final designs](design-process.md#visual-design)
 
-## 4. Fonts
+## Code and type
 
-All installed from npm through [Fontsource](https://fontsource.org/) and served from the site's own files. They are open-source families published under the SIL Open Font License.
+I reused five files from my [course guidebook](../worldbuilding-guidebook/src/scene/demos/). I adapted the chunk and Marching Cubes code to track marks left on the ground. [File list](../tiny-dent/README.md#copied-engine-code-spec-section-10)
 
-| Font | Used in |
-| --- | --- |
-| Bricolage Grotesque, Outfit, JetBrains Mono, Audiowide, Black Ops One | Game (`tiny-dent/package.json`) |
-| IBM Plex Sans, IBM Plex Serif, IBM Plex Mono | Guidebook (`worldbuilding-guidebook/package.json`) |
-
-## 5. Software libraries
-
-Versions are those in each `package.json`.
-
-| Library | Role | Used in |
+| Project | Tools | Fonts |
 | --- | --- | --- |
-| three, @react-three/fiber | 3D rendering | Game, guidebook |
-| @react-three/drei | R3F helpers | Guidebook |
-| React 19 | Interface | Game, guidebook |
-| Zustand | State | Game |
-| GSAP | Cinematic timing | Game (cinematic mode) |
-| @theatre/core, @theatre/studio | Camera and shot sequencing | Game (cinematic mode, studio in dev only) |
-| mp4-muxer | Exporting recorded shots | Game (cinematic mode) |
-| Vite, TypeScript | Build and language | Game, guidebook |
-| Firebase | Hosting, accounts, saved settings | Guidebook, deployment |
-| CodeMirror, Shiki, acorn | Code editor and highlighting in lessons | Guidebook |
-| MDX, remark | Lesson text | Guidebook |
-| MiniSearch, @xenova/transformers, @anthropic-ai/sdk, Upstash | Search and the lesson tutor, currently switched off | Guidebook |
+| [Game](../tiny-dent/package.json) | React, Three.js, React Three Fiber, Zustand, GSAP, Theatre.js, mp4-muxer | Black Ops One, Outfit, Bricolage Grotesque, Audiowide, JetBrains Mono |
+| [Guidebook](../worldbuilding-guidebook/package.json) | React Three Fiber, Drei, Firebase, CodeMirror, Shiki, MDX | IBM Plex Sans, Serif and Mono |
 
-The game does not share code with the guidebook. The techniques were learned there and re-implemented in the game.
-
-## 6. Assets made for this project
-
-- **The Quiet Drifter.** Original character, built from an original turnaround sheet and rigged at its joints. Source in `tiny-dent/docs/drifter/`; the rig viewer is `tiny-dent/docs/boards/drifter-rig-nodes.html`.
-- **Planets, plants, robots and the five clay residents.** Generated or modelled in code from seeds and parameters; no imported meshes.
-- **Hand-drawn system sketch.** `docs/media/design/system_sketch.jpg`.
-- **Interface art, icons and the paper-and-stamp style.** Drawn in code and CSS.
-- **Hardware photographs.** `docs/media/hardware/`, taken by the author.
-- **Screenshots and recordings in `docs/media/`.** Captured from the running game and guidebook.
-
-## 7. AI assistance
-
-- **Claude (Anthropic), through Claude Code.** Used throughout the project as a coding and documentation assistant, including drafting and editing source code, tests and Markdown, and checking claims against the code. The author set the design direction and accepted or rejected the results; the decision log ([decisions.md](../tiny-dent/docs/decisions.md)) records those choices.
-- **ElevenLabs Sound Effects.** Ten creature sounds, listed in section 2.
-- **Concept explorations.** `design.md` mentions six generated rock-creature studies that were explored and not selected for the game.
-- **The guidebook's lesson tutor** calls the Anthropic API. It is hidden and switched off until all lessons are written.
-
-## 8. Still to confirm
-
-- The exact origin of the images and videos in `deployment/home/` (for example `planet-still.png`, `voxel-planet.png`, `breakdown.mp4`, `planets.mp4`). They appear to be captures of the game, which would make them original; this should be stated here once checked.
-- The tool used for the six unselected rock-creature studies mentioned in section 7.
-- The licence of the KitFit Theme track. The audio CREDITS file records its artists but this page does not repeat a licence for it.
+The fonts come from [Fontsource](https://fontsource.org/) under the SIL Open Font License. The guidebook also includes an optional Anthropic-powered tutor, currently disabled.

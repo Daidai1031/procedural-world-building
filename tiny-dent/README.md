@@ -94,7 +94,7 @@ remain independent; the shared deployment configuration only publishes Hosting.
 
 ## Copied engine code (spec section 10)
 
-Copied unchanged from `worldbuilding-guidebook/src/scene/demos/`:
+I reused five files from `worldbuilding-guidebook/src/scene/demos/`. I adapted `marchingCubes.js` and `chunks.js` to carry surface wear into the mesh. The other three files are unchanged.
 
 - `voxels/voxelMath.js`
 - `voxels/marchingCubes.js`

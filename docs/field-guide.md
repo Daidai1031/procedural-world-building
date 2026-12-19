@@ -52,7 +52,7 @@ Only the planet you are on runs its simulation. The others wait as saved snapsho
 
 The planet is a **density field** with one sign rule (negative inside). A seeded sphere-plus-noise function builds it, edits add or subtract from it, and **chunked Marching Cubes** turns it into a mesh. Only chunks an edit touches are rebuilt, and a three-level distance-based LOD with seam snapping keeps far terrain cheap while the full-resolution field stays the source of truth.
 
-The techniques come from the course lessons in the [guidebook](../worldbuilding-guidebook/): noise and erosion, voxels, shaders, distributions, paths, particles, and branching systems. The game does not share code with the guidebook; it ports the ideas.
+The techniques come from the course lessons in the [guidebook](../worldbuilding-guidebook/): noise and erosion, voxels, shaders, distributions, paths, particles, and branching systems. I reused [five guidebook files](../tiny-dent/README.md#copied-engine-code-spec-section-10) and adapted the terrain code to record edits.
 
 **Technology stack:** TypeScript, React 19, Three.js / React Three Fiber, Zustand and Vite. Generation and simulation live mainly in `world/`, `graph/` and `systems/`; state lives in `state/`; rendering lives in `render/` and `views/`. The homepage plays pre-rendered footage of the game.
 
