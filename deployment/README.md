@@ -19,7 +19,7 @@ the game's fonts (Black Ops One, Bricolage Grotesque, Audiowide, Outfit) into `h
 The homepage links to the film, the playable game and three sections.
 
 - **Systems** shows the four recorded chapters and links to the interactive study, algorithms and debug layers.
-- **Design** links to five HTML studies and the controller notes. `assemble-design.mjs` publishes the boards from `tiny-dent/docs/boards/` and photos from `docs/media/`. Residents and plants load the game's Three.js through `/scene/board-engine.js` on demand. The originals stay standalone.
+- **Design** opens five studies built by `assemble-design.mjs`. The first four use game models through `home-scene/board-engine.js`. The UI viewer uses gameplay captures from `docs/media/weekly`. The old prototypes stay in `tiny-dent/docs/boards` for reference.
 - **Journey** compares Weeks 6 and 14 and links to the learning journal, weekly builds and guidebook.
 
 The homepage only loads videos and stills for the previews. Edit source files rather than the generated copies under `public/`.

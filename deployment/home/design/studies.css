@@ -1,19 +1,56 @@
-@font-face { font-family: 'Black Ops One'; font-display: swap; src: url('/scene/fonts/black-ops-one-latin-400-normal.woff2'); }
-@font-face { font-family: 'Bricolage Grotesque'; font-weight: 200 800; font-display: swap; src: url('/scene/fonts/bricolage-grotesque-latin-wght-normal.woff2'); }
-:root {
-  --font-title: 'Black Ops One', sans-serif;
-  --font-ui: 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-display: var(--font-ui);
-}
-body { font-family: var(--font-ui); background-color: #f3f1eb; }
-h1 { font: 400 30px/1.15 var(--font-title); }
-.study-back { display: inline-flex; align-items: center; min-height: 40px; color: #353632; font: 600 16px var(--font-ui); text-underline-offset: 4px; }
-.study-back:hover { text-decoration-color: #f0b93a; text-decoration-thickness: 3px; }
-.study-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; z-index: 2; background: #f3f1eb; }
-.rendered .study-poster { display: none; }
-.option { min-width: 0; }
-@media (max-width: 600px) {
-  header { padding: 6px 14px 0; }
-  .stage { height: max(580px, 80svh); }
-  body:has(.option) { padding: 12px; }
+@font-face { font-family: 'Black Ops One'; src: url('/scene/fonts/black-ops-one-latin-400-normal.woff2'); font-display: swap }
+@font-face { font-family: Bricolage; src: url('/scene/fonts/bricolage-grotesque-latin-wght-normal.woff2'); font-weight: 200 800; font-display: swap }
+:root { --ink: #353632; --gold: #f0b93a; --paper: #fbfaf6; color: var(--ink); font: 550 16px/1.35 Bricolage, sans-serif; background: #f3f1eb }
+* { box-sizing: border-box }
+body, h1, p, fieldset { margin: 0 }
+button, a, input { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation }
+a { text-decoration: none }
+:focus-visible { outline: 3px solid #2981ac; outline-offset: 3px }
+header, nav, .choices, .tools { display: flex; align-items: center; gap: 8px }
+header { background: var(--ink); color: var(--paper); padding: 12px 4vw; justify-content: space-between; font-weight: 700 }
+nav a { padding: 8px 13px; border-radius: 4px }
+header a:hover { text-decoration: underline; text-underline-offset: 4px }
+[aria-current] { background: var(--gold); color: var(--ink) }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 29%); width: min(92%, 1380px); margin: clamp(24px, 6vh, 84px) auto; gap: 4vw; align-items: center }
+.stage { position: relative; overflow: hidden; border: 2px solid; border-radius: 8px; box-shadow: 4px 5px #353632; background: var(--paper); height: clamp(510px, 75vh, 840px) }
+.model .stage { background: radial-gradient(#35363221 1px, transparent 1.2px) center/22px 22px, var(--paper) }
+.model .stage::before { content: ''; position: absolute; inset: 72% 17% 11%; background: radial-gradient(ellipse, #4a40251c, transparent 68%) }
+canvas, .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: grab }
+canvas:active { cursor: grabbing }
+canvas:focus-visible { outline-offset: -4px }
+.tools { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 5px 8px; border-radius: 5px; background: #fbfaf6ed; font-size: 14px }
+.tools span { margin-right: 6px }
+.tools button { min-height: 34px; padding: 4px 10px }
+h1 { font: 400 clamp(34px, 3.7vw, 58px)/1.04 'Black Ops One', sans-serif; margin-bottom: 28px; text-wrap: balance }
+fieldset, legend { padding: 0; border: none; min-width: 0 }
+fieldset + fieldset, p, #expand, input { margin-top: 24px }
+legend { font-weight: 750; margin-bottom: 9px }
+.choices { flex-wrap: wrap; gap: 10px 8px }
+button { border: 1.6px solid; border-radius: 5px; background: var(--paper); padding: 8px 14px; min-height: 42px; font-weight: 650; box-shadow: 1px 2px var(--ink) }
+button:not(.zoom):hover { background: #ffe6a3 }
+button[aria-pressed=true]:not(.zoom), #expand { background: var(--gold) }
+button:active { box-shadow: none }
+p { max-width: 36ch; line-height: 1.5 }
+input { width: 95%; accent-color: var(--ink) }
+.interface { grid-template-columns: minmax(0, 1fr) minmax(235px, 22%) }
+.interface .stage { height: auto; aspect-ratio: 16/10 }
+.zoom { display: block; padding: 0; border: 0; width: 100%; height: 100%; cursor: zoom-in; box-shadow: none }
+.zoom img { display: block; width: 100%; height: 100%; object-fit: contain }
+body:has(dialog[open]) { overflow: hidden }
+dialog { background: var(--ink); width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; overscroll-behavior: contain }
+dialog button { position: fixed; top: 8px; right: 12px; background: var(--gold) }
+dialog img { display: block; margin: 60px auto 0; width: max(100%, 1100px); cursor: zoom-out }
+[hidden] { display: none }
+@media(max-width: 890px) {
+  header { display: block; padding: 12px 4% 8px }
+  nav { flex-wrap: wrap; margin-top: 9px; gap: 3px; font-size: 14px }
+  nav a { padding: 6px 8px }
+  main, .interface { display: flex; flex-direction: column; gap: 22px; margin: 20px auto 36px; align-items: stretch }
+  .stage { height: clamp(295px, 41svh, 520px) }
+  h1 { font-size: 32px; margin-bottom: 16px }
+  button { font-size: 15px; padding: 7px 11px }
+  fieldset + fieldset, p, input, #expand { margin-top: 16px }
+  .tools { bottom: 6px; font-size: 13px; gap: 5px }
+  .tools button { font-size: 13px }
+  p { max-width: 54ch }
 }
