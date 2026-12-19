@@ -34,7 +34,9 @@ const pages = [
 const screens = [
   ['handbook', 'Handbook', 'A portrait and a few traits introduce each resident. Turn the pages from the tabs on its edge.'],
   ['planet', 'Crew and planet', 'Crew on the left, the planet board on the right. The planet itself stays in the middle, out of the way.'],
+  ['encounter', 'Talking to a resident', 'The Drifter and a resident talk it over. Choose how to help, or leave them be. Each choice has a short note on what it costs.'],
   ['card', 'Field card', 'A small card keeps local details next to the action. Close it with the same X as every other panel.'],
+  ['system', 'System overview', 'Pull back to see every world. Click a star to focus it, then press and hold the button below it to travel there.'],
 ]
 
 const pad = n => String(n).padStart(2, '0')
