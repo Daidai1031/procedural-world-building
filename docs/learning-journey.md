@@ -2,7 +2,9 @@
 
 # Learning journey
 
-I studied urban planning before I started making games. In my first prototype, I could point at a hill and flatten it. A few weeks later, a little rock creature could be living underneath it.
+I studied urban planning before I started making games. One thing that stuck with me was how often we dig into hillsides and clear land to build roads and cities, then spend some of the money we make trying to repair the damage we’ve done.
+
+In my first prototype, I could point at a hill and flatten it. A few weeks later, a little rock creature could be living underneath it.
 
 [Terrain](#01-terrain) · [First planet](#02-first-planet) · [Robots](#03-robots) · [Residents](#04-residents) · [Mistakes](#05-mistakes) · [Controller](#06-controller)
 
