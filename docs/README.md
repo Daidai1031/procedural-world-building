@@ -1,30 +1,33 @@
-# Documentation Index
+[Tiny Dent](../README.md) · [Play DENT](https://worldbuilding-guidebook.web.app/game/) · [Project site](https://worldbuilding-guidebook.web.app/)
 
-This page is the map of the repository's documentation. It lists every page worth reading, in the order a new reader would want them, with one line on what each page contains. The project has two halves: **Tiny Dent**, the game, and the **guidebook**, the interactive course site where each technique was learned first.
+# Documentation
 
-**Suggested path for a first read:** the [project README](../README.md), then the [learning journey](learning-journey.md), then the game's [procedural system](../tiny-dent/docs/procedural-system.md). Everything else is reference.
+[Project](#project) · [Systems](#systems) · [Controller](#controller) · [Guidebook](#guidebook) · [Exercises](#exercises) · [Tutorials](#tutorials) · [Media](#media) · [Deployment](#deployment)
 
-## 1. Start here
+## Project
 
-| Page | What it contains |
+| Page | Inside |
 | --- | --- |
-| [Project README](../README.md) | What Tiny Dent is, how it plays, how it is made, the weekly development log with screenshots, and how to run it |
-| [Learning journey](learning-journey.md) | Where the project started, what each lesson taught, what went wrong, and where it ended up |
-| [Debug layers](debug-layers.md) | Every overlay, panel, console handle and test page used to watch the simulations, and how to open each |
-| [Credits and disclosure](credits.md) | Downloaded music and sounds, reference images, fonts, libraries, and where AI tools were used |
+| [Learning journey](learning-journey.md) | Early experiments, mistakes and changes in direction |
+| [Development journal](development-journal.md) | Week 2–14 builds, screenshots and console tests |
+| [Design process](design-process.md) | Character studies, interface, music and visual references |
+| [Field guide](field-guide.md) | Gameplay, system map, source files and current limits |
+| [Debug layers](debug-layers.md) | Simulation overlays, performance tools and test scenes |
+| [Credits & AI disclosure](credits.md) | Assets, references, licenses and AI assistance |
 
-## 2. The game: procedural content and its algorithms
+## Systems
 
-The game's documents live in [tiny-dent/docs/](../tiny-dent/docs/README.md), which has its own full index. The pages below explain the procedural content: the algorithms, the parameters that shape a planet, and the values in use.
+[Technical breakdown](https://worldbuilding-guidebook.web.app/#behind) · [From Seed to Habitat](https://worldbuilding-guidebook.web.app/world-systems/) · [Game documentation](../tiny-dent/docs/README.md)
 
-| Page | What it contains |
+| Page | Inside |
 | --- | --- |
+| [Replay notes](../tiny-dent/docs/briefs/world-systems-implementation.md) | Model assumptions and reproducible experiments |
 | [Game README](../tiny-dent/README.md) | Controls, commands, and the current design direction |
 | [Procedural system](../tiny-dent/docs/procedural-system.md) | The causal chain in plain words: seed → planet → robot work → environmental change → resident response |
 | [Specification](../tiny-dent/docs/spec.md) | Requirement IDs with algorithms and acceptance checks, including density fields, Marching Cubes, chunking, LOD and the debug tools |
-| [Tuning](../tiny-dent/docs/tuning.md) | The parameter values in use, why they were chosen, and measured test results (frame times, plant spread) |
+| [Tuning](../tiny-dent/docs/tuning.md) | Parameter snapshots, frame times and plant spread tests |
 | [Design](../tiny-dent/docs/design.md) | Why the game exists, the player's experience, and the design pillars |
-| [Decisions](../tiny-dent/docs/decisions.md) | Every design decision (D-001 onwards) with its reason, including the ones later reversed |
+| [Decisions](../tiny-dent/docs/decisions.md) | Design decisions, tradeoffs and reversals |
 | [Roadmap](../tiny-dent/docs/roadmap.md) | What is built, what is next, and the development history |
 | [Content](../tiny-dent/docs/content.md) | Player-facing text and tone |
 | [Feature briefs](../tiny-dent/docs/README.md#briefs-feature-briefs-and-implementation-notes) | One brief per larger feature: planet materials, the system view, the Star Poacher, the multi-planet ecology |
@@ -33,26 +36,38 @@ The game's documents live in [tiny-dent/docs/](../tiny-dent/docs/README.md), whi
 | [Crit response, 20 October](../tiny-dent/docs/reviews/2026-10-20-crit.md) | Feedback from the mid-semester crit and the design changes that followed |
 | [Archived first design](../tiny-dent/docs/archive/gdd-v0.5.md) | The original *Terraforming Contractor #1380* design, kept to show where the project began |
 
-## 3. The physical console
+## Controller
 
-| Page | What it contains |
+| Page | Inside |
 | --- | --- |
 | [Physical console](../tiny-dent/docs/hardware/physical-console.md) | Parts, wiring, firmware, bench tests and photographs of the ESP32-S3 controller |
 | [Console interaction](../tiny-dent/docs/hardware/interaction-spec.md) | What each control does in the game |
 | [Firmware](../tiny-dent/hardware/circuitpython/dent-console-v1/) | CircuitPython code running on the board |
 
-## 4. The guidebook: course lessons
+## Guidebook
 
-| Page | What it contains |
+[Open the interactive guidebook](https://worldbuilding-guidebook.web.app/guidebook/)
+
+| Page | Inside |
 | --- | --- |
 | [Guidebook README](../worldbuilding-guidebook/README.md) | How each lesson is made, from class notes to a step-by-step interactive page, and how to run the site |
 | [Guidebook weekly log](../worldbuilding-guidebook/LOG.md) | Weeks 2 to 8, lesson by lesson, with demos |
 | [Lesson content](../worldbuilding-guidebook/content/lessons/) | Lesson text, one folder per lesson: scene anatomy, procedural maps, voxels, shaders, distributions, paths, particles, branching systems |
 | [Guidebook specification](../worldbuilding-guidebook/spec/SPEC.md) | Requirements for the course site itself |
 
-## 5. Exercise notes
+| Lesson | Technique | Used in the game for |
+| --- | --- | --- |
+| 02 Procedural maps | noise, erosion | planet shape |
+| 03 Voxels | density fields, Marching Cubes, chunks, LOD | terrain and editing |
+| 04 Shaders | height, slope, Fresnel, MatCap | planet look |
+| 05 Distributions | seeded placement, slope filtering | Gardener planting rules |
+| 06 Paths | splines, route validation | robot and resident movement |
+| 07 Particles | emitters, forces | atmosphere |
+| 08 Branching systems | L-systems, response experiments | plants, resident response |
 
-Field notes written after each lesson was built: what was produced, the source files, exact parameters, observed behaviour and problems. The [exercise index](exercise/README.md) has the full table.
+## Exercises
+
+[Exercise index](exercise/README.md)
 
 | Exercise | Topic |
 | --- | --- |
@@ -67,9 +82,9 @@ Field notes written after each lesson was built: what was produced, the source f
 | [09](exercise/09-particle-system.md) | Particle emitters and forces |
 | [10](exercise/10-branching-systems.md) | L-systems and branching structures |
 
-## 6. Tutorials
+## Tutorials
 
-Study material prepared before coding. Index: [tutorials/README.md](tutorials/README.md).
+[Tutorial index](tutorials/README.md)
 
 | Tutorial | Topic |
 | --- | --- |
@@ -77,9 +92,7 @@ Study material prepared before coding. Index: [tutorials/README.md](tutorials/RE
 | [Three.js with React](tutorials/threejs-react-scene.md) | Camera, geometry, lights, materials and a world grid |
 | [Firebase setup](tutorials/firebase-setup.md) | Accounts, Firestore and Hosting for the guidebook |
 
-## 7. Images and media
-
-All images used by the documentation are in [media/](media/):
+## Media
 
 | Folder | What it holds |
 | --- | --- |
@@ -88,9 +101,9 @@ All images used by the documentation are in [media/](media/):
 | [media/reference/](media/reference/) | Reference images; `source/` keeps the originals (see [credits](credits.md#3-reference-images)) |
 | [media/hardware/](media/hardware/) | Photographs of the physical console |
 
-## 8. Building and deployment
+## Deployment
 
-| Page | What it contains |
+| Page | Inside |
 | --- | --- |
 | [Deployment README](../deployment/README.md) | How the homepage, guidebook and game are built into one Firebase Hosting site |
 | [Homepage design decisions](../deployment/home/DESIGN_DECISIONS.md) | Choices made for the project homepage |
