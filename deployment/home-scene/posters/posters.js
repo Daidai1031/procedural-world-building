@@ -1,5 +1,5 @@
-// Renders the five "Making Tiny Dent" cover images on the home page from the game's own models.
-// Run through deployment/render-posters.mjs; each ?card=<id> draws one 1200×750 cover into #card.
+// Renders the five "Making Tiny Dent" cover images from the game's own models, on a transparent background
+// so each subject sits straight on the page. Run through deployment/render-posters.mjs: ?card=<id> draws one cover.
 import * as T from 'three'
 import { createResidentKit } from '../../../tiny-dent/src/render/models/residents'
 import { createClayModel, baseLook } from '../../../tiny-dent/src/render/models/clayModels'
@@ -11,40 +11,17 @@ import { surfaceVegetation, stageGrowth } from '../../../tiny-dent/src/content/v
 import { vegetationFinishes, vegetationGeometries } from '../../../tiny-dent/src/render/models/vegetation'
 import { createTerrainMaterial, furShells } from '../../../tiny-dent/src/render/terrainMaterial'
 
-const W = 1200, H = 750
+const SIZE = 1000
 const weekly = import.meta.glob('../../../docs/media/weekly/week14_*.jpg', { eager: true, query: '?url', import: 'default' })
 const card = document.querySelector('#card')
 const id = new URLSearchParams(location.search).get('card')
 const up = new T.Vector3(0, 1, 0)
 
-// ─── paper backdrop: dotted grid, a soft colour wash and a few hand-drawn marks ───
-function backdrop(wash, marks = []) {
-  const c = document.createElement('canvas')
-  c.width = W; c.height = H
-  const g = c.getContext('2d')
-  g.fillStyle = '#f3f1eb'
-  g.fillRect(0, 0, W, H)
-  const glow = g.createRadialGradient(W / 2, H * 0.52, 40, W / 2, H * 0.52, W * 0.62)
-  glow.addColorStop(0, wash)
-  glow.addColorStop(1, '#f3f1eb00')
-  g.fillStyle = glow
-  g.fillRect(0, 0, W, H)
-  g.fillStyle = '#35363224'
-  for (let x = 15; x < W; x += 30) for (let y = 15; y < H; y += 30) {
-    g.beginPath(); g.arc(x, y, 1.5, 0, Math.PI * 2); g.fill()
-  }
-  g.strokeStyle = '#35363255'
-  g.lineWidth = 2.5
-  g.lineCap = 'round'
-  for (const draw of marks) { g.beginPath(); draw(g); g.stroke() }
-  card.append(c)
-  return g
-}
-
 function renderer() {
   const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
   r.setPixelRatio(1)
-  r.setSize(W, H, false)
+  r.setSize(SIZE, SIZE, false)
+  r.setClearColor(0x000000, 0)
   card.append(r.domElement)
   const scene = new T.Scene()
   const env = clayEnvironment(r)
@@ -56,185 +33,173 @@ function renderer() {
   return { r, scene, env }
 }
 
-// A soft contact shadow under each model.
-const shadowTexture = (() => {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const g = c.getContext('2d')
-  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-  grad.addColorStop(0, 'rgba(40,36,26,0.42)')
-  grad.addColorStop(1, 'rgba(40,36,26,0)')
-  g.fillStyle = grad
-  g.fillRect(0, 0, 128, 128)
-  return new T.CanvasTexture(c)
-})()
-function shadow(size) {
-  const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false }))
-  m.rotation.x = -Math.PI / 2
-  m.position.y = 0.004
-  m.renderOrder = 1
-  return m
+function camera(fov, position, target = [0, 0, 0]) {
+  const cam = new T.PerspectiveCamera(fov, 1, 0.01, 200)
+  cam.position.set(...position)
+  cam.lookAt(...target)
+  return cam
 }
 
-/** Scales `object` so its height is `height`, with its feet at y = 0. */
-function fit(object, height) {
-  const box = new T.Box3().setFromObject(object, true)
-  const size = box.getSize(new T.Vector3())
-  const s = height / size.y
-  object.scale.multiplyScalar(s)
-  const box2 = new T.Box3().setFromObject(object, true)
-  object.position.y -= box2.min.y
-  return object
-}
-
-/** A planet: terrain shader on a sphere, with fur shells when needed. */
-function planet(surface, radius, env, segments = 128, lift = 0.14) {
+/** A whole little planet in the game's terrain shader, with fur shells on fur. */
+function planet(surface, radius, env) {
   const group = new T.Group()
-  const geometry = new T.SphereGeometry(radius, segments, segments * 2 / 3)
+  const geometry = new T.SphereGeometry(radius, 128, 96)
   geometry.setAttribute('aEdit', new T.BufferAttribute(new Float32Array(geometry.attributes.position.count * 3), 3))
-  const material = shell => createTerrainMaterial([], radius - lift, surface, { env, opaque: true, shell })
+  const material = shell => createTerrainMaterial([], radius - 0.14, surface, { env, opaque: true, shell })
   group.add(new T.Mesh(geometry, material(false)))
   if (surface === 'fur') group.add(new T.InstancedMesh(geometry, material(true), furShells.value))
   return group
 }
 
-/** Stands `object` on a sphere of `radius` centred at `center`, at angle `a` (radians from the top, about z) and `b` (about x). */
-function onSphere(object, center, radius, a, b = 0) {
-  const normal = new T.Vector3(Math.sin(a), Math.cos(a), 0).applyAxisAngle(new T.Vector3(1, 0, 0), b).normalize()
+/** Unit normal from a longitude (radians, 0 faces the camera) and a latitude (radians, + is up). */
+function dir(lon, lat) {
+  return new T.Vector3(Math.sin(lon) * Math.cos(lat), Math.sin(lat), Math.cos(lon) * Math.cos(lat))
+}
+
+/** A point on the planet's outline as the camera sees it: `a` radians from the top, tipped `t` towards the camera. */
+function rim(a, t = 0.25) {
+  return new T.Vector3(Math.sin(a), Math.cos(a), t).normalize()
+}
+
+/** Stands `object` on the planet at `normal`, turned by `spin` about its own up axis. */
+function standOn(world, radius, object, normal, spin = 0, lift = 0) {
   const holder = new T.Group()
-  holder.position.copy(normal).multiplyScalar(radius - 0.01).add(center)
+  holder.position.copy(normal).multiplyScalar(radius - 0.01 + lift)
   holder.quaternion.setFromUnitVectors(up, normal)
+  object.rotation.y += spin
   holder.add(object)
+  world.add(holder)
   return holder
 }
 
-function at(object, position) {
-  object.position.copy(position)
+/** Scales `object` so its height is `height`, with its feet at y = 0. */
+function fit(object, height) {
+  const box = new T.Box3().setFromObject(object, true)
+  object.scale.multiplyScalar(height / box.getSize(new T.Vector3()).y)
+  object.position.y -= new T.Box3().setFromObject(object, true).min.y
   return object
 }
 
-function plantMeshes(kind, growth) {
+const plantScale = new Map()
+function plant(kind, height, growth = stageGrowth[2]) {
   const stem = new T.Group()
   for (const { geometry, color, finish } of vegetationGeometries(kind, 'dent-' + kind, growth)) {
     const { flat, iridescence, ...props } = vegetationFinishes[finish]
     stem.add(new T.Mesh(geometry, new T.MeshPhysicalMaterial({ color, ...props, transparent: props.opacity < 1,
       flatShading: !!flat, iridescence: Number(!!iridescence), side: T.DoubleSide })))
   }
+  if (!plantScale.has(kind)) {
+    const box = new T.Box3().setFromObject(stem)
+    const size = box.getSize(new T.Vector3())
+    plantScale.set(kind, 1 / Math.max(size.x, size.y, size.z))
+  }
+  stem.scale.setScalar(plantScale.get(kind) * height)
   return stem
 }
 
-function camera(fov, position, target) {
-  const cam = new T.PerspectiveCamera(fov, W / H, 0.01, 200)
-  cam.position.set(...position)
-  cam.lookAt(...target)
-  return cam
+/** Fills the planet with its own plants: every species, mature and young, kept clear of `keepOut` normals. */
+function garden(world, radius, surface, { count = 46, height = 0.42, keepOut = [], clear = 0.42, seed = 1 } = {}) {
+  const kinds = surfaceVegetation[surface]
+  const n = count * 3
+  let placed = 0
+  for (let i = 0; i < n && placed < count; i++) {
+    const normal = new T.Vector3().setFromSphericalCoords(1, Math.acos(1 - 2 * (i + 0.5) / n), i * 2.39996 + seed)
+    if (i % 3 !== Math.floor(seed) % 3) continue
+    if (keepOut.some(k => k.angleTo(normal) < clear)) continue
+    const kind = kinds[placed % kinds.length]
+    const h = height * (0.75 + ((placed * 7) % 5) * 0.1)
+    standOn(world, radius, plant(kind, h, stageGrowth[placed % 5 === 4 ? 1 : 2]), normal, placed * 1.7)
+    placed++
+  }
 }
 
 // ─── the five covers ───
 const covers = {
   residents() {
-    backdrop('#d9cde6aa', [
-      g => { g.moveTo(90, 120); g.bezierCurveTo(140, 80, 200, 150, 250, 105) },
-      g => { g.arc(1080, 130, 34, 0.3, 5.8) },
-    ])
     const { r, scene, env } = renderer()
+    const R = 2
+    const world = planet('rock', R, env)
     const kit = createResidentKit(env)
-    const R = 14, center = new T.Vector3(0, -R, 0)
-    scene.add(at(planet('rock', R, env, 192), center))
     const rest = { tuck: 0, shut: 0, peek: 0, shake: 0, walk: 0 }
-    const spots = [[-0.2, 0.04, 1.05, 0.45], [-0.1, -0.05, 1.2, 0.22], [0, 0.03, 1.3, 0], [0.1, -0.04, 1.15, -0.22], [0.2, 0.05, 1.05, -0.45]]
+    const spots = [[-1.2, 0.85], [-0.6, 1.0], [0, 1.15], [0.6, 1.0], [1.2, 0.85]]
+    const keepOut = []
     clayKinds.forEach((kind, i) => {
       const model = createClayModel(kind, 1380 + i * 7, kit, baseLook)
       model.update(rest, 0.6 + i * 0.37, 0.016, 1)
-      const [a, b, h, turn] = spots[i]
-      const body = fit(model.object, h * 1.4)
-      body.rotation.y = turn
-      const holder = new T.Group()
-      holder.add(body, shadow(h * 2.4))
-      scene.add(onSphere(holder, center, R, a, b))
+      const [a, h] = spots[i]
+      const normal = rim(a, 0.3)
+      keepOut.push(normal)
+      standOn(world, R, fit(model.object, h), normal, -a * 0.5)
     })
-    r.render(scene, camera(22, [0, 1.6, 13.5], [0, 0.82, 0]))
+    garden(world, R, 'rock', { count: 46, height: 0.62, keepOut, clear: 0.3 })
+    scene.add(world)
+    r.render(scene, camera(30, [0, 0.9, 12.4], [0, 0.45, 0]))
   },
 
   drifter() {
-    backdrop('#f6d98caa', [
-      g => { g.moveTo(80, 600); g.lineTo(1120, 600) },
-      g => { for (let x = 120; x < 1100; x += 80) { g.moveTo(x, 594); g.lineTo(x, 606) } },
-    ])
     const { r, scene, env } = renderer()
-    const R = 16, center = new T.Vector3(0, -R, 0)
-    scene.add(at(planet('rock', R, env, 192), center))
-    // A turnaround: the same Drifter in four clips, turned a little more each time.
-    const poses = [['idle', 0.4, 0.05], ['walk', 0.35, -0.7], ['wave', 0.45, 0.25], ['look', 1.1, 1.2]]
-    poses.forEach(([clip, t, turn], i) => {
-      const model = createDrifter()
-      model.apply(drifterPose(clip, t, 1))
-      const body = fit(model.object, 2.05)
-      body.rotation.y = turn
-      const holder = new T.Group()
-      holder.add(body, shadow(1.6))
-      scene.add(onSphere(holder, center, R, -0.165 + i * 0.11, 0))
-    })
-    r.render(scene, camera(21, [0, 1.8, 13.5], [0, 1.22, 0]))
+    const R = 1.55
+    const world = planet('rock', R, env)
+    const top = rim(-0.12, 0.2)
+    const model = createDrifter()
+    model.apply(drifterPose('wave', 0.45, 1))
+    standOn(world, R, fit(model.object, 1.9), top, -0.25)
+    const kit = createResidentKit(env)
+    const friend = createClayModel('facet', 1380, kit, baseLook)
+    friend.update({ tuck: 0, shut: 0, peek: 0, shake: 0, walk: 0 }, 0.6, 0.016, 1)
+    const side = rim(0.75, 0.3)
+    standOn(world, R, fit(friend.object, 0.6), side, -0.9)
+    garden(world, R, 'rock', { count: 34, height: 0.55, keepOut: [top, side], clear: 0.36, seed: 3 })
+    scene.add(world)
+    r.render(scene, camera(30, [0, 0.8, 12.4], [0, 0.95, 0]))
   },
 
   robots() {
-    backdrop('#bcd5e3aa', [
-      g => { g.setLineDash([6, 12]); g.ellipse(600, 330, 470, 150, 0, Math.PI * 1.05, Math.PI * 1.95) },
-    ])
     const { r, scene, env } = renderer()
-    const R = 9, center = new T.Vector3(0, -R, 0)
-    scene.add(at(planet('metal', R, env, 192), center))
-    const crew = [['miner', -0.27, 0.05, 1.55, 0.25], ['builder', -0.09, -0.04, 1.4, 0.1], ['gardener', 0.09, -0.04, 1.45, -0.1], ['rigger', 0.27, 0.05, 1.5, -0.25]]
-    for (const [role, a, b, h, turn] of crew) {
+    const R = 1.5
+    const world = planet('metal', R, env)
+    const crew = [['miner', -1.25, 1.05], ['builder', -0.42, 1.0], ['gardener', 0.42, 1.05], ['rigger', 1.25, 1.05]]
+    const keepOut = []
+    for (const [role, a, h] of crew) {
       const model = createRobot[role]()
       model.setState(role === 'gardener' ? 'plant' : 'work')
       model.update(0)
-      const body = fit(model.object, h)
-      body.rotation.y = turn
-      body.position.y += 0.25
-      const holder = new T.Group()
-      holder.add(body, shadow(h * 1.5))
-      scene.add(onSphere(holder, center, R, a, b))
+      const normal = rim(a, 0.3)
+      keepOut.push(normal)
+      standOn(world, R, fit(model.object, h), normal, -a * 0.3, 0.12)
     }
-    r.render(scene, camera(24, [0, 1.9, 12], [0, 1.25, 0]))
+    garden(world, R, 'metal', { count: 34, height: 0.5, keepOut, clear: 0.4, seed: 5 })
+    scene.add(world)
+    r.render(scene, camera(30, [0, 0.7, 11.4], [0, 0.55, 0]))
   },
 
   plants() {
-    backdrop('#cfe4d2aa')
     const { r, scene, env } = renderer()
-    const surfaces = ['rock', 'metal', 'plastic', 'fur', 'ice']
-    const xs = [-4.7, -2.35, 0, 2.35, 4.7]
-    surfaces.forEach((surface, i) => {
-      const radius = 1.05
-      const world = planet(surface, radius, env, 96)
+    // Five planets, each with all three of its plants grown in full.
+    const layout = { rock: [-2.25, 1.75, 0.95], metal: [2.2, 1.85, 0.9], plastic: [0, 0.1, 1.05], fur: [-2.2, -1.9, 0.9], ice: [2.25, -1.8, 0.95] }
+    for (const [surface, [x, y, radius]] of Object.entries(layout)) {
+      const world = planet(surface, radius, env)
       const kinds = surfaceVegetation[surface]
-      const n = 18
-      for (let k = 0; k < n; k++) {
-        const normal = new T.Vector3().setFromSphericalCoords(1, Math.acos(1 - 2 * (k + 0.5) / n), k * 2.39996)
-        const kind = kinds[k % kinds.length]
-        const plant = plantMeshes(kind, stageGrowth[k % 4 === 0 ? 1 : 2])
-        const box = new T.Box3().setFromObject(plant)
-        const size = box.getSize(new T.Vector3())
-        plant.scale.setScalar(0.6 / Math.max(size.x, size.y, size.z) * (0.8 + (k % 3) * 0.15))
-        plant.position.copy(normal).multiplyScalar(radius * 0.99)
-        plant.quaternion.setFromUnitVectors(up, normal)
-        world.add(plant)
-      }
-      world.position.set(xs[i], i % 2 ? -0.35 : 0.3, 0)
-      world.rotation.set(0.35, i * 0.9, 0.1)
+      // The three species stand large across the face; smaller copies cover the rest.
+      const hero = [rim(-0.85, 0.35), rim(0, 0.3), rim(0.85, 0.35)]
+      hero.forEach((normal, i) => standOn(world, radius, plant(kinds[i], radius * 0.85), normal, i * 1.3))
+      garden(world, radius, surface, { count: 24, height: radius * 0.45, keepOut: hero, clear: 0.42, seed: 4 })
+      world.position.set(x, y, 0)
       scene.add(world)
-    })
-    r.render(scene, camera(30, [0, 0.6, 15.4], [0, 0, 0]))
+    }
+    r.render(scene, camera(30, [0, 0.3, 15.6], [0, 0.25, 0]))
   },
 
   async ui() {
-    const g = backdrop('#f6d98caa')
+    const c = document.createElement('canvas')
+    c.width = c.height = SIZE
+    card.append(c)
+    const g = c.getContext('2d')
     const shots = [
-      ['week14_planet_screen', 150, 70, 640, -4],
-      ['week14_system_trains', 520, 210, 560, 3],
-      ['week14_field_card', 80, 380, 470, 2],
-      ['week14_manual_book', 640, 395, 500, -3],
+      ['week14_system_trains', 360, 250, 560, 4],
+      ['week14_planet_screen', 70, 120, 580, -5],
+      ['week14_field_card', 380, 560, 540, 3],
+      ['week14_manual_book', 50, 500, 540, -3],
     ]
     for (const [file, x, y, w, deg] of shots) {
       const img = new Image()
@@ -244,17 +209,16 @@ const covers = {
       g.save()
       g.translate(x + w / 2, y + h / 2)
       g.rotate(deg * Math.PI / 180)
-      g.fillStyle = '#35363230'
-      g.fillRect(-w / 2 + 9, -h / 2 + 11, w, h)
+      g.shadowColor = 'rgba(53,54,50,0.28)'
+      g.shadowBlur = 28
+      g.shadowOffsetY = 12
       g.fillStyle = '#fbfaf6'
-      g.fillRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16)
+      g.fillRect(-w / 2 - 10, -h / 2 - 10, w + 20, h + 20)
+      g.shadowColor = 'transparent'
       g.drawImage(img, -w / 2, -h / 2, w, h)
-      g.strokeStyle = '#353632'
-      g.lineWidth = 3
-      g.strokeRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16)
-      g.fillStyle = '#f0b93ad0'
-      g.rotate(-0.15)
-      g.fillRect(-46, -h / 2 - 22, 92, 28)
+      g.fillStyle = '#f0b93ae0'
+      g.rotate(-0.12)
+      g.fillRect(-52, -h / 2 - 26, 104, 32)
       g.restore()
     }
   },

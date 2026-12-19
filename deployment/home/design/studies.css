@@ -24,13 +24,15 @@ header [aria-current] b { opacity: 1 }
 
 /* Stage and notes. */
 main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 30%); width: min(92%, 1380px); margin: clamp(24px, 5vh, 64px) auto 0; gap: clamp(24px, 4vw, 64px); align-items: center }
-.stage { position: relative; overflow: hidden; border: 2px solid; border-radius: 8px; box-shadow: 5px 6px #353632; background: var(--paper); height: clamp(480px, 72vh, 820px) }
-.model .stage { background: radial-gradient(#35363221 1px, transparent 1.2px) center/22px 22px, radial-gradient(ellipse at 50% 55%, var(--wash), transparent 70%), var(--paper) }
-.model .stage::before { content: ''; position: absolute; inset: 72% 17% 11%; background: radial-gradient(ellipse, #4a40251c, transparent 68%) }
+.stage { position: relative; height: clamp(480px, 74vh, 840px) }
+/* No frame: a soft colour pool sits behind the model, and the canvas fades out at its edges instead of being cut. */
+.model .stage::before { content: ''; position: absolute; inset: 4% 6%; border-radius: 50%; background: radial-gradient(closest-side, var(--wash), #f3f1eb00); pointer-events: none }
+.model .stage > canvas, .model .stage > .poster { -webkit-mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 72% 70% at 50% 50%, #000 62%, transparent 100%) }
+.poster { mix-blend-mode: multiply }
 canvas, .poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: grab }
 canvas:active { cursor: grabbing }
 canvas:focus-visible { outline-offset: -4px }
-.tools { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 5px 8px; border-radius: 999px; border: 1.5px solid var(--line); background: #fbfaf6ed; font-size: 14px }
+.tools { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 5px 6px; border-radius: 999px; background: #fbfaf6e6; box-shadow: 0 4px 16px #3536321f; font-size: 14px }
 .tools span { margin: 0 6px 0 8px; color: var(--ink-soft) }
 .tools button { min-height: 34px; padding: 4px 12px; border-radius: 999px }
 .kicker { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 10px }
@@ -41,10 +43,10 @@ fieldset, legend { padding: 0; border: none; min-width: 0 }
 fieldset { margin-top: 22px }
 legend { font-size: 13px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 9px }
 .choices { flex-wrap: wrap; gap: 8px }
-button { border: 1.6px solid; border-radius: 6px; background: var(--paper); padding: 8px 14px; min-height: 42px; font-weight: 650; box-shadow: 1px 2px var(--ink); transition: background .15s }
-button:not(.zoom):hover { background: #ffe6a3 }
+button { border: 0; border-radius: 999px; background: var(--paper); padding: 8px 16px; min-height: 42px; font-weight: 650; box-shadow: 0 1px 0 #35363214, 0 3px 10px #3536321a; transition: background .15s, translate .15s }
+button:not(.zoom):hover { background: #ffe6a3; translate: 0 -1px }
 button[aria-pressed=true]:not(.zoom), #expand { background: var(--gold) }
-button:active { box-shadow: none; translate: 1px 1px }
+button:active { translate: 0 1px }
 .note { position: relative; margin-top: 24px; padding: 14px 16px 14px 18px; max-width: 40ch; line-height: 1.5; background: var(--paper); border-left: 4px solid var(--gold); border-radius: 0 6px 6px 0; box-shadow: 2px 3px #3536321a }
 .note:empty { display: none }
 #expand { margin-top: 20px }
@@ -53,10 +55,10 @@ input { width: 95%; margin-top: 20px; accent-color: var(--ink) }
 
 /* Game UI: screens as thumbnails. */
 .interface { grid-template-columns: minmax(0, 1fr) minmax(280px, 26%) }
-.interface .stage { height: auto; aspect-ratio: 16/10 }
+.interface .stage { height: auto; aspect-ratio: 16/10; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px -20px #35363266, 0 6px 16px #3536321f; rotate: -1deg }
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
-.shot { display: grid; gap: 6px; padding: 5px 5px 7px; text-align: left; min-height: 0 }
-.shot img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 3px; border: 1px solid var(--line) }
+.shot { display: grid; gap: 6px; padding: 5px 5px 8px; text-align: left; min-height: 0; border-radius: 10px }
+.shot img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 6px }
 .shot span { padding-left: 2px; font-size: 14px }
 .zoom { display: block; padding: 0; border: 0; width: 100%; height: 100%; cursor: zoom-in; box-shadow: none; border-radius: 0 }
 .zoom:active { translate: none }
@@ -69,20 +71,20 @@ dialog img { display: block; margin: 60px auto 0; width: max(100%, 1100px); curs
 /* Below the stage: decisions, prev/next, the other studies. */
 .decisions, .pager, .more { width: min(92%, 1380px); margin: clamp(36px, 6vh, 64px) auto 0 }
 h2 { font: 400 clamp(22px, 2vw, 28px)/1.1 'Black Ops One', sans-serif; margin-bottom: 16px }
-.decisions ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; counter-reset: d }
-.decisions li { counter-increment: d; position: relative; padding: 38px 18px 18px; background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 4px 5px #3536321f; font-weight: 450; line-height: 1.5; text-wrap: pretty }
-.decisions li::before { content: counter(d, decimal-leading-zero); position: absolute; top: -2px; left: 14px; padding: 4px 8px 3px; background: var(--gold); font: 400 13px 'Black Ops One', sans-serif; rotate: -3deg }
-.pager { display: flex; justify-content: space-between; gap: 16px; padding-top: 24px; border-top: 2px dashed #3536324d }
+.decisions ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); counter-reset: d }
+.decisions li { counter-increment: d; font-weight: 450; font-size: 17px; line-height: 1.55; text-wrap: pretty }
+.decisions li::before { content: counter(d, decimal-leading-zero); display: block; margin-bottom: 8px; font: 400 34px/1 'Black Ops One', sans-serif; color: var(--gold); -webkit-text-stroke: 1px #3536322e }
+.pager { display: flex; justify-content: space-between; gap: 16px }
 .pager a { display: grid; gap: 2px; font: 400 clamp(18px, 1.6vw, 22px) 'Black Ops One', sans-serif }
 .pager a[rel=next] { text-align: right }
 .pager small { font: 650 13px Bricolage, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft) }
 .pager a:hover { text-decoration: underline; text-underline-offset: 5px }
-.more-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px }
-.more-card { display: grid; gap: 10px; padding: 6px 6px 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 5px; box-shadow: 3px 4px #3536321f; transition: translate .2s, box-shadow .2s }
-.more-card img { display: block; width: 100%; height: auto; aspect-ratio: 8/5; object-fit: cover; border-radius: 2px }
+.more-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 2vw, 32px) }
+.more-card { display: grid; gap: 4px }
+.more-card img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; transition: translate .3s, rotate .3s }
 .more-card span { display: flex; justify-content: space-between; padding: 0 4px; font: 400 16px 'Black Ops One', sans-serif }
 .more-card i { font: 600 17px Bricolage, sans-serif; font-style: normal }
-.more-card:hover, .more-card:focus-visible { translate: 0 -3px; box-shadow: 4px 6px var(--gold) }
+.more-card:is(:hover, :focus-visible) img { translate: 0 -6px; rotate: -4deg }
 footer { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding: 22px 4vw; background: var(--ink); color: var(--paper); font-weight: 700 }
 body > section:last-of-type { margin-bottom: clamp(40px, 7vh, 80px) }
 footer .play { padding: 10px 20px; border-radius: 999px; background: var(--gold); color: var(--ink) }
@@ -104,7 +106,7 @@ footer .play { padding: 10px 20px; border-radius: 999px; background: var(--gold)
   .tools { bottom: 6px; font-size: 13px; gap: 5px }
   .tools button { font-size: 13px }
   .decisions ol { grid-template-columns: 1fr }
-  .more-row { grid-template-columns: repeat(4, minmax(150px, 1fr)); overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory }
+  .more-row { grid-template-columns: repeat(4, minmax(140px, 1fr)); overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory }
   .more-card { scroll-snap-align: start }
 }
 @media (max-width: 480px) {
@@ -112,6 +114,6 @@ footer .play { padding: 10px 20px; border-radius: 999px; background: var(--gold)
   .tools span { display: none }
 }
 @media (prefers-reduced-motion: reduce) {
-  .more-card, .back span, button { transition: none }
-  .more-card:hover, .back:hover span { translate: none }
+  .more-card img, .back span, button { transition: none }
+  .more-card:is(:hover, :focus-visible) img, .back:hover span, button:hover { translate: none; rotate: none }
 }
