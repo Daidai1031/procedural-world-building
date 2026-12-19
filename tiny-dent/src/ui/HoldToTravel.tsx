@@ -15,7 +15,10 @@ const CIRCUMFERENCE = Math.PI * (RING - STROKE)
 
 // SYS-11: traveling is one press-and-hold on the focused world. Releasing early cancels and resets the ring;
 // nothing changes until the hold completes. The same hold works with Space or Enter while the button has focus.
-export function HoldToTravel({ planets, layout, sphereRef }: { planets: SystemPlanet[]; layout: SystemLayout; sphereRef: RefObject<ProjectSphere | null> }) {
+// `onComplete` replaces the dive when the hold finishes on another world; the design pages use it to let a visitor try the hold
+// without leaving (StudyView.tsx).
+export function HoldToTravel({ planets, layout, sphereRef, onComplete }: { planets: SystemPlanet[]; layout: SystemLayout; sphereRef: RefObject<ProjectSphere | null>
+  onComplete?: (world: SystemPlanet) => void }) {
   const phase = useSystemView(state => state.phase)
   const focus = useSystemView(state => state.focus)
   // The focused world. The player's own world can be focused too: holding on it returns to orbit around it.
@@ -23,6 +26,8 @@ export function HoldToTravel({ planets, layout, sphereRef }: { planets: SystemPl
   const home = !!world?.active
   const homeRef = useRef(home)
   homeRef.current = home
+  const finish = useRef<(() => void) | null>(null)
+  finish.current = world && onComplete ? () => onComplete(world) : null
   const root = useRef<HTMLDivElement>(null)
   const ring = useRef<SVGCircleElement>(null)
   const started = useRef<number | null>(null)
@@ -37,7 +42,7 @@ export function HoldToTravel({ planets, layout, sphereRef }: { planets: SystemPl
     if (started.current === null) return
     const progress = holdProgress(performance.now() - started.current, tuning.system.holdMs)
     ring.current?.setAttribute('stroke-dashoffset', String(CIRCUMFERENCE * (1 - progress)))
-    if (progress >= 1) { reset(); if (homeRef.current) closeSystem(); else startDive(); return }
+    if (progress >= 1) { reset(); if (homeRef.current) closeSystem(); else if (finish.current) finish.current(); else startDive(); return }
     frame.current = window.requestAnimationFrame(step)
   }, [reset])
   const begin = useCallback(() => {

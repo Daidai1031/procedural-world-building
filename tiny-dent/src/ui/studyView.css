@@ -8,3 +8,11 @@ main[data-study="card"] { zoom: 1.3; }
 main[data-study="card"] .field-card { align-self: center; justify-self: center; }
 /* The handbook is a modal dialog in the game; in the frame it is the whole content, so no dimmed backdrop behind it. */
 body:has(main[data-study="handbook"]) .rm-dialog::backdrop { background: transparent; }
+main[data-study="encounter"], main[data-study="system"] { display: block; position: relative; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; }
+main[data-study="system"] .world-canvas { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
+main[data-study="encounter"] .speech-card { max-width: min(300px, 44vw); min-width: 220px; }
+/* In a narrow frame the focus card, the arrival note and the Trains panel cannot all fit: Trains steps aside while a world is focused. */
+@media (max-width: 1100px) {
+  main[data-study="system"] .logistics-panel { zoom: .8; }
+  main[data-study="system"]:has(.system-card) .logistics-panel { display: none; }
+}
