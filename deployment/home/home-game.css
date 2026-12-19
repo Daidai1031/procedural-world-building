@@ -134,17 +134,30 @@ body { font-family: var(--font-ui); }
 .field-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0 26px; }
 .field-links a, .field-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: underline; text-decoration-color: var(--dash); text-underline-offset: 5px; }
 .field-links a:hover, .field-link:hover { text-decoration-color: var(--gold); text-decoration-thickness: 3px; }
+/* "Read more" links: quiet, right-aligned, like a pointer to further documents. */
+.field-links-more { justify-content: flex-end; font-weight: 450; font-size: 15px; }
+.field-links-more a { color: var(--ink-soft); opacity: .8; }
+.field-links-more a:hover { color: inherit; opacity: 1; }
 .bd-boards button { font-weight: 450; font-size: 15px; }
 .bd-boards strong { font-size: clamp(17px, 1.65vw, 21px); }
 .bd-video { scroll-margin-block: 12px; }
-.study-link { margin-top: 26px; padding: 24px 28px; display: flex; justify-content: space-between; align-items: center; gap: 22px; border-block: 2px dashed var(--dash); background: var(--card); }
-.study-link strong { display: block; font: 400 clamp(22px, 2vw, 28px)/1.2 var(--font-title); margin-bottom: 6px; }
-.study-link > span > span, .study p { color: var(--ink-soft); font: 450 16px/1.45 var(--font-ui); }
-.study-link b { white-space: nowrap; font: 650 17px var(--font-ui); padding: 9px 17px; background: var(--gold); color: var(--gold-ink); transform: rotate(-2deg); }
-.study-link:hover { border-color: var(--ink); }
+.study p { color: var(--ink-soft); font: 450 16px/1.45 var(--font-ui); }
 .field-section, .behind-game, .statements { padding: clamp(44px, 6vw, 84px) 0; border-top: 1px solid var(--line); }
 .section-head { display: block; margin-bottom: clamp(22px, 3vw, 36px); }
 .section-head .eyebrow { margin-bottom: 10px; }
+/* How it works: the call to action sits to the right of the title, as a handwritten note and arrow pointing at the button. */
+.seed-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 18px 36px; }
+.seed-cta { display: flex; align-items: center; gap: 4px; font-family: 'Segoe Print', 'Bradley Hand', 'Marker Felt', 'Chalkboard SE', 'Comic Sans MS', cursive; }
+.seed-note { max-width: 14em; margin: 0; color: #c98a0a; font-size: clamp(13px, 1.05vw, 15px); font-weight: 700; line-height: 1.3; text-align: right; rotate: -3deg; text-wrap: balance; }
+.seed-arrow { flex: none; width: 62px; height: 31px; fill: none; stroke: #c98a0a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; translate: 0 4px; }
+.seed-cta .crayon-btn { flex: none; }
+/* On wide screens the note hangs in the page margin to the right of the button, with the arrow pointing back at it. */
+@media (min-width: 1720px) {
+  .seed-cta { position: relative; }
+  .seed-arrow, .seed-note { position: absolute; top: 50%; }
+  .seed-arrow { left: calc(100% + 8px); scale: -1 1; translate: 0 -50%; }
+  .seed-note { left: calc(100% + 74px); width: 11em; text-align: left; translate: 0 -50%; }
+}
 .section-head h2, .behind-game .section-head h2 { font: 400 clamp(30px, 4vw, 50px)/1.08 var(--font-title); }
 /* Design process: five studies, always one row, no frames. Each cover is a cut-out render that bleeds past its column.
    Below 760px the row scrolls sideways with snap points. */
@@ -154,7 +167,6 @@ body { font-family: var(--font-ui); }
 .study-num { display: block; margin: 0 0 4px; color: var(--ink-soft); font: 400 13px/1 var(--font-title); letter-spacing: .06em; }
 .study-num::after { content: ''; display: inline-block; width: 22px; height: 3px; margin: 0 0 3px 8px; vertical-align: middle; background: var(--gold); border-radius: 2px; transition: width .25s var(--spring); }
 .study h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin: 0 0 5px; font: 400 clamp(15px, 1.4vw, 21px)/1.12 var(--font-title); }
-.study h3 span { font: 600 18px var(--font-ui); transition: translate .2s var(--spring); }
 .study p { margin: 0; color: var(--ink-soft); font: 450 clamp(13px, 1vw, 15px)/1.35 var(--font-ui); text-wrap: pretty; }
 .study-text { order: 2; }
 .study:is(:hover,:focus-visible) img { translate: 0 -8px; rotate: -4deg; }
@@ -169,10 +181,10 @@ body { font-family: var(--font-ui); }
 .build-pair figcaption { padding: 12px 6px 5px; font-weight: 600; }
 .st-card { font-weight: 400; font-size: 15px; overflow-wrap: anywhere; min-width: 0; }
 .st-sources { margin: 6px 0 10px; font-size: 14px; }
-@media (max-width: 980px) {
-  .study h3 span { display: none; }
-}
 @media (max-width: 760px) {
+  .seed-cta { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .seed-note { text-align: left; rotate: -2deg; }
+  .seed-arrow { rotate: 62deg; margin-left: 14px; translate: 0; }
   :root { --header: 68px; }
   .brand span { display: none; }
   .header-inner { gap: 6px; width: calc(100% - 24px); }
@@ -183,8 +195,6 @@ body { font-family: var(--font-ui); }
   .hero-inner { min-height: 0; padding-bottom: 30px; }
   .hero-description { max-width: 36ch; }
   .field-links { gap: 0 18px; font-size: 15px; }
-  .study-link { padding: 18px 12px; gap: 12px; }
-  .study-link b { padding: 7px 10px; font-size: 15px; }
   .study-grid { grid-template-columns: repeat(5, minmax(172px, 1fr)); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px;
     margin: -6px -16px 18px; padding: 0 16px 14px; scrollbar-width: thin; }
   .study img { width: 100%; margin: 0 0 -4%; }
@@ -210,7 +220,7 @@ body { font-family: var(--font-ui); }
 }
 @media (prefers-reduced-motion: reduce) {
   .study img, .study-num::after, .crayon-btn, .bd-boards button { transition: none; }
-  .study:is(:hover,:focus-visible) img, .study:is(:hover,:focus-visible) h3 span, .bd-boards button:hover, .crayon-btn:hover { translate: none; scale: none; rotate: none; }
+  .study:is(:hover,:focus-visible) img, .bd-boards button:hover, .crayon-btn:hover { translate: none; scale: none; rotate: none; }
 }
 @media (min-width: 561px) and (max-width: 860px) {
   .hero-inner { min-height: 0; padding-bottom: 26px; }

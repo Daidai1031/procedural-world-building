@@ -60,9 +60,13 @@
 
     <section id="behind" class="behind-game" aria-labelledby="behind-title">
       <div class="wrap">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow">World systems</p>
-          <h2 id="behind-title">How it works</h2>
+        <div class="section-head seed-head" data-reveal>
+          <div><p class="eyebrow">World systems</p><h2 id="behind-title">How it works</h2></div>
+          <div class="seed-cta">
+            <p class="seed-note">Change the seed and see where the crew digs, levels and plants.</p>
+            <svg class="seed-arrow" viewBox="0 0 120 60" aria-hidden="true" focusable="false"><path d="M4 34 Q 56 4, 104 26"/><path d="M94.9 14.1 L104 26 L89 26.9"/></svg>
+            <a class="crayon-btn sm" href="/world-systems/"><span>From Seed to Habitat <span aria-hidden="true">→</span></span></a>
+          </div>
         </div>
         <div class="bd-player" data-reveal>
           <div class="bd-screen"><video class="bd-video" controls muted loop playsinline preload="metadata" poster="/videos/breakdown-poster.jpg" aria-label="Technical breakdown: four parts of how DENT makes a world"><source src="/videos/breakdown.mp4" type="video/mp4"><source src="/videos/breakdown.webm" type="video/webm"></video></div>
@@ -72,16 +76,12 @@
             <li><button type="button" data-start="66.07"><span class="bd-num">03</span><strong>Residents respond</strong><span>What makes a resident move?</span></button></li>
             <li><button type="button" data-start="87.67"><span class="bd-num">04</span><strong>Five worlds</strong><span>Same rules, different outcomes.</span></button></li>
           </ol>
-          <nav class="field-links" aria-label="Technical details">
+          <nav class="field-links field-links-more" aria-label="Technical details">
             <a href="/game/cinematic/?view=breakdown">Full demo with sound →</a>
             <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/procedural-systems.md">Algorithms →</a>
             <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/debug-layers.md">Debug layers →</a>
           </nav>
         </div>
-        <a class="study-link" href="/world-systems/">
-          <span><strong>From Seed to Habitat</strong><span>Change the seed and see where the crew digs, levels and plants.</span></span>
-          <b>Try it <span aria-hidden="true">→</span></b>
-        </a>
       </div>
     </section>
 
@@ -91,28 +91,28 @@
         <div class="study-grid">
           <a class="study creatures-clay" href="/design/creatures-clay.html">
             <img loading="lazy" decoding="async" src="/design/cards/residents.webp" alt="" width="800" height="800">
-            <div class="study-text"><span class="study-num" aria-hidden="true">01</span><h3>Residents <span aria-hidden="true">→</span></h3><p>Five clay species, one per planet</p></div>
+            <div class="study-text"><span class="study-num" aria-hidden="true">01</span><h3>Residents</h3><p>Five clay species, one per planet</p></div>
           </a>
           <a class="study drifter-rig-nodes" href="/design/drifter-rig-nodes.html">
             <img loading="lazy" decoding="async" src="/design/cards/drifter.webp" alt="" width="800" height="800">
-            <div class="study-text"><span class="study-num" aria-hidden="true">02</span><h3>Drifter <span aria-hidden="true">→</span></h3><p>A rigged turnaround, eight motions</p></div>
+            <div class="study-text"><span class="study-num" aria-hidden="true">02</span><h3>Drifter</h3><p>A rigged turnaround, eight motions</p></div>
           </a>
           <a class="study robot-design-choices" href="/design/robot-design-choices.html">
             <img loading="lazy" decoding="async" src="/design/cards/robots.webp" alt="" width="800" height="800">
-            <div class="study-text"><span class="study-num" aria-hidden="true">03</span><h3>Robots <span aria-hidden="true">→</span></h3><p>Four roles told apart by silhouette</p></div>
+            <div class="study-text"><span class="study-num" aria-hidden="true">03</span><h3>Robots</h3><p>Four roles told apart by silhouette</p></div>
           </a>
           <a class="study vegetation-preview" href="/design/vegetation-preview.html">
             <img loading="lazy" decoding="async" src="/design/cards/plants.webp" alt="" width="800" height="800">
-            <div class="study-text"><span class="study-num" aria-hidden="true">04</span><h3>Materials & Plants <span aria-hidden="true">→</span></h3><p>Five surfaces, fifteen plants</p></div>
+            <div class="study-text"><span class="study-num" aria-hidden="true">04</span><h3>Materials & Plants</h3><p>Five surfaces, fifteen plants</p></div>
           </a>
           <a class="study sidebar-redesign-preview" href="/design/sidebar-redesign-preview.html">
             <img loading="lazy" decoding="async" src="/design/cards/ui.webp" alt="" width="800" height="800">
-            <div class="study-text"><span class="study-num" aria-hidden="true">05</span><h3>Game UI <span aria-hidden="true">→</span></h3><p>Paper, stamps and one close button</p></div>
+            <div class="study-text"><span class="study-num" aria-hidden="true">05</span><h3>Game UI</h3><p>Paper, stamps and one close button</p></div>
           </a>
         </div>
-        <nav class="field-links" aria-label="Design notes">
+        <nav class="field-links field-links-more" aria-label="Design notes">
           <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/design-process.md">Design notes →</a>
-          <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/docs/hardware/physical-console.md">Controller →</a>
+          <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/docs/decisions.md">Decisions →</a>
         </nav>
       </div>
     </section>
@@ -125,7 +125,7 @@
           <figure><img loading="lazy" src="/images/week06_milestone_m1.jpg" alt="An early terrain and detector experiment"><figcaption>Week 6 · First prototype</figcaption></figure>
           <figure><img loading="lazy" src="/images/week14_planet_screen.jpg" alt="The crew reshaping an inhabited planet"><figcaption>Week 14 · Tiny Dent</figcaption></figure>
         </div>
-        <div class="field-links">
+        <div class="field-links field-links-more">
           <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/learning-journey.md">Read my story →</a>
           <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/development-journal.md">Weekly builds →</a>
           <a href="/guidebook/">Interactive guidebook →</a>
