@@ -24,17 +24,17 @@ const pages = [
     ['Rock keeps green trees, shrubs and wildflowers. Metal grows tin caps, coil grass and spark trees.',
       'Plastic grows brick trees, straw reeds and cap blooms. Fur grows edelweiss, puff balls and felt bushes.',
       'Ice grows frost ferns and prism blooms, and its penitentes lean towards the star.']],
-  ['sidebar-redesign-preview', 'Game UI', 'week14_manual_book', 'ui', '#f6e3b0',
-    'Paper and stamps. The interface borrows from a field handbook so it feels like part of the world, not a layer on top of it.',
+  ['sidebar-redesign-preview', 'Game UI', '', 'ui', '#f6e3b0',
+    'Paper and stamps. The interface borrows from a field handbook so it feels like part of the world, not a layer on top of it. What you see here is the game’s own interface, running live.',
     ['Controls sit at the edges so the planet stays in view.',
       'Fewer words: an icon and a few labels, never a paragraph.',
       'One close button, the same X, on every panel.']],
 ]
+// The Game UI study frames the game itself (tiny-dent/src/ui/StudyView.tsx): [view, label, note]
 const screens = [
-  ['week14_manual_book', 'Handbook', 'A portrait and three traits introduce each resident.'],
-  ['week14_planet_screen', 'Planet', 'The controls sit at the edges so the planet stays in view.'],
-  ['week14_field_card', 'Field card', 'A small card keeps local details next to the action.'],
-  ['week14_system_trains', 'Routes', 'Colored lines connect planets across the system.'],
+  ['handbook', 'Handbook', 'A portrait and a few traits introduce each resident. Turn the pages from the tabs on its edge.'],
+  ['planet', 'Crew and planet', 'Crew on the left, the planet board on the right. The planet itself stays in the middle, out of the way.'],
+  ['card', 'Field card', 'A small card keeps local details next to the action. Close it with the same X as every other panel.'],
 ]
 
 const pad = n => String(n).padStart(2, '0')
@@ -44,7 +44,7 @@ export async function assembleDesign(root, output) {
   const design = path.join(output, 'design')
   await mkdir(images, { recursive: true })
   await mkdir(design, { recursive: true })
-  for (const name of ['week06_milestone_m1', ...screens.map(s => s[0])]) {
+  for (const name of ['week06_milestone_m1', 'week14_planet_screen']) {
     await cp(path.join(root, 'docs/media/weekly', name + '.jpg'), path.join(images, name + '.jpg'))
   }
   for (const [index, [id, title, poster, , wash, lead, decisions]] of pages.entries()) {
@@ -53,8 +53,8 @@ export async function assembleDesign(root, output) {
     const next = pages[(index + 1) % pages.length]
     const nav = pages.map(([slug, label], i) =>
       `<a href="/design/${slug}.html"${slug === id ? ' aria-current="page"' : ''}><b>${pad(i + 1)}</b> ${label}</a>`).join('')
-    const screenButtons = screens.map(([file, label, note], i) =>
-      `<button class="shot" data-file="${file}" data-note="${note}" aria-pressed="${!i}"><img src="/images/${file}.jpg" alt="" loading="lazy"><span>${label}</span></button>`).join('')
+    const screenButtons = screens.map(([view, label, note], i) =>
+      `<button type="button" role="radio" aria-checked="${!i}" data-view="${view}"><i class="dot" aria-hidden="true"></i><span class="name">${label}</span><small>${note}</small></button>`).join('')
     const more = pages.filter(([slug]) => slug !== id).map(([slug, label, , card]) =>
       `<a class="more-card" href="/design/${slug}.html"><img src="/design/cards/${card}.webp" alt="" loading="lazy" width="800" height="800"><span>${label} <i aria-hidden="true">→</i></span></a>`).join('')
     const html = `<!doctype html>
@@ -73,7 +73,7 @@ export async function assembleDesign(root, output) {
 </header>
 <main class="${ui ? 'interface' : 'model'}">
   <section class="stage" aria-label="${title} preview">
-    ${ui ? `<button class="zoom" aria-label="Enlarge handbook" aria-haspopup="dialog"><img src="/images/${poster}.jpg" alt="Tiny Dent handbook"></button>` :
+    ${ui ? `<iframe class="frame" src="/game/?ui=${screens[0][0]}" title="The game's own interface" loading="lazy"></iframe>` :
       `<img class="poster" src="/design/${poster}.webp" alt="${title}">
     <canvas hidden aria-label="Rotate model with arrow keys" tabindex="0"></canvas>
     <div class="tools" hidden><span>Drag to rotate</span><button id="reset">Reset view</button></div>`}
@@ -82,9 +82,8 @@ export async function assembleDesign(root, output) {
     <p class="kicker">Design study <b>${pad(index + 1)}</b> / ${pad(pages.length)}</p>
     <h1>${title}</h1>
     <p class="lead">${lead}</p>
-    <div id="options">${ui ? `<fieldset><legend>Screen</legend><div class="choices shots">${screenButtons}</div></fieldset>` : ''}</div>
-    <p class="note" aria-live="polite">${ui ? screens[0][2] : ''}</p>
-    ${ui ? '<button id="expand">Enlarge</button>' : '<a hidden id="fallback" href="/game/">Play Tiny Dent →</a>'}
+    <div id="options">${ui ? `<fieldset><legend>Screen</legend><div class="pick" role="radiogroup" aria-label="Screen">${screenButtons}</div></fieldset>` : ''}</div>
+    ${ui ? '<a class="open-game" href="/game/">Play Tiny Dent →</a>' : '<a hidden id="fallback" href="/game/">Play Tiny Dent →</a>'}
   </aside>
 </main>
 <section class="decisions" aria-labelledby="decisions-title">

@@ -8,7 +8,7 @@ body { min-height: 100svh; display: flex; flex-direction: column }
 button, a, input { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation }
 a { text-decoration: none }
 :focus-visible { outline: 3px solid #2981ac; outline-offset: 3px }
-nav, .choices, .tools { display: flex; align-items: center; gap: 8px }
+nav, .tools { display: flex; align-items: center; gap: 8px }
 
 /* Top bar: back to the home section, then the five studies as numbered tabs. */
 header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--ink); color: var(--paper); padding: 10px 4vw; font-weight: 700 }
@@ -40,33 +40,50 @@ canvas:focus-visible { outline-offset: -4px }
 h1 { font: 400 clamp(34px, 3.6vw, 56px)/1.04 'Black Ops One', sans-serif; margin-bottom: 16px; text-wrap: balance }
 .lead { font-weight: 450; font-size: 17px; line-height: 1.5; color: var(--ink-soft); max-width: 40ch; margin-bottom: 6px; text-wrap: pretty }
 fieldset, legend { padding: 0; border: none; min-width: 0 }
-fieldset { margin-top: 22px }
-legend { font-size: 13px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 9px }
-.choices { flex-wrap: wrap; gap: 8px }
+fieldset { margin-top: 24px }
+legend { font-size: 12px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px }
 button { border: 0; border-radius: 999px; background: var(--paper); padding: 8px 16px; min-height: 42px; font-weight: 650; box-shadow: 0 1px 0 #35363214, 0 3px 10px #3536321a; transition: background .15s, translate .15s }
-button:not(.zoom):hover { background: #ffe6a3; translate: 0 -1px }
-button[aria-pressed=true]:not(.zoom), #expand { background: var(--gold) }
+button:hover { background: #ffe6a3; translate: 0 -1px }
 button:active { translate: 0 1px }
-.note { position: relative; margin-top: 24px; padding: 14px 16px 14px 18px; max-width: 40ch; line-height: 1.5; background: var(--paper); border-left: 4px solid var(--gold); border-radius: 0 6px 6px 0; box-shadow: 2px 3px #3536321a }
-.note:empty { display: none }
-#expand { margin-top: 20px }
-#fallback { display: inline-block; margin-top: 20px; font-weight: 700; text-decoration: underline }
-input { width: 95%; margin-top: 20px; accent-color: var(--ink) }
+.open-game, #fallback { display: inline-block; margin-top: 24px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px }
 
-/* Game UI: screens as thumbnails. */
-.interface { grid-template-columns: minmax(0, 1fr) minmax(280px, 26%) }
-.interface .stage { height: auto; aspect-ratio: 16/10; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px -20px #35363266, 0 6px 16px #3536321f; rotate: -1deg }
-.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
-.shot { display: grid; gap: 6px; padding: 5px 5px 8px; text-align: left; min-height: 0; border-radius: 10px }
-.shot img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 6px }
-.shot span { padding-left: 2px; font-size: 14px }
-.zoom { display: block; padding: 0; border: 0; width: 100%; height: 100%; cursor: zoom-in; box-shadow: none; border-radius: 0 }
-.zoom:active { translate: none }
-.zoom img { display: block; width: 100%; height: 100%; object-fit: contain }
-body:has(dialog[open]) { overflow: hidden }
-dialog { background: var(--ink); width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: 0; overscroll-behavior: contain }
-dialog button { position: fixed; top: 8px; right: 12px; background: var(--gold) }
-dialog img { display: block; margin: 60px auto 0; width: max(100%, 1100px); cursor: zoom-out }
+/* Controls come in three kinds so every study reads the same way: a list to choose the subject, a segmented line for a
+   variant or a one-shot action, and a player for anything that moves over time. */
+.pick { display: grid; gap: 2px }
+.pick button { display: grid; grid-template-columns: 12px 1fr; column-gap: 12px; align-items: baseline; min-height: 40px; padding: 8px 12px; border-radius: 10px; background: transparent; box-shadow: none; text-align: left }
+.pick button:hover { background: #ffffff99; translate: none }
+.pick .dot { width: 10px; height: 10px; border: 2px solid var(--ink-soft); border-radius: 50%; translate: 0 1px }
+.pick small { display: none; grid-column: 2; margin-top: 4px; color: var(--ink-soft); font-size: 14px; font-weight: 450; line-height: 1.45; text-wrap: pretty }
+.pick [aria-checked=true] { background: var(--paper); box-shadow: 0 1px 0 #35363214, 0 4px 12px #3536321a }
+.pick [aria-checked=true] .dot { border-color: var(--ink); background: var(--gold) }
+.pick [aria-checked=true] small { display: block }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #35363212 }
+.seg button { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 5px 8px; background: transparent; box-shadow: none; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.seg button:hover { background: #ffffffb3; translate: none }
+.seg [aria-checked=true] { background: var(--gold); color: var(--ink) }
+.seg [aria-checked=true]:hover { background: var(--gold) }
+.player { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: start }
+.play { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--gold); box-shadow: 0 1px 0 #35363233, 0 4px 12px #3536322e }
+.play:hover { background: #f5c352 }
+.play svg { width: 20px; height: 20px; fill: var(--ink) }
+.track { position: relative; height: 44px }
+.track input { position: absolute; inset: 0 0 auto; width: 100%; height: 44px; margin: 0; accent-color: var(--ink); background: none; -webkit-appearance: none; appearance: none }
+.track input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--gold) calc(var(--p, 0) * 100%), #35363224 0) }
+.track input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--gold) calc(var(--p, 0) * 100%), #35363224 0) }
+.track input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper) }
+.track input::-moz-range-thumb { width: 12px; height: 12px; border: 3px solid var(--ink); border-radius: 50%; background: var(--paper) }
+.stop { position: absolute; top: 24px; left: calc(var(--at) * 100%); translate: -50% 0; min-height: 0; padding: 4px 4px; border-radius: 6px; background: transparent; box-shadow: none; color: var(--ink-soft); font-size: 13px; font-weight: 650 }
+.stop[data-edge=end] { translate: -100% 0 }
+.stop[data-edge=start] { translate: 0 0 }
+.stop:hover { background: #ffffff99; translate: -50% 0 }
+.stop[data-edge=end]:hover { translate: -100% 0 }
+.stop[aria-current] { color: var(--ink) }
+.stop[aria-current]::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--gold); border: 1.5px solid var(--ink) }
+
+/* Game UI: the game's own interface, framed. The stage is the paper the panels sit on, so there is no box around it. */
+.interface { grid-template-columns: minmax(0, 1fr) minmax(280px, 30%) }
+.interface .stage { height: clamp(520px, 74vh, 760px) }
+.frame { display: block; width: 100%; height: 100%; border: 0; background: transparent }
 
 /* Below the stage: decisions, prev/next, the other studies. */
 .decisions, .pager, .more { width: min(92%, 1380px); margin: clamp(36px, 6vh, 64px) auto 0 }
@@ -101,8 +118,6 @@ footer .play { padding: 10px 20px; border-radius: 999px; background: var(--gold)
   h1 { font-size: 32px; margin-bottom: 12px }
   .lead { font-size: 16px; max-width: 60ch }
   button { font-size: 15px; padding: 7px 11px }
-  .shots { grid-template-columns: repeat(4, minmax(0, 1fr)) }
-  .note { max-width: none }
   .tools { bottom: 6px; font-size: 13px; gap: 5px }
   .tools button { font-size: 13px }
   .decisions ol { grid-template-columns: 1fr }
@@ -110,7 +125,6 @@ footer .play { padding: 10px 20px; border-radius: 999px; background: var(--gold)
   .more-card { scroll-snap-align: start }
 }
 @media (max-width: 480px) {
-  .shots { grid-template-columns: 1fr 1fr }
   .tools span { display: none }
 }
 @media (prefers-reduced-motion: reduce) {
