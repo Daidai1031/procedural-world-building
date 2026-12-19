@@ -14,8 +14,8 @@ document.body.append(viewer)
 for (const button of choices) button.onclick = () => {
   choices.forEach(item => item.setAttribute('aria-pressed', String(item === button)))
   image.src = '/images/' + button.dataset.file + '.jpg'
-  image.alt = 'Tiny Dent ' + button.textContent
-  document.querySelector('aside p').textContent = button.dataset.note
+  image.alt = 'Tiny Dent ' + button.textContent.trim()
+  document.querySelector('aside .note').textContent = button.dataset.note
   zoom.setAttribute('aria-label', 'Enlarge ' + image.alt)
 }
 zoom.onclick = expand.onclick = () => {

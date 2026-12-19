@@ -14,7 +14,7 @@ const $ = selector => document.querySelector(selector)
 const stage = $('.stage')
 const canvas = $('canvas')
 const options = $('#options')
-const note = $('aside p')
+const note = $('aside .note')
 const cap = s => s[0].toUpperCase() + s.slice(1)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 

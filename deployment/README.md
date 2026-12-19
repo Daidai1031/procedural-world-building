@@ -19,7 +19,8 @@ the game's fonts (Black Ops One, Bricolage Grotesque, Audiowide, Outfit) into `h
 The homepage links to the film, the playable game and three sections.
 
 - **Systems** shows the four recorded chapters and links to the interactive study, algorithms and debug layers.
-- **Design** opens five studies built by `assemble-design.mjs`. The first four use game models through `home-scene/board-engine.js`. The UI viewer uses gameplay captures from `docs/media/weekly`. The old prototypes stay in `tiny-dent/docs/boards` for reference.
+- **Design** shows five cover cards in one row (a sideways-scrolling row on phones) and opens five studies built by `assemble-design.mjs`. Each study page has a lead, the interactive stage, three design decisions, previous/next links and the other studies.
+  The covers in `home/design/cards/` are rendered from the game's models by `render-posters.mjs` (see the comment at its top); re-run it after the models change. The first four use game models through `home-scene/board-engine.js`. The UI viewer uses gameplay captures from `docs/media/weekly`. The old prototypes stay in `tiny-dent/docs/boards` for reference.
 - **Journey** compares Weeks 6 and 14 and links to the learning journal, weekly builds and guidebook.
 
 The homepage only loads videos and stills for the previews. Edit source files rather than the generated copies under `public/`.
