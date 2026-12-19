@@ -14,6 +14,6 @@ export default {
     emptyOutDir: true,
     rolldownOptions: { output: { minify: true } },
     // HOME_CAPTURE=1 also builds the planet loop on its own, for rendering the hero video (see home-scene/planet.js).
-    lib: { entry: { home: fileURLToPath(new URL('./main.js', import.meta.url)), 'world-systems': fileURLToPath(new URL('./world-systems.js', import.meta.url)), ...(process.env.HOME_CAPTURE ? { 'planet-capture': fileURLToPath(new URL('./planet.js', import.meta.url)) } : {}) }, formats: ['es'], fileName: (_format, name) => `${name}.js` },
+    lib: { entry: { 'board-engine': fileURLToPath(new URL('./board-engine.js', import.meta.url)), home: fileURLToPath(new URL('./main.js', import.meta.url)), 'world-systems': fileURLToPath(new URL('./world-systems.js', import.meta.url)), ...(process.env.HOME_CAPTURE ? { 'planet-capture': fileURLToPath(new URL('./planet.js', import.meta.url)) } : {}) }, formats: ['es'], fileName: (_format, name) => `${name}.js` },
   },
 }

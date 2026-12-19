@@ -14,35 +14,17 @@ Its deterministic replay model lives in `tiny-dent/src/chapters/habitatReplay.ts
 See `tiny-dent/docs/briefs/world-systems-implementation.md` for source tracing, model boundaries and repeatable review configurations.
 The script source is in `home-scene/`; the shared build bundles it into
 `home/scene/home.js` using the game's installed Three.js and Vite dependencies, and copies
-the game's fonts (Audiowide, Outfit, Bricolage Grotesque) into `home/scene/fonts/`.
+the game's fonts (Black Ops One, Bricolage Grotesque, Audiowide, Outfit) into `home/scene/fonts/`.
 
-The field crew section renders the game's actual Drifter model with orbit controls,
-animation selection, pause/play and joint markers. It initializes near the viewport
-and stops drawing offscreen; reduced motion starts paused. A link opens the full rig inspector.
-The README keeps the static character reference image.
-The build copies `docs/media/design/drifter_rig_viewer.webp` to `/images/roledesign.webp` and
-`tiny-dent/docs/boards/drifter-rig-nodes.html` to `/design/drifter-rig-nodes.html`.
-It also copies `tiny-dent/docs/boards/robot-design-choices.html` (the English robot design board, linked from the field crew section) to `/design/robot-design-choices.html`.
-Edit the original assets; the assembled copies are regenerated on each build.
+The homepage links to the film, the playable game and three sections.
 
-- `planet.js`: the hero loop. It imports the game's own `PlanetWorld`, terrain material,
-  atmosphere, robots, surface models and residents. Each 32-second loop (sol 0 to 1380)
-  the Miner, Builder and Gardener dig mineral deposits, level pads, raise antennas and plant
-  lichen, while the planet's native species peeks out of its burrows; the next loop moves to
-  another seed (`SEEDS`). As in the game the planet stays still and the camera orbits.
-  Loading the next planet blocks for roughly 0.2-0.4 s while the canvas is faded out.
-  `?t=<seconds>` renders a fast-forwarded still and `?seed=<seed>` pins one planet, for
-  screenshots; reduced motion shows a still at 70% of a loop.
-- `residents.js`: exactly five resident profile cards from `src/content/residentGuide.ts`,
-  using the authored clay models, material habitats, personalities and signature actions.
-  One shared renderer draws the visible portraits; hover, tap or keyboard focus plays each
-  signature action. Retired species and legacy native-planet profiles are excluded.
-- `page.js`: fade-in of sections as they enter the viewport and the current-section marker.
+- **Systems** shows the four recorded chapters and links to the interactive study, algorithms and debug layers.
+- **Design** links to five HTML studies and the controller notes. `assemble-design.mjs` publishes the boards from `tiny-dent/docs/boards/` and photos from `docs/media/`. Residents and plants load the game's Three.js through `/scene/board-engine.js` on demand. The originals stay standalone.
+- **Journey** compares Weeks 6 and 14 and links to the learning journal, weekly builds and guidebook.
 
-`home/images/planet-still.png` is the fallback when WebGL is unavailable. `home/favicon.svg`
-(also the header logo) is the game's default Facet Pebble resident, rendered once with the
-game's own renderer and lights, smoothly cropped and downsized (no pixelation) onto a dark
-circle; the game keeps its own shovel favicon. Each Vite application builds independently.
+The homepage only loads videos and stills for the previews. Edit source files rather than the generated copies under `public/`.
+
+Each Vite application builds independently.
 `build.mjs` assembles all three into the generated `deployment/public/` directory.
 Guidebook uses Vite base and BrowserRouter basename `/guidebook/`; Game uses
 `/game/`. Old `/lesson/:lesson` and `/lesson/:lesson/:step` links redirect to

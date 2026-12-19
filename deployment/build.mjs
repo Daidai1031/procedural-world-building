@@ -1,3 +1,4 @@
+import { assembleDesign } from './assemble-design.mjs'
 import { cp, lstat, mkdir, readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -56,10 +57,8 @@ const existing = await lstat(output).catch(error => {
 if (existing?.isSymbolicLink()) throw new Error('Deployment output must not be a symbolic link')
 await rm(output, { recursive: true, force: true })
 await cp(home, output, { recursive: true })
-await mkdir(path.join(output, 'design'), { recursive: true })
+await assembleDesign(root, output)
 await cp(path.join(root, 'docs/media/design/drifter_rig_viewer.webp'), path.join(output, 'images/roledesign.webp'))
-await cp(path.join(game, 'docs/boards/drifter-rig-nodes.html'), path.join(output, 'design/drifter-rig-nodes.html'))
-await cp(path.join(game, 'docs/boards/robot-design-choices.html'), path.join(output, 'design/robot-design-choices.html'))
 await cp(path.join(guidebook, 'dist'), path.join(output, 'guidebook'), { recursive: true })
 await cp(path.join(game, 'dist'), path.join(output, 'game'), { recursive: true })
 console.log('Assembled deployment/public: home at /, guidebook at /guidebook/, game at /game/, cinematic at /game/cinematic/')

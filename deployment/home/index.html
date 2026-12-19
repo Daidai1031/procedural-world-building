@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Land on small procedural planets, reshape them with a crew of robots, and see how the creatures that live there respond.">
+  <meta name="description" content="Reshape a tiny planet with a crew of robots. See how the residents respond.">
   <meta name="theme-color" content="#f3f1eb">
   <title>Tiny Dent · Procedural World Building</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -33,46 +33,103 @@
   <header class="site-header">
     <div class="header-inner wrap">
       <a class="brand" href="/" aria-label="Tiny Dent, home"><img class="brand-mark" src="/favicon.svg" alt="" width="36" height="36"><span><b>Tiny Dent</b></span></a>
-      <nav class="app-nav" aria-label="Applications"><a class="nav-play crayon-btn sm" href="/game/"><span>Play DENT <span aria-hidden="true">&#8599;</span></span></a></nav>
+      <nav class="app-nav" aria-label="Project">
+        <a href="#behind">Systems</a>
+        <a href="#design">Design</a>
+        <a href="#journey">Journey</a>
+        <a class="nav-play crayon-btn sm" href="/game/"><span>Play<span class="play-name"> DENT</span> <span aria-hidden="true">→</span></span></a>
+      </nav>
     </div>
   </header>
-  <nav class="rail-nav" aria-label="Sections">
-    <a href="#contract"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label">Tiny Dent</span></a>
-    <a href="#behind"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label">Behind the Game</span></a>
-    <a href="#statements"><span class="rail-dot" aria-hidden="true"></span><span class="rail-label">Credits</span></a>
-  </nav>
 
   <main id="main">
     <section id="contract" class="hero" aria-labelledby="hero-title">
       <div class="hero-inner wrap">
         <div class="hero-copy">
           <h1 id="hero-title" class="hero-wordmark"><span class="sr-only">Tiny Dent</span><canvas class="hero-wordmark-canvas" aria-hidden="true"></canvas></h1>
-          <p class="hero-description">Land on small procedural planets, reshape them with a crew of robots, and see how the creatures that live there respond.</p>
-          <div class="actions hero-actions"><a class="crayon-btn dent-play" href="/game/"><span>Play DENT <span aria-hidden="true">&#8599;</span></span></a></div>
+          <p class="hero-description">Reshape a tiny planet with a crew of robots. See how the residents respond.</p>
+          <div class="actions hero-actions"><a class="crayon-btn dent-play" href="/game/"><span>Play DENT <span aria-hidden="true">→</span></span></a><a class="field-link" href="https://youtu.be/kyQ-6heNwHM">Watch film <span aria-hidden="true">→</span></a></div>
         </div>
         <figure class="planet-stage" aria-label="Five procedural planets in turn, with a crew of robots reshaping each, sped up and looping">
           <video class="planet-video" autoplay muted loop playsinline preload="auto" poster="/videos/planets-poster.jpg" aria-hidden="true"><source src="/videos/planets.mp4" type="video/mp4"><source src="/videos/planets.webm" type="video/webm"></video>
           <figcaption class="planet-caption" aria-live="off"><span class="pg-banner" id="planet-name">Rock &middot; Sphere</span><span class="planet-dots" id="planet-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></figcaption>
         </figure>
       </div>
-      <a class="scroll-cue" href="#behind" aria-label="Scroll to Behind the Game"><span></span></a>
+      <a class="scroll-cue" href="#behind" aria-label="How it works"><span></span></a>
     </section>
 
     <section id="behind" class="behind-game" aria-labelledby="behind-title">
       <div class="wrap">
         <div class="section-head" data-reveal>
-          <p class="eyebrow">Behind the Game</p>
-          <h2 id="behind-title">Technical Breakdown</h2>
+          <p class="eyebrow">World systems</p>
+          <h2 id="behind-title">How it works</h2>
         </div>
         <div class="bd-player" data-reveal>
-          <div class="bd-screen"><video class="bd-video" autoplay muted loop playsinline preload="metadata" poster="/videos/breakdown-poster.jpg" aria-label="Technical breakdown: four parts of how DENT makes a world"><source src="/videos/breakdown.mp4" type="video/mp4"><source src="/videos/breakdown.webm" type="video/webm"></video></div>
+          <div class="bd-screen"><video class="bd-video" controls muted loop playsinline preload="metadata" poster="/videos/breakdown-poster.jpg" aria-label="Technical breakdown: four parts of how DENT makes a world"><source src="/videos/breakdown.mp4" type="video/mp4"><source src="/videos/breakdown.webm" type="video/webm"></video></div>
           <ol class="bd-boards" aria-label="The four parts">
-            <li><button type="button" data-start="3.6"><span class="bd-num">01</span><strong>Planet generation</strong><span>One seed, five variables: size, relief, shape, material and resources, each swept through its real range.</span></button></li>
-            <li><button type="button" data-start="32.8"><span class="bd-num">02</span><strong>Robots at work</strong><span>Scan, choose, act: the four robots take one work area in turn, with the code that ranks their options.</span></button></li>
-            <li><button type="button" data-start="66.07"><span class="bd-num">03</span><strong>Residents respond</strong><span>Comfort follows the world: a lonely newcomer finds a better place, and its comfort rises as plants grow.</span></button></li>
-            <li><button type="button" data-start="87.67"><span class="bd-num">04</span><strong>Procedural results</strong><span>Five crews, five worlds: the same rules with different starts end as very different planets.</span></button></li>
+            <li><button type="button" data-start="3.6"><span class="bd-num">01</span><strong>Planet generation</strong><span>One seed, five settings.</span></button></li>
+            <li><button type="button" data-start="32.8"><span class="bd-num">02</span><strong>Robots at work</strong><span>How each robot picks a site.</span></button></li>
+            <li><button type="button" data-start="66.07"><span class="bd-num">03</span><strong>Residents respond</strong><span>What makes a resident move?</span></button></li>
+            <li><button type="button" data-start="87.67"><span class="bd-num">04</span><strong>Five worlds</strong><span>Same rules, different outcomes.</span></button></li>
           </ol>
-          <p class="bd-open"><a href="/game/cinematic/?view=breakdown">Open the full breakdown, with sound &#8599;</a></p>
+          <nav class="field-links" aria-label="Technical details">
+            <a href="/game/cinematic/?view=breakdown">Full demo with sound →</a>
+            <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/procedural-systems.md">Algorithms →</a>
+            <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/debug-layers.md">Debug layers →</a>
+          </nav>
+        </div>
+        <a class="study-link" href="/world-systems/">
+          <span><strong>From Seed to Habitat</strong><span>Change the seed and see where the crew digs, levels and plants.</span></span>
+          <b>Try it <span aria-hidden="true">→</span></b>
+        </a>
+      </div>
+    </section>
+
+    <section id="design" class="field-section" aria-labelledby="design-title">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">Design process</p><h2 id="design-title">Making Tiny Dent</h2></div>
+        <div class="study-grid">
+          <a class="study creatures-clay" href="/design/creatures-clay.html">
+            <img loading="lazy" decoding="async" src="/images/week12_clay_cast.jpg" alt="">
+            <h3>Residents <span aria-hidden="true">→</span></h3>
+            <p>Meet the five species.</p>
+          </a>
+          <a class="study vegetation-preview" href="/design/vegetation-preview.html">
+            <img loading="lazy" decoding="async" src="/images/week11_plants_metal.jpg" alt="">
+            <h3>Plants <span aria-hidden="true">→</span></h3>
+            <p>See what grows on metal.</p>
+          </a>
+          <a class="study sidebar-redesign-preview" href="/design/sidebar-redesign-preview.html">
+            <img loading="lazy" decoding="async" src="/images/week14_manual_book.jpg" alt="">
+            <h3>Interface <span aria-hidden="true">→</span></h3>
+            <p>Compare three sidebar designs.</p>
+          </a>
+          <a class="study controller" href="https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/docs/hardware/physical-console.md">
+            <img loading="lazy" decoding="async" src="/images/console_demo.jpg" alt="">
+            <h3>Controller <span aria-hidden="true">→</span></h3>
+            <p>See the wiring and tests.</p>
+          </a>
+        </div>
+        <nav class="field-links" aria-label="More design studies">
+          <a href="/design/drifter-rig-nodes.html">Drifter rig →</a>
+          <a href="/design/robot-design-choices.html">Robot designs →</a>
+          <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/design-process.md">Design notes →</a>
+        </nav>
+      </div>
+    </section>
+
+    <section id="journey" class="field-section" aria-labelledby="journey-title">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">Learning journey</p><h2 id="journey-title">From terrain to a home</h2></div>
+        <p class="journey-copy">I started by asking how to dig into a planet. Then I wondered what would happen if I dug through someone&rsquo;s home.</p>
+        <div class="build-pair">
+          <figure><img loading="lazy" src="/images/week06_milestone_m1.jpg" alt="An early terrain and detector experiment"><figcaption>Week 6 · First prototype</figcaption></figure>
+          <figure><img loading="lazy" src="/images/week14_planet_screen.jpg" alt="The crew reshaping an inhabited planet"><figcaption>Week 14 · Tiny Dent</figcaption></figure>
+        </div>
+        <div class="field-links">
+          <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/learning-journey.md">Read my story →</a>
+          <a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/development-journal.md">Weekly builds →</a>
+          <a href="/guidebook/">Interactive guidebook →</a>
         </div>
       </div>
     </section>
@@ -90,7 +147,7 @@
             <h3>How I used AI</h3>
             <p>I used ChatGPT to explore ideas and understand algorithms. Claude Code and Codex wrote much of the game code, tests, website and documentation. I reviewed the results and decided what to keep.</p>
             <p>I also tried six AI-generated creature designs. None made it into the game.</p>
-            <p class="st-links"><a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/credits.md" target="_blank" rel="noopener noreferrer">Project credits &#8599;</a></p>
+            <p class="st-links"><a href="https://github.com/Daidai1031/procedural-world-building/blob/main/docs/credits.md" target="_blank" rel="noopener noreferrer">Project credits →</a></p>
           </article>
           <article class="st-card">
             <span class="st-tag">Music</span>
@@ -115,7 +172,7 @@
                 </tbody>
               </table></div>
             </details>
-            <p class="st-sources">Sources include <a href="https://incompetech.com/" target="_blank" rel="noopener noreferrer"><b>Incompetech</b> &#8599;</a>, <a href="https://opengameart.org/" target="_blank" rel="noopener noreferrer"><b>OpenGameArt</b> &#8599;</a> and the <a href="https://freemusicarchive.org/" target="_blank" rel="noopener noreferrer"><b>Free Music Archive</b> &#8599;</a>.</p>
+            <p class="st-sources">Sources include <a href="https://incompetech.com/" target="_blank" rel="noopener noreferrer"><b>Incompetech</b> →</a>, <a href="https://opengameart.org/" target="_blank" rel="noopener noreferrer"><b>OpenGameArt</b> →</a> and the <a href="https://freemusicarchive.org/" target="_blank" rel="noopener noreferrer"><b>Free Music Archive</b> →</a>.</p>
             <p class="st-note">Volume changes, fades and loops happen during playback. The original files are unchanged.</p>
           </article>
           <article class="st-card">
@@ -129,7 +186,7 @@
               <li><b>Fonts</b> (SIL Open Font Licence 1.1): Black Ops One, Outfit, Bricolage Grotesque, Audiowide and JetBrains Mono.</li>
               <li><b>Software:</b> three.js and React Three Fiber (MIT), Theatre.js (Apache 2.0), GSAP (its standard no-charge licence).</li>
             </ul>
-            <p class="st-links"><a href="https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/public/audio/CREDITS.md" target="_blank" rel="noopener noreferrer">Full audio credits &#8599;</a><a href="/game/?audio-credits">Credits in the game &#8594;</a></p>
+            <p class="st-links"><a href="https://github.com/Daidai1031/procedural-world-building/blob/main/tiny-dent/public/audio/CREDITS.md" target="_blank" rel="noopener noreferrer">Full audio credits →</a><a href="/game/?audio-credits">Credits in the game &#8594;</a></p>
           </article>
         </div>
       </div>
@@ -143,11 +200,12 @@
         <p class="fc-quote">Steve Jobs</p>
       </div>
       <nav class="fc-links" aria-label="Project and author">
+        <a href="#statements">Credits &amp; AI disclosure</a>
         <a href="https://github.com/Daidai1031/procedural-world-building">DENT on GitHub</a>
-        <a class="fc-author" href="https://www.daidingrdesigns.com/" target="_blank" rel="noopener noreferrer">Author: Dingran Dai <span aria-hidden="true">&#8599;</span></a>
+        <a class="fc-author" href="https://www.daidingrdesigns.com/" target="_blank" rel="noopener noreferrer">Author: Dingran Dai <span aria-hidden="true">→</span></a>
       </nav>
     </div>
   </footer>
-  <script type="module" src="/scene/home.js?v=4"></script>
+  <script type="module" src="/scene/home.js?v=5"></script>
 </body>
 </html>

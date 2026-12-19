@@ -55,3 +55,13 @@ for (const html of [home, chapter, guidebook, game, cinematic]) {
     }
   }
 }
+
+for (const match of home.matchAll(/(?:href|src)="(\/(?:design|images)\/[^"]+)"/g)) {
+  const route = match[1]
+  const expected = await readFile(new URL('./public' + route, import.meta.url))
+  const response = await fetch(new URL(route, origin))
+  assert.equal(response.status, 200, route)
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), expected, route)
+  if (route.endsWith('.html')) assert.ok(expected.toString().includes('href="/#design"'), route)
+  console.log('PASS study ' + route)
+}

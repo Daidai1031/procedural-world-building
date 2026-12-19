@@ -1,0 +1,19 @@
+@font-face { font-family: 'Black Ops One'; font-display: swap; src: url('/scene/fonts/black-ops-one-latin-400-normal.woff2'); }
+@font-face { font-family: 'Bricolage Grotesque'; font-weight: 200 800; font-display: swap; src: url('/scene/fonts/bricolage-grotesque-latin-wght-normal.woff2'); }
+:root {
+  --font-title: 'Black Ops One', sans-serif;
+  --font-ui: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-display: var(--font-ui);
+}
+body { font-family: var(--font-ui); background-color: #f3f1eb; }
+h1 { font: 400 30px/1.15 var(--font-title); }
+.study-back { display: inline-flex; align-items: center; min-height: 40px; color: #353632; font: 600 16px var(--font-ui); text-underline-offset: 4px; }
+.study-back:hover { text-decoration-color: #f0b93a; text-decoration-thickness: 3px; }
+.study-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; z-index: 2; background: #f3f1eb; }
+.rendered .study-poster { display: none; }
+.option { min-width: 0; }
+@media (max-width: 600px) {
+  header { padding: 6px 14px 0; }
+  .stage { height: max(580px, 80svh); }
+  body:has(.option) { padding: 12px; }
+}

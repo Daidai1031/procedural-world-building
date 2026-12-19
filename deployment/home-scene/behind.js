@@ -11,14 +11,14 @@ if (video) {
     const t = video.currentTime
     let part = -1
     starts.forEach((start, i) => { if (t >= start) part = i })
-    if (part !== shown) { shown = part; boards.forEach((button, i) => button.toggleAttribute('data-now', i === part)) }
+    if (part !== shown) { shown = part; boards.forEach((button, i) => { button.toggleAttribute('data-now', i === part); button.setAttribute('aria-pressed', String(i === part)) }) }
   }
   video.addEventListener('timeupdate', follow)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!reduced) new IntersectionObserver(([entry]) => { entry.isIntersecting ? video.play().catch(() => {}) : video.pause() }, { threshold: 0.35 }).observe(video)
   boards.forEach(button => button.addEventListener('click', () => {
     video.currentTime = Number(button.dataset.start)
-    if (!reduced) video.play().catch(() => {})
-    video.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    video.play().catch(() => {})
+    video.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'nearest' })
   }))
 }
