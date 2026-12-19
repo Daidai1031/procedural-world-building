@@ -146,15 +146,18 @@ body { font-family: var(--font-ui); }
 .section-head { display: block; margin-bottom: clamp(22px, 3vw, 36px); }
 .section-head .eyebrow { margin-bottom: 10px; }
 .section-head h2, .behind-game .section-head h2 { font: 400 clamp(30px, 4vw, 50px)/1.08 var(--font-title); }
-.study-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; margin-bottom: 18px; }
-.study { display: block; position: relative; padding: 8px 8px 18px; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); transition: translate .2s var(--spring); }
+/* Design process: five studies, always one row. Below 760px the row scrolls sideways with snap points. */
+.study-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 22px); margin-bottom: 18px; }
+.study { display: flex; flex-direction: column; position: relative; padding: 7px 7px 14px; border-radius: 4px; background: var(--card); box-shadow: var(--shadow-paper); transition: translate .2s var(--spring), box-shadow .2s; }
 .study::after, .build-pair figure::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 4px; filter: url(#rough); pointer-events: none; }
-.study img, .build-pair img { display: block; width: 100%; object-fit: cover; aspect-ratio: 8/5; }
-.study:not(.sidebar-redesign-preview) img { object-fit: contain; background: #f3f1eb; }
-.study h3 { display: flex; justify-content: space-between; align-items: center; margin: 16px 10px 6px; font: 400 clamp(17px, 1.55vw, 21px)/1.12 var(--font-title); }
-.study h3 span { font: 600 20px var(--font-ui); }
-.study p { margin: 0 10px; }
+.study img, .build-pair img { display: block; width: 100%; height: auto; object-fit: cover; aspect-ratio: 8/5; }
+.study img { border-radius: 2px; background: #f3f1eb; }
+.study-num { position: absolute; z-index: 1; top: 0; left: 14px; padding: 5px 8px 4px; background: var(--gold); color: var(--gold-ink); font: 400 13px/1 var(--font-title); letter-spacing: .04em; rotate: -3deg; box-shadow: 1px 2px rgba(53,54,50,.25); }
+.study h3 { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 14px 6px 5px; font: 400 clamp(15px, 1.35vw, 20px)/1.12 var(--font-title); }
+.study h3 span { font: 600 18px var(--font-ui); transition: translate .2s var(--spring); }
+.study p { margin: 0 6px; color: var(--ink-soft); font: 450 clamp(13px, 1vw, 15px)/1.35 var(--font-ui); text-wrap: pretty; }
 .study:is(:hover,:focus-visible) { translate: 0 -4px; box-shadow: 4px 6px var(--gold); }
+.study:is(:hover,:focus-visible) h3 span { translate: 4px 0; }
 .journey-copy { max-width: 57ch; margin: -8px 0 26px; font: 450 clamp(18px, 1.6vw, 22px)/1.5 var(--font-ui); text-wrap: pretty; }
 .build-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; margin-bottom: 20px; }
 .build-pair figure { position: relative; margin: 0; background: var(--card); padding: 7px; }
@@ -163,9 +166,7 @@ body { font-family: var(--font-ui); }
 .st-card { font-weight: 400; font-size: 15px; overflow-wrap: anywhere; min-width: 0; }
 .st-sources { margin: 6px 0 10px; font-size: 14px; }
 @media (max-width: 980px) {
-  .study-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .study:last-child { grid-column: 1 / -1; }
-  .study:last-child img { aspect-ratio: 3; object-position: center 40%; }
+  .study h3 span { display: none; }
 }
 @media (max-width: 760px) {
   :root { --header: 68px; }
@@ -180,6 +181,9 @@ body { font-family: var(--font-ui); }
   .field-links { gap: 0 18px; font-size: 15px; }
   .study-link { padding: 18px 12px; gap: 12px; }
   .study-link b { padding: 7px 10px; font-size: 15px; }
+  .study-grid { grid-template-columns: repeat(5, minmax(168px, 1fr)); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px;
+    margin-inline: -16px; padding: 10px 16px 18px; scrollbar-width: thin; }
+  .study { scroll-snap-align: start; }
 }
 @media (max-width: 560px) {
   .play-name, .hero .scroll-cue { display: none; }
@@ -190,21 +194,19 @@ body { font-family: var(--font-ui); }
   .bd-boards button { padding: 23px 10px 12px; }
   .bd-boards button[data-now] { padding: 22px 9px 11px; }
   .bd-boards button > span:not(.bd-num) { display: none; }
-  .study-grid { gap: 16px 12px; }
+  .study-grid { gap: 12px; grid-template-columns: repeat(5, minmax(150px, 1fr)); }
   .study { padding: 5px 5px 10px; }
-  .study h3 { margin: 10px 5px 3px; font-size: clamp(16px, 4.6vw, 20px); }
-  .study h3 span { font-size: 16px; }
-  .study p { margin: 0 5px; font-size: 14px; }
+  .study h3 { margin: 10px 5px 3px; font-size: 16px; }
+  .study p { margin: 0 5px; font-size: 13px; }
   .build-pair { grid-template-columns: 1fr; gap: 16px; }
 }
 @media (max-width: 359px) {
   .app-nav a[href^="#"] { font-size: 13px; padding-inline: 4px; }
   .brand-mark { width: 30px; height: 30px; }
-  .study h3 span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .study, .crayon-btn, .bd-boards button { transition: none; }
-  .study:is(:hover,:focus-visible), .bd-boards button:hover, .crayon-btn:hover { translate: none; scale: none; }
+  .study:is(:hover,:focus-visible), .study:is(:hover,:focus-visible) h3 span, .bd-boards button:hover, .crayon-btn:hover { translate: none; scale: none; }
 }
 @media (min-width: 561px) and (max-width: 860px) {
   .hero-inner { min-height: 0; padding-bottom: 26px; }
