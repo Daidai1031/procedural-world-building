@@ -238,3 +238,5 @@ th { font-weight: 600; }
   :root { scroll-behavior: auto; }
   .crayon-btn, .crayon-btn::before { transition: none; }
 }
+/* Footer quote stays on one line wherever it fits; on phones it wraps naturally. */
+@media (min-width: 701px) { .site-footer .footer-title { white-space: nowrap; } }
