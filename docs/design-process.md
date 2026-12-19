@@ -58,4 +58,4 @@ Details: [music design](../tiny-dent/docs/audio/background-music-design.md), [cr
 
 ## Game documents
 
-[Design](../tiny-dent/docs/design.md) · [Specification](../tiny-dent/docs/spec.md) · [Procedural system](../tiny-dent/docs/procedural-system.md) · [Decisions](../tiny-dent/docs/decisions.md) · [Roadmap](../tiny-dent/docs/roadmap.md) · [Tuning](../tiny-dent/docs/tuning.md) · [Content](../tiny-dent/docs/content.md)
+[Design](../tiny-dent/docs/design.md) · [Specification](../tiny-dent/docs/spec.md) · [Procedural systems](procedural-systems.md) · [Decisions](../tiny-dent/docs/decisions.md) · [Roadmap](../tiny-dent/docs/roadmap.md) · [Tuning](../tiny-dent/docs/tuning.md) · [Content](../tiny-dent/docs/content.md)

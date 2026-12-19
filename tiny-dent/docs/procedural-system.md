@@ -1,5 +1,7 @@
 # Tiny Dent — Procedural System: Planets, Work and Residents
 
+[Current implementation](../../docs/procedural-systems.md) · [Debug layers](../../docs/debug-layers.md)
+
 **Status:** design target (D-034–037), not an implementation report.  
 **Updated:** 2026-10-20
 

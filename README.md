@@ -15,7 +15,7 @@ Reshape small planets with a crew of robots. See how the residents respond.
 | Chapter | Inside |
 | --- | --- |
 | [01 · Learning journey](docs/learning-journey.md) | From my first terrain experiments to a world with residents. |
-| [02 · Procedural systems](tiny-dent/docs/procedural-system.md) | How seeds, terrain and robot decisions shape a planet. |
+| [02 · Procedural systems](docs/procedural-systems.md) | How seeds, terrain and robot decisions shape a planet. |
 | [03 · Debug layers](docs/debug-layers.md) | Tracking terrain edits, frame time and resident behavior. |
 | [04 · Design process](docs/design-process.md) | Robot silhouettes, clay residents, the Drifter and sound. |
 | [05 · Physical controller](tiny-dent/docs/hardware/physical-console.md) | ESP32-S3 wiring, input tests and prototypes. |
@@ -57,7 +57,7 @@ A friend struggled to rotate the planet with the mouse and move with WASD. I bui
 
 ## Current state
 
-Playable in the browser. Only the active planet runs its simulation. Bankruptcy ends a run. The planned endings remain on the [roadmap](tiny-dent/docs/roadmap.md).
+Playable in the browser. Crews on other planets with saved state can keep working in the background. Bankruptcy ends a run. The planned endings remain on the [roadmap](tiny-dent/docs/roadmap.md).
 
 [Gameplay & systems](docs/field-guide.md) · [Source](tiny-dent/src/) · [Credits & AI disclosure](docs/credits.md)
 

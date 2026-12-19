@@ -36,7 +36,7 @@ I used Marching Cubes to turn the density field into a visible surface. Dividing
 
 ## 03 Robots
 
-My teacher asked what would happen if the game played itself.
+My professor asked what would happen if the game played itself.
 
 [![The early robot crew working on a planet](media/weekly/week07_world.gif)](development-journal.md#week-7-robots-that-terraform-by-rules)
 
@@ -104,7 +104,7 @@ I tested the slider separately on temporary leads. An intermittent I²C error di
 
 [![The final course build with multiple planets and train routes](media/weekly/week14_system_trains.jpg)](development-journal.md#week-14-paper-and-stamp-restyle-and-the-warehouse)
 
-*[Week 14](development-journal.md#week-14-paper-and-stamp-restyle-and-the-warehouse) · Planets connected by trains. Only the active planet runs its simulation.*
+*[Week 14](development-journal.md#week-14-paper-and-stamp-restyle-and-the-warehouse) · Planets connected by trains. Crews on other planets with saved state can keep working in the background.*
 
 The name *Tiny Dent* comes from Steve Jobs’s line, “We’re here to put a dent in the universe.” I like how small a dent can be. I started with three planned endings. What stayed with me was a much smaller moment, watching a resident decide to move.
 

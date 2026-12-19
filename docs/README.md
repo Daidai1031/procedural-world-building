@@ -23,7 +23,8 @@
 | --- | --- |
 | [Replay notes](../tiny-dent/docs/briefs/world-systems-implementation.md) | Model assumptions and reproducible experiments |
 | [Game README](../tiny-dent/README.md) | Controls, commands, and the current design direction |
-| [Procedural system](../tiny-dent/docs/procedural-system.md) | The causal chain in plain words: seed → planet → robot work → environmental change → resident response |
+| [Procedural systems](procedural-systems.md) | Generation settings, crew decisions, plant growth and resident comfort |
+| [Original system brief](../tiny-dent/docs/procedural-system.md) | Early design goals and proposed rules |
 | [Specification](../tiny-dent/docs/spec.md) | Requirement IDs with algorithms and acceptance checks, including density fields, Marching Cubes, chunking, LOD and the debug tools |
 | [Tuning](../tiny-dent/docs/tuning.md) | Parameter snapshots, frame times and plant spread tests |
 | [Design](../tiny-dent/docs/design.md) | Why the game exists, the player's experience, and the design pillars |

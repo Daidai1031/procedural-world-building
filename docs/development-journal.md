@@ -77,7 +77,7 @@ Screenshots show each build as it looked that week.
 
 ## Week 7: Robots that terraform by rules
 
-Teacher feedback asked what would happen if the game played itself, so the game shifted from manual digging to robots that change the planet by visible rules. The player places each robot and sizes its spherical work area; the robot then works on its own.
+My professor asked what would happen if the game played itself. I shifted from manual digging to robots that change the planet by visible rules. The player places each robot and sizes its spherical work area; the robot then works on its own.
 
 - **Miner** scans for nearby minerals, flies along a hover shell to the entry point above each one, and carves a radial tunnel one dig step at a time.
 - **Gardener** plants on the flattest suitable ground in its area and raises antennas on the highest; mature plants spread, and digging removes any plant or antenna whose ground is lost.

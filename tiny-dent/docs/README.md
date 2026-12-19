@@ -11,7 +11,7 @@ The project is a **procedural sandbox where players freely reshape different pla
 ## Start here
 
 1. [design.md](design.md): the player's freedom, experience and design intent.
-2. [procedural-system.md](procedural-system.md): how the causal chain works, including the first cave-dwelling species and persistent planets.
+2. [Procedural systems](../../docs/procedural-systems.md) · [Debug layers](../../docs/debug-layers.md) · [Original brief](procedural-system.md)
 3. [roadmap.md](roadmap.md): what to implement next, starting with one resident response.
 4. [spec.md](spec.md): exact requirements and future acceptance checks.
 
@@ -36,7 +36,7 @@ Every file in this folder, by kind. Each kind has its own sub-folder, except the
 | File | What it holds |
 | --- | --- |
 | [design.md](design.md) | Why the game exists, the player's experience and the design pillars |
-| [procedural-system.md](procedural-system.md) | A readable causal explanation; rules link to the spec rather than repeat exact schemas |
+| [procedural-system.md](procedural-system.md) | Original system design and early resident behavior |
 | [spec.md](spec.md) | Stable requirement IDs, current / planned state, algorithms and acceptance |
 | [content.md](content.md) | Draft player-facing copy, labels and tone; drafts are kept apart from installed strings |
 | [tuning.md](tuning.md) | Current runtime values, planned parameter responsibilities and real playtest evidence |
