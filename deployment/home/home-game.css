@@ -218,3 +218,5 @@ body { font-family: var(--font-ui); }
   .hero-inner { min-height: 0; }
   .planet-stage { max-height: max(390px, calc(100svh - var(--header) - 72px)); }
 }
+/* Footer quote stays on one line wherever it fits; on phones it wraps naturally. */
+@media (min-width: 701px) { .site-footer .footer-title { white-space: nowrap; } }
